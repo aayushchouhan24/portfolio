@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
-    "test": "node test/looks.mjs && node test/survival.mjs && node test/realm.mjs && node test/accounts.mjs && node test/switch.mjs",
+    "test": "node test/looks.mjs && node test/survival.mjs && node test/realm.mjs && node test/accounts.mjs && node test/admin.mjs && node test/switch.mjs",
     "pack": "node tools/pack.mjs"
   },
   "dependencies": {

@@ -1,0 +1,41 @@
+// node test/admin.mjs: the door behind /admin over the real line, with nothing but memory behind it.
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import WebSocket from 'ws'
+import { attach } from '../server/index.js'
+
+const http = createServer((q, s) => world.admin(q, s)), world = await attach(http, { uri: '', origins: [], password: 'right one' })
+await new Promise(r => http.listen(0, '127.0.0.1', r))
+const host = `127.0.0.1:${http.address().port}`, wait = ms => new Promise(r => setTimeout(r, ms))
+const ask = async (what, more, password = 'right one', headers = {}) => { const r = await fetch(`http://${host}/realm/admin`, { method: 'POST', headers, body: JSON.stringify({ password, do: what, ...more }) }); return { code: r.status, ...await r.json() } }
+async function come(name, word = null) {
+  const ws = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}` }), is = { ws, news: [], code: 0, lines: () => is.news.filter(n => n[0] === 'line').map(n => n[1]) }
+  ws.on('message', d => is.news.push(...JSON.parse(d))); ws.on('close', c => { is.code = c })
+  await new Promise(r => ws.on('open', r)); ws.send(JSON.stringify(['hi', word, name, 0]))
+  for (let i = 0; i < 300 && !is.code && !is.news.some(n => n[0] === 'back'); i++) await wait(20)
+  is.word = is.news.find(n => n[0] === 'key')?.[1]
+  return is
+}
+const a = await come('Ada'), b = await come('Bo')
+assert.equal((await ask('look', {}, 'wrong')).code, 401); assert.equal((await ask('look', {}, undefined, { origin: 'https://evil.example' })).code, 403); assert.equal((await ask('constructor')).code, 400)
+let d = await ask('look'); assert.equal(d.code, 200); assert.deepEqual(d.here.map(p => p.name).sort(), ['Ada', 'Bo']); assert(!JSON.stringify(d).includes(a.word), 'no session word leaves the server')
+const key = n => d.here.find(p => p.name === n).key, ada = key('Ada'), bo = key('Bo')
+
+// an operator, now and when they come back
+d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find(p => p.key === ada).op); assert.deepEqual(d.roles.map(r => r.name), ['Ada'])
+a.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(a.lines().some(l => /time is noon/.test(l)))
+b.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(b.lines().some(l => /Only operators/.test(l)))
+a.ws.close(); await wait(150); const a2 = await come('Ada', a.word); assert(a2.news.findLast(n => n[0] === 'commands')[1].some(c => c[0] === 'ban'), 'still an operator')
+assert.equal((await ask('role', { key: 'x', op: true, banned: false })).code, 500); assert.equal((await ask('role', { key: ada, op: 'yes', banned: false })).code, 500)
+
+// out, back in, out for good, and let in again
+a2.ws.send(JSON.stringify(['cmd', '/kick Bo', 2])); await wait(300); assert.equal(b.code, 4013)
+const b2 = await come('Bo', b.word); assert.equal(b2.word, b.word); d = await ask('role', { key: bo, op: false, banned: true }); await wait(100); assert.equal(b2.code, 4014); assert(!d.here.some(p => p.key === bo))
+assert.equal((await come('Bo', b.word)).code, 4014); assert.equal((await ask('find', { text: 'b' })).found[0].name, 'Bo')
+await ask('role', { key: bo, op: false, banned: false }); const b3 = await come('Bo', b.word); assert.equal(b3.code, 0)
+b3.ws.send(JSON.stringify(['cmd', '/kill', 3])); await wait(300); assert(b3.news.some(n => n[0] === 'die'))
+
+assert.match((await ask('run', { text: '/list' })).lines[0], /2 here/); assert.equal((await ask('sounds', { wiki: false })).wiki, false); assert.equal((await ask('renew')).code, 200)
+for (let i = 0; i < 10; i++) await ask('look', {}, `guess ${i}`)
+assert.equal((await ask('look')).code, 429, 'nobody guesses for long')
+await world.close(); console.log('admin ok'); process.exit(0)

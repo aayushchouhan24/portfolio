@@ -171,6 +171,23 @@ body:not(.touch) .finger{display:none}
   body.touch #talk{left:calc(100% - 138px);top:max(14px,env(safe-area-inset-top));transform-origin:0 0;rotate:90deg}
 }
 /* talking to who is near: talk.js */
+#chat{position:absolute;left:20px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 130px);z-index:7;width:min(560px,58cqw);font:16px/1.4 var(--pixel);color:#fff;pointer-events:none}
+#chat ol,#chat ul{list-style:none;margin:0;padding:0}
+#chat ol{max-height:min(300px,42cqh);overflow:hidden;display:flex;flex-direction:column}
+#chat ol li{flex:none;width:fit-content;max-width:100%;padding:2px 8px;background:#0009;text-shadow:2px 2px #3f3f3f;overflow-wrap:anywhere;transition:opacity .6s}
+#chat ol .loud{color:#ffe07a}
+#chat ol .old{opacity:0}
+#chat.open{pointer-events:auto}
+#chat.open ol{overflow-y:auto}
+#chat.open ol .old{opacity:1}
+#chat form{position:relative;margin-top:8px}
+#chat ul{margin-bottom:4px;width:fit-content;max-width:100%;background:#000c;color:#c8c8d2}
+#chat ul li{padding:4px 8px;cursor:pointer;overflow-wrap:anywhere}
+#chat ul li:hover{color:#ffe07a}
+#chat input{box-sizing:border-box;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:0;background:#000c;color:#fff;font:inherit}
+#chat input:focus-visible{outline:2px solid #ffe07a}
+.touch #chat{left:max(14px,env(safe-area-inset-left));bottom:auto;top:max(14px,env(safe-area-inset-top));width:min(440px,52cqw);z-index:9;font-size:13px}
+.bare>#chat.open{visibility:visible}
 #talk{position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none;font:16px/1 var(--pixel);transition:opacity .3s}
 #hud[hidden]~#talk{display:none}
 #talk button{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px;border:0;background:#0d0718c0;color:#fff;font:inherit;white-space:pre}

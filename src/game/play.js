@@ -8,6 +8,7 @@ import { lookOf } from '../world/looks.js'
 import { lying, point } from './lying.js'
 import { blocked, cellOf, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
 import { createRelics } from './relics.js'
+import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
 import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
@@ -46,11 +47,12 @@ export function createPlayer(world, canvas, camera, from) {
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
   const DOOR = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + 2, PORTAL.z + 0.5)
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
-  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, hopped = 0, typed = '', typedAt = 0, tapped = 0, clock = 0
+  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, up1 = 0   // what our hand shows, and how far it is up
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
+  let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let thrown = -9, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
   const MORNING = 3.4   // seconds in bed until the sun is up
@@ -61,7 +63,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], creative: false, found: new Set(), name: '', who: 1, resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', who: 1, resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -79,8 +81,8 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- the line to the world
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
-  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where) {
-    if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else say(ALONE) }
+  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where, why) {
+    if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
     if (where === 'lost') say('The line is broken. Trying again')
     if (where === 'elsewhere') say('You are playing in another window')
     if (where !== 'shared') { away = null; game.talk?.near([]) }
@@ -96,7 +98,7 @@ export function createPlayer(world, canvas, camera, from) {
     hello(h) {
       crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
       ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
-      Object.assign(game, { creative: h.creative, name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
+      Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
       const { blocks } = world.land, want = plain.slice(), cells = []
@@ -128,7 +130,9 @@ export function createPlayer(world, canvas, camera, from) {
     wave: id => crowd.wave(id),
     you: adopt,
     say: text => say(text),
-    hurt(push) { sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { v.x += push[0]; v.z += push[2]; v.y = Math.max(v.y, push[1]) } },
+    line: (text, loud) => chat.line(text, loud),
+    commands(all) { chat.commands = all },
+    hurt(push) { land(); sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { v.x += push[0]; v.z += push[2]; v.y = Math.max(v.y, push[1]) } },
     ride(id, course) {
       if (id) { ride = { id, yaw: course, turn: 0, beat: 0 }; me.half = 0.6; me.tall = TALL.sit; pose = 'sit'; crawl = crawling = running = false; keys.sneak = false; say(touch ? 'Tap Sneak to get out' : 'Press Shift to get out') } else if (ride) { ride = null; me.half = 0.3; pose = 'stand'; high = pos.y }
     },
@@ -189,7 +193,7 @@ export function createPlayer(world, canvas, camera, from) {
   const fits = tall => !blocked(world, pos, me.half, tall)
   /** One step in the boat: ahead and back with the oars, left and right turn it. We look where it turns. */
   function row() {
-    const on = k => +(!!keys[k] && !life.dead && !screens.kind), ahead = Math.max(-1, Math.min(1, on('ahead') - on('back') - (screens.kind ? 0 : stick.dy))), side = Math.max(-1, Math.min(1, on('left') - on('right') - (screens.kind ? 0 : stick.dx)))
+    const on = k => +(!!keys[k] && !life.dead && !screens.kind && !free), ahead = Math.max(-1, Math.min(1, on('ahead') - on('back') - (screens.kind || free ? 0 : stick.dy))), side = Math.max(-1, Math.min(1, on('left') - on('right') - (screens.kind || free ? 0 : stick.dx)))
     if (on('sneak')) { keys.sneak = false; act('alight'); return }
     let depth = 0
     while (depth < 1 && wet(world, pos, depth + 0.02)) depth += 0.04
@@ -208,9 +212,9 @@ export function createPlayer(world, canvas, camera, from) {
   }
   function step() {
     if (ride) return row()
-    const on = k => +(!!keys[k] && !life.dead)
+    const on = k => +(!!keys[k] && !life.dead && !free)
     let x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy
-    if (life.dead || screens.kind) x = z = 0
+    if (life.dead || screens.kind || free) x = z = 0
     const l = Math.hypot(x, z)
     if (l > 1) { x /= l; z /= l }
     const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
@@ -295,6 +299,22 @@ export function createPlayer(world, canvas, camera, from) {
     sway += ((me.ground ? Math.min(1, going / 4.4) : 0) * S.bob - sway) * 8 * STEP
   }
 
+  /** The free camera, on and off. Whoever is hurt, dies or lies down is back in their body. */
+  const land = () => { if (free) { free = null; still() } }
+  function float() {
+    if (free) return land()
+    if (life.dead || asleep || player.away) return
+    still(); free = { pos: eye.clone(), v: new THREE.Vector3(), yaw, pitch: Math.max(-1.55, Math.min(1.55, pitch)) }
+    if (VIEWS[view] === 'front') { free.yaw += Math.PI; free.pitch = -free.pitch }
+    say(touch ? 'Free camera. View brings you back' : 'Free camera. F6 brings you back')
+  }
+  function drift(dt) {
+    const on = k => +!!keys[k], x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy, l = Math.max(1, Math.hypot(x, z)), s = Math.sin(free.yaw), c = Math.cos(free.yaw), pace = on('run') || stick.far > 1.7 ? 32 : 12
+    free.v.lerp(t1.set((x * c + z * s) / l, on('jump') - on('sneak'), (z * c - x * s) / l).multiplyScalar(pace), 1 - Math.exp(-9 * dt))
+    free.pos.addScaledVector(free.v, dt)
+    free.pos.set(Math.max(0.5, Math.min(W - 0.5, free.pos.x)), Math.max(1, Math.min(H + 60, free.pos.y)), Math.max(0.5, Math.min(W - 0.5, free.pos.z)))
+  }
+
   /** Water that runs and lava that boils near by, and us going in and out of the water. */
   function nearby(dt) {
     const now = wet(world, pos, 0.4)
@@ -343,7 +363,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** What we look at, as the world wants to hear it: the block and the side. */
   const spotOf = t => t && [t.x, t.y, t.z, Math.max(0, SIDES.findIndex(({ n }) => n.every((v, i) => v === t.face?.[i])))]
   function attack() {
-    if (asleep) return
+    if (asleep || free) return
     swing = 1; since = 0
     if (!prey) { sfx('swing'); act('wave'); return }
     act('hit', prey.uid, prey.kind ? 'm' : 'p')
@@ -383,6 +403,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** We lie down in a bed: the world has allowed it. */
   function lieDown(x, y, z, id) {
     const b = BLOCKS[id], [i, , k] = SIDES[b.face].n, foot = /^BedA/.test(b.name) ? 0 : -1   // from foot to head
+    land()
     home = [x, y, z]
     bed = { x: x + 0.5 + i * (foot + 0.5), y: y + 9 / 16, z: z + 0.5 + k * (foot + 0.5), i, k, yaw: Math.atan2(i, k), was: [yaw, pitch], stood: head.clone() }
     asleep = 0.001
@@ -431,7 +452,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (!life.god && !--slots[i].n) slots[i] = null
     return true
   }
-  function press() { if (asleep) return; using = true; again = 0.25; use(true) }
+  function press() { if (asleep || free) return; using = true; again = 0.25; use(true) }
   function release() {
     if (chew || pull || guard) act('stop')
     using = guard = false; chew = pull = 0
@@ -458,7 +479,7 @@ export function createPlayer(world, canvas, camera, from) {
   const bar = $('bar'), boxes = Array.from({ length: 10 }, (_, i) => {
     const b = document.createElement('button')
     b.className = i === 9 ? 'slot off' : 'slot'
-    b.onclick = () => { if (i < 9) { choose(i); cheat(i + 1) } else swap(); b.blur() }
+    b.onclick = () => { if (i < 9) choose(i); else swap(); b.blur() }
     return b
   })
   bar.replaceChildren(...boxes)
@@ -470,17 +491,9 @@ export function createPlayer(world, canvas, camera, from) {
     chew = pull = 0; guard = false
   }
   const say = text => { const p = $('name'); p.textContent = text; p.getAnimations().forEach(a => a.cancel()); if (text) p.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 2000) }
-  /** The slots 1 2 3 4 5 6 one after the other, by key or by tap: creative mode, and back. */
-  function cheat(n) {
-    const now = performance.now()
-    typed = (now - typedAt < 1500 ? typed : '').slice(-5) + n
-    typedAt = now
-    if (typed !== '123456') return
-    typed = ''
-    if (game.creative) act('cheat')
-  }
   /** Jump, pressed: twice in a row takes off or lands in creative mode. */
   function hop() {
+    if (free) return
     const now = performance.now()
     if (life.god && now - hopped < 300) { flying = !flying; v.y = 0; high = pos.y; hopped = 0 } else hopped = now
   }
@@ -519,19 +532,24 @@ export function createPlayer(world, canvas, camera, from) {
       const { createJourney } = await import('../journey/journey.js')
       return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
     },
-    go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
-  game.gate = () => { if (!player.away) gate.open() }   // called through the menu, the opening comes to us
+  game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
   game.talk = createTalk({
-    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (screens.kind === 'sign' || screens.kind === 'account'),
+    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'account'),
     far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
   }, touch)
+  const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), closed() { if (!touch && playing()) grab() } })
+  /** The line for commands. */
+  const command = () => { if (!playing()) return; still(); chat.show(); if (held) document.exitPointerLock() }
+  game.command = command; game.float = float
   const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
   const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; release() }
   const openBag = () => { act('bag'); bag.open('bag'); show('bag') }
   function show(kind, data) { still(); screens.open(kind, data); if (held) document.exitPointerLock() }
   function die(cause) {
+    land(); chat.hide()
     life.dead = cause; life.hp = 0
     shut = true; screens.close(true); shut = false
     still()
@@ -548,10 +566,10 @@ export function createPlayer(world, canvas, camera, from) {
   const FORWARD = new THREE.Vector3(0, 0, 1)
   const pointed = e => cursor.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).normalize().applyAxisAngle(FORWARD, lying() ? Math.PI / 2 : 0).applyQuaternion(turn)
   const visit = (d, at = eye) => { const to = world.link(at, d); if (to) open(to, '_blank', 'noopener'); return !!to }
-  const playing = () => !life.dead && !screens.kind && !player.away
+  const playing = () => !life.dead && !screens.kind && !player.away && !chat.open
   document.addEventListener('pointerlockchange', () => { const had = held
     held = document.pointerLockElement === canvas
-    if (held) { until = 0; wanted = false; return }
+    if (held) { until = 0; wanted = false; if (chat.open) document.exitPointerLock(); return }
     still()
     if (had && playing()) { if (performance.now() < until) ask(); else pause() }   // a window that was shut before the mouse was free wants it back
   })
@@ -579,12 +597,14 @@ export function createPlayer(world, canvas, camera, from) {
       if (to === 'ahead' && !e.repeat) { if (performance.now() - tapped < 300) running = true; tapped = performance.now() }
       if (to === 'jump' && !e.repeat) hop()
       if (S[to] === true) { if (!e.repeat) keys[to] = !keys[to] } else keys[to] = true   // held down, or one press on and one off
-    } else if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) { choose(+e.code[5] - 1); cheat(+e.code[5]) } }
+    } else if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) choose(+e.code[5] - 1) }
     else if (e.repeat && e.code !== 'KeyQ') { if (!held) return }
     else if (e.code === 'KeyE') openBag()
     else if (e.code === 'KeyQ') toss(e.ctrlKey)
     else if (e.code === 'KeyM') go('chart')
     else if (e.code === 'KeyF') swap()
+    else if (e.key === '/') command()
+    else if (e.code === 'F6') float()
     else if (e.code === 'F5') look3()
     else if (e.code === 'F3') { debug = !debug; $('debug').hidden = !debug }
     else if (e.code === 'F1') { bare = !bare; $('hud').classList.toggle('bare', bare) }
@@ -592,8 +612,8 @@ export function createPlayer(world, canvas, camera, from) {
     if (e.code !== 'Escape' && !/^F1[12]$/.test(e.code) && !(e.ctrlKey && e.code === 'KeyR')) e.preventDefault()
   })
   addEventListener('keyup', e => { if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
-  const look3 = () => { view = (view + 1) % 3 }
-  const steer = (x, y, k) => { if (life.dead || asleep) return; k *= Math.max(0.05, S.speed / 100); yaw -= x * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - (S.invert ? -y : y) * k)) }
+  const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
+  const steer = (x, y, k) => { if (life.dead || asleep) return; k *= Math.max(0.05, S.speed / 100); const up = p => Math.max(-1.55, Math.min(1.55, p - (S.invert ? -y : y) * k)); if (free) { free.yaw -= x * k; free.pitch = up(free.pitch) } else { yaw -= x * k; pitch = up(pitch) } }
   addEventListener('mousemove', e => {
     if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
     else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
@@ -606,7 +626,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (e.button === 2) press()
   })
   let aimed = 0   // a short click on a link opens it; holding on breaks the wall it hangs on
-  const strike = () => { if (read()) return; if (prey) return attack(); aimed = performance.now(); mining = true; if (!target) attack() }
+  const strike = () => { if (free) return; if (read()) return; if (prey) return attack(); aimed = performance.now(); mining = true; if (!target) attack() }
   addEventListener('mouseup', e => { if (e.button === 0) { if (mining && held && performance.now() - aimed < 250) visit(aim, head); mining = false } if (e.button === 2) release() })
   addEventListener('contextmenu', e => e.preventDefault())
   addEventListener('wheel', e => { if (e.deltaY && playing()) choose(slot + Math.sign(e.deltaY)) }, { passive: true })
@@ -636,7 +656,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (e.pointerId === look.id) {
       clearTimeout(look.timer)
       look.id = null
-      if (!look.long && look.far < 10 && e.type === 'pointerup' && playing() && !visit(pointed(e))) { if (prey && !minds(prey, slots[slot]?.id)) attack(); else use(true); release() }
+      if (!look.long && look.far < 10 && e.type === 'pointerup' && playing() && !free && !visit(pointed(e))) { if (prey && !minds(prey, slots[slot]?.id)) attack(); else use(true); release() }
       mining = false; release()
     }
   }
@@ -664,7 +684,7 @@ export function createPlayer(world, canvas, camera, from) {
     const look = lightAt(head), it = slots[slot], off = slots[SECOND], { bodies } = world, burn = life.fire > 0 ? [1.1, 0.75, 0.45] : look
     world.sheet.visible = false
     if (player.watch && !player.shown || player.chase) return   // a camera of its own looks; or we are through the gate already
-    if (VIEWS[view] !== 'first' && head.distanceTo(eye) > 0.7 || life.dead) {
+    if ((free || VIEWS[view] !== 'first') && head.distanceTo(eye) > 0.7 || life.dead) {
       if (asleep && (!bed.stood || asleep > 0.5) && asleep < MORNING + 0.4) { bodies.figure(modelOf(game.name), bed, burn, { yaw: bed.yaw, lie: true, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]) }); return }
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
@@ -674,7 +694,7 @@ export function createPlayer(world, canvas, camera, from) {
       })
       return
     }
-    if (asleep) return   // under the blanket
+    if (asleep || free) return   // under the blanket, or outside of ourselves
     // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
     const wide = lying() ? 1 / camera.aspect : camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) * (lying() ? camera.aspect : 1) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
     const p = swing ? 1 - swing : 0, q = Math.sqrt(p), sin = a => Math.sin(a * Math.PI), step = 0.1 * sway
@@ -730,6 +750,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Where the camera stands: in the head, or as far behind or before it as there is room. */
   function film(dt) {
     if (player.chase) { eye.copy(player.chase.position); turn.copy(player.chase.quaternion); return }
+    if (free) { eye.copy(free.pos); turn.setFromEuler(euler.set(free.pitch, free.yaw, 0)); return }
     turn.copy(headTurn)
     eye.copy(head)
     const kind = VIEWS[view]
@@ -825,7 +846,7 @@ export function createPlayer(world, canvas, camera, from) {
       const real = Math.min(dt, 0.1), stop = screens.kind in BACK   // a menu stops the world
       dt = stop ? 0 : Math.min(dt, 0.1)
       clock += dt
-      game.awake = !stop && (held || touch || !!screens.kind || !!life.dead)   // the mouse let go: the world waits for us
+      game.awake = !stop && (held || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
       left = Math.min(left + dt, 0.1)
       while (left >= STEP) { if (!asleep && !player.chase) step(); left -= STEP }
       const bob = walked / 2.1 * Math.PI
@@ -842,6 +863,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (Math.abs(ahead) > 0.85) body = yaw - Math.sign(ahead) * 0.85
 
       // the world and what is in it
+      if (free) drift(dt)
       film(dt)
       if (player.watch) { eye.copy(player.watch.position); turn.copy(player.watch.quaternion) }
       const flow = stop && link.where === 'alone' ? 0 : real   // the shared world goes on without us
@@ -856,7 +878,7 @@ export function createPlayer(world, canvas, camera, from) {
       crowd.update(flow)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)
       if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it
-      if (life.dead || screens.kind || asleep) { target = prey = null; mining = false; stage = -1 } else { find(); hands(dt); feel(dt) }
+      if (life.dead || screens.kind || asleep || free) { target = prey = null; mining = false; stage = -1 } else { find(); hands(dt); feel(dt) }
       if (screens.kind) screens.refresh()
 
       // and how it looks
@@ -888,11 +910,11 @@ export function createPlayer(world, canvas, camera, from) {
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
       $('free').hidden = !(wanted && !held && playing() && performance.now() > until - 1900)
-      $('aim').hidden = !(held || touch) || !playing() || VIEWS[view] === 'front'
+      $('aim').hidden = !(held || touch) || !playing() || VIEWS[view] === 'front' || !!free
       $('aim').style.setProperty('--ready', Math.min(1, since * (ITEMS[slots[slot]?.id]?.tool?.pace || 4)))
       const as = link.me.as || link.where !== 'shared' && link.where !== 'alone' || !!screens.kind
       if ($('guest').hidden !== !!as) $('guest').hidden = !!as
-      $('fire').hidden = !(life.fire > 0) || view > 0
+      $('fire').hidden = !(life.fire > 0) || view > 0 || !!free
     },
   }
   return player

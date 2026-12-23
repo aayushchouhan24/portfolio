@@ -10,7 +10,7 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 const url = process.env.REDIS_URL
 if (!url) { console.log('switch skipped: no REDIS_URL'); process.exit() }
 const store = await openStore(''), key = `portfolio:test:${process.pid}:${Date.now()}`, wait = ms => new Promise(r => setTimeout(r, ms)), hold = 4000
-const start = async spare => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold }), world = await attach(http, { uri: '', store, lease, creative: true, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
+const start = async spare => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold }), world = await attach(http, { uri: '', store, lease, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
 /** Comes in. Gives { word, name, sent, code } once greeted or turned away. */
 const come = ({ port }, word = null) => new Promise(done => {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/realm`, { origin: 'http://test' }), is = { ws, word, all: [], code: 0 }

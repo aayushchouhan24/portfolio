@@ -9,6 +9,7 @@ import { createBag } from './bag.js'
 import { createDrops } from './drops.js'
 import { createGround } from './ground.js'
 import { createRepair } from './repair.js'
+import { COMMANDS, OPERATOR, createCommands } from './commands.js'
 import { createHands } from './hands.js'
 import { createLife } from './life.js'
 import { createMobs } from './mobs.js'
@@ -22,10 +23,10 @@ const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(
 
 const TALKERS = 7   // how many voices one hears at once: each is a line of its own from browser to browser
 /**
- * options: { hard() -> 0..3, creative: may the cheat code be used, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, wait: ms until what is broken is put back }
+ * options: { hard() -> 0..3, staff: { kick(p), ban(p) } for operators, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, wait: ms until what is broken is put back }
  * What comes back: join, leave, hear, update, keep.
  */
-export function createRealm({ hard = () => 2, creative = false, lights, clock = Date.now, memory, wait } = {}) {
+export function createRealm({ hard = () => 2, staff, lights, clock = Date.now, memory, wait } = {}) {
   /** Which island this is: its number, and the shape it was given. Count up when the land is made differently. */
   const stamp = () => `${epoch}.4`
   let plain = generate(), epoch = floor(clock() / DAY_HALF), hour = floor(clock() / HOUR), ores = new Map(), shown = new Set(), warned = 0
@@ -92,7 +93,7 @@ export function createRealm({ hard = () => 2, creative = false, lights, clock = 
     const before = shown
     for (const c of ores.keys()) blocks[c] = stone(c)
     ores = new Map(); shown = new Set()
-    for (const [c, id] of scatter(plain, secret())) if (blocks[c] === plain[c]) { ores.set(c, id); blocks[c] = id }
+    for (const [c, id] of scatter(plain, secret())) if (blocks[c] === plain[c] && !built[c]) { ores.set(c, id); blocks[c] = id }
     for (const c of ores.keys()) if (open(c)) shown.add(c)
     const news = []
     for (const c of new Set([...before, ...shown])) news.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c] === ores.get(c) && !shown.has(c) ? stone(c) : blocks[c])
@@ -268,7 +269,8 @@ export function createRealm({ hard = () => 2, creative = false, lights, clock = 
     keepsakes(p)
     players.push(p)
     const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && known.epoch === stamp() && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : SPAWN
-    p.tell('hello', { id: p.id, name, creative, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, reset: (epoch + 1) * DAY_HALF - clock(), found: [...p.found] })
+    p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, reset: (epoch + 1) * DAY_HALF - clock(), found: [...p.found] })
+    role(p, false)
     place(p, spot)
     if (at) { p.news.at(-1).push(1); p.legs = 1.5 }   // they walked on while they waited for us
     return p
@@ -384,7 +386,7 @@ export function createRealm({ hard = () => 2, creative = false, lights, clock = 
       case 'shut': if (p.box) { if (p.box.kind === 'chest' || p.box.kind === 'ender') sfx('shut', 1, p.head); p.bag.close(); p.box = null } break
       case 'move': if (Array.isArray(a[0])) p.bag.move(a[0]); break
       case 'write': { const k = p.signs, text = typeof a[0] === 'string' ? a[0].replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{S}]/gu, '').slice(0, 60).trim() : ''; p.signs = null; if (k !== null && /^Sign/.test(BLOCKS[blocks[k]].name)) { ground.signs.set(k, text); send('sign', k, text) } break }
-      case 'cheat': if (creative) { p.life.god = !p.life.god; mobs.calm(); p.high = p.me.pos.y } break
+      case 'cmd': if (typeof a[0] === 'string') for (const l of p.once('cmd', 0.3) ? run(p, a[0]) : ['Not so fast']) p.tell('line', l); break
       case 'visit': {   // the map takes us to a chapter, or to the gate; not out of a fight
         const s = a[0] === SECRETS.length ? { x: PORTAL.x + 2, y: SEA + 5, z: PORTAL.z + 13 } : SECRETS[a[0]]
         if (s && p.calm <= 8) p.tell('say', 'You were just hurt. Wait a moment, then travel')
@@ -474,9 +476,17 @@ export function createRealm({ hard = () => 2, creative = false, lights, clock = 
     }
   }
 
+  const run = createCommands({ game, players, place, send, staff })
+  /** Makes somebody an operator, or no longer. Their page hears what they can type. */
+  function role(p, op) {
+    if (p.op && !op && p.life.god) { p.life.god = false; p.high = p.base = p.me.pos.y; p.air = 0 }
+    p.op = op
+    p.tell('commands', Object.entries({ ...COMMANDS, ...(op ? OPERATOR : {}) }).map(([n, [args]]) => [n, args]))
+  }
+
   let beat = 0
   return {
-    game, players, join, leave, hear, profile, keep, renew, grow, post,
+    run, role, game, players, join, leave, hear, profile, keep, renew, grow, post,
     get reset() { return (epoch + 1) * DAY_HALF - clock() },
     update(dt) {
       dt = min(dt, 0.1)

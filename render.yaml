@@ -14,6 +14,8 @@ services:
         sync: false
       - key: REDIS_URL
         sync: false
+      - key: ADMIN_PASSWORD   # for /admin on the site
+        sync: false
       - key: GOOGLE_CLIENT_ID   # the web client from Google Cloud, for "Continue with Google"; without it that button is not shown
         sync: false
       - key: ORIGINS   # the pages that may come in, separated by commas: https://…

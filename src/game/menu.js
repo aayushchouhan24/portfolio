@@ -6,7 +6,7 @@ import { S, reset, set } from './settings.js'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
 export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
 
 export async function fullscreen() {
@@ -78,6 +78,7 @@ export function createMenu(go, game, touch) {
       button('Back to Game', () => go(), true), ...(game.link.ready && !shared() ? [button('Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
+      button('Commands', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
       button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true),
     ]],
     account: ['Account', account],

@@ -14,7 +14,7 @@ const box = (mode, run) => new Promise(done => {
 })
 async function save() { if (!realm || saving) return; saving = true; await box('readwrite', s => s.put({ world: realm.keep(), me: realm.profile(p) }, 'world')); saving = false; postMessage([['saved']]) }
 async function begin(name, spot, landed) {
-  const old = await box('readonly', s => s.get('world')), make = memory => createRealm({ hard: () => hard, creative: true, memory })
+  const old = await box('readonly', s => s.get('world')), make = memory => createRealm({ hard: () => hard, memory })
   let me = old?.me
   try { realm = make(old?.world); p = realm.join(me || null, news => postMessage(news), name || me?.name || 'Player', landed || !me?.pos ? spot : null) } catch (e) { console.error(e); realm = make(); p = realm.join(null, news => postMessage(news), name || 'Player', spot) }   // kept by an older version
   last = performance.now()

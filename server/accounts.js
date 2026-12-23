@@ -8,15 +8,18 @@ let busy = Promise.resolve()
 const print = (pass, salt) => busy = busy.catch(() => {}).then(() => new Promise((done, no) => scrypt(pass.normalize('NFKC'), salt, 32, COST, (e, key) => e ? no(e) : done(key))))
 
 /** Counts tries: `most` in `span` ms for each name. */
-function limit(most, span) {
+export function limit(most, span) {
   const seen = new Map()
-  return who => {
+  const count = who => {
     const now = Date.now()
     if (seen.size > 5000) for (const [k, s] of seen) if (now > s.until) seen.delete(k)
     let s = seen.get(who)
     if (!s || now > s.until) seen.set(who, s = { n: 0, until: now + span })
     return ++s.n <= most
   }
+  /** Whether the next one is too many. */
+  count.full = who => { const s = seen.get(who); return !!s && Date.now() <= s.until && s.n >= most }
+  return count
 }
 
 let keys = [], fetched = 0

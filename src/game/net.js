@@ -8,10 +8,10 @@ const PATIENCE = 4500, AGAIN = 20e3, SOON = 3000   // ms until we start alone; b
 export async function knock() { if (import.meta.env.VITE_REALM) for (const home of HOMES) try { await fetch(home.replace(/^ws/, 'http'), { mode: 'no-cors', signal: AbortSignal.timeout(home === HOMES.at(-1) ? 90e3 : QUICK) }); return } catch {} }
 const kept = (key, value) => { try { if (value !== undefined) localStorage.setItem(key, value); return localStorage.getItem(key) || '' } catch { return '' } }   // private windows may refuse
 
-/** on: { hear(event), state(where), spot() -> where we stand, landed() -> we see the world: from then on it is not changed for another without asking }. where: 'shared', 'alone', 'lost' or 'elsewhere' (open in another window). */
+/** on: { hear(event), state(where), spot() -> where we stand, landed() -> we see the world: from then on it is not changed for another without asking }. where: 'shared', 'alone', 'lost' or 'elsewhere' (open in another window). state hears why as well: 'kicked' or 'banned'. */
 export function createLink(on) {
   let ws = null, own = null, where = '', patience = 0, retry = 0, landed = false, home = 0, stay = 0
-  const go = to => { if (to !== where) { where = to; on.state(to) } }
+  const go = (to, why) => { if (to !== where) { where = to; on.state(to, why) } }
   const link = {
     /** How we are known: { as: '' for a guest, 'google' or our ID, google: the id of the site at Google or '', nonce }. */
     me: { as: '', google: '', nonce: '' },
@@ -24,13 +24,13 @@ export function createLink(on) {
     save() { own?.postMessage(['save']) },
     join() { link.ready = false; dial(true) },
   }
-  function alone() {
+  function alone(why) {
     if (where === 'shared' || own) return
     own = new Worker(new URL('./realm.worker.js', import.meta.url), { type: 'module' })
     own.onmessage = ({ data }) => { for (const e of data) on.hear(e) }
     own.postMessage(['hi', kept('name'), on.spot(), on.landed()])
-    go('alone')
-    retry = setTimeout(dial, SOON)
+    go('alone', why)
+    if (why !== 'banned') retry = setTimeout(dial, SOON)
   }
   /** sure: the player asked for it, so go in at once. */
   function dial(sure) {
@@ -60,13 +60,14 @@ export function createLink(on) {
       ws = null; clearTimeout(slow)
       if (code === 4009) return go('elsewhere')
       if (code === 4011) return dial(true)
-      if (mine) { home = 0; go('lost'); patience = setTimeout(alone, PATIENCE * 2); retry = setTimeout(dial, 1000) }
+      if (code === 4013 || code === 4014) { clearTimeout(patience); if (where === 'shared') where = 'lost'; return alone(code === 4013 ? 'kicked' : 'banned') }   // sent out: on in a world of our own
+      if (mine) { home = 0; go('lost'); patience = setTimeout(() => alone(), PATIENCE * 2); retry = setTimeout(dial, 1000) }
       else if (home === 0 && stay > 0 && --stay) retry = setTimeout(dial, 1000)
       else if (home < HOMES.length - 1) { home++; dial(sure) }
       else { home = 0; retry = setTimeout(dial, where === 'lost' ? 2000 : on.landed() ? AGAIN : SOON) }
     }
   }
-  patience = setTimeout(alone, PATIENCE)
+  patience = setTimeout(() => alone(), PATIENCE)
   dial()
   return link
 }

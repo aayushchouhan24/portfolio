@@ -111,7 +111,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   let now = 0
   const own = createRealm({ clock: () => 1e12 + now }), { world, mobs } = own.game, p = own.join(null, () => {}, 'Muskan'), cell = (x, y, z) => world.get(x, y, z), go = s => { for (let i = 0; i < s * 20; i++) { now += 50; p.life.hp = 20; own.update(0.05) } }
   assert(p); const golem = () => mobs.list.find(m => m.name === 'copper')
-  const { x, y, z } = PORTAL, wall = []   // the frame of the gate and what is built around it; not the ground below, where the ores move every hour
+  const { x, y, z } = PORTAL, wall = []   // the frame of the gate and what is built around it
   for (let i = -1; i < 3; i++) for (let k = 2; k < 5; k++) for (let j = -2; j < 3; j++) { const id = cell(x + i, y + j, z + k); if (id && L.built[L.at(x + i, y + j, z + k)]) wall.push([x + i, y + j, z + k, id]) }
   assert(wall.length > 10 && wall.some(c => L.built[L.at(...c)]))
   p.me.pos.set(x + 0.5, y + 6, z + 14.5); own.game.ground.dig(wall.map(c => c.slice(0, 3)), null, false, p)
@@ -127,8 +127,24 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   assert.deepEqual(wall.filter(c => late.game.world.get(...c) !== c[3]), [])
   assert.match(curse('a creeper'), /creeper/); assert.match(curse(''), /vandal/)
 }
-// creative mode only where it is allowed
-realm.hear(a, ['cheat']); assert(!a.life.god)
+// commands: a little for everybody, the rest for operators
+{
+  const ask = (p, text) => { p.mail.length = 0; run(0.4); realm.hear(p, ['cmd', text, 1]); run(0.2); return p.mail.filter(m => m[0] === 'line').map(m => m[1]).join('|') }, names = p => last(p, 'commands')[1].map(c => c[0])
+  assert.deepEqual(names(a), ['help', 'kill', 'list']); assert.match(ask(a, '/list'), /Ada, Bo|Bo, Ada/); assert.match(ask(a, '/help'), /\/kill/)
+  for (const no of ['/gamemode creative', '/give Ada diamond 64', '/tp 128 60 128', '/ban Bo', '/time set night']) assert.match(ask(a, no), /Only operators/)
+  for (const no of ['/constructor', '/__proto__', '/', '']) assert.match(ask(a, no), /There is no/)
+  ask(a, '/kill Bo'); assert(a.life.dead && !b.life.dead, 'only oneself'); assert.equal(ask(a, '/list'), '', 'the dead are silent'); realm.hear(a, ['again']); realm.hear(a, ['ok', a.pin]); assert(!a.life.dead)
+  realm.hear(a, ['cheat']); assert(!a.life.god, 'the old code is gone')
+  realm.role(a, true); assert(names({ mail: a.news }).includes('ban'))
+  assert.match(ask(a, '/gamemode creative'), /creative/); assert(a.life.god); ask(a, '/gamemode survival Ada'); assert(!a.life.god)
+  const count = () => a.slots.reduce((n, s) => n + (s?.id === 'diamond' ? s.n : 0), 0), had = count(); assert.match(ask(a, '/give ada minecraft:Diamond 70'), /70/); assert.equal(count() - had, 70)
+  for (const no of ['/give Ada nothing', '/give Ada diamond 1e9', '/give Ada diamond -1', '/tp 9999 60 1', '/tp a b c', '/tp NaN 1 1', '/summon teller', '/time set noonish']) { const was = JSON.stringify(a.slots), at = a.me.pos.clone(); assert(ask(a, no)); assert.equal(JSON.stringify(a.slots), was, no); assert(a.me.pos.distanceTo(at) < 0.01, no) }
+  ask(a, '/tp 128 60 128'); assert.deepEqual(a.me.pos.toArray(), [128.5, 60, 128.5]); realm.hear(a, ['ok', a.pin]); ask(a, '/tp Bo Ada'); assert.deepEqual(b.me.pos.toArray(), a.me.pos.toArray()); realm.hear(b, ['ok', b.pin])
+  const { sky } = realm.game; ask(a, '/time set noon'); assert(Math.abs(sky.time - 0.25) < 0.01); sky.raining = false; ask(a, '/weather rain'); assert(sky.raining); ask(a, '/weather clear'); assert(!sky.raining)
+  assert.match(ask(a, '/ban Ada'), /yourself/); assert.match(ask(a, '/kick Bo'), /alone/); b.name = 'Ada'; assert.match(ask(a, '/kill Ada'), /2 players/); b.name = 'Bo'
+  assert.deepEqual(realm.run(null, '/kill Bo'), ['Bo died']); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin])
+  ask(a, '/gamemode creative'); realm.role(a, false); assert(!a.life.god, 'no operator, no creative mode'); ask(a, '/clear'); assert(count() > 0)
+}
 // a memory is found once, and counts
 { const s = SECRETS[0]; a.me.pos.set(s.x + 1.5, s.y, s.z + 0.5); a.head.set(s.x + 1.5, s.y + 1.62, s.z + 0.5); run(0.2); const side = 0; realm.hear(a, ['use', [s.x, s.y, s.z, side], true, false, 7]); run(0.1); assert(last(a, 'memory')?.[2], 'found'); assert(a.found.has(s.id)) }
 // the map takes us to a chapter, but not out of a fight

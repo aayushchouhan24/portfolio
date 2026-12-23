@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = f => fileURLToPath(new URL(f, import.meta.url))
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'))
+process.env.DB ??= 'portfolio-dev'   // a world of its own at home: two servers on one would overwrite each other
 
 /** Runs api/sounds.js at home, as Vercel does on the live site. */
 const api = ({ middlewares }) => { middlewares.use('/api/sounds', async (req, res) => {

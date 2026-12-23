@@ -1,4 +1,4 @@
-// The gate to the projects. What stands behind it is really there: the journey is made during the film, and near it drawn from our own eye and shown in the frame, so that walking in is only walking.
+// The gate to the projects. What stands behind it is really there: the journey is made once we come near, for in the film it would cost frames, and then drawn from our own eye and shown in the frame, so that walking in is only walking.
 import { inner } from './pace.js'
 import * as THREE from 'three'
 import { ID } from '../world/land.js'
@@ -55,8 +55,6 @@ export function createGate({ world, player, fetch, go, say }) {
   const enter = () => { const p = from(); v.applyQuaternion(back); const j = journey; real = 0; sweep = 0; before = null; rest(); player.chase = null; go(j, p, v) }
   return {
     pane,
-    /** Makes what is behind it. */
-    prepare: make,
     /** Opens before us, wherever we are, and comes over us. */
     async open() { if (sweep || player.away) return; sweep = 1e-4; await make(); if (!journey) { sweep = 0; say('The gate is asleep. Try again') } },
     /** After the player moved: the eye is where it will look from. */

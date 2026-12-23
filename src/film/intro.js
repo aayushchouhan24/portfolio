@@ -331,7 +331,6 @@ export async function createIntro(canvas, shape) {
     await shine.warm(own.fromArray(stand).add(shift), camera)
     ready = true
     if (withSound) place.loadSounds()   // last: the way in must not wait for them
-    guest.gate.prepare()   // and what is behind the gate, while the film still runs
   }
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })), dark = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })

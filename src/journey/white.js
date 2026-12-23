@@ -108,7 +108,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
 
   await pause()
   const hero = createHero(); scene.add(hero.group); hero.group.visible = false
-  const crew = createCrew({ scene, mat, keep, few, hero, tell: text => self.tell(text), sound: name => self.sound(name) })
+  const crew = createCrew({ scene, camera, mat, keep, few, hero, tell: text => self.tell(text), sound: name => self.sound(name) })
   const guests = []   // the others: so many can be seen at once
   for (let i = 0; i < (few ? 3 : 6); i++) { await pause(); const g = createHero(); g.group.visible = false; scene.add(g.group); guests.push(g) }
   const me = { pos: new THREE.Vector3(0, -50, 0), yaw: 0, pitch: -0.1, turn: 0, phase: 0, fast: 0, run: 0, lean: 0, vx: 0, vz: 0, y: 0, vy: 0, jumps: 0, air: 0, want: 0, flip: 0, bend: 0, blow: 0, side: 0, sore: 0 }, eye = new THREE.Vector3(), aim = new THREE.Vector3(0, 1.5, 0), carry = createCarry(), old = new THREE.Vector3(), vel = new THREE.Vector3(), P = new THREE.Vector3(), V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), stand = new THREE.Quaternion(), q0 = new THREE.Vector3(), q1 = new THREE.Vector3(), q2 = new THREE.Vector3(), head = new THREE.Vector3(0, 1, 0)

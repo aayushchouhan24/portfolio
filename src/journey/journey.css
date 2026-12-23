@@ -31,3 +31,6 @@
 @container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{top:auto;bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}}
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){#trip{inset:0 auto auto 100%;width:100dvh;height:100vw;transform-origin:0 0;rotate:90deg}}
 @media (prefers-reduced-motion:reduce){#trip *{transition-duration:.01s!important}}
+#trip .cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;background:linear-gradient(#111 0 0) 50%/100% 2px no-repeat,linear-gradient(#111 0 0) 50%/2px 100% no-repeat;filter:drop-shadow(0 0 1px #fff);transition:transform .12s ease-out}
+#trip .cross.on{transform:rotate(45deg) scale(1.25)}
+#trip .cross[hidden]{display:none}

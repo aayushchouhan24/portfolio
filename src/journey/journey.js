@@ -48,7 +48,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) b.append(make('kbd', { textContent: k })); return b }
   const live = make('div', { className: 'live' }), street = make('p', { className: 'street', hidden: true }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
   const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
-  root.append(live, hint, street, top, pads, bar, list)
+  const cross = make('i', { className: 'cross', hidden: true })
+  root.append(cross, live, hint, street, top, pads, bar, list)
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   const grab = () => { if (!touch) canvas.requestPointerLock()?.catch?.(() => {}) }, let_go = () => { if (document.pointerLockElement === canvas) document.exitPointerLock() }
@@ -267,7 +268,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
         white.update(dt, input()); tell(1, white.gone ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
-        say(white.part !== 'walk' || t < 3 ? '' : white.crew.near ? `${white.crew.near}. ${touch ? 'Tap' : 'Click'} to hit the page` : touch ? 'Tap hits. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits. Walk right up to the book to go on' : 'Click to look around')
+        cross.hidden = white.part !== 'walk'; cross.classList.toggle('on', white.crew.near)
+        say(white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
           step = through(white.book, paper.MOUTH, SMALL)
           if (white.gone && !came) { came = true; paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }

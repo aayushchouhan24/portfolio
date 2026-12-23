@@ -4,17 +4,18 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { ease, smooth } from './stage.js'
 
 const { sin, cos, PI, min, max, exp, hypot, atan2, abs, random } = Math, CDN = 'https://ik.imagekit.io/technoaayush/portfolio/world/'
-const NAMES = ['Aayush', 'Mom', 'Papa', 'Nandini Didi', 'Muskan Didi', 'Harsh Bhiya', 'Harsh Patel Bhiya', 'Adarsh Bhiya', 'Akarsh Bhiya', 'Dhanesh Bhiya', 'Harshit Bhiya', 'Ankur', 'Sarthack Bhiya'], WORD = 'AAYUSH', SECRETS = 5
-const SHEETS = 18, WIDE = 0.8, HIGH = 1.112, GOAL = { x: -13.5, z: 2.5, w: 3.4, h: 2.1 }, HAT = new THREE.Vector3(3, 0, -31), REACH = 2.9
+const CREW = [['Aayush', 'That is me'], ['Mummy', 'My family'], ['Papa', 'My family'], ['Nandini Didi', 'My family'], ['Muskan Didi', 'The didi I found at my office'], ['Harsh Bhiya', 'My teacher, and co-founder of Sheryians'], ['Harsh Patel Bhiya', 'One half of the duo with Akarsh Bhiya'], ['Adarsh Bhiya', 'Co-founder of Sheryians'], ['Akarsh Bhiya', 'One half of the duo with Patel Bhiya'], ['Dhanesh Bhiya', 'Co-founder of Sheryians'], ['Ankur', 'My friend'], ['Sarthack Bhiya', 'My teacher at Sheryians']]
+const WORD = 'AAYUSH', SECRETS = 5
+const SHEETS = 18, WIDE = 0.8, HIGH = 1.112, GOAL = { x: -13.5, z: 2.5, w: 3.4, h: 2.1 }, HAT = new THREE.Vector3(3, 0, -31)
 const turnTo = (a, b) => atan2(sin(b - a), cos(b - a))
 
-/** hero: who we are; tell(text): a line on the screen; sound(name): see tones.js. */
-export function createCrew({ scene, mat, keep, few, hero, tell, sound }) {
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(), A = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), none = new THREE.Vector3(0, 0, 0)
+/** camera: we aim with its middle; hero: who we are; tell(text): a line on the screen; sound(name): see tones.js. */
+export function createCrew({ scene, camera, mat, keep, few, hero, tell, sound }) {
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(), A = new THREE.Vector3(), ray = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), none = new THREE.Vector3(0, 0, 0)
   const loader = new THREE.ImageLoader(); loader.setCrossOrigin('anonymous')
-  // ---- the crew: the first are one person each, in the order of NAMES, the others show several
+  // ---- the crew: the first are one person each, in the order of CREW, the others show several
   const map = keep(new THREE.Texture()); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 })
-  loader.load(`${CDN}sheets.webp?tr=${few ? 'w-1200,q-70' : 'orig-true'}`, image => { map.image = image; map.needsUpdate = true; mesh.visible = true }, undefined, () => {})   // no picture, no pages
+  loader.load(`${CDN}crew-2.webp?tr=${few ? 'w-1200,q-70' : 'orig-true'}`, image => { map.image = image; map.needsUpdate = true; mesh.visible = true }, undefined, () => {})   // no picture, no pages
   const g = keep(new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(WIDE, HIGH, 5, 7))), bend = new THREE.InstancedBufferAttribute(new Float32Array(SHEETS), 1), m = mat({ map, side: THREE.DoubleSide, roughness: 0.85 }), mesh = keep(new THREE.InstancedMesh(g, m, SHEETS))
   g.setAttribute('aPage', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHEETS }, (_, i) => i), 1)); g.setAttribute('aBend', bend)
   m.onBeforeCompile = s => {
@@ -23,7 +24,7 @@ export function createCrew({ scene, mat, keep, few, hero, tell, sound }) {
     s.fragmentShader = `varying float vMid;\n${s.fragmentShader}`.replace('#include <map_fragment>', 'diffuseColor *= texture2D(map, gl_FrontFacing ? vMapUv : vec2(2.0 * vMid - vMapUv.x, vMapUv.y));')   // one reads it from both sides
   }
   mesh.castShadow = true; mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh)
-  const posters = Array.from({ length: SHEETS }, (_, i) => { const r = k => (sin((i + 1) * k) * 43758.5 % 1 + 1) % 1; return { name: NAMES[i], a: i * 2.4 + r(3.1), far: 5 + (i * 7 % SHEETS) / SHEETS * 9.5, high: 1.9 + r(12.9) * 3.4, pace: (0.03 + r(78.2) * 0.04) * (i % 2 ? 1 : -1), x: 0, y: 3, z: 0, age: r(37.7) * 60, spin: 0, turn: 0, bend: 0, k: 0, found: false } })
+  const posters = Array.from({ length: SHEETS }, (_, i) => { const r = k => (sin((i + 1) * k) * 43758.5 % 1 + 1) % 1; return { name: CREW[i]?.[0], is: CREW[i]?.[1], a: i * 2.4 + r(3.1), far: 9 + (i * 7 % SHEETS) / SHEETS * 17, high: r(12.9) * 6.283, pace: 0.05 + r(78.2) * 0.07, r: r(5.7), x: 0, y: 3, z: 0, age: r(37.7) * 60, spin: 0, turn: 0, bend: 0, k: 0, show: 0, found: false } })
 
   // ---- letters and a ball. A thing has a middle, a speed and a turn of its own
   const cube = keep(new RoundedBoxGeometry(0.84, 0.84, 0.84, 3, 0.06)), things = [], faces = {}
@@ -46,7 +47,7 @@ export function createCrew({ scene, mat, keep, few, hero, tell, sound }) {
   let next = 0, lastFoot = 0
   const spill = (x, z, s, long = 9) => Object.assign(ink[next++ % INKS], { x, z, s, a: random() * 6.283, t: 0, long })
 
-  const secrets = new Set(); let time = 0, tall = 0, idle = 0, party = 0, worn = false, near = null
+  const secrets = new Set(); let time = 0, idle = 0, worn = false, near = null
   try { for (const s of JSON.parse(localStorage.white || '[]')) secrets.add(s) } catch {}   // no storage, or not ours
   function secret(name, text) {
     const first = !secrets.has(name); secrets.add(name)
@@ -58,43 +59,41 @@ export function createCrew({ scene, mat, keep, few, hero, tell, sound }) {
   const self = {
     /** 0 to 1: how much the one who reads looks up at us. */
     greet: 0,
-    get near() { return near?.name },
+    /** Whether a page of the crew is in the crosshair. */
+    get near() { return !!near },
     reset() {
-      posters.forEach(p => { p.spin = p.turn = p.bend = p.k = 0; p.found = false }); ink.forEach(i => { i.t = i.long })
-      things.forEach(o => { o.p.copy(o.home); o.v.set(0, 0, 0); o.w.set(0, 0, 0); o.q.identity(); o.still = true; o.hit = false }); idle = party = self.greet = 0; worn = false; near = null; lay()
+      posters.forEach(p => { p.spin = p.turn = p.bend = p.k = p.show = 0; p.found = false }); ink.forEach(i => { i.t = i.long })
+      things.forEach(o => { o.p.copy(o.home); o.v.set(0, 0, 0); o.w.set(0, 0, 0); o.q.identity(); o.still = true; o.hit = false }); idle = self.greet = 0; worn = false; near = null; lay()
     },
     /** Our blow. way: where we look. Returns whether it met something. */
     hit(pos, way) {
       const fx = -sin(way), fz = -cos(way), before = (x, z, far) => { const dx = x - pos.x, dz = z - pos.z, d = hypot(dx, dz); return d < far && (d < 0.8 || (dx * fx + dz * fz) / d > 0.35) }
       let met = false
       for (const o of things) if (before(o.p.x, o.p.z, 2.3) && abs(o.p.y - pos.y - 0.6) < 1.8) { met = true; o.still = false; o.v.set(fx * 11 + (random() - 0.5) * 2, 5 + random() * 2, fz * 11 + (random() - 0.5) * 2); o.w.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(18) }
-      const p = posters.filter(p => before(p.x, p.z, REACH) && abs(p.y - tall - 1.3) < 1.7).sort((a, b) => hypot(a.x - pos.x, a.z - pos.z) - hypot(b.x - pos.x, b.z - pos.z))[0]
+      const p = met ? null : near   // the page in the crosshair, however far
       if (p) {
-        met = true; p.spin = 19; p.bend = 0.6; spill(p.x, p.z, 1.6); spill(p.x + fx * 1.2, p.z + fz * 1.2, 0.8)
+        met = true; p.spin = 19; p.bend = 0.6; p.show = 4; spill(p.x, p.z, 1.6)
         const fresh = !p.found; if (p.name) p.found = true; const n = posters.filter(p => p.found).length
-        if (fresh && p.name && n === NAMES.length) { party = 1e-3; cheer(pos.x, pos.z); secret('crew', 'The whole crew is here!') } else if (fresh && p.name) tell(`${p.name} joins the crew. ${n} of ${NAMES.length}`)
+        if (fresh && p.name && n === CREW.length) { cheer(pos.x, pos.z); secret('crew', 'The whole crew is here!') } else if (fresh && p.name) tell(`${p.name}. ${p.is}. ${n} of ${CREW.length}`)
       }
       if (met) sound('kapow')
       return met
     },
     /** me: see white.js. here: we walk about. */
     update(dt, me, here) {
-      time += dt; tall = me.y; const { pos } = me, speed = here ? hypot(me.vx, me.vz) : 0
-      near = null; let best = REACH
+      time += dt; const { pos } = me, speed = here ? hypot(me.vx, me.vz) : 0
+      near = null; let best = 1; camera.getWorldDirection(ray)
       posters.forEach((p, i) => {
-        // each on a way of its own round the one who reads, turning over as paper does. One we come near waits for us, comes down and shows its face
-        p.age += dt * (1 - p.k); const a = p.a + p.age * p.pace, X = cos(a) * p.far, Z = sin(a) * p.far, d = hypot(pos.x - X, pos.z - Z), want = here ? 1 - smooth(d, 2.6, 5.2) : 0
-        p.k = ease(p.k, want, 2.6, dt); p.x = X; p.z = Z; p.y = p.high + sin(p.age * 0.5 + i) * 0.7; p.y += (1.6 + min(me.y, 1.2) - p.y) * p.k
-        if (here && p.name && d < best) { best = d; near = p }
-        if (here && d < 1.4 && speed > 1) p.bend = ease(p.bend, 0.45, 9, dt)
-        p.turn += p.spin * dt; p.spin *= exp(-1.6 * dt); if (abs(p.spin) < 2.2) { p.spin = 0; p.turn += turnTo(p.turn, 0) * (1 - exp(-4 * dt)) }   // comes to rest with its face to us
+        // the same way, height and size as all the loose pages (white.js): nothing tells them apart. One that was hit shows its face for a moment
+        p.age += dt; const a = p.a + p.age * p.pace
+        p.x = cos(a) * p.far; p.z = sin(a) * p.far; p.y = 3 + 10 * (0.5 + 0.5 * sin(p.high + p.age * 0.045)); A.set(p.x, p.y, p.z)
+        p.show -= dt; p.k = ease(p.k, p.show > 0 ? 1 : 0, 4, dt)
+        if (here) { V.copy(A).sub(camera.position); const t = V.dot(ray), off = Math.sqrt(max(0, V.lengthSq() - t * t)); if (t > 2.5 && off < 0.6 + t * 0.012 && off / t < best) { best = off / t; near = p } }
+        p.turn += p.spin * dt; p.spin *= exp(-1.6 * dt); if (abs(p.spin) < 2.2) { p.spin = 0; p.turn += turnTo(p.turn, 0) * (1 - exp(-4 * dt)) }
         p.bend = ease(p.bend, sin(time * 1.3 + i) * 0.08, 2.6, dt); bend.array[i] = p.bend
-        A.set(p.x, p.y, p.z); Q.setFromEuler(E.set(0.55 * sin(p.age * 0.7 + i), p.age * (0.35 + 0.2 * (i % 3)) * (i % 2 ? 1 : -1), 0.45 * sin(p.age * 0.5 + i * 2)))
-        Q.slerp(Q2.setFromEuler(E.set(0, atan2(pos.x + sin(me.yaw) * 3 - X, pos.z + cos(me.yaw) * 3 - Z), sin(time + i) * 0.04)), p.k)
-        if (party > 0) { const k = min(1, party / 1.6) * min(1, max(0, 11 - party) / 1.6), s = k * k * (3 - 2 * k), b = i / SHEETS * 6.283 + time * 0.7; A.lerp(V.set(pos.x + sin(b) * 3.6, 2.3 + sin(b * 3 + time) * 0.4, pos.z + cos(b) * 3.6), s); Q.slerp(Q2.setFromEuler(E.set(0, b + PI, 0)), s) }
-        mesh.setMatrixAt(i, M.compose(A, Q.multiply(Q2.setFromAxisAngle(UP, p.turn)), S.setScalar(1)))
+        Q.setFromEuler(E.set(p.age * (0.25 + p.r) * 0.6, p.age * (0.45 - p.r * 0.3) * 0.6 + i, p.age * 0.1)); if (p.k > 1e-3) Q.slerp(camera.quaternion, p.k)
+        mesh.setMatrixAt(i, M.compose(A, Q.multiply(Q2.setFromAxisAngle(UP, p.turn)), S.setScalar(smooth(A.distanceTo(camera.position), 2.5, 6))))
       })
-      if (party > 0 && (party += dt) > 11) party = 0
       mesh.instanceMatrix.needsUpdate = bend.needsUpdate = true
 
       for (const o of things) {

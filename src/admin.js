@@ -1,5 +1,6 @@
 // The admin page: who is on the island and where, and everything the one it belongs to may do. The server checks each wish, see server/admin.js.
 import { pixelFont } from './game/letters.js'
+import { head, paintHead } from './game/head.js'
 import { drawRoad } from './game/minimap.js'
 import { lookOf, tone } from './world/looks.js'
 
@@ -28,14 +29,6 @@ const button = (text, does, cls = '') => make('button', { type: 'button', textCo
 const run = async text => { const d = await act('run', { text }); if (!d) return; $('log').append(`> ${text}\n${d.lines.map(l => `${l}\n`).join('')}`); $('log').scrollTop = $('log').scrollHeight }
 
 // ---- pictures: heads of people, dirt behind it all, the island from above
-/** A head of eight by eight dots. */
-function paintHead(g, look, x = 0, y = 0) {
-  const dot = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h) }
-  dot(look.skin, 0, 0, 8, 8); dot(look.hair, 0, 0, 8, 2); dot(look.hair, 0, 2, 1, 2); dot(look.hair, 7, 2, 1, 2); dot(look.hair, 3, 2)
-  dot('#fff', 1, 4); dot(look.eye, 2, 4); dot(look.eye, 5, 4); dot('#fff', 6, 4); dot(tone(look.skin, 0.8), 3, 6, 2)
-  if (look.beard) { dot(look.hair, 1, 7, 6); dot(look.hair, 0, 5, 1, 3); dot(look.hair, 7, 5, 1, 3) }
-}
-const head = name => { const c = make('canvas', { width: 8, height: 8, ariaHidden: 'true' }); paintHead(c.getContext('2d'), lookOf(name)); return c }
 {   // the one who logs in here
   const g = $('me').getContext('2d'), l = lookOf('Aayush'), dot = (c, ...at) => { g.fillStyle = c; g.fillRect(...at) }
   g.scale(4, 4); paintHead(g, l, 4, 0); dot(l.top, 4, 8, 8, 12); dot('#12211f', 4, 8, 8, 4); dot('#12211f', 8, 12, 4, 1); dot('#fff', 8.5, 9, 0.5, 2.5); dot('#fff', 9.5, 9, 2, 2.5); dot('#12211f', 10, 9.5, 1, 1.5)

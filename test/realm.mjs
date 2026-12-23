@@ -19,6 +19,8 @@ const { add } = realm.game.mobs; realm.game.mobs.list.length = 0; realm.game.mob
 run(1)
 assert.equal(a.slots[8].id, 'guide'); assert.equal(a.slots[7].id, 'enderchest')
 assert(last(a, 'hello')[1].cells.length > 1000, 'ore that can be seen is told'); assert(b.told.has(`p${a.id}`))
+// each knows who else is here, and where
+{ run(1.2); const folk = last(a, 'you') && a.mail.findLast(m => m[0] === 'you' && m[1].folk)[1].folk; assert.deepEqual(folk, [[b.id, 'Bo', 0, Math.round(b.me.pos.x), Math.round(b.me.pos.z)]]); realm.hear(b, ['menu', 2]); run(1.2); assert.deepEqual(a.mail.findLast(m => m[0] === 'you' && m[1].folk)[1].folk, [[b.id, 'Bo', 2]]); realm.hear(b, ['menu', 0]); run(1.2) }
 // ore nobody can see is never told
 {
   const told = new Set(); const { cells } = last(a, 'hello')[1]; for (let i = 0; i < cells.length; i += 4) told.add(L.at(...cells.slice(i, i + 3)))

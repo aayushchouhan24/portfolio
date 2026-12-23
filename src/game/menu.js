@@ -5,8 +5,8 @@ import { S, reset, set } from './settings.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
 
@@ -16,8 +16,8 @@ export async function fullscreen() {
   await navigator.keyboard?.lock?.(['Escape'])   // so Esc opens our menu instead of leaving the full screen
 }
 
-/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. */
-export function createMenu(go, game, touch) {
+/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. trip: in the worlds behind the gate: { title(), first(button): what is in the first menu there, keys: rows for the controls }. */
+export function createMenu(go, game, touch, trip) {
   const button = (text, act, wide) => { const b = make('button', wide ? 'wide' : '', text); b.onclick = () => { game.sfx('click', 0.6); act(b) }; return b }
   const slider = (key, text, min, max, wide) => {
     const input = Object.assign(make('input'), { type: 'range', min, max, value: S[key] }), label = make('span'), say = () => { label.textContent = text(S[key]); input.ariaLabel = label.textContent }
@@ -73,16 +73,19 @@ export function createMenu(go, game, touch) {
     return list
   }
   const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', 'Click anywhere to go there, or follow the yellow road.'), button('Close', () => go()))) }
+  const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const PAGES = {
     pause: ['Game Menu', () => [
       make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : 'Your own world. This browser keeps it'),
       button('Back to Game', () => go(), true), ...(game.link.ready && !shared() ? [button('Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
+      ...players(),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
       button('Chat', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
-      button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true),
+      quit(),
     ]],
     account: ['Account', account],
+    online: ['Players', () => [make('p', 'wide', game.online.count()), Object.assign(game.online.list(), { className: 'folk wide' })]],
     options: ['Options', () => [
       slider('fov', v => `FOV: ${v === 70 ? 'Normal' : v === 110 ? 'Quake Pro' : v}`, 30, 110), shared() ? Object.assign(button('Difficulty: Normal', () => {}), { disabled: true, title: 'The shared world has one for everybody' }) : cycle('difficulty', 'Difficulty', [[0, 'Peaceful'], [1, 'Easy'], [2, 'Normal'], [3, 'Hard']]),
       button('Sounds...', () => go('sounds')), button('Video Settings...', () => go('video')), button('Controls...', () => go('controls')), button('Statistics', () => go('stats')), ...full(),
@@ -91,10 +94,11 @@ export function createMenu(go, game, touch) {
     video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
       slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), cycle('hop', 'Auto-Jump', ON),
-      ...(touch ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
+      ...(touch ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
       button('Reset All Options', () => { reset(); go('controls') }, true),
     ]],
     stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],
   }
-  return what => { if (what === 'chart') return chart(); if (book[what]) return book[what](); const [title, parts] = PAGES[what]; return make('div', 'menu', make('h2', '', title), ...parts(), ...(BACK[what] ? [button('Done', () => go(BACK[what]), true)] : [])) }
+  if (trip) PAGES.pause = [trip.title, () => [...trip.first(button), ...players(), button('Options...', () => go('options')), button('Statistics', () => go('stats')), quit()]]
+  return what => { if (what === 'chart') return chart(); if (book[what]) return book[what](); const [title, parts] = PAGES[what]; return make('div', 'menu', make('h2', '', what === 'pause' && trip ? title() : title), ...parts(), ...(BACK[what] ? [button('Done', () => go(BACK[what]), true)] : [])) }
 }

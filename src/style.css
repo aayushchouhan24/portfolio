@@ -52,9 +52,9 @@ body:not(.plain){overflow:hidden}
 #stats{display:block;width:100%;image-rendering:pixelated}
 #level{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:400 16px/1 var(--pixel);color:#80ff20;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000}
 #name{font:16px/1 var(--pixel);opacity:0;min-height:26px;text-shadow:2px 2px #3f3f3f}
-#effects{position:absolute;right:20px;top:calc(clamp(124px,12cqw,190px) + 124px);display:grid;gap:4px;justify-items:end;font:16px/1 var(--pixel);text-shadow:2px 2px #3f3f3f}
+#effects{position:absolute;right:20px;top:calc(clamp(124px,12cqw,190px) + 148px);display:grid;gap:4px;justify-items:end;font:16px/1 var(--pixel);text-shadow:2px 2px #3f3f3f}
 /* the way to the next station: relics.js */
-#quest{position:absolute;right:20px;top:calc(clamp(124px,12cqw,190px) + 66px);display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center;padding:8px 12px;background:#0d0718c0;font:16px/1.2 var(--pixel);text-shadow:2px 2px #000}
+#quest{position:absolute;right:20px;top:calc(clamp(124px,12cqw,190px) + 90px);display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center;padding:8px 12px;background:#0d0718c0;font:16px/1.2 var(--pixel);text-shadow:2px 2px #000}
 #quest i{grid-row:span 2;width:18px;height:18px;background:#fff36b;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
 #quest b{font-weight:400;color:#ffe07a}
 #quest span{grid-column:2;color:#ddd}
@@ -147,9 +147,19 @@ body:not(.touch) .shut:not(:focus-visible){position:absolute;clip-path:inset(50%
 #again:hover,.shut:hover{background:#7c88c4}
 #map{position:absolute;right:20px;top:max(20px,env(safe-area-inset-top));width:clamp(124px,12cqw,190px);padding:6px;background:#0009;color:#fff}
 #map canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
-#map p{display:flex;justify-content:space-between;margin:7px 2px 1px;font:16px/1 var(--pixel);text-shadow:2px 2px #3f3f3f}
+#map p{display:flex;justify-content:space-between;margin:7px 2px 1px;white-space:nowrap;font:clamp(12px,1cqw,16px)/1 var(--pixel);text-shadow:2px 2px #3f3f3f}
 #map span{opacity:.8}
 #map b{font-weight:400}
+#map #folks{justify-content:center;color:#ffe07a}
+/* who is online: online.js */
+#online{position:absolute;left:50%;top:max(20px,env(safe-area-inset-top));translate:-50% 0;z-index:6;min-width:min(340px,70cqw);max-height:70cqh;overflow:hidden;padding:10px;background:#000a;color:#fff;font:16px/1.2 var(--pixel);text-shadow:2px 2px #3f3f3f}
+#online p{margin:0 0 8px;text-align:center;color:#ffe07a}
+.folk{list-style:none;margin:0;padding:0;display:grid;gap:3px;text-align:left}
+.folk li{display:flex;align-items:center;gap:10px;padding:5px 8px;background:#fff2;color:#fff}
+.folk canvas,.chart .one canvas{width:20px;height:20px;image-rendering:pixelated;outline:2px solid #000}
+.chart .one{pointer-events:none}
+.folk b{font-weight:400;flex:1;overflow-wrap:anywhere}
+.folk span{color:#c8c8d2}
 .finger{position:absolute;right:20px;min-width:72px;min-height:48px;pointer-events:auto;touch-action:none}
 #jump{bottom:178px;min-height:72px}
 #sneak{bottom:262px}

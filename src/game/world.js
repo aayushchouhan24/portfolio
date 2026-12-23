@@ -38,10 +38,11 @@ const common = /* glsl */ `
 const surface = /* glsl */ `
   ${common}
   ${shade}
-  varying vec3 vN, vRaw;   // the side and its light, for the shaders: sky, lamp, 1 if it is a plant
+  // centroid: read inside the face. Seen edge-on, a face would give its light far outside itself, and the glow makes a flash of that
+  centroid varying vec3 vN, vRaw;   // the side and its light, for the shaders: sky, lamp, 1 if it is a plant
   uniform sampler2DArray uTiles;
-  varying vec3 vUv, vLight, vAt;
-  varying float vSunk;   // 1: water stands before this face
+  varying vec3 vUv; centroid varying vec3 vLight, vAt;
+  centroid varying float vSunk;   // 1: water stands before this face
   // pictures that move are worked out here, pixel by pixel, sixteen to a block. The noise repeats every 16 blocks, like the chunks.
   float grain(vec2 p, float wrap) { p = mod(p, wrap); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float wave(vec2 p, float wrap) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(grain(i, wrap), grain(i + vec2(1, 0), wrap), f.x), mix(grain(i + vec2(0, 1), wrap), grain(i + 1.0, wrap), f.x), f.y); }
@@ -120,17 +121,17 @@ export function createWorld(anisotropy, scale, touch) {
   group.scale.setScalar(scale)
   const uniforms = { uTiles: { value: tileTexture(anisotropy) }, uTime: { value: 0 }, uShow: { value: 0 }, uScale: { value: scale }, uSunk: { value: 0 }, uEye: { value: new THREE.Vector3() },
     uHaze: { value: new THREE.Vector3(0.56, 0.74, 0.93) }, uZenith: { value: new THREE.Vector3(0.09, 0.27, 0.74) }, uAmb: { value: new THREE.Vector3(0.34, 0.45, 0.66) }, uBeam: { value: new THREE.Vector3(1.02, 0.86, 0.64) }, uSun: { value: new THREE.Vector3(...SUN) }, uNight: { value: 0 }, uBright: { value: 0 }, uRain: { value: 0 },
-    uFine: { value: 0 }, uRay: { value: new THREE.Vector3(...SUN) }, uShade: { value: new THREE.Matrix4() }, uDepth: { value: null } }
+    uFine: { value: 0 }, uRay: { value: new THREE.Vector3(...SUN) }, uShade: { value: new THREE.Matrix4() }, uDepth: { value: null }, uBoxes: { value: new THREE.DataTexture(Float32Array.from(BOXES.flatMap(b => [...b.slice(0, 3), 0, ...b.slice(3, 6), 0]), v => v / 16), 2, BOXES.length, THREE.RGBAFormat, THREE.FloatType) } }
+  uniforms.uBoxes.value.needsUpdate = true
   const make = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms, vertexShader: common + vertexShader, fragmentShader: typeof fragmentShader === 'function' ? fragmentShader(common) : fragmentShader, ...more })
 
   // ---- faces: one small record each, the graphics card makes the square
   const face = /* glsl */ `
     attribute vec4 aFace, aSky, aSun, aLamp, aTall;   // aTall: water: its height at each corner, else x: the number of its box
-    const vec3 LOW[${BOXES.length}] = vec3[](${BOXES.map(b => vec(b.slice(0, 3).map(v => v / 16))).join(',')});
-    const vec3 TOP[${BOXES.length}] = vec3[](${BOXES.map(b => vec(b.slice(3, 6).map(v => v / 16))).join(',')});
-    varying vec3 vUv, vLight, vAt;
-    varying float vSunk;
-    varying vec3 vN, vRaw;
+    uniform highp sampler2D uBoxes;   // the low and the high corner of every box. As a table in here some phones read only zeros from it, and all blocks were gone
+    varying vec3 vUv; centroid varying vec3 vLight, vAt;
+    centroid varying float vSunk;
+    centroid varying vec3 vN, vRaw;
     const vec3 N[8] = ${list('n', [[0, 1, 0], [0, 1, 0]])};
     const vec3 U[8] = ${list('u', [[0.7, 0, 0.7], [0.7, 0, -0.7]])};
     const vec3 V[8] = ${list('v', [[0, 1, 0], [0, 1, 0]])};
@@ -148,7 +149,7 @@ export function createWorld(anisotropy, scale, touch) {
       #ifndef WET
         if (side < 6) {   // its own box within the cell, and the part of the picture that lies there
           int box = int(aTall.x + 0.5);
-          p = mix(LOW[box], TOP[box], p);
+          if (box > 0) p = mix(texelFetch(uBoxes, ivec2(0, box), 0).xyz, texelFetch(uBoxes, ivec2(1, box), 0).xyz, p);
           q = 0.5 + vec2(dot(p - 0.5, U[side]), dot(p - 0.5, V[side]));
           if (thin) p -= N[side] * (side == 2 ? 0.06 : 0.94);
         }
@@ -215,9 +216,9 @@ export function createWorld(anisotropy, scale, touch) {
     shape.holes.push(new THREE.Path([[0, 0], [0, W], [W, W], [W, 0]].map(p => new THREE.Vector2(...p))))
     const g = new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).translate(0, y, 0)
     const m = new THREE.Mesh(g, make(/* glsl */ `
-      varying vec3 vUv, vLight, vAt;
-      varying float vSunk;
-      varying vec3 vN, vRaw;
+      varying vec3 vUv; centroid varying vec3 vLight, vAt;
+      centroid varying float vSunk;
+      centroid varying vec3 vN, vRaw;
       void main() {
         vN = vec3(0.0, 1.0, 0.0); vRaw = vec3(${wet ? '1.0' : '0.05'}, 0.0, 0.0);
         vSunk = 1.0;

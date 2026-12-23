@@ -509,6 +509,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
         slots: p.slots, more: [p.bag.carried, p.bag.grid, p.box && look(p)], seq: p.seq,
         life: [l.hp, l.food, r2(l.sat), Math.ceil(l.air * 2) / 2, Math.ceil(l.fire), l.xp, l.level, l.god, p.asleep ? 1 : 0, [...l.effects].map(([n, e]) => [n, Math.ceil(e.left), e.strength])],
         sky: [Math.round(sky.time * 200) / 200, sky.days, sky.raining], stats: p.once('stats', 2) ? p.stats : undefined, known: p.known.size, who: players.length,
+        folk: p.once('folk', 1) ? players.filter(o => o !== p).map(o => { const where = o.gone ? 1 : o.menu === 2 || o.life.dead ? 2 : 0; return [o.id, o.name, where, ...where ? [] : [Math.round(o.me.pos.x), Math.round(o.me.pos.z)]] }) : undefined,   // everybody, for the list and the maps
       }, you = {}
       let any = false
       for (const k in own) { if (own[k] === undefined) continue; const text = JSON.stringify(own[k]); if (p.last[k] !== text) { p.last[k] = text; you[k] = k === 'known' ? [...p.known] : own[k]; any = true } }

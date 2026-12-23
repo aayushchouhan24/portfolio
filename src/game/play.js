@@ -10,6 +10,7 @@ import { blocked, cellOf, move, rayBlock, rayBox, stream, wet } from '../world/b
 import { createRelics } from './relics.js'
 import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
+import { createOnline } from './online.js'
 import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
 import { createHud } from './hud.js'
@@ -63,7 +64,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', who: 1, resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', who: 1, folk: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -157,6 +158,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (you.known) for (const id of you.known) known.add(id)
     if (you.stats) Object.assign(game.stats, you.stats)
     if (you.who) game.who = you.who
+    if (you.folk) { game.folk = you.folk; online.told() }
     if (you.sky) { const [time, days, raining] = you.sky, off = Math.abs(sky.time - time); if (off > 0.008 && off < 0.992) sky.time = time; sky.days = days; sky.next = raining === sky.raining ? Infinity : -1 }
     if (you.life) {
       const [hp, food, sat, air, fire, xp, level, god, , effects] = you.life, was = life.god
@@ -526,14 +528,15 @@ export function createPlayer(world, canvas, camera, from) {
     setTimeout(ask, esc ? 50 : 300)
   }
   const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
-  game.chart = pick => bigMap(world, { pos, yaw, people: crowd.people, marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
+  const online = game.online = createOnline(game, () => player.away)
+  game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
   game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }
   /** The gate takes us: seen from behind first, then the journey has the picture until it brings us back. */
   const gate = createGate({
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await import('../journey/journey.js')
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
     },
     go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
@@ -577,7 +580,8 @@ export function createPlayer(world, canvas, camera, from) {
     if (had && playing()) { if (performance.now() < until) ask(); else pause() }   // a window that was shut before the mouse was free wants it back
   })
   document.addEventListener('fullscreenchange', () => { if (/^(pause|options|video)$/.test(screens.kind)) go(screens.kind) })
-  addEventListener('blur', still)
+  addEventListener('blur', () => { still(); online.show(false) })
+  addEventListener('keyup', e => { if (e.code === 'Tab') online.show(false) })
   addEventListener('beforeunload', e => { if (held) e.preventDefault() })   // Ctrl to run and W to walk is also how a browser closes a tab
 
   addEventListener('keydown', e => {
@@ -605,6 +609,7 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyE') openBag()
     else if (e.code === 'KeyQ') toss(e.ctrlKey)
     else if (e.code === 'KeyM') go('chart')
+    else if (e.code === 'Tab' && ours()) online.show(true)
     else if (e.code === 'KeyF') swap()
     else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
@@ -678,7 +683,7 @@ export function createPlayer(world, canvas, camera, from) {
   addEventListener('pointerup', up)
   addEventListener('pointercancel', up)
   for (const k of ['jump', 'sneak']) { $(k).onpointerdown = e => { if (k === 'jump') hop(); keys[k] = true; $(k).setPointerCapture(e.pointerId) }; $(k).onpointerup = $(k).onpointercancel = () => { keys[k] = false } }
-  $('map').onclick = () => { if (playing()) go('chart') }
+  $('map').onclick = e => { if (playing()) go(e.target.id === 'folks' ? 'online' : 'chart') }
   $('open').onclick = () => { if (playing()) openBag() }
   $('view').onclick = look3
   $('pause').onclick = pause
@@ -888,8 +893,8 @@ export function createPlayer(world, canvas, camera, from) {
       if (game.awake) {
         sfx.right.x = Math.cos(yaw); sfx.right.z = -Math.sin(yaw)
         nearby(dt)
-        sfx.loop('rain', sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
-      } else { sfx.loop('rain', 0); sfx.loop('stream', 0); sfx.loop('portal', 0) }
+      } else { sfx.loop('stream', 0); sfx.loop('portal', 0) }
+      sfx.loop('rain', flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
       crowd.update(flow)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)
       if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it
@@ -920,7 +925,7 @@ export function createPlayer(world, canvas, camera, from) {
       world.bodies.begin()
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
       world.bodies.end()
-      minimap(pos, yaw, crowd.people, relics.marks)
+      minimap(pos, yaw, online.others(crowd.people), relics.marks)
       bars(); hud(dt)
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }

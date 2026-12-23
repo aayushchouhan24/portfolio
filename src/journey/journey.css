@@ -57,3 +57,29 @@
 #trip .ask{position:absolute;left:0;top:0;white-space:nowrap}
 #trip:has(.duel:not([hidden])) :is(.pads,.top,.street,.bar){display:none}
 @container (max-height:560px){#trip .duel{padding:10px 16px}#trip .duel i{height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .quit{top:58px}#trip .duel .blows{bottom:20px}}
+/* the menu, in the look of each world: the pages are menu.js */
+#trip .top.few>button+button{display:none}
+.veil{position:absolute;inset:0;z-index:8;background:#12042b}
+.veil:is(.in-white,.in-paper,.in-manga){background:#fff}
+#trip .esc{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:auto;outline:0;background:var(--back);backdrop-filter:blur(7px);color:var(--ink);font:var(--type);letter-spacing:var(--space,0)}
+#trip .esc .menu{grid-template-columns:repeat(2,min(250px,43cqw));gap:12px;padding:26px;max-height:100cqh;font:inherit;text-shadow:none}
+#trip .esc h2{margin:0 0 14px;font:var(--title)}
+#trip .esc .menu>p{color:inherit}
+#trip .esc :is(.menu>button,.slide){display:grid;place-items:center;height:auto;min-height:48px;padding:0 12px;font:inherit;letter-spacing:inherit;text-align:center;text-shadow:none;color:var(--ink);background:var(--face);border:var(--edge);border-radius:var(--round,0);box-shadow:var(--drop,none)}
+#trip .esc .slide{padding:0;overflow:hidden}
+#trip .esc .slide input::-webkit-slider-thumb{width:12px;height:48px;background:var(--hot);box-shadow:none}
+#trip .esc .slide input::-moz-range-thumb{width:12px;background:var(--hot);border:0}
+#trip .esc .menu>button:is(:hover,:focus-visible){background:var(--hot);color:var(--on)}
+#trip .esc .menu>button:disabled{opacity:.5}
+#trip .esc :is(dl,.folk li){background:var(--face);border:var(--edge);border-radius:var(--round,0)}
+#trip .esc dl{gap:7px 24px;padding:14px 18px}
+#trip .esc :is(dt,.folk li,.folk span){color:inherit}
+#trip .esc .folk span{opacity:.7}
+#trip .esc.in-flight{--back:radial-gradient(circle,#3b0f7a99,#0d0222e6);--ink:#fff;--face:#2b0f56cc;--edge:2px solid #b98cff;--hot:#c9a3ff;--on:#17042f;--drop:0 0 18px #9a5cff66;--type:400 17px/1.2 var(--pixel);--title:400 32px/1.1 var(--pixel)}
+#trip .esc.in-flight h2{text-shadow:0 0 22px #c08bff}
+#trip .esc.in-white{--back:#ffffffb8;--ink:#17171c;--face:#fff;--edge:1px solid #d5d5de;--hot:#17171c;--on:#fff;--drop:0 8px 26px #1b1b3014;--round:12px;--type:500 16px/1.2 system-ui,sans-serif;--title:300 38px/1.1 system-ui,sans-serif}
+#trip .esc.in-paper{--back:#f6eedbd9;--ink:#2b2118;--face:#fffaf0;--edge:2px dashed #2b2118;--hot:#2b2118;--on:#fffaf0;--type:italic 500 18px/1.2 var(--italic);--title:400 38px/1.1 var(--swash)}
+#trip .esc.in-manga{--back:radial-gradient(circle,#0b0b0f 24%,#0000 26%) 0 0/9px 9px,#ffffffa8;--ink:#0b0b0f;--face:#fff;--edge:3px solid #0b0b0f;--hot:#e4122f;--on:#fff;--drop:4px 4px 0 #0b0b0f;--type:inherit;--title:inherit;--space:.02em}
+#trip .esc.in-manga .menu{background:#fff;border:5px solid #0b0b0f;box-shadow:12px 12px 0 #e4122f;rotate:-1.2deg}
+#trip .esc.in-manga h2{padding:10px;font-size:32px;background:#0b0b0f;color:#fff}
+@container (max-height:560px){#trip .esc .menu{gap:8px;padding:12px}#trip .esc :is(.menu>button,.slide){min-height:44px}#trip .esc h2{margin:0 0 4px;font-size:22px!important}}

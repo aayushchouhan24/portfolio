@@ -1,5 +1,6 @@
 // Every sound of the block world: Minecraft's, by links to minecraft.wiki (wiki.js), or our own free recordings (SOUNDS.md), cut into one file by tools/sounds.py. The admin page says which. Silent until wake().
 import { BLOCKS } from '../world/land.js'
+import { bed } from './bed.js'
 import CLIPS from './sounds.json'
 import { S } from './settings.js'
 import { INSTEAD, WIKI } from './wiki.js'
@@ -84,14 +85,13 @@ export function createSound() {
     if (!g) {
       g = loops[name + group] = audio.createGain(); g.gain.value = 0
       g.connect(groups[group])
-      const next = (at, i) => {   // one take after the other, each a little into the last
-        const [b, from, long, gain] = ready[name][i % ready[name].length], s = audio.createBufferSource(), f = audio.createGain(), soft = min(0.4, long / 4)
-        s.buffer = b
-        f.gain.setValueAtTime(0, at); f.gain.linearRampToValueAtTime(gain, at + soft); f.gain.setValueAtTime(gain, at + long - soft); f.gain.linearRampToValueAtTime(0, at + long)
-        s.connect(f).connect(g); s.start(at, from, long)
-        s.onended = () => next(max(audio.currentTime, at + 2 * (long - soft)), i + 2)
-      }
-      fetchSet(name).then(() => { if (!ready[name]) return; const [, , long] = ready[name][0], t = audio.currentTime; next(t, 0); next(t + long - min(0.4, long / 4), 1) })
+      fetchSet(name).then(() => {
+        if (!ready[name]) return
+        const rate = ready[name][0][0].sampleRate, s = audio.createBufferSource()
+        const all = bed(ready[name].map(([b, from, long, gain]) => [b.getChannelData(0).subarray(floor(from * rate), floor((from + long) * rate)), gain]))
+        s.buffer = audio.createBuffer(1, all.length, rate); s.buffer.copyToChannel(all, 0)
+        s.loop = true; s.connect(g); s.start()   // the speaker repeats it by itself: it never waits for the page
+      })
     }
     g.gain.setTargetAtTime(volume, audio.currentTime, 0.5)
   }

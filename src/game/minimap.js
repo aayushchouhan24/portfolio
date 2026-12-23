@@ -1,3 +1,4 @@
+import { head, headOf } from './head.js'
 import { PORTAL, SIGN, VILLAGE } from '../world/spot.js'
 import { ROADS, follow } from '../world/island.js'
 import { H, LEVEL } from '../world/land.js'
@@ -30,10 +31,10 @@ export function bigMap(world, { pos, yaw, people, marks, names }, go) {
   g.drawImage(thin, 0, 0, side, side)
   g.setTransform(K, 0, 0, K, -from * K, -low * K)
   drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
-  for (const p of people) { g.fillStyle = '#000'; g.fillRect(p.pos.x - 1.6, p.pos.z - 1.6, 3.2, 3.2); g.fillStyle = '#7fe0ff'; g.fillRect(p.pos.x - 1, p.pos.z - 1, 2, 2) }
   g.save(); g.translate(pos.x, pos.z); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
   const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
   canvas.onclick = e => onLand(e, go); root.append(canvas)
+  for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
   marks.forEach((m, i) => pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}`, [['b', i + 1], ['span', names[i]]], { onclick: () => go(i) }))
   pin(PORTAL.x + 3, PORTAL.z - 2, 'button', 'pin gate', [['b', ''], ['span', 'My projects']], { onclick: () => go(marks.length) }); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
   return root
@@ -59,8 +60,12 @@ export function createMinimap(world) {
       const half = ACROSS / 2 - 4, k = m.to ? Math.min(1, half / Math.max(Math.abs(m.x - pos.x), Math.abs(m.z - pos.z), 1)) : 1, r = m.to ? 2.6 : 1.4
       diamond(g, pos.x + (m.x - pos.x) * k, pos.z + (m.z - pos.z) * k, r, m.has ? '#ffc24a' : m.to ? '#fff36b' : '#c78bff')
     }
-    g.fillStyle = '#fff'
-    for (const p of people) g.fillRect(p.pos.x - 1, p.pos.z - 1, 2, 2)
+    for (const p of people) {   // their heads; who is farther off is at the rim, and paler
+      const dx = p.pos.x - pos.x, dz = p.pos.z - pos.z, k = Math.min(1, (ACROSS / 2 - 4) / Math.max(Math.abs(dx), Math.abs(dz), 1)), x = pos.x + dx * k, z = pos.z + dz * k
+      g.globalAlpha = k < 1 ? 0.65 : 1
+      g.fillStyle = '#000'; g.fillRect(x - 3.5, z - 3.5, 7, 7); g.drawImage(headOf(p.name), x - 3, z - 3, 6, 6)
+    }
+    g.globalAlpha = 1
     g.setTransform(1, 0, 0, 1, size / 2, size / 2)
     g.rotate(-yaw)
     g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath()

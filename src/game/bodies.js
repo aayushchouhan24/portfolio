@@ -100,7 +100,7 @@ export function createBodies(make) {
   g.setAttribute('aLight', light)
   const shape = /* glsl */ `
     attribute vec4 aTiles, aLight;   // aTiles: top, side, bottom, front; top below zero: every side shows its whole tile
-    varying vec3 vUv, vAt, vIn, vWay; varying vec4 vL; varying float vSlab;
+    varying vec3 vUv; centroid varying vec3 vAt, vIn, vWay; centroid varying vec4 vL; varying float vSlab;
     void main() {
       bool whole = aTiles.x < 0.0;
       vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), n = abs(normal);
@@ -120,7 +120,7 @@ export function createBodies(make) {
     ${common}
     ${shade}
     uniform sampler2DArray uTiles;
-    varying vec3 vUv, vAt, vIn, vWay; varying vec4 vL; varying float vSlab;
+    varying vec3 vUv; centroid varying vec3 vAt, vIn, vWay; centroid varying vec4 vL; varying float vSlab;
     /** A flat thing is a slab cut out along its picture: we follow the eye through it to the first pixel that is there. */
     vec4 cut() {
       vec3 d = normalize(vWay), p = vIn + d * 1e-4;

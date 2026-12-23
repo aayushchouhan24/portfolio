@@ -43,6 +43,14 @@
 </pre>
         <form class="row" id="type"><input name="text" maxlength="200" placeholder="/" aria-label="Command" autocomplete="off" spellcheck="false" required><button>Run</button></form>
       </section>
+      <section>
+        <h2>Settings</h2>
+        <label class="row"><span>Copper golem comes after</span><select name="golem"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
+        <div class="row"><p id="broken" role="status"></p><button id="mend" type="button">Send him now</button></div>
+        <label class="row"><span>New ore grows every</span><select name="ore"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option></select></label>
+        <div class="row"><p>Ore under the island</p><button id="ore" type="button">Grow it now</button></div>
+        <label class="row"><span>Monsters</span><select name="monsters"><option value="0">None</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option></select></label>
+      </section>
       <section><h2>Sounds</h2><div class="row"><p id="sounds"></p><button id="swap" type="button"></button></div></section>
     </div>
   </main>

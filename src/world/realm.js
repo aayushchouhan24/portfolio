@@ -16,7 +16,9 @@ import { createLife } from './life.js'
 import { createMobs } from './mobs.js'
 import { createSky } from './sky.js'
 
-export const DAY_HALF = 12 * 3600e3, HOUR = 3600e3
+export const DAY_HALF = 12 * 3600e3
+/** What the admin page can set: [usual, least, most]. golem: seconds until the copper golem comes, ore: minutes until new ore grows, monsters: 0 none to 3 hard. */
+const RULES_OF = { golem: [600, 10, 86400], ore: [60, 1, 720], monsters: [2, 0, 3] }
 const SPARED = 5   // seconds no other player can hurt somebody who just came
 const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05 }, POSES = ['stand', 'sneak', 'flat', 'sit'], SECOND = 40, SEEN = 72, NIGHT = 3.2
 const { abs, floor, hypot, max, min } = Math, r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), whole = Number.isInteger
@@ -24,13 +26,17 @@ const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(
 
 const TALKERS = 7   // how many voices one hears at once: each is a line of its own from browser to browser
 /**
- * options: { hard() -> 0..3, staff: { kick(p), ban(p) } for operators, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, wait: ms until what is broken is put back }
+ * options: { hard() -> 0..3, staff: { kick(p), ban(p) } for operators, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, rules: see RULES_OF }
  * What comes back: join, leave, hear, update, keep.
  */
-export function createRealm({ hard = () => 2, staff, lights, clock = Date.now, memory, wait } = {}) {
+export function createRealm({ staff, lights, clock = Date.now, memory, rules: given, hard } = {}) {
+  const rules = Object.fromEntries(Object.entries(RULES_OF).map(([k, [usual]]) => [k, usual])), oreTime = () => floor(clock() / rules.ore / 60e3)
+  /** Takes over what is known and in range. Returns whether all of it was. */
+  const obey = wish => Object.entries(wish || {}).map(([k, v]) => { const of = Object.hasOwn(RULES_OF, k) && RULES_OF[k], ok = of && Number.isInteger(v) && v >= of[1] && v <= of[2]; if (ok) rules[k] = v; return ok }).every(Boolean)
+  obey(given); hard ??= () => rules.monsters
   /** Which island this is: its number, and the shape it was given. Count up when the land is made differently. */
   const stamp = () => `${epoch}.4`
-  let plain = generate(), epoch = floor(clock() / DAY_HALF), hour = floor(clock() / HOUR), ores = new Map(), shown = new Set(), warned = 0
+  let plain = generate(), epoch = floor(clock() / DAY_HALF), hour = oreTime(), ores = new Map(), shown = new Set(), warned = 0
   const blocks = plain.slice(), changed = new Set(), players = [], light = lights ? null : { blocks, sky: new Uint8Array(blocks.length), lamp: new Uint8Array(blocks.length) }, dirty = []
   let uid = 1
   const stone = c => plain[c]   // what a hidden ore looks like from outside
@@ -84,7 +90,7 @@ export function createRealm({ hard = () => 2, staff, lights, clock = Date.now, m
   let ground = null, repair = null
   const sky = game.sky = createSky(null), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game)
   ground = createGround(game)
-  repair = createRepair(game, { plain, built, clock, wait })
+  repair = createRepair(game, { plain, built, clock, wait: () => rules.golem * 1e3 })
   const hands = createHands(Object.assign(game, { ground }))
 
   // ---- ore: only what can be seen is ever told to anybody
@@ -521,13 +527,15 @@ export function createRealm({ hard = () => 2, staff, lights, clock = Date.now, m
 
   let beat = 0
   return {
-    run, role, game, players, join, leave, hear, profile, keep, renew, grow, post,
+    /** Changes some of the rules at once. Returns whether all of them were fine. */
+    tune(wish) { const ok = obey(wish); hour = oreTime(); return ok },
+    rules, repair, run, role, game, players, join, leave, hear, profile, keep, renew, grow, post,
     get reset() { return (epoch + 1) * DAY_HALF - clock() },
     update(dt) {
       dt = min(dt, 0.1)
       game.time += dt
-      if (floor(clock() / DAY_HALF) !== epoch) { epoch = floor(clock() / DAY_HALF); hour = floor(clock() / HOUR); warned = 0; renew(); send('say', 'The island is new again') }
-      else if (floor(clock() / HOUR) !== hour) { hour = floor(clock() / HOUR); grow(); send('say', 'New ore has grown under the island') }
+      if (floor(clock() / DAY_HALF) !== epoch) { epoch = floor(clock() / DAY_HALF); hour = oreTime(); warned = 0; renew(); send('say', 'The island is new again') }
+      else if (oreTime() !== hour) { hour = oreTime(); grow(); send('say', 'New ore has grown under the island') }
       const left = (epoch + 1) * DAY_HALF - clock()
       for (const [n, m] of [[1, 5], [2, 1]]) if (left < m * 60e3 && warned < n) { warned = n; send('say', `The island is made new in ${m} minute${m > 1 ? 's' : ''}. What you carry stays yours`) }
       if (!players.length) return

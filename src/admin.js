@@ -90,8 +90,18 @@ function show(d) {
   fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : 'Here now']), '')
   $('sounds').textContent = d.wiki ? 'Visitors hear the sounds of minecraft.wiki.' : 'Visitors hear our own free sounds.'
   $('swap').textContent = d.wiki ? 'Use our own' : 'Use minecraft.wiki'
+  for (const s of document.querySelectorAll('select')) {
+    const v = d.rules[s.name]
+    if (![...s.options].some(o => +o.value === v)) s.add(new Option(v, v))
+    if (!s.disabled) s.value = v
+  }
+  const { broken, golem, working } = d.world, wait = Math.ceil(golem / 1000)
+  $('broken').textContent = !broken ? 'Nothing is broken.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
   place(d.here)
 }
+for (const s of document.querySelectorAll('select')) s.onchange = async () => { const v = +s.value; s.disabled = true; await act('tune', { rules: { [s.name]: v } }); s.disabled = false; s.value = state.rules[s.name] }
+$('mend').onclick = () => act('mend')
+$('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.') }
 for (const [text, command] of [['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night'], ['Rain', '/weather rain'], ['Clear', '/weather clear']]) $('quick').append(button(text, () => run(command)))
 $('quick').append(button('New island', () => confirm('Make the island new? Everything people built or put into chests on it is gone. What they carry stays.') && act('renew').then(() => chart().catch(() => {})), 'bad'))
 $('swap').onclick = () => act('sounds', { wiki: !state.wiki })

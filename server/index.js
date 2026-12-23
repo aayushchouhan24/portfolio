@@ -17,7 +17,7 @@ export const nameOf = s => { const n = String(s ?? '').replace(/[^A-Za-z0-9_ ]/g
 
 /** Keeps players and the world in Mongo, or in memory where there is no database. */
 export async function openStore(uri) {
-  if (!uri) { const all = new Map(), accounts = new Map(), sessions = new Map(), roles = new Map(); let wiki = true; log('no MONGODB_URI: nothing is kept'); return { role: async k => roles.get(k), roles: async () => [...roles.values()], setRole: async (k, d) => { if (d.op || d.banned) roles.set(k, { _id: k, ...d }); else roles.delete(k) }, find: async t => [...all].filter(([, d]) => d.name?.toLowerCase().includes(t.toLowerCase())).slice(0, 20).map(([key, d]) => ({ key, name: d.name })), wiki: async () => wiki, setWiki: async on => { wiki = on }, account: async id => accounts.get(id) || null, addAccount: async d => !accounts.has(d._id) && !!accounts.set(d._id, d), session: async k => sessions.get(k) || null, addSession: async d => { sessions.set(d._id, d) }, endSession: async k => { sessions.delete(k) }, forget: async k => { all.delete(k) }, player: async k => all.get(k) || null, savePlayer: async (k, d) => { all.set(k, d) }, world: async () => null, saveWorld: async () => {} } }
+  if (!uri) { const all = new Map(), accounts = new Map(), sessions = new Map(), roles = new Map(); let wiki = true, rules = {}; log('no MONGODB_URI: nothing is kept'); return { role: async k => roles.get(k), roles: async () => [...roles.values()], setRole: async (k, d) => { if (d.op || d.banned) roles.set(k, { _id: k, ...d }); else roles.delete(k) }, find: async t => [...all].filter(([, d]) => d.name?.toLowerCase().includes(t.toLowerCase())).slice(0, 20).map(([key, d]) => ({ key, name: d.name })), wiki: async () => wiki, setWiki: async on => { wiki = on }, rules: async () => rules, setRules: async d => { rules = d }, account: async id => accounts.get(id) || null, addAccount: async d => !accounts.has(d._id) && !!accounts.set(d._id, d), session: async k => sessions.get(k) || null, addSession: async d => { sessions.set(d._id, d) }, endSession: async k => { sessions.delete(k) }, forget: async k => { all.delete(k) }, player: async k => all.get(k) || null, savePlayer: async (k, d) => { all.set(k, d) }, world: async () => null, saveWorld: async () => {} } }
   const db = (await new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect()).db('portfolio'), players = db.collection('players'), worlds = db.collection('world'), accounts = db.collection('accounts'), sessions = db.collection('sessions'), roles = db.collection('roles'), settings = db.collection('settings')
   await sessions.createIndex({ seen: 1 }, { expireAfterSeconds: 90 * 86400 })
   return {
@@ -29,6 +29,9 @@ export async function openStore(uri) {
     find: async text => (await players.find({ name: { $regex: text.replace(/[^\w ]/g, ''), $options: 'i' } }, { projection: { name: 1, seen: 1 } }).sort({ seen: -1 }).limit(20).toArray()).map(d => ({ key: d._id, name: d.name, seen: d.seen })),
     wiki: async () => (await settings.findOne({ _id: 'sounds' }))?.wiki ?? true,
     setWiki: wiki => settings.updateOne({ _id: 'sounds' }, { $set: { wiki } }, { upsert: true }),
+    /** What the admin page has set, see realm.js. */
+    rules: async () => (await settings.findOne({ _id: 'rules' }))?.is,
+    setRules: is => settings.updateOne({ _id: 'rules' }, { $set: { is } }, { upsert: true }),
     account: _id => accounts.findOne({ _id }),
     addAccount: d => accounts.insertOne({ ...d, made: new Date() }).then(() => true, e => { if (e.code === 11000) return false; throw e }),
     session: _id => sessions.findOneAndUpdate({ _id }, { $set: { seen: new Date() } }),
@@ -63,7 +66,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, password = p
     if (!await ours()) throw new Error('the other machine has the world')
     store ??= given || await openStore(uri)
     accounts = createAccounts(store, password)
-    realm = createRealm({ staff, memory: await store.world(), wait: process.env.MEND ? process.env.MEND * 1e3 : undefined })   // MEND: seconds until the copper golem comes, to try him out
+    realm = createRealm({ staff, memory: await store.world(), rules: await store.rules() })
     log('awake')
   })().catch(e => { waking = null; throw e })
   /** Whether we may run the world. The main machine does so even when Redis is away; the spare one never without its word. */

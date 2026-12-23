@@ -7,7 +7,7 @@ import { ITEMS } from '../src/world/items.js'
 import { SEA, SPAWN, PORTAL } from '../src/world/spot.js'
 import { SECRETS } from '../src/world/tale.js'
 import { landing } from '../src/world/landing.js'
-import { createRealm, DAY_HALF, HOUR } from '../src/world/realm.js'
+import { createRealm, DAY_HALF } from '../src/world/realm.js'
 
 let now = 5 * DAY_HALF + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
@@ -123,6 +123,11 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= golem().says } }
   assert.deepEqual(wall.filter(c => cell(...c) !== c[3]), [], 'all is back'); assert(worked > 2, 'the golem did it'); assert.match(said || '', /Muskan/)
   go(40); assert.equal(cell(...far), was); assert(!golem(), 'and off he goes'); assert.equal(own.keep().broken.length, 0)
+  {   // the wait can be set, and he can be sent at once
+    const quick = createRealm({ clock: () => 1e12 + now, rules: { golem: 30, ore: 'x' } }), q = quick.join(null, () => {}, 'Ada'), run = s => { for (let i = 0; i < s * 20; i++) { now += 50; q.life.hp = 20; quick.update(0.05) } }, hole = () => quick.game.ground.dig([far.slice()], null, false, q)
+    assert.equal(quick.rules.ore, 60); q.life.god = true; q.me.pos.set(20, 60, 20); hole(); run(25); assert.equal(quick.repair.broken.size, 1); run(8); assert.equal(quick.repair.broken.size, 0, 'after 30 seconds')
+    assert(quick.tune({ golem: 3600 })); hole(); run(40); assert.equal(quick.repair.broken.size, 1); quick.repair.hurry(); run(2); assert.equal(quick.repair.broken.size, 0, 'at once')
+  }
   // what they do not see, or what a server that was off has missed, is put back too; what people built there meanwhile stays
   const late = createRealm({ clock: () => 1e12 + now, memory: kept }); late.join(null, () => {}, 'x').me.pos.set(20, 60, 20); for (let i = 0; i < 400; i++) late.update(0.05)
   assert.deepEqual(wall.filter(c => late.game.world.get(...c) !== c[3]), [])
@@ -206,7 +211,7 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
 {
   a.slots[5] = { id: 'gold', n: 7 }; a.ender[1] = { id: 'emerald', n: 3 }; set(100, 40, 100, ID.brick)
   const before = [...L.ORES].length && [...Array(40).keys()].map(i => get(60 + i, 12, 80)).join()
-  now += HOUR; run(0.1); let differs = 0; for (let x = 20; x < 140; x++) for (let z = 20; z < 140; z++) differs += L.ORES.has(get(x, 12, z)); assert(differs > 50, 'there is ore'); assert.equal(get(100, 40, 100), ID.brick, 'the hour leaves buildings alone')
+  now += 3600e3; run(0.1); let differs = 0; for (let x = 20; x < 140; x++) for (let z = 20; z < 140; z++) differs += L.ORES.has(get(x, 12, z)); assert(differs > 50, 'there is ore'); assert.equal(get(100, 40, 100), ID.brick, 'the hour leaves buildings alone')
   const kept = realm.keep(), again = createRealm({ clock: () => now, memory: kept }); assert.equal(again.game.world.get(100, 40, 100), ID.brick, 'a restart forgets nothing')
   now += DAY_HALF; run(0.1); assert.equal(get(100, 40, 100), ID.air); assert.equal(a.slots[5].n, 7); assert.equal(a.ender[1].n, 3)
   const known = JSON.parse(JSON.stringify(realm.profile(a))); realm.leave(a); const c = come(known, 'Ada'); assert.equal(c.slots[5].n, 7); assert.equal(c.ender.find(s => s?.id === 'diamond').n, 5); assert(c.found.has('start'))

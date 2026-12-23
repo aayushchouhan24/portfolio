@@ -12,7 +12,7 @@ export function createAdmin({ owns, enter, leave, origins, wake, store, realm, p
     return {
       here: r.players.map(p => ({ key: own(p), name: p.name, account: !!present.get(own(p))?.account, op: p.op, owner: !!present.get(own(p))?.owner, creative: p.life.god, hp: p.life.dead ? 0 : p.life.hp, level: p.life.level, at: p.gone ? null : p.me.pos.toArray().map(Math.round), minutes: Math.round((Date.now() - present.get(own(p))?.came) / 60e3) })),
       roles: roles.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned })),
-      world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, reset: r.reset, creatures: r.game.mobs.list.length }, wiki: await store().wiki(),
+      world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, reset: r.reset, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, golem: r.repair.next, working: !!r.repair.golem }, rules: r.rules, wiki: await store().wiki(),
     }
   }
   const isKey = k => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)
@@ -36,6 +36,9 @@ export function createAdmin({ owns, enter, leave, origins, wake, store, realm, p
     async kick({ key }) { if (isKey(key) && !present.get(key)?.owner) kick(key, 4013); return look() },
     async run({ text }) { return { lines: realm().run(null, text), ...await look() } },
     async renew() { realm().renew(); return look() },
+    async tune({ rules }) { if (!rules || typeof rules !== 'object' || !realm().tune(rules)) throw new Error('odd'); await store().setRules({ ...realm().rules }); return look() },
+    async mend() { realm().repair.hurry(); return look() },
+    async ore() { realm().grow(); return look() },
     async sounds({ wiki }) { if (typeof wiki !== 'boolean') throw new Error('odd'); await store().setWiki(wiki); return look() },
   }
   return async function admin(req, res, ip) {

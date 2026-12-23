@@ -80,6 +80,6 @@ export const pages = touch => [
   ['Staying alive', 'Hit a tree for wood. Make planks, a crafting table, a pickaxe. Eat when you are hungry.', 'Monsters come at night. Sleep in a bed, or stay near light.'],
   ['Boats', 'Five planks make a boat. Put it on the water, right click to get in, steer with W A S D.', 'Shift takes you out. Hit it to take it with you.'],
   ['Endermen', 'Tall, black, purple eyes. They leave you alone until you look them in the face. They hate water.', 'Their pearls take you to where you throw them, and that hurts a little.'],
-  ['A shared world', 'Other people walk here too. They can fight you, and you them.', 'The island is made new every 12 hours, and new ore grows every hour. What you carry stays yours.'],
+  ['A shared world', 'Other people walk here too. They can fight you, and you them.', 'The island is made new every 12 hours, and new ore grows in between. What you carry stays yours.'],
   ['Your ender chest', 'You began with one. Put it down anywhere, open it, take it back with your bare hands.', 'Nobody but you sees what is inside, and it survives everything.'],
 ]

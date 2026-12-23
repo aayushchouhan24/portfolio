@@ -3,7 +3,7 @@ import { BLOCKS, H, HEAT, ID, LEVEL, W, at } from './land.js'
 import { SIGN } from './spot.js'
 import { blocked } from './body.js'
 
-const { floor, hypot } = Math, WAIT = 600e3, REACH = 5, ONCE = 500   // ms until he comes, how far his arms go, how many blocks he looks at together
+const { floor, hypot } = Math, REACH = 5, ONCE = 500   // how far his arms go, how many blocks he looks at together
 const xyz = c => [c % W, floor(c / W / W), floor(c / W) % W], any = list => list[floor(Math.random() * list.length)]
 const lost = id => !id || id === ID.fire || LEVEL[id] >= 0 || HEAT[id] >= 0, source = id => !LEVEL[id] || !HEAT[id]
 const halves = id => /^(Door|Bed|Tallgrass)/i.test(BLOCKS[id].name)
@@ -15,8 +15,8 @@ const CURSES = [
 /** What he says about somebody: the name of a player, 'a creeper', or '' when nobody knows. */
 export const curse = who => { const text = any(CURSES)(!who ? 'you vandal' : who.replace(/^an? /, 'stupid ')); return text[0].toUpperCase() + text.slice(1) }
 
-/** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms. */
-export function createRepair(game, { plain, built, clock, wait = WAIT }) {
+/** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until he comes. */
+export function createRepair(game, { plain, built, clock, wait }) {
   const { world, mobs } = game, broken = new Map()   // cell: [when, who], the oldest first
   let golem = null, beat = 0, idle = 0, stuck = 0, speech = 0, best = Infinity
   const near = (x, y, z, far) => game.players.some(p => !p.gone && hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
@@ -65,7 +65,7 @@ export function createRepair(game, { plain, built, clock, wait = WAIT }) {
       if ((beat -= dt) > 0) return
       beat += 0.25; if (beat < 0) beat = 0
       const now = clock(), due = []
-      for (const [c, [when]] of broken) { if (now - when < wait || due.length >= ONCE) break; due.push(c) }
+      for (const [c, [when]] of broken) { if (now - when < wait() || due.length >= ONCE) break; due.push(c) }
       if (!due.length) { if (golem) { golem.to = null; if ((idle += 0.25) > 8) leave() } return talk() }
       idle = 0
       const [gx, gy, gz] = golem ? [golem.pos.x, golem.pos.y + 0.7, golem.pos.z] : xyz(due[0]), far = c => { const [x, y, z] = xyz(c); return hypot(x + 0.5 - gx, y + 0.5 - gy, z + 0.5 - gz) }
@@ -85,6 +85,10 @@ export function createRepair(game, { plain, built, clock, wait = WAIT }) {
       }
       talk()
     },
+    /** ms until he comes, or null when nothing is broken. */
+    get next() { const [first] = broken.values(); return first ? Math.max(0, first[0] + wait() - clock()) : null },
+    /** Whatever is broken now is due at once. */
+    hurry() { for (const b of broken.values()) b[0] = 0 },
     clear() { broken.clear(); golem = null },
   }
   /** Somebody is near: he tells them what he thinks of whoever did it. */

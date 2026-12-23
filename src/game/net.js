@@ -11,11 +11,19 @@ const kept = (key, value) => { try { if (value !== undefined) localStorage.setIt
 /** on: { hear(event), state(where), spot() -> where we stand, landed() -> we see the world: from then on it is not changed for another without asking }. where: 'shared', 'alone', 'lost' or 'elsewhere' (open in another window). state hears why as well: 'kicked' or 'banned'. */
 export function createLink(on) {
   let ws = null, own = null, where = '', patience = 0, retry = 0, landed = false, home = 0, stay = 0
+  let hang = null, answers = false   // ends the line from our side; whether this one answers our pings
+  let cut = null, since = 0   // why the line broke last, as a number of the browser
+  const pings = []   // { at, back: ms until the answer, gone: its line broke }, the last half minute
   const go = (to, why) => { if (to !== where) { where = to; on.state(to, why) } }
   const link = {
-    /** How we are known: { as: '' for a guest, 'google' or our ID, google: the id of the site at Google or '', nonce }. */
-    me: { as: '', google: '', nonce: '' },
+    /** How we are known: { as: '' for a guest, 'google' or our ID, google: the id of the site at Google or '', nonce, linked: whether Google opens our account }. */
+    me: { as: '', google: '', nonce: '', linked: false },
     get where() { return where },
+    /** How good the line is: { ping: ms there and back, loss: percent of the last half minute that came late, by more than a second, or never; cut: why it broke last }. */
+    get line() {
+      const now = performance.now(), done = pings.filter(p => p.back || p.gone || now - p.at > 1000), quick = pings.filter(p => p.back).slice(-5).map(p => p.back).sort((a, b) => a - b)
+      return { ping: quick.length ? Math.round(quick[quick.length >> 1]) : null, loss: done.length ? Math.round(done.filter(p => !p.back || p.back > 1000).length / done.length * 100) : 0, cut }
+    },
     /** The shared world answers, though we play alone. */
     ready: false,
     send(wish) { if (where === 'shared') { if (ws.readyState === 1) ws.send(JSON.stringify(wish)) } else own?.postMessage(wish) },
@@ -36,37 +44,46 @@ export function createLink(on) {
   function dial(sure) {
     clearTimeout(retry)
     if (ws) return
-    let mine = false
+    let mine = false, over = false; answers = false
     const s = ws = new WebSocket(HOMES[home]), slow = home < HOMES.length - 1 && setTimeout(() => s.close(), QUICK)
     s.onopen = () => {
       clearTimeout(slow)
       if (own && sure !== true && on.landed()) { link.ready = true; on.state(where); s.close(); return }   // we have settled in: only when asked
-      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed]))
+      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed, ...(landed && cut ? [cut.code] : [])]))
     }
     s.onmessage = ({ data }) => {
       for (const e of JSON.parse(data)) {
+        if (e[0] === 'bye') return end({ code: e[1] })
+        if (e[0] === 'pong') { answers = true; const p = pings.find(p => !p.back && !p.gone); if (p) p.back = performance.now() - p.at; continue }   // they come back in order
         if (e[0] !== 'key') { on.hear(e); continue }
         kept('realm', e[1])
         if (!e[2]) { kept('name', ''); continue }   // we go out and come in again as somebody else
         link.me = e[2]
-        mine = landed = true; stay = STAY
+        mine = landed = true; stay = STAY; since = performance.now()
         clearTimeout(patience)
         own?.terminate(); own = null
         link.ready = false
         go('shared')
       }
     }
-    s.onclose = ({ code }) => {
+    s.onclose = end
+    hang = end
+    function end({ code }) {
+      if (over) return
+      over = true; s.onmessage = null; s.close()
       ws = null; clearTimeout(slow)
+      for (const p of pings) if (!p.back) p.gone = true
+      if (mine) cut = { code, after: Math.round((performance.now() - since) / 1000) }
       if (code === 4009) return go('elsewhere')
       if (code === 4011) return dial(true)
       if (code === 4013 || code === 4014) { clearTimeout(patience); if (where === 'shared') where = 'lost'; return alone(code === 4013 ? 'kicked' : 'banned') }   // sent out: on in a world of our own
-      if (mine) { home = 0; go('lost'); patience = setTimeout(() => alone(), PATIENCE * 2); retry = setTimeout(dial, 1000) }
+      if (mine) { home = 0; go('lost'); patience = setTimeout(() => alone(), PATIENCE * 2); retry = setTimeout(dial, code === 1012 ? 1000 : 100) }   // 1012: it starts anew, that takes a moment
       else if (home === 0 && stay > 0 && --stay) retry = setTimeout(dial, 1000)
       else if (home < HOMES.length - 1) { home++; dial(sure) }
       else { home = 0; retry = setTimeout(dial, where === 'lost' ? 2000 : on.landed() ? AGAIN : SOON) }
     }
   }
+  setInterval(() => { if (where !== 'shared' || ws?.readyState !== 1) return; pings.push({ at: performance.now(), back: 0 }); if (pings.length > 30) pings.shift(); ws.send('["ping"]'); if (answers && pings.filter(p => !p.back && !p.gone).length > 6) hang({ code: 4000 }) }, 1000)   // 4000: silent for six seconds
   patience = setTimeout(() => alone(), PATIENCE)
   dial()
   return link

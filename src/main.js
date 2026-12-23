@@ -1,6 +1,7 @@
-import { DURATION, LAND } from './film/story.js'
+import { DIVE, DURATION, LAND } from './film/story.js'
 import { decipher } from './film/decipher.js'
 import { loadPack } from './film/pack.js'
+import { feel } from './tilt.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
@@ -25,6 +26,8 @@ function openSite(plain) {
   if (plain) { document.body.classList.add('plain'); $('site').hidden = false }
   if (opened) return
   opened = true
+  $('skip').hidden = true
+  if (!plain) try { localStorage.film = 1 } catch {}   // from the next visit on the film can be skipped
   if (!plain) hold().catch(() => {})
   if (!theme.paused) fadeOut()
   document.body.classList.remove('loading')
@@ -43,6 +46,7 @@ async function start() {
   let begin, asked
   const enter = withSound => {
     asked = withSound
+    feel().catch(() => {})
     full().catch(() => {})
     $('enter').inert = true
     if (begin) return begin()
@@ -68,6 +72,8 @@ async function start() {
 
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
   let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower
+  const RUSH = 2   // seconds a skip takes to reach the eye
+  let rush = null   // { from, at }: where the skip began and how long it runs
   let last = 0, drift = 0, sound = false, loading = false, failed = false
   /** A controller may start the film but not the music, for browsers want a key or a click for that: it joins in with the first one. */
   const late = () => { if (opened) return; theme.currentTime = film.t; theme.play().then(() => { sound = true }, () => {}) }
@@ -77,10 +83,12 @@ async function start() {
       if (withSound) sound = await theme.play().then(() => true, () => false)   // blocked or missing: the film still runs
       if (withSound && !sound) for (const what of ['pointerdown', 'keydown']) addEventListener(what, e => { if (e.isTrusted && !sound) late() })
       film.running = true
+      try { $('skip').hidden = !localStorage.film } catch {}   // no storage: like the first time
     },
   }
+  $('skip').onclick = () => { $('skip').hidden = true; if (!rush && !opened) { rush = { from: film.t, at: 0 }; wanted = speed = theme.playbackRate = 1 } }
   addEventListener('wheel', e => {
-    if (!film.running || opened || e.ctrlKey) return
+    if (!film.running || opened || rush || e.ctrlKey) return
     wanted = Math.max(0.25, Math.min(4, wanted * 2 ** (-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) / 200)))
     const near = Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
     $('speed').textContent = `${+near.toFixed(near < 1 ? 2 : 1)}×`
@@ -90,7 +98,14 @@ async function start() {
   const loop = now => {
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).catch(e => { console.error(e); failed = true }) }   // not one byte of the block world before the film runs
     if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
-    if (film.running) {
+    if (film.t > DIVE - RUSH) $('skip').hidden = true   // nothing left to skip
+    if (rush && !opened) {   // the film races to the eye, and is at its own pace when it starts and when it gets there
+      const was = rush.at, k = Math.min(1, (rush.at += Math.min(0.1, (now - last) / 1000)) / RUSH)
+      film.t = rush.from + rush.at + (DIVE - RUSH - rush.from) * k * k * (3 - 2 * k)
+      theme.volume = Math.abs(2 * k - 1)
+      if (sound && was < RUSH / 2 && rush.at >= RUSH / 2) theme.currentTime = DIVE - RUSH + rush.at   // silent just now: the music jumps ahead
+      if (k === 1) { rush = null; sound = false; theme.volume = 1 }   // from here the film no longer waits for the music: a slow line would hold it at the eye
+    } else if (film.running) {
       // The music leads, but its clock ticks unevenly. Following it tick by tick shakes the picture, so only our pace bends toward it.
       const goal = opened ? 1 : Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
       speed = Math.abs(goal - speed) < 0.01 ? goal : speed + (goal - speed) * Math.min(1, (now - last) / 120)

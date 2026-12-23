@@ -21,6 +21,7 @@ import { createMobs } from '../world/mobs.js'
 import { createLink } from './net.js'
 import { createScreens, paint } from './screens.js'
 import { S, watch } from './settings.js'
+import { tilts } from '../tilt.js'
 import { createSky } from '../world/sky.js'
 import { createSound } from './sound.js'
 import { createTalk } from './talk.js'
@@ -84,7 +85,7 @@ export function createPlayer(world, canvas, camera, from) {
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
   const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where, why) {
     if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
-    if (where === 'lost') say('The line is broken. Trying again')
+    if (where === 'lost') setTimeout(() => { if (link.where === 'lost') say('The line is broken. Trying again') }, 2500)   // mostly it is back before anybody notices
     if (where === 'elsewhere') say('You are playing in another window')
     if (where !== 'shared') { away = null; game.talk?.near([]) }
   } })
@@ -113,6 +114,7 @@ export function createPlayer(world, canvas, camera, from) {
     },
     named(name) { game.name = name },
     account(text) { game.refused?.(text) },
+    linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
       if (player.away === FILM) given = [x, y, z]
       else if (!soft || Math.hypot(pos.x - x, pos.z - z) > 6 || Math.abs(pos.y - y) > 4) { pos.set(x, y, z); v.set(0, 0, 0); high = y }
@@ -621,7 +623,10 @@ export function createPlayer(world, canvas, camera, from) {
   })
   addEventListener('keyup', e => { if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
-  const steer = (x, y, k) => { if (life.dead || asleep) return; k *= Math.max(0.05, S.speed / 100); const up = p => Math.max(-1.55, Math.min(1.55, p - (S.invert ? -y : y) * k)); if (free) { free.yaw -= x * k; free.pitch = up(free.pitch) } else { yaw -= x * k; pitch = up(pitch) } }
+  /** Turns our look: to the left and up, in radians. */
+  const face = (left, up) => { if (life.dead || asleep) return; const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
+  const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100); face(-x * k, (S.invert ? y : -y) * k) }
+  tilts((yaw, pitch) => { if (touch && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
   addEventListener('mousemove', e => {
     if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
     else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
@@ -794,6 +799,7 @@ export function createPlayer(world, canvas, camera, from) {
       `${fps} fps`,
       heap && `Memory: ${Math.round(heap / 1048576)} MB`,
       `World: ${link.where === 'shared' ? `shared, ${game.who} online` : 'alone'}`,
+      link.where === 'shared' && `Ping: ${link.line.ping ?? '-'} ms, loss: ${link.line.loss}%${link.line.cut ? `, last cut: ${link.line.cut.code} after ${link.line.cut.after} s` : ''}`,
       `Creatures: ${count(m => !m.kind.boat)}, boats: ${count(m => m.kind.boat)}, things: ${drops.items.length}`,
       '',
       `XYZ: ${f(pos.x)} / ${f(pos.y)} / ${f(pos.z)}`,

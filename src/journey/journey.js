@@ -17,6 +17,7 @@ import { createBlockShip } from './ship.js'
 import { createCarry, createStage, smooth, through } from './stage.js'
 import { createTones } from './tones.js'
 import { createWhite } from './white.js'
+import { tilts } from '../tilt.js'
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run' }
@@ -171,6 +172,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   at(window, 'blur', () => { for (const k in keys) keys[k] = false })
   at(document, 'pointerlockchange', () => { const had = held; held = document.pointerLockElement === canvas; if (held) asking = 0; else if (had && open()) go('pause') })
   at(window, 'mousemove', e => { if (held && open()) { turn.dx += e.movementX * 0.0022; turn.dy += e.movementY * 0.0022 } })
+  on.signal.addEventListener('abort', tilts((yaw, pitch) => { if (touch && open()) { turn.dx -= yaw * options.tilt / Math.max(5, options.speed); turn.dy -= pitch * options.tilt / Math.max(5, options.speed) * (options.invert ? -1 : 1) } }))   // one to one: what the options do to a finger is taken out again
   at(window, 'mousedown', e => { if (touch || e.target !== canvas && !live.contains(e.target) || !open()) return; if (!held) return grab(); if (e.button === 0) once.hit = true; if (e.button === 2) once.dash = true })
   at(canvas, 'pointerdown', e => {
     if (e.pointerType === 'mouse' || !open()) return

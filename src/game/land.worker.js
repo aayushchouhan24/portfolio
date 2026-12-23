@@ -2,13 +2,15 @@
 import { SPAWN } from '../world/spot.js'
 import { SECRETS } from '../world/tale.js'
 import { CHUNK, W, above, built, edit, generate, mesh, relight } from '../world/land.js'
+import { sight } from '../world/sight.js'
 
 const blocks = generate(), land = { blocks, sky: new Uint8Array(blocks.length), lamp: new Uint8Array(blocks.length) }
 const send = (keys, more = {}) => {
   const chunks = keys.map(key => ({ key, ...mesh(land, key % 100, Math.floor(key / 100)) }))
-  postMessage({ chunks, ...more }, [...chunks.flatMap(c => [c.solid.buffer, c.water.buffer]), ...Object.values(more).map(a => a.buffer)])
+  postMessage({ chunks, ...more }, [...chunks.flatMap(c => [c.solid.buffer, c.water.buffer, c.parts.buffer]), ...Object.values(more).map(a => a.buffer)])
 }
 relight(land)
+sight(land)
 const all = Array.from({ length: (W / CHUNK) ** 2 }, (_, i) => [i % (W / CHUNK), Math.floor(i / (W / CHUNK))]), away = ([x, z]) => Math.hypot((x + 0.5) * CHUNK - SPAWN[0], (z + 0.5) * CHUNK - SPAWN[2])
 for (const [cx, cz] of all.sort((a, b) => away(a) - away(b))) send([cx + cz * 100])
 const map = new Uint8ClampedArray(W * W * 4)

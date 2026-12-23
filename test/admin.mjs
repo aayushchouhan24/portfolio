@@ -3,9 +3,12 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { inflateRawSync } from 'node:zlib'
 import WebSocket from 'ws'
-import { attach } from '../server/index.js'
+import { seal } from '../server/accounts.js'
+import { attach, openStore } from '../server/index.js'
 
-const http = createServer((q, s) => world.admin(q, s)), world = await attach(http, { uri: '', origins: [], password: 'right one' })
+const store = await openStore(''), player = 'a'.repeat(64)
+await store.addAccount({ _id: 'aayush', player, ...await seal('right one') }); await store.setRole(player, { admin: true, name: 'Aayush' })
+const http = createServer((q, s) => world.admin(q, s)), world = await attach(http, { uri: '', store, origins: [] })
 await new Promise(r => http.listen(0, '127.0.0.1', r))
 const host = `127.0.0.1:${http.address().port}`, wait = ms => new Promise(r => setTimeout(r, ms))
 const post = async (body, headers = {}) => { const r = await fetch(`http://${host}/realm/admin`, { method: 'POST', headers, body: JSON.stringify(body) }); return { code: r.status, ...await r.json() } }
@@ -34,7 +37,7 @@ let d = await ask('look'); assert.equal(d.code, 200); assert.deepEqual(d.here.ma
 const key = n => d.here.find(p => p.name === n).key, ada = key('Ada'), bo = key('Bo')
 
 // an operator, now and when they come back
-d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find(p => p.key === ada).op); assert.deepEqual(d.roles.map(r => r.name), ['Ada'])
+d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find(p => p.key === ada).op); assert.deepEqual(d.roles.map(r => [r.name, r.admin]).sort(), [['Aayush', true], ['Ada', false]])
 a.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(a.lines().some(l => /time is noon/.test(l)))
 b.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(b.lines().some(l => /Only operators/.test(l)))
 a.ws.close(); await wait(150); const a2 = await come('Ada', a.word); assert(a2.news.findLast(n => n[0] === 'commands')[1].some(c => c[0] === 'ban'), 'still an operator')
@@ -57,7 +60,13 @@ assert.equal((await ask('mend')).rules.golem, 30); assert.equal((await ask('ore'
   assert.equal((await ask('role', { key: me.key, op: false, banned: true })).code, 500); await ask('run', { text: '/ban Aayush' }); await ask('run', { text: '/kick Aayush' }); await wait(200); assert.equal(o.code, 0)
   o.ws.send(JSON.stringify(['name', 'Bo'])); await wait(200); assert((await ask('look')).here.some(p => p.name === 'Aayush')); o.ws.close()
 }
+{   // with Google: each nonce is good for one try
+  const { nonce } = await post({ do: 'door' }), go = n => post({ do: 'google', token: 'a.b.c', nonce: n }); assert.match(nonce, /^[\w-]{22}$/)
+  assert.match((await go('made up')).error, /too long/); assert.equal((await go()).code, 401); assert.match((await go(nonce)).error, /did not confirm/); assert.match((await go(nonce)).error, /too long/)
+}
 for (let i = 0; i < 10; i++) await enter('aayush', `guess ${i}`)
 assert.match((await enter('aayush', 'right one')).error, /Too many/, 'nobody guesses for long'); assert.equal((await ask('look')).code, 200, 'whoever is in stays in')
+assert.equal((await ask('role', { key: player, op: false, banned: true })).code, 500, 'no admin is banned from the page')
+await store.setRole(player, { name: 'Aayush' }); assert.equal((await ask('look')).code, 401, 'without the role the door is shut at once'); await store.setRole(player, { admin: true, name: 'Aayush' })
 assert.equal((await ask('leave')).code, 200); assert.equal((await ask('look')).code, 401, 'logged out')
 await world.close(); console.log('admin ok'); process.exit(0)

@@ -1,6 +1,7 @@
 // The block world as plain data: what is where, how light falls, and which faces can be seen. No three.js, so the worker can run it too.
 import { SEA, SIGN, SPAWN } from './spot.js'
 import { settle } from './places.js'
+import { sight } from './sight.js'
 import { WIDE, hash, island, kindOf, noise, rough, smooth } from './island.js'
 
 export const W = WIDE, H = 64, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
@@ -96,7 +97,9 @@ export const HEAT = Int8Array.from(BLOCKS, b => b.name === 'Lava' ? 0 : b.name =
 const FLUID = Uint8Array.from(BLOCKS, (_, i) => LEVEL[i] >= 0 ? 1 : HEAT[i] >= 0 ? 2 : 0)
 /** How high water or lava stands in its cell, with no water above it. */
 export const brim = id => (8 - ((FLUID[id] > 1 ? HEAT : LEVEL)[id] & 7)) / 9
-const SEE = Uint8Array.from(BLOCKS, b => +!!b.see), PLANT = Uint8Array.from(BLOCKS, b => +!!b.plant), THIN = Uint8Array.from(BLOCKS, b => +!!b.thin), GLOW = Uint8Array.from(BLOCKS, b => b.glow || 0)
+/** Whether light and looks go through a block. */
+export const SEEN = Uint8Array.from(BLOCKS, b => +!!b.see)
+const SEE = SEEN, PLANT = Uint8Array.from(BLOCKS, b => +!!b.plant), THIN = Uint8Array.from(BLOCKS, b => +!!b.thin), GLOW = Uint8Array.from(BLOCKS, b => b.glow || 0)
 /** The tile on each of the six sides. */
 export const TILES = BLOCKS.map(({ tiles: t, front, face, ends }) => t && [0, 1, 2, 3, 4, 5].map(side => TILE[side === face && front ? front : side >> 1 === ends / 2 ? 'logTop' : side === 2 ? t[0] : side === 3 ? t[2] ?? t[0] : t[1] ?? t[0]]))
 
@@ -313,12 +316,16 @@ export const SIDES = [
   { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
 ]
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], SHADE = [0.42, 0.62, 0.82, 1]
-export const STRIDE = 20, WET_STRIDE = 20   // bytes per face: x % 16 + 16 (tile / 32) + 128 under water, y + 64 thin + 128 flag, z + 128 if x > 15, side + 8 (tile % 32); then sky, sun and lamp light for its four corners; then for water how high it stands there, for the rest the number of its box and three free bytes
+export const STRIDE = 20, WET_STRIDE = 24   // bytes per face: x % 16 + 16 (tile / 32) + 128 under water, y + 64 thin + 128 flag, z + 128 if x > 15, side + 8 (tile % 32); then sky, sun and lamp light for its four corners; then for water how high it stands there and the two numbers of its chunk, for the rest the number of its box, the chunk and a free byte
+/** The solid faces lie in the order of the sides they look to, so that those turned away from us are one end of the list and need not be drawn. In the middle what may be seen from both sides, at the end what cannot be seen from the light (sight.js). */
+export const ORDER = [3, 5, 0, 6, 1, 4, 7], ANY = 3   // 6: from both sides and up, 7: hidden
+const PLACE = [2, 4, ANY, 0, 5, 1]
 
-/** All faces of one chunk that can be seen: { solid, water }, both Uint8Array. */
+/** All faces of one chunk that can be seen: { solid, water }, both Uint8Array, and parts: for each part of ORDER how many faces it has, the lowest and the highest y, and the outermost plane from where one of it can be seen. */
 export function mesh(land, cx, cz) {
   const { blocks, sky, lamp } = land
-  const X = cx * CHUNK, Z = cz * CHUNK, solid = [], water = []
+  const X = cx * CHUNK, Z = cz * CHUNK, solids = ORDER.map(() => []), water = [], { reach } = land
+  const hidden = (x, y, z) => reach && inside(x, y, z) && !reach[at(x, y, z)]
   const get = (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : y > SEA ? AIR : BEDROCK
   // each cell is asked for many times whether the sun reaches it, so remember: 0 unknown, 1 no, 2 yes. edit() forgets what it changes
   const known = land.sunny ??= new Uint8Array(blocks.length)
@@ -344,29 +351,30 @@ export function mesh(land, cx, cz) {
   for (let y = 0; y < H; y++) for (let z = Z; z < Z + CHUNK; z++) for (let x = X; x < X + CHUNK; x++) {
     const b = blocks[at(x, y, z)]
     if (!b) continue
+    const solid = solids[SEE[b] && hidden(x, y, z) ? 6 : ANY]
     if (CUT[b]) {
       const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17].flatMap(v => [v, v, v, v])
       for (const box of boxesAt(get, x, y, z)) for (let side = 0; side < 6; side++) {
         const { n } = SIDES[side], k = side >> 1, tile = box[6] ? TILE[box[6]] : TILES[b][side]
         if (box[side & 1 ? k : k + 3] === (side & 1 ? 0 : 16) && !SEE[get(x + n[0], y + n[1], z + n[2])]) continue
-        solid.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), 0, 0, 0)
+        solid.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), cx, cz, 0)
       }
       continue
     }
     if (PLANT[b] || THIN[b]) {
       const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17]
-      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, 0, 0, 0)
+      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, cx, cz, 0)
       continue
     }
     if (b === ID.portalx || b === ID.portalz) {   // one sheet through the middle, seen from both sides (world.js)
       const c = at(x, y, z), side = b === ID.portalx ? 4 : 0, tile = TILES[b][0]
-      water.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...[sky[c] * 17, 0, 255].flatMap(v => [v, v, v, v]), ...CORNERS.map(([, j]) => j > 0 ? 255 : 0))
+      water.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...[sky[c] * 17, 0, 255].flatMap(v => [v, v, v, v]), ...CORNERS.map(([, j]) => j > 0 ? 255 : 0), cx, cz, 0, 0)
       continue
     }
     for (let side = 0; side < 6; side++) {
       const { n, u, v } = SIDES[side], fx = x + n[0], fz = z + n[2], f = get(fx, y + n[1], fz), wet = FLUID[b] > 0, lid = wet && side === 2 && !SEE[f]   // lid: a block right above water that does not reach it
       if (!SEE[f] && !lid || f === b || wet && FLUID[f] === FLUID[b]) continue
-      const fy = lid ? y : y + n[1], out = wet ? water : solid, light = [], dark = []
+      const fy = lid ? y : y + n[1], out = wet ? water : SEE[b] ? solid : solids[hidden(fx, fy, fz) ? 6 : b === ID.farmland ? ANY : PLACE[side]], light = [], dark = []
       for (const [i, j] of CORNERS) {
         // the four cells that meet at this corner, in front of the face
         const s1 = [fx + u[0] * i, fy + u[1] * i, fz + u[2] * i], s2 = [fx + v[0] * j, fy + v[1] * j, fz + v[2] * j], s3 = [s1[0] + v[0] * j, s1[1] + v[1] * j, s1[2] + v[2] * j]
@@ -386,10 +394,21 @@ export function mesh(land, cx, cz) {
       out.push((x - X & 15) + 16 * (tile >> 5) + (LEVEL[f] >= 0 ? 128 : 0), y + (flag ? 128 : 0) + (b === ID.farmland && side === 2 ? 64 : 0), z - Z + (x - X & 16) * 8, side + 8 * (tile & 31))
       for (let c = 0; c < 3; c++) for (const l of light) out.push(l[c])
       if (wet) for (const [i, j] of CORNERS) out.push(n[1] + v[1] * j > 0 ? rim(x + (1 + n[0] + u[0] * i + v[0] * j) / 2, y, z + (1 + n[2] + u[2] * i + v[2] * j) / 2, FLUID[b]) * 255 : 0)
-      else out.push(0, 0, 0, 0)
+      else out.push(0)
+      out.push(cx, cz, 0); if (wet) out.push(0)
     }
   }
-  return { solid: Uint8Array.from(solid), water: Uint8Array.from(water) }
+  const parts = new Int16Array(ORDER.length * 4), solid = new Uint8Array(solids.reduce((n, s) => n + s.length, 0))
+  solids.forEach((s, i) => {
+    let low = H, high = 0, edge = ORDER[i] & 1 ? -1 : 999   // looking to +x, a face is seen from beyond its own plane; the first plane counts, or the last for -x
+    for (let f = 0; f < s.length; f += STRIDE) {
+      const y = s[f + 1] & 63, side = s[f + 3] & 7, p = side < 2 ? X + (s[f] & 15) + 16 * (s[f + 2] >> 7) : side < 4 ? y : Z + (s[f + 2] & 127)
+      low = min(low, y); high = max(high, y + 1); edge = side & 1 ? max(edge, p) : min(edge, p + 1)
+    }
+    parts.set([s.length / STRIDE, low, high, edge], i * 4)
+    solid.set(s, solids.slice(0, i).reduce((n, o) => n + o.length, 0))
+  })
+  return { solid, water: Uint8Array.from(water), parts }
 }
 
 // ---- seen from above
@@ -414,6 +433,7 @@ export function edit(land, cells) {
   relight(land, x0, z0, x1, z1)
   for (let y = 0; y < H; y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++) if (sky[c] !== was[0][c] || lamp[c] !== was[1][c]) touch(far, x, z)
   for (const [x, , z] of cells) touch(near, x, z)
+  if (land.reach) sight(land, x0, z0, x1, z1, cells, c => touch(near, c % W, floor(c / W) % W))   // what comes in sight must be drawn together with the hole
   if (land.sunny) for (const [x, y, z] of cast) for (let d = 0; d < 71 && y - SUN[1] * d > -1.5; d += 0.5) {   // all cells that saw the sun past it
     const a = floor(x + 0.5 - SUN[0] * d), b = floor(y + 0.5 - SUN[1] * d), c = floor(z + 0.5 - SUN[2] * d)
     for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (let i = -1; i < 2; i++) if (inside(a + i, b + j, c + k)) land.sunny[at(a + i, b + j, c + k)] = 0

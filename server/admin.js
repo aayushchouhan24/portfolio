@@ -1,20 +1,22 @@
+import { randomBytes } from 'node:crypto'
 import { deflateRawSync } from 'node:zlib'
 import { W, above } from '../src/world/land.js'
 
-// The door behind /admin: only the owner's account opens it. Everything the page can do. It talks to the machine that runs the world.
+// The door behind /admin: only an account whose role is admin opens it. Everything the page can do. It talks to the machine that runs the world.
 
-/** owns(word): whether this is the word of a browser the owner logged in with. enter(id, password, ip): { word } or { error }.
+/** owns(word): whether this is the word of a browser an admin logged in with. enter(wish, nonce, ip): { word } or { error }; with a nonce by Google, else by password. client: the id of the site at Google.
     leave(word): that word is worth nothing from now on. world: { store(), realm(), present, kick(key, why), wake() }. origins: the pages that may ask. Returns (req, res, ip). */
-export function createAdmin({ owns, enter, leave, origins, wake, store, realm, present, kick }) {
+export function createAdmin({ client, owns, enter, leave, origins, wake, store, realm, present, kick }) {
   const own = p => [...present].find(([, v]) => v.p === p)?.[0]
   async function look() {
     const roles = await store().roles(), r = realm()
     return {
       here: r.players.map(p => ({ key: own(p), name: p.name, account: !!present.get(own(p))?.account, op: p.op, owner: !!present.get(own(p))?.owner, creative: p.life.god, hp: p.life.dead ? 0 : p.life.hp, level: p.life.level, at: p.gone ? null : p.me.pos.toArray().map(Math.round), minutes: Math.round((Date.now() - present.get(own(p))?.came) / 60e3) })),
-      roles: roles.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned })),
+      roles: roles.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned, admin: !!d.admin })),
       world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, reset: r.reset, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, golem: r.repair.next, working: !!r.repair.golem }, rules: r.rules, wiki: await store().wiki(),
     }
   }
+  const nonces = new Map()   // each is good for one login with Google: until when
   const isKey = k => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)
   const DO = {
     look,
@@ -27,7 +29,7 @@ export function createAdmin({ owns, enter, leave, origins, wake, store, realm, p
     },
     async find({ text }) { return { found: typeof text === 'string' && text.trim() ? await store().find(text.trim().slice(0, 16)) : [] } },
     async role({ key, op, banned, name }) {
-      if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || present.get(key)?.owner) throw new Error('odd')
+      if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().role(key))?.admin) throw new Error('odd')
       await store().setRole(key, { op: op && !banned, banned, name: String(present.get(key)?.p.name || name || '').slice(0, 16) })
       const p = present.get(key)?.p
       if (banned) kick(key, 4014); else if (p && p.op !== op) { realm().role(p, op); p.tell('line', op ? 'You are an operator now. /help lists what you can do' : 'You are no operator any more', 1) }
@@ -52,8 +54,10 @@ export function createAdmin({ owns, enter, leave, origins, wake, store, realm, p
       let wish; try { wish = JSON.parse(text) } catch {}
       if (!wish || typeof wish !== 'object') return say(400, { error: 'Odd request.' })
       try { await wake() } catch { return say(503, { error: 'The other machine runs the world.', elsewhere: true }) }
-      if (wish.do === 'enter') { const is = await enter(wish.id, wish.password, ip); return say(is.error ? 401 : 200, is) }
-      if (!await owns(wish.word)) return say(401, { error: 'Log in as the owner.' })
+      if (wish.do === 'door') { const nonce = randomBytes(16).toString('base64url'); if (nonces.size > 500) nonces.delete(nonces.keys().next().value); nonces.set(nonce, Date.now() + 600e3); return say(200, { google: client, nonce }) }
+      if (wish.do === 'google') { const till = nonces.get(wish.nonce); nonces.delete(wish.nonce); if (!(till > Date.now())) return say(401, { error: 'That took too long. Load the page again.' }) }
+      if (wish.do === 'enter' || wish.do === 'google') { const is = await enter(wish, wish.do === 'google' && wish.nonce, ip); return say(is.error ? 401 : 200, is) }
+      if (!await owns(wish.word)) return say(401, { error: 'Log in as an admin.' })
       if (!Object.hasOwn(DO, wish.do)) return say(400, { error: 'Odd request.' })
       say(200, await DO[wish.do](wish))
     } catch (e) { console.error('[admin]', e.message); if (!res.headersSent) say(500, { error: 'That did not work. Nothing may have changed.' }) }

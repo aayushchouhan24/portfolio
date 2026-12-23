@@ -1,25 +1,25 @@
 // node test/accounts.mjs: accounts over the real line, with nothing but memory behind it.
 import assert from 'node:assert/strict'
-import { createSign, generateKeyPairSync } from 'node:crypto'
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import WebSocket from 'ws'
 import { attach, nameOf } from '../server/index.js'
-import { google } from '../server/accounts.js'
+import { createAccounts, google, printOf, seal } from '../server/accounts.js'
 
 const http = createServer(), world = await attach(http, { uri: '', origins: [], client: 'site' })
 await new Promise(r => http.listen(0, '127.0.0.1', r))
 const host = `127.0.0.1:${http.address().port}`
+const wait = async f => { for (let i = 0; i < 400; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)) } assert.fail(`nothing came: ${f}`) }
 /** Somebody comes in. word: what their browser kept. */
-async function come(word = null) {
-  const ws = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}` }), news = []
+async function come(word = null, ip = '10.0.0.1') {
+  const ws = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}`, headers: { 'x-forwarded-for': ip } }), news = []
   let code = 0
   ws.on('message', d => news.push(...JSON.parse(d))); ws.on('close', c => { code = c })
   await new Promise((r, no) => { ws.on('open', r); ws.on('error', no) })
   ws.send(JSON.stringify(['hi', word, '', 0]))
-  const wait = async f => { for (let i = 0; i < 400; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)) } assert.fail(`nothing came: ${f}`) }
   const hello = await wait(() => news.find(n => n[0] === 'hello')), key = news.find(n => n[0] === 'key')
-  const ask = async (...w) => { news.length = 0; ws.send(JSON.stringify(['account', ...w])); return wait(() => news.find(n => n[0] === 'account') || code === 4011 && news.find(n => n[0] === 'key')) }
-  return { ws, word: key[1], as: key[2].as, name: hello[1].name, ask }
+  const ask = async (...w) => { news.length = 0; ws.send(JSON.stringify(['account', ...w])); return wait(() => news.find(n => n[0] === 'account' || n[0] === 'linked') || code === 4011 && news.find(n => n[0] === 'key')) }
+  return { ws, word: key[1], as: key[2].as, me: key[2], name: hello[1].name, ask }
 }
 const a = await come()
 assert.equal(a.as, ''); assert.match(a.name, /^Guest/)
@@ -35,6 +35,13 @@ const c = await come(again[1]); assert.equal(c.name, 'Ada')
 assert.deepEqual((await c.ask('out')).slice(0, 2), ['key', '']); const d = await come(again[1]); assert.equal(d.as, '', 'logged out is logged out')
 for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.match((await d.ask('in', 'ada', 'long enough'))[1], /Too many/)
 
+// a second window: the first one hears why it ends as news, for some hosts swallow the code. And the line says how fast it is
+{
+  const one = await come(), news = []; one.ws.on('message', m => news.push(...JSON.parse(m))); one.ws.send('["ping"]')
+  assert(await wait(() => news.find(n => n[0] === 'pong')), 'a ping is answered'); await come(one.word)
+  assert.deepEqual(await wait(() => news.find(n => n[0] === 'bye')), ['bye', 4009])
+}
+
 // a token of Google: only a fresh one, for us, with their signature
 {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 }), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Date.now() / 1000
@@ -42,6 +49,20 @@ for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.mat
   const token = (claims, key = privateKey, alg = 'RS256') => { const t = `${b64({ alg, kid: 'k' })}.${b64({ ...good, ...claims })}`; return `${t}.${createSign('RSA-SHA256').update(t).sign(key, 'base64url')}` }, ask = t => google(t, 'site', 'n', load)
   assert.deepEqual(await ask(token({})), { sub: '42', name: 'Ada' })
   for (const bad of [token({ aud: 'else' }), token({ nonce: 'old' }), token({ exp: now - 1 }), token({ iss: 'https://evil.example' }), token({}, other.privateKey), token({}, privateKey, 'none'), 'a.b.c', '']) assert.equal(await ask(bad), null)
+  // a Google address given by hand opens that account; the same address unconfirmed, or somebody else's, does not
+  const all = new Map([['aayush', { _id: 'aayush', player: 'p', google: printOf('me@site.test'), ...await seal('secret') }]]), store = { account: async id => all.get(id) || null, addAccount: async d => !all.has(d._id) && !!all.set(d._id, d), holder: async print => [...all.values()].find(d => d.google === print) }, own = createAccounts(store), log = claims => own.google(token(claims), 'site', 'n', 'ip')
+  assert.deepEqual(await log({ email: 'Me@site.test', email_verified: true }), { id: 'aayush', player: 'p' }); assert.deepEqual(await own.enter('in', 'Aayush', 'secret', 'ip'), { id: 'aayush', player: 'p' }, 'the same things as with the password')
+  for (const claims of [{}, { email: 'me@site.test' }, { email: 'me@site.test', email_verified: false }, { email: 'you@site.test', email_verified: true }]) assert.equal((await log(claims)).id, 'google:42')
+  assert.match((await own.google(token({ sub: '43' }), 'site', 'n', 'ip', true)).error, /does not run/); assert(!all.has('google:43'), 'at the admin door no account is made for a stranger')
+
+  // over the line: an ID gets a Google account, and either of them opens the same things
+  const there = '10.0.0.2', e = await come(null, there); const [, eve] = await e.ask('new', 'Eve', 'long enough'); const f = await come(eve, there); assert.equal(f.as, 'eve'); assert.equal(f.me.linked, false)
+  assert.match((await f.ask('link', token({ sub: '7', nonce: 'old' })))[1], /did not confirm/)
+  assert.equal((await f.ask('link', token({ sub: '7', nonce: f.me.nonce })))[0], 'linked'); assert.match((await f.ask('link', token({ sub: '8', nonce: f.me.nonce })))[1], /already/)
+  const h = await come(null, there); assert.match((await h.ask('google', token({ sub: '7', nonce: h.me.nonce })))[1], /^[\w-]{43}$/)
+  const g = await come(await (async () => { const x = await come(null, there); return (await x.ask('google', token({ sub: '7', nonce: x.me.nonce })))[1] })(), there); assert.deepEqual([g.as, g.name, g.me.linked], ['eve', 'Eve', true])
+  const o = await come(null, there); const [, oda] = await o.ask('new', 'Oda', 'long enough'), q = await come(oda, there); assert.match((await q.ask('link', token({ sub: '7', nonce: q.me.nonce })))[1], /its own things/, 'nobody takes a Google account from another')
+  store.linked = async () => null; assert.match((await own.link('eve', 'x', token({ email: 'me@site.test', email_verified: true }), 'site', 'n', 'ip')).error, /its own/, 'nor an address given by hand')
 }
 await world.close(); http.close()
 console.log('accounts ok')

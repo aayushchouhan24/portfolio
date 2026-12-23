@@ -135,6 +135,14 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   assert.deepEqual(wall.filter(c => late.game.world.get(...c) !== c[3]), [])
   assert.match(curse('a creeper'), /creeper/); assert.match(curse(''), /vandal/)
 }
+// one who sleeps is enough: the night is over for everybody
+{
+  const quiet = make(), who = ['Ada', 'Bo'].map(name => { const mail = [], p = quiet.join(null, news => mail.push(...news), name); p.mail = mail; quiet.hear(p, ['ok', p.pin]); return p }), { sky } = quiet.game
+  const go = s => { for (let n = 0; n < s * 20; n++) { now += 50; quiet.update(0.05); quiet.post() } }
+  quiet.game.mobs.list.length = 0; quiet.game.mobs.add = () => ({}); go(0.2); sky.time = 0.7; const days = sky.days; who[0].asleep = 0.001; go(2); assert(sky.time > 0.6, 'still night'); go(5)
+  assert(sky.time < 0.1 && sky.days === days + 1, `morning, ${sky.time}`); assert(!who[0].asleep, 'and up'); assert(who[1].mail.some(m => m[0] === 'say' && m[1] === 'Ada slept until morning'))
+}
+
 // commands: a little for everybody, the rest for operators
 {
   const ask = (p, text) => { p.mail.length = 0; run(0.4); realm.hear(p, ['cmd', text, 1]); run(0.2); return p.mail.filter(m => m[0] === 'line').map(m => m[1]).join('|') }, names = p => last(p, 'commands')[1].map(c => c[0])
@@ -201,13 +209,13 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
 }
-// they talk only to whoever is near, in the same world, and wants to
+// they talk only to whoever is near, in the same world, and does not mind; who only listens hears them too
 {
   const said = p => last(p, 'near')?.[1], c = come(null, 'Cy'); a.me.pos.set(128, 40, 200); b.me.pos.set(140, 40, 200); c.me.pos.set(20, 40, 20); a.mail.length = b.mail.length = 0
   realm.hear(a, ['voice', 1]); realm.hear(c, ['voice', 1]); run(1.2); assert(!said(a), 'nobody else talks here'); realm.hear(a, ['rtc', b.id, 'x']); run(0.2); assert(!last(b, 'rtc'))
   realm.hear(b, ['voice', 1]); run(1.2); assert.deepEqual(said(a), [[b.id, 'Bo', 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0]], 'one of the two calls')
   realm.hear(a, ['rtc', b.id, 'x']); realm.hear(a, ['rtc', c.id, 'x']); realm.hear(a, ['rtc', b.id, 'y'.repeat(9000)]); realm.hear(a, ['rtc', b.id, { x: 1 }]); run(0.2); assert.deepEqual(b.mail.filter(m => m[0] === 'rtc'), [['rtc', a.id, 'x']]); assert(!last(c, 'rtc'))
-  b.me.pos.set(200, 40, 200); run(1.2); assert.deepEqual(said(a), [], 'too far'); b.me.pos.set(140, 40, 200); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 0]); run(1.2); assert.deepEqual(said(a), []); realm.leave(c); realm.hear(a, ['voice', 0])
+  b.me.pos.set(200, 40, 200); run(1.2); assert.deepEqual(said(a), [], 'too far'); b.me.pos.set(140, 40, 200); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 2]); run(1.2); assert.equal(said(a).length, 1, 'who only listens hears them'); realm.hear(a, ['voice', 2]); run(1.2); assert.deepEqual(said(a), [], 'nobody talks'); realm.hear(a, ['voice', 1]); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 0]); run(1.2); assert.deepEqual(said(a), []); realm.leave(c); realm.hear(a, ['voice', 0])
 }
 // fresh ore every hour, a fresh island every twelve; what people carry stays
 {

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BLOCKS, BOXES, CHUNK, H, ID, SIDES, STRIDE, SUN, TILE, W, WET_STRIDE, above, at, brim, inside, walk } from '../world/land.js'
+import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE, W, WET_STRIDE, above, at, brim, inside, walk } from '../world/land.js'
 import { SEA, SIGN } from '../world/spot.js'
 import { createBodies, shade } from './bodies.js'
 import { drawSign } from './sign.js'
@@ -99,8 +99,9 @@ const surface = /* glsl */ `
       vec3 lit = c.rgb * vLight;
       if (uFine > 0.5) {
         vec3 n = vN, v = normalize(vAt - uEye); bool plant = vRaw.z > 0.5; if (!plant && dot(n, v) > 0.0) n = -n;
-        float s = vRaw.x * vRaw.x, sun = sunAt(vAt + (plant ? uRay * 0.12 : n * 0.07), vRaw.x), on = plant ? 0.75 * length(uRay) : max(dot(n, uRay), 0.0);
-        vec3 l = uAmb * s * (0.74 + 0.26 * n.y) + uBeam * (0.84 + 2.0 * uNight) * sun * on + uBeam * sun * vec3(0.55, 0.7, 0.25) * (plant || (tile == ${TILE.leaves} || tile == ${TILE.cherry} || tile == ${TILE.needles}) ? 0.8 * pow(max(dot(v, uRay), 0.0), 4.0) : 0.0) + vec3(1.45, 0.78, 0.32) * pow(max(vRaw.y, 0.0), 2.2) + 0.01;
+        bool leafy = plant || tile == ${TILE.leaves} || tile == ${TILE.cherry} || tile == ${TILE.needles};
+        float s = vRaw.x * vRaw.x, on = plant ? 0.75 * length(uRay) : max(dot(n, uRay), 0.0), sun = on > 0.0 || leafy ? sunAt(vAt + (plant ? uRay * 0.12 : n * 0.07), vRaw.x) : 0.0;   // what looks away from the sun needs no shadow
+        vec3 l = uAmb * s * (0.74 + 0.26 * n.y) + uBeam * (0.84 + 2.0 * uNight) * sun * on + uBeam * sun * vec3(0.55, 0.7, 0.25) * (leafy ? 0.8 * pow(max(dot(v, uRay), 0.0), 4.0) : 0.0) + vec3(1.45, 0.78, 0.32) * pow(max(vRaw.y, 0.0), 2.2) + 0.01;
         lit = c.rgb * max(l, mix(l, 1.0 - pow(1.0 - min(l, 1.0), vec3(4.0)), uBright * 0.6));
         if (n.y > 0.5 && uRain > 0.02) { vec3 r = reflect(v, vec3(0.0, 1.0, 0.0)); lit = mix(lit * (1.0 - 0.25 * uRain * s), skyColor(r), uRain * s * (0.06 + 0.5 * pow(1.0 - abs(v.y), 4.0)) * (0.5 + 0.5 * wave(vAt.xz * 0.6, 512.0))); }   // wet ground
       }
@@ -127,7 +128,10 @@ export function createWorld(anisotropy, scale, touch) {
 
   // ---- faces: one small record each, the graphics card makes the square
   const face = /* glsl */ `
-    attribute vec4 aFace, aSky, aSun, aLamp, aTall;   // aTall: water: its height at each corner, else x: the number of its box
+    attribute vec4 aFace, aSky, aSun, aLamp, aTall;   // aTall: water: its height at each corner, else x: the number of its box, yz: its chunk
+    #ifdef WET
+      attribute vec4 aChunk;
+    #endif
     uniform highp sampler2D uBoxes;   // the low and the high corner of every box. As a table in here some phones read only zeros from it, and all blocks were gone
     varying vec3 vUv; centroid varying vec3 vLight, vAt;
     centroid varying float vSunk;
@@ -136,6 +140,11 @@ export function createWorld(anisotropy, scale, touch) {
     const vec3 U[8] = ${list('u', [[0.7, 0, 0.7], [0.7, 0, -0.7]])};
     const vec3 V[8] = ${list('v', [[0, 1, 0], [0, 1, 0]])};
     void main() {
+      #ifdef WET
+        vec3 uCorner = vec3(aChunk.x, 0.0, aChunk.y) * ${CHUNK}.0;
+      #else
+        vec3 uCorner = vec3(aTall.y, 0.0, aTall.z) * ${CHUNK}.0;
+      #endif
       int code = int(aFace.w), side = code & 7, across = int(aFace.x), tile = (code >> 3) + 32 * (across >> 4 & 7);
       vSunk = float(across >> 7);
       bool flag = aFace.y > 127.5, thin = (int(aFace.y) & 64) > 0;
@@ -176,38 +185,67 @@ export function createWorld(anisotropy, scale, touch) {
       vAt = p + uCorner;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     }`
-  const chunkMaterial = (wet, corner) => {
-    const m = make(`uniform vec3 uCorner;${face}`, surface, { side: THREE.DoubleSide, transparent: wet, defines: wet ? { WET: 1 } : {} })
-    m.uniforms = { ...uniforms, uCorner: { value: corner } }
-    return m
-  }
+  // one for all chunks: what changes from chunk to chunk is in the faces, so the card keeps its state, and three.js draws the near ones first
+  const stuff = [false, true].map(wet => make(face, surface, { side: THREE.DoubleSide, transparent: wet, defines: wet ? { WET: 1 } : {} }))
   /** The same faces, only as something that stands in the light. */
-  const caster = corner => { const m = make(`uniform vec3 uCorner;${face}`, 'precision highp sampler2DArray; uniform sampler2DArray uTiles; varying vec3 vUv; void main() { if (texture(uTiles, vUv).a < 0.5) discard; gl_FragColor = vec4(1.0); }', { side: THREE.DoubleSide }); m.uniforms = { ...uniforms, uCorner: { value: corner } }; return m }
+  const caster = make(face, 'precision highp sampler2DArray; uniform sampler2DArray uTiles; varying vec3 vUv; void main() { if (texture(uTiles, vUv).a < 0.5) discard; gl_FragColor = vec4(1.0); }', { side: THREE.DoubleSide, colorWrite: false })
   const square = new THREE.BufferAttribute(new Float32Array(12), 3), order = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1)
   const chunks = new Map()
   function show(key, data) {
     const corner = new THREE.Vector3(key % 100 * CHUNK, 0, Math.floor(key / 100) * CHUNK)
     if (!chunks.has(key)) chunks.set(key, [false, true].map(wet => {
-      const m = new THREE.Mesh(new THREE.BufferGeometry(), chunkMaterial(wet, corner))
+      const m = new THREE.Mesh(new THREE.BufferGeometry(), stuff[+wet])
       m.position.copy(corner)
-      if (!wet) { m.layers.enable(1); m.userData.shadow = caster(corner) }
+      if (!wet) { m.layers.enable(1); m.userData.shadow = caster }
       group.add(m)
       return m
     }))
     chunks.get(key).forEach((m, i) => {
-      const bytes = new THREE.InstancedInterleavedBuffer(i ? data.water : data.solid, i ? WET_STRIDE : STRIDE), g = new THREE.InstancedBufferGeometry()
-      g.index = order
-      g.setAttribute('position', square)
-      g.setAttribute('aFace', new THREE.InterleavedBufferAttribute(bytes, 4, 0))
-      for (const [n, name] of ['aSky', 'aSun', 'aLamp'].entries()) g.setAttribute(name, new THREE.InterleavedBufferAttribute(bytes, 4, 4 + n * 4, true))
-      g.setAttribute('aTall', new THREE.InterleavedBufferAttribute(bytes, 4, 16, !!i))
-      g.instanceCount = bytes.count
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(CHUNK / 2, H / 2, CHUNK / 2), Math.hypot(CHUNK / 2, H / 2, CHUNK / 2))
-      m.geometry.dispose()
-      m.geometry = g
+      const bytes = new THREE.InstancedInterleavedBuffer(i ? data.water : data.solid, i ? WET_STRIDE : STRIDE)
+      /** The faces from number `from` on. */
+      const list = from => {
+        const g = new THREE.InstancedBufferGeometry(), at = from * bytes.stride
+        g.index = order
+        g.setAttribute('position', square)
+        g.setAttribute('aFace', new THREE.InterleavedBufferAttribute(bytes, 4, at))
+        for (const [n, name] of ['aSky', 'aSun', 'aLamp'].entries()) g.setAttribute(name, new THREE.InterleavedBufferAttribute(bytes, 4, at + 4 + n * 4, true))
+        g.setAttribute('aTall', new THREE.InterleavedBufferAttribute(bytes, 4, at + 16, !!i))
+        if (i) g.setAttribute('aChunk', new THREE.InterleavedBufferAttribute(bytes, 4, at + 20))
+        g.instanceCount = bytes.count - from
+        return g
+      }
+      for (const g of m.userData.lists || [m.geometry]) g?.dispose()
+      m.geometry = list(0)
+      m.geometry.boundingSphere = ball(0, H)
+      if (!i) cut(m, data.parts, list)
       m.visible = bytes.count > 0
       if (m.visible) world.fresh.push(m)
     })
+  }
+  const ball = (low, high) => new THREE.Sphere(new THREE.Vector3(CHUNK / 2, (low + high) / 2, CHUNK / 2), Math.hypot(CHUNK / 2, (high - low) / 2, CHUNK / 2) + 0.2)   // leaves sway a little
+  /** Gets a chunk ready to be drawn in part: starts, where each part of ORDER begins; lists, a geometry for each start we needed, all on the same bytes. */
+  function cut(m, parts, list) {
+    const starts = [0]; for (let k = 0; k < ORDER.length; k++) starts.push(starts[k] + parts[k * 4])
+    let low = H, high = 0; for (let k = 0; k < ORDER.length - 1; k++) { low = Math.min(low, parts[k * 4 + 1]); high = Math.max(high, parts[k * 4 + 2]) }
+    m.geometry.boundingSphere = ball(0, H)
+    Object.assign(m.userData, { parts, starts, list, lists: [m.geometry], open: ball(Math.min(low, high), high), whole: m.geometry.boundingSphere })
+  }
+  /** Draws of every chunk only the parts first to last (chosen by `turned`: whether a part looks away), and what is hidden from the light only with `all`. */
+  function pick(turned, all) {
+    for (const [m] of chunks.values()) {
+      const u = m.userData, { parts } = u; let first = 0, last = ORDER.length - 2
+      if (all) last++; else { while (first < ANY && (!parts[first * 4] || turned(ORDER[first], parts[first * 4 + 3]))) first++; while (last > ANY && (!parts[last * 4] || turned(ORDER[last], parts[last * 4 + 3]))) last-- }
+      const g = m.geometry = u.lists[first] ??= u.list(u.starts[first])
+      g.instanceCount = u.starts[last + 1] - u.starts[first]
+      g.boundingSphere = all ? u.whole : u.open
+      m.visible = g.instanceCount > 0
+    }
+  }
+
+  /** Only what we can see from where the camera is. In the dark ourselves, or inside a block, that may be everything. */
+  function aim() {
+    const e = uniforms.uEye.value, [x, y, z] = [e.x, e.y, e.z].map(Math.floor), c = at(x, y, z), { land } = world
+    pick((side, edge) => side & 1 ? e.getComponent(side >> 1) >= edge : e.getComponent(side >> 1) <= edge, inside(x, y, z) && !(land?.sky[c] && SEEN[land.blocks[c]]))
   }
 
   // ---- the open sea around it, out to the haze
@@ -349,8 +387,11 @@ export function createWorld(anisotropy, scale, touch) {
     fresh: [sky, outline, cracks, specks, bodies.mesh, ...group.children.filter(m => m.geometry.type === 'ShapeGeometry')],   // not yet known to the graphics card
     group, uniforms, outline, cracks, bodies, make, burst, light, sign, sheet,
     tint: [1, 1, 1],   // the colour of the light from above, by the hour
-    /** While the shadows are drawn everything wears another material. */
-    casting(on) { for (const m of [bodies.mesh, ...[...chunks.values()].map(c => c[0])]) { const o = m.material; if (on) { m.userData.lit = o; m.material = m.userData.shadow } else m.material = m.userData.lit } },
+    /** While the shadows are drawn everything wears another material. way: to the light; nothing when it is over. */
+    casting(way) {
+      if (way) pick(side => way.getComponent(side >> 1) * (side & 1 ? -1 : 1) <= 0, false); else aim()   // the light first meets what looks to it, and never what is hidden
+      for (const m of [bodies.mesh, ...[...chunks.values()].map(c => c[0])]) { const o = m.material; if (way) { m.userData.lit = o; m.material = m.userData.shadow } else m.material = m.userData.lit }
+    },
     paper: null,   // the map as a canvas
     changed: null,   // called with the cells after every change
     links: [],
@@ -379,6 +420,7 @@ export function createWorld(anisotropy, scale, touch) {
       uniforms.uTime.value = time
       uniforms.uShow.value = show
       uniforms.uEye.value.copy(eye)
+      aim()
       sky.position.set(eye.x, 0, eye.z)
       specks.material.uniforms.uHeight.value = height / 2
       const p = dust.attributes.position

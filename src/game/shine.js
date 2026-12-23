@@ -41,7 +41,7 @@ export function createShine(world, renderer) {
     /** Has the card build all that the shadows and the world need, while nobody looks. */
     async warm(eye, camera) {
       if (!S.shaders) return
-      world.casting(true); renderer.setRenderTarget(target); const done = Promise.all([renderer.compileAsync(group, cam), renderer.compileAsync(new THREE.Mesh(quad._mesh.geometry, material), cam)]); renderer.setRenderTarget(null); world.casting(false)
+      world.casting(u.uSun.value); renderer.setRenderTarget(target); const done = Promise.all([renderer.compileAsync(group, cam), renderer.compileAsync(new THREE.Mesh(quad._mesh.geometry, material), cam)]); renderer.setRenderTarget(null); world.casting()
       await done
       const seen = group.visible
       renderer.setRenderTarget(target); quad.render(renderer)
@@ -57,7 +57,7 @@ export function createShine(world, renderer) {
       up.set(0, 0, 1).applyQuaternion(spin); cam.up.copy(up)
       group.localToWorld(mid.copy(eye)); cam.position.copy(L).applyQuaternion(spin).multiplyScalar(DEEP * scale).add(mid); cam.lookAt(mid); cam.updateMatrixWorld()
       u.uShade.value.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(group.matrixWorld)
-      world.casting(true); renderer.setRenderTarget(target); renderer.clear(); renderer.render(group, cam); renderer.setRenderTarget(null); world.casting(false)
+      world.casting(L); renderer.setRenderTarget(target); renderer.clear(); renderer.render(group, cam); renderer.setRenderTarget(null); world.casting()
       // where the sun stands in the picture
       at.copy(sun).applyQuaternion(spin); const front = at.dot(camera.getWorldDirection(mid)); at.add(camera.position).project(camera)
       material.uniforms.uAt.value.set(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5)

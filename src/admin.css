@@ -22,6 +22,12 @@ input::placeholder{color:#b0b0b0}
 #login h1{text-align:center;font-size:48px;text-shadow:4px 4px #3f3f3f}
 #login label{display:grid;gap:6px}
 #login p{min-height:3em;text-align:center;color:var(--gold)}
+#google button{width:100%}
+#google span{display:flex;align-items:center;gap:12px}
+#google svg{width:22px}
+.google{position:relative}
+.google:is(:hover,:focus-within) button{background:#7c88c4;color:#ffffa0}
+.google div:last-child{position:absolute;left:0;top:0;width:400px;height:40px;overflow:hidden;opacity:.001;transform-origin:0 0;color-scheme:light}
 #me{justify-self:center;width:96px;height:192px;image-rendering:pixelated}
 
 #all{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,10fr);gap:20px;max-width:1560px;margin:0 auto;padding:20px}

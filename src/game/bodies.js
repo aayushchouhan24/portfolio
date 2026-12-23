@@ -88,6 +88,7 @@ export const shade = /* glsl */ `
   uniform sampler2DShadow uDepth;
   uniform mat4 uShade;
   float sunAt(vec3 p, float sky) {
+    if (sky <= 0.02) return 0.0;
     vec3 q = (uShade * vec4(p, 1.0)).xyz; vec2 e = abs(q.xy * 2.0 - 1.0);
     float edge = smoothstep(0.86, 0.98, max(e.x, e.y)), sum = 0.0;
     if (edge < 1.0) { for (int i = -1; i < 2; i++) for (int k = -1; k < 2; k++) sum += textureLod(uDepth, vec3(q.xy + vec2(i, k) * 1.15 / 2048.0, q.z - 0.0004), 0.0); sum /= 9.0; }

@@ -184,7 +184,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: game.time + SPARED, menu: 0, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), duel: null, dare: null, voice: false, ears: new Map(),
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: game.time + SPARED, menu: 0, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       get awake() { return !p.gone && p.menu !== 2 && !(p.menu && p.calm > 8) },
       tell: (...e) => { p.news.push(e) }, sfx: (n, vol = 1) => p.tell('sfx', n, vol), hand: () => slots[p.slot], trading: () => p.bag.kind === 'trade' ? p.bag.box : null,
       /** Not more often than every `gap` seconds. */
@@ -293,7 +293,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
   /** What is kept about somebody. Things on their way between two slots are put back first. */
   const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level }, pos: p.life.dead ? null : p.gone ? p.gate : p.me.pos.toArray(), epoch: stamp() } }
 
-  // ---- beds: the night passes when everybody lies down
+  // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {
     p.home = [x, y, z]
     if (sky.time < 0.52 || sky.time > 0.97) return p.tell('say', 'You can sleep only at night. You will wake up here from now on')
@@ -355,7 +355,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
     if (what === 'menu') { const was = p.menu; p.menu = a[0] === 2 ? 2 : +!!a[0]; if (was === 2 && p.menu !== 2) p.safe = max(p.safe, game.time + SPARED); return }
     if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
     if (what === 'rise') { if (p.asleep) rise(p); return }
-    if (what === 'voice') { p.voice = a[0] === 1; if (!p.voice) p.ears.clear(); return }
+    if (what === 'voice') { p.voice = a[0] === 1 || a[0] === 2 ? a[0] : 0; if (!p.voice) p.ears.clear(); return }
     if (what === 'rtc') {   // two who hear each other arrange their line. What they say to each other about it is theirs: we only see to it that nobody else is bothered
       const o = p.voice && typeof a[1] === 'string' && a[1].length <= 7000 && players.find(o => o.id === a[0])
       if (o && o.voice && p.ears.has(o.id) && o.ears.has(p.id)) o.tell('rtc', p.id, a[1])
@@ -470,10 +470,10 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
     for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), +o.pearl]])
     return out
   }
-  /** Who can talk to whom: the nearest few in the same world. Who is connected stays so a little farther out. */
+  /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world. Who is connected stays so a little farther out. */
   function voices() {
     const all = players.filter(p => p.voice), where = p => p.gone ? p.trip?.[0] : 0, spot = p => p.gone ? p.trip[1] : [p.me.pos.x, p.me.pos.y, p.me.pos.z], pairs = []
-    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 32 : 26)) pairs.push([d, p, o]) } })
+    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; if (p.voice !== 1 && o.voice !== 1) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 32 : 26)) pairs.push([d, p, o]) } })
     const next = new Map(all.map(p => [p, new Map()]))
     for (const [, p, o] of pairs.sort((a, b) => a[0] - b[0])) if (next.get(p).size < TALKERS && next.get(o).size < TALKERS) { next.get(p).set(o.id, o.name); next.get(o).set(p.id, p.name) }
     for (const [p, ears] of next) { if (ears.size !== p.ears.size || [...ears].some(([id, name]) => p.ears.get(id) !== name)) p.tell('near', [...ears].map(([id, name]) => [id, name, +(p.id < id)])); p.ears = ears }
@@ -554,9 +554,9 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
         if (p.box) { const w = p.box.where, t = p.bag.box; if (w && (hypot(w[0] - p.me.pos.x, w[1] - p.me.pos.y, w[2] - p.me.pos.z) > 8 || !world.get(...w)) || p.box.kind === 'trade' && (t.dying || !mobs.list.includes(t) || t.pos.distanceTo(p.me.pos) > 7) || (p.box.kind === 'chest' || p.box.kind === 'furnace') && !ground.stands(t)) p.shut() }
         if (p.asleep) p.asleep += dt
       }
-      const here = players.filter(p => !p.gone && !p.life.dead), down = here.filter(p => p.asleep)
-      if (down.length && down.length === here.length && down.every(p => p.asleep > NIGHT)) { sky.time = 0.015; sky.days++; if (sky.raining) sky.next = 0; mobs.calm(); for (const p of down) rise(p, true) }
-      else for (const p of down) if (p.asleep > NIGHT + 1 && p.once('wait', 6)) p.tell('say', `${here.length - down.length} more must sleep. Jump to get up`)
+      const down = players.filter(p => p.asleep && !p.gone && !p.life.dead)
+      const sleeper = down.find(p => p.asleep > NIGHT)   // one is enough: whoever is awake sees the sun come up
+      if (sleeper) { for (const p of players) if (!p.asleep) p.tell('say', `${sleeper.name} slept until morning`); sky.time = 0.015; sky.days++; if (sky.raining) sky.next = 0; mobs.calm(); for (const p of down) rise(p, true) }
       ground.update(dt)
       repair.update(dt)
       mobs.update(dt)

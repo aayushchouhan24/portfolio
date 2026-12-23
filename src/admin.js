@@ -1,4 +1,5 @@
 // The admin page: who is on the island and where, and everything the one it belongs to may do. The server checks each wish, see server/admin.js.
+import { withGoogle } from './game/google.js'
 import { pixelFont } from './game/letters.js'
 import { head, paintHead } from './game/head.js'
 import { drawRoad } from './game/minimap.js'
@@ -60,9 +61,9 @@ function place(here) {
 
 // ---- lists
 function person(p, small, here) {
-  const { op = false, banned = false } = state.roles.find(r => r.key === p.key) || {}, set = more => () => act('role', { key: p.key, name: p.name, op, banned, ...more })
-  const text = make('div', {}, make('b', {}, p.name || 'No name', ...(p.owner ? [make('i', { textContent: 'You' })] : op ? [make('i', { textContent: 'Operator' })] : []), ...(banned ? [make('i', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small }))
-  return make('li', {}, head(p.name), text, ...(p.owner ? [] : [make('div', { className: 'row' },
+  const { op = false, banned = false, admin = p.owner } = state.roles.find(r => r.key === p.key) || {}, set = more => () => act('role', { key: p.key, name: p.name, op, banned, ...more })
+  const text = make('div', {}, make('b', {}, p.name || 'No name', ...(admin ? [make('i', { textContent: 'Admin' })] : op ? [make('i', { textContent: 'Operator' })] : []), ...(banned ? [make('i', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small }))
+  return make('li', {}, head(p.name), text, ...(admin ? [] : [make('div', { className: 'row' },
     ...(banned ? [] : [button(op ? 'Not operator' : 'Operator', set({ op: !op }))]), ...(here ? [button('Send out', () => act('kick', { key: p.key }))] : []),
     button(banned ? 'Let in' : 'Ban', banned ? set({ banned: false }) : () => confirm(`Ban ${p.name}? They cannot come back until you let them in.`) && set({ op: false, banned: true })(), banned ? '' : 'bad'))]))
 }
@@ -101,21 +102,30 @@ $('swap').onclick = () => act('sounds', { wiki: !state.wiki })
 $('type').onsubmit = e => { e.preventDefault(); const t = e.target.text; run(t.value.trim()); t.value = '' }
 $('search').onsubmit = async e => { e.preventDefault(); const d = await act('find', { text: e.target.text.value }); if (!d) return; found = d.found; show(state); if (!found.length) { $('found').key = ''; $('found').replaceChildren(make('li', { className: 'none', textContent: 'Nobody of that name was ever here.' })) } }
 
-// ---- in and out. Whoever plays in this browser as the owner is in at once
+// ---- in and out. Whoever plays in this browser as an admin is in at once, and the other way round: one login for both
 async function open() {
-  show(await ask('look')); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
+  show(await ask('look')); box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
   const map = () => chart().catch(() => {}); map(); clearInterval(beat); clearInterval(island)
   beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.') }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }
-$('out').onclick = async () => { await ask('leave').catch(() => {}); if (box(localStorage, 'admin') === word) box(localStorage, 'admin', ''); leave() }
+$('out').onclick = async () => { await ask('leave').catch(() => {}); if (box(localStorage, 'realm') === word) for (const name of ['realm', 'name']) box(localStorage, name, ''); leave(); google() }
 $('login').onsubmit = async e => {
   e.preventDefault()
   const f = e.target.elements, b = e.target.querySelector('button')
   b.disabled = true; $('wait').textContent = 'One moment. A sleeping server needs up to a minute.'
-  try { word = (await ask('enter', { id: f.id.value, password: f.password.value })).word; box(localStorage, 'admin', word); f.password.value = ''; await open() } catch (e) { $('wait').textContent = e.message }
+  try { word = (await ask('enter', { id: f.id.value, password: f.password.value })).word; f.password.value = ''; await open() } catch (e) { $('wait').textContent = e.message }
   b.disabled = false
+}
+/** Google's button, with a fresh nonce: each is good for one login. */
+async function google() {
+  const door = await ask('door').catch(() => null)
+  if (door?.google) $('google').replaceChildren(withGoogle('Continue with Google', door, $('wait'), async token => {
+    $('wait').textContent = 'One moment.'
+    try { word = (await ask('google', { token, nonce: door.nonce })).word; await open() } catch (e) { $('wait').textContent = e.message; google() }
+  }))
 }
 $('login').hidden = false
 addEventListener('gamepadconnected', () => import('./pad.js'), { once: true })
 for (const name of ['admin', 'realm']) if ($('all').hidden && (word = box(localStorage, name) || '')) { $('wait').textContent = 'One moment.'; try { await open() } catch (e) { word = ''; $('wait').textContent = e.code === 401 ? '' : e.message } }
+if ($('all').hidden) google()

@@ -5,17 +5,16 @@ const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:
 const FULL = 3, SILENT = 26   // metres: up to here as loud as it gets, and from here nothing
 export const loudness = far => Math.max(0, Math.min(1, 1 - (far - FULL) / (SILENT - FULL))) ** 2
 
-/** Asks for the microphone; throws when we may not have it. send(id, data): tells one of them something. far(id): how many metres away they are. show(people): [{ id, name, talks, mute }], when that changes. */
-export async function createVoice({ send, far, show, lost }) {
-  const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-  const audio = new AudioContext(), peers = new Map(), muted = new Set(), wave = new Uint8Array(256), track = mic.getAudioTracks()[0]
-  audio.resume(); track.onended = () => lost()
-  let shown = ''
+/** Hears whoever talks near us, from the start; start() lets them hear us too. send(id, data): tells one of them something. far(id): how many metres away they are. show(people): [{ id, name, talks, mute }], when that changes. */
+export function createVoice({ send, far, show, lost }) {
+  const audio = new AudioContext(), peers = new Map(), muted = new Set(), wave = new Uint8Array(256)
+  const wake = () => { if (audio.state === 'suspended') audio.resume() }
+  wake(); for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake)   // some browsers want a tap first
+  let shown = '', track = null   // track: of our microphone, while it is on
   const hang = p => { clearTimeout(p.again); if (p.pc) { p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null; p.pc.close() } p.source?.disconnect(); p.gain?.disconnect(); if (p.el) p.el.srcObject = null; p.pc = p.source = p.gain = p.ear = p.el = null }
   function line(p) {
     hang(p)
     const pc = p.pc = new RTCPeerConnection({ iceServers: ICE })
-    pc.addTrack(track, mic)
     pc.onicecandidate = e => { if (e.candidate) send(p.id, JSON.stringify({ ice: e.candidate })) }
     pc.ontrack = ({ streams: [s], track }) => {
       s ||= new MediaStream([track])
@@ -26,14 +25,17 @@ export async function createVoice({ send, far, show, lost }) {
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { hang(p); if (p.calls) p.again = setTimeout(call, 4000, p) } }
     return pc
   }
-  async function call(p) { const pc = line(p); await pc.setLocalDescription(); if (p.pc === pc) send(p.id, JSON.stringify({ sdp: pc.localDescription })) }
+  /** Both ways from the start, silent while our microphone is off: so nothing has to be agreed on anew when somebody begins to talk. */
+  const speak = way => { way.direction = 'sendrecv'; return way.sender.replaceTrack(track) }
+  async function call(p) { const pc = line(p); await speak(pc.addTransceiver('audio')); await pc.setLocalDescription(); if (p.pc === pc) send(p.id, JSON.stringify({ sdp: pc.localDescription })) }
   async function take(p, text) {
     const { sdp, ice } = JSON.parse(text)
-    if (sdp?.type === 'offer' && !p.calls) { const pc = line(p); await pc.setRemoteDescription(sdp); await pc.setLocalDescription(); if (p.pc === pc) send(p.id, JSON.stringify({ sdp: pc.localDescription })) }
+    if (sdp?.type === 'offer' && !p.calls) { const pc = line(p); await pc.setRemoteDescription(sdp); await speak(pc.getTransceivers()[0]); await pc.setLocalDescription(); if (p.pc === pc) send(p.id, JSON.stringify({ sdp: pc.localDescription })) }
     else if (sdp?.type === 'answer' && p.calls) await p.pc?.setRemoteDescription(sdp)
     else if (ice) await p.pc?.addIceCandidate(ice)
   }
-  const beat = setInterval(() => {
+  const give = () => { for (const { pc } of peers.values()) for (const way of pc?.getTransceivers() ?? []) way.sender.replaceTrack(track).catch(() => {}) }
+  setInterval(() => {
     const list = []
     for (const p of peers.values()) {
       if (p.gain) p.gain.gain.setTargetAtTime(muted.has(p.id) ? 0 : loudness(far(p.id) ?? SILENT) * (S.voice / 100) * (S.master / 100), audio.currentTime, 0.08)
@@ -44,16 +46,22 @@ export async function createVoice({ send, far, show, lost }) {
     const text = JSON.stringify(list); if (text !== shown) { shown = text; show(list) }
   }, 100)
   return {
-    /** Whether they hear us. */
-    get open() { return track.enabled }, set open(yes) { track.enabled = yes },
+    /** Whether we have a microphone, and whether they hear us. */
+    get on() { return !!track }, get open() { return !!track?.enabled }, set open(yes) { track.enabled = yes },
+    /** Asks for the microphone; throws when we may not have it. */
+    async start() {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      track = mic.getAudioTracks()[0]; track.onended = () => lost()
+      give()
+    },
+    stop() { track.onended = null; track.stop(); track = null; give() },
     mute(id) { if (!muted.delete(id)) muted.add(id) },
-    /** list: everybody near who talks too: [[id, name, whether it is us who calls], ...]. */
+    /** list: everybody near whom we hear or who hears us: [[id, name, whether it is us who calls], ...]. */
     near(list) {
       for (const [id, p] of peers) if (!list.some(r => r[0] === id)) { hang(p); peers.delete(id) }
       for (const [id, name, calls] of list) { const p = peers.get(id); if (p) { p.name = name; continue } const fresh = { id, name, calls: !!calls, turn: Promise.resolve() }; peers.set(id, fresh); if (calls) call(fresh).catch(() => {}) }
     },
     /** What one of them told us. One after the other: a road only makes sense after the call it belongs to. */
     hear(id, text) { const p = peers.get(id); if (p) p.turn = p.turn.then(() => take(p, text)).catch(() => {}) },
-    end() { clearInterval(beat); for (const p of peers.values()) hang(p); peers.clear(); track.onended = null; mic.getTracks().forEach(t => t.stop()); audio.close(); show([]) },
   }
 }

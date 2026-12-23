@@ -13,6 +13,7 @@ import { createPace, inner } from '../game/pace.js'
 import { S } from '../game/settings.js'
 import { SmoothPass } from '../game/smooth.js'
 import { SIGN, SPAWN } from '../world/spot.js'
+import { lean } from '../tilt.js'
 import { BUILT, DIVE, DURATION, ENTER, LAND, READ, beat } from './story.js'
 
 const [{ at: EYE, n: EYE_N }] = EYES   // the one we fly into
@@ -385,7 +386,15 @@ export async function createIntro(canvas, shape) {
     camera.position.copy(at)
     camera.up.set(0, 1, 0)
     if (player) camera.quaternion.multiplyQuaternions(world.group.quaternion, player.turn)
-    else { camera.lookAt(axis.copy(at).add(dir)); camera.rotateZ(s[7]) }
+    else {
+      camera.lookAt(axis.copy(at).add(dir)); camera.rotateZ(s[7])
+      const [yaw, pitch] = lean(dt), k = 1 - smooth(t, DIVE - 1.5, DIVE - 0.2)   // a phone that is turned: we look round what is before us. The way into the eye stays straight
+      if (k && (yaw || pitch)) {
+        const far = Math.min(...groups.map(g => g.centre.distanceTo(at)), 1.2); axis.copy(at).addScaledVector(dir, far)
+        camera.rotateY(yaw * k); camera.rotateX(pitch * k)
+        camera.position.copy(axis).add(own.set(0, 0, far).applyQuaternion(camera.quaternion)); at.copy(camera.position)
+      }
+    }
     camera.rotateZ(roll * Math.PI / 2)
     camera.near = t > DIVE ? clamp(-near * 0.04, 0.0004, SCALE * 0.05) : 0.003
     camera.updateProjectionMatrix()

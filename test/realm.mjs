@@ -111,8 +111,8 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   let now = 0
   const own = createRealm({ clock: () => 1e12 + now }), { world, mobs } = own.game, p = own.join(null, () => {}, 'Muskan'), cell = (x, y, z) => world.get(x, y, z), go = s => { for (let i = 0; i < s * 20; i++) { now += 50; p.life.hp = 20; own.update(0.05) } }
   assert(p); const golem = () => mobs.list.find(m => m.name === 'copper')
-  const { x, y, z } = PORTAL, wall = []   // the frame of the gate and what is around it: built by people
-  for (let i = -1; i < 3; i++) for (let k = 2; k < 5; k++) for (let j = -2; j < 3; j++) { const id = cell(x + i, y + j, z + k); if (id && L.BLOCKS[id].name !== 'Bedrock') wall.push([x + i, y + j, z + k, id]) }
+  const { x, y, z } = PORTAL, wall = []   // the frame of the gate and what is built around it; not the ground below, where the ores move every hour
+  for (let i = -1; i < 3; i++) for (let k = 2; k < 5; k++) for (let j = -2; j < 3; j++) { const id = cell(x + i, y + j, z + k); if (id && L.built[L.at(x + i, y + j, z + k)]) wall.push([x + i, y + j, z + k, id]) }
   assert(wall.length > 10 && wall.some(c => L.built[L.at(...c)]))
   p.me.pos.set(x + 0.5, y + 6, z + 14.5); own.game.ground.dig(wall.map(c => c.slice(0, 3)), null, false, p)
   assert(wall.filter(c => cell(...c) !== c[3]).length > 10, 'by hand')

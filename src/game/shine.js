@@ -38,6 +38,15 @@ export function createShine(world, renderer) {
   const pass = new Finish(), at = new THREE.Vector3()
   return {
     pass,
+    /** Has the card build all that the shadows and the world need, while nobody looks. */
+    async warm(eye, camera) {
+      if (!S.shaders) return
+      world.casting(true); renderer.setRenderTarget(target); const done = Promise.all([renderer.compileAsync(group, cam), renderer.compileAsync(new THREE.Mesh(quad._mesh.geometry, material), cam)]); renderer.setRenderTarget(null); world.casting(false)
+      await done
+      const seen = group.visible
+      renderer.setRenderTarget(target); quad.render(renderer)
+      group.visible = true; this.update(eye, camera); group.visible = seen
+    },
     /** Before the picture is drawn. eye: in blocks. */
     update(eye, camera) {
       u.uFine.value = +S.shaders; pass.enabled = S.shaders

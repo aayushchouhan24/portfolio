@@ -21,7 +21,7 @@ function lines(g, text, wide) { const out = ['']; for (const w of text.split(' '
 const nameplate = text => { const g = document.createElement('canvas').getContext('2d'); g.font = '64px Pixel, monospace'; const w = Math.ceil(g.measureText(text).width) + 40; return [w / 88, painted(w, 88, g => { g.fillStyle = '#0d0718c0'; g.fillRect(0, 0, w, 88); g.fillStyle = '#ffd97a'; g.fillRect(0, 82, w, 6); g.font = '64px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, 20, 44) })] }
 /** What a station says at a glance. */
 function board(s, touch) {
-  const W = 1280, H = 640, shot = new Image()
+  const W = 1280, H = 640, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
   let g, name = '', stop = null, file = ''
   const put = (image, wide, tall) => { const k = Math.max(520 / wide, 560 / tall), w = 520 / k, h = 560 / k; g.drawImage(image, (wide - w) / 2, (tall - h) / 2, w, h, 40, 40, 520, 560); g.fillStyle = '#0d0718e0'; g.fillRect(40, 536, 520, 64); g.font = '32px Pixel, monospace'; g.fillStyle = '#fff'; g.fillText(name, 60, 552); t.needsUpdate = true }
   const t = painted(W, H, on => {

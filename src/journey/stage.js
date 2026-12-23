@@ -1,5 +1,6 @@
 // Where the worlds behind the gate are shown: one picture, then one last step that gives each its look. ink 0: light and speed; ink 1: a printed manga page.
 import { inner } from '../game/pace.js'
+import { flatten } from '../game/smooth.js'
 import * as THREE from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
@@ -28,6 +29,7 @@ const FX = ['ink', 'blur', 'shift', 'white', 'lines', 'flash', 'light', 'plain',
 export function createStage(renderer) {
   const size = new THREE.Vector2()
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.FloatType) })
+  const flat = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })   // its smoothed copy, for the glow: see smooth.js
   const beyond = new THREE.WebGLRenderTarget(1, 1)   // the next world, finished
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.6, 0.8)
   Object.assign(bloom.blendMaterial, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })   // alpha has its own meaning here
@@ -90,6 +92,10 @@ export function createStage(renderer) {
   const was = new THREE.Color()
   return {
     u, bloom, renderer,
+    /** The last step has a long shader: the card builds it before anybody waits for it. Once for the screen, once for a picture. */
+    async prepare() { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quad.material), c = new THREE.Camera(); const a = renderer.compileAsync(m, c); renderer.setRenderTarget(beyond); const b = renderer.compileAsync(m, c); renderer.setRenderTarget(null); await Promise.all([a, b]); m.geometry.dispose(); this.touch(beyond); this.touch(null) },
+    /** Draws the last step without a trace. The screen is never cleared here: the picture that is on it would flash black. */
+    touch(to) { quad.material.colorWrite = renderer.autoClear = false; renderer.setRenderTarget(to); quad.render(renderer); renderer.setRenderTarget(null); quad.material.colorWrite = renderer.autoClear = true },
     /** Gets a scene ready while another one is shown. */
     async ready(scene, camera) { renderer.setRenderTarget(target); const done = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await done },
     /** Compiling is half of it: the card builds the rest, and takes the pictures, when a thing is first drawn. So all of a scene is drawn once where nobody sees it, a few things a frame. */
@@ -119,13 +125,12 @@ export function createStage(renderer) {
       const whole = new Set(all)
       while (all.length) { await pause(); shot(new Set(all.splice(0, few)), true) }
       for (let i = 0; i < 2; i++) { await pause(); shot(whole, false) }   // shadows are built for the lights of the picture before
-      quad.material.colorWrite = renderer.autoClear = false; quad.render(renderer); quad.material.colorWrite = renderer.autoClear = true   // the screen itself takes a shader of its own. Never cleared here: the picture that is on it would flash black
     },
     beyond,
     /** Draws a scene with its look: on the screen, or behind the glass of the scene that is drawn next. */
     draw(scene, camera, time, look, behind) {
       renderer.getDrawingBufferSize(size).multiplyScalar(inner.by).floor()
-      if (target.width !== size.x || target.height !== size.y) { target.setSize(size.x, size.y); beyond.setSize(size.x, size.y); bloom.setSize(size.x, size.y); u.uDot.value = Math.max(4, size.y / 190) }
+      if (target.width !== size.x || target.height !== size.y) { target.setSize(size.x, size.y); flat.setSize(size.x, size.y); beyond.setSize(size.x, size.y); bloom.setSize(size.x, size.y); u.uDot.value = Math.max(4, size.y / 190) }
       u.uTime.value = time % 100
       for (const k of FX) u[`u${k[0].toUpperCase()}${k.slice(1)}`].value = look[k]
       bloom.strength = look.bloom; bloom.radius = 0.55; bloom.threshold = 1.5
@@ -136,7 +141,8 @@ export function createStage(renderer) {
       renderer.clear()
       renderer.render(scene, camera)
       renderer.setClearColor(was, alpha)
-      if (bloom.strength > 0) bloom.render(renderer, null, target, 0, false)
+      u.uColor.value = target.texture
+      if (bloom.strength > 0) { flatten(renderer, target.texture, flat); bloom.render(renderer, null, flat, 0, false); u.uColor.value = flat.texture }
       const win = u.uWin.value
       if (behind) u.uWin.value = null   // a picture cannot be read while it is painted
       renderer.setRenderTarget(behind ? beyond : null)
@@ -144,7 +150,7 @@ export function createStage(renderer) {
       u.uWin.value = win
       renderer.setRenderTarget(null)
     },
-    dispose() { beyond.dispose(); target.dispose(); target.depthTexture.dispose(); bloom.dispose(); quad.material.dispose(); quad.dispose() },
+    dispose() { beyond.dispose(); flat.dispose(); target.dispose(); target.depthTexture.dispose(); bloom.dispose(); quad.material.dispose(); quad.dispose() },
   }
 }
 /** Goes toward a value, the same at any frame rate. */

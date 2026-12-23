@@ -28,7 +28,9 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   hint.setAttribute('role', 'status')
   let been = false
   try { been = !!localStorage.trip } catch {}   // no storage: like the first time
-  const mates = createMates(), stage = createStage(renderer), flight = await createFlight(renderer, few, stage, frame)
+  const mates = createMates(), stage = createStage(renderer)
+  await stage.prepare()
+  const flight = await createFlight(renderer, few, stage, frame)
   await frame()
   const white = await createWhite(renderer, few, stage, projects, frame); await frame()
   const paper = createPaper(stage, few, white.pages); await frame()

@@ -47,7 +47,9 @@ export async function createFlight(renderer, few, stage, pause) {
   const way = new THREE.DataTexture(table, N, 3, THREE.RGBAFormat, THREE.FloatType); way.needsUpdate = true
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, 0.04, 400), u = { uWay: { value: way }, uT: { value: 0 }, uAt: { value: 0 }, uFade: { value: 0 }, uLamp: { value: new THREE.Vector3() }, uUs: { value: new THREE.Vector3() }, uFast: { value: 0 }, uMorph: { value: 0 } }, trash = [way]
   const keep = o => (trash.push(o), o), ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }
-  const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(), env = keep(pm.fromScene(room, 0.03)).texture
+  const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment()
+  await stage.ready(room, camera); await pause()
+  const env = keep(pm.fromScene(room, 0.03)).texture
   pm.dispose(); room.dispose()
   scene.environment = env; scene.environmentIntensity = 0.4
 

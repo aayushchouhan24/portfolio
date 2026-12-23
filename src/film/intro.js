@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { buildAtlas, ringGeometry } from './words.js'
@@ -12,6 +11,7 @@ import { CENTRE, createTouch } from '../game/touch.js'
 import { lying } from '../game/lying.js'
 import { createPace, inner } from '../game/pace.js'
 import { S } from '../game/settings.js'
+import { SmoothPass } from '../game/smooth.js'
 import { SIGN, SPAWN } from '../world/spot.js'
 import { BUILT, DIVE, DURATION, ENTER, LAND, READ, beat } from './story.js'
 
@@ -227,6 +227,7 @@ const wordFragment = /* glsl */ `
 /** shape: what loadPack() returned. The pack's fonts must be registered already. */
 export async function createIntro(canvas, shape) {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
+  renderer.debug.checkShaderErrors = import.meta.env.DEV   // each question about a shader waits until the card has done all its work: up to 0.4 s on a weak one
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#020106')
   const camera = new THREE.PerspectiveCamera(34, 1, 0.003, 30)
@@ -327,14 +328,15 @@ export async function createIntro(canvas, shape) {
     const { W, H } = await import('../world/land.js'), spot = guest.spot, open = spot && w.land.sky[Math.floor(spot[0]) + Math.floor(spot[2]) * W + Math.min(H - 1, Math.floor(spot[1] + 1)) * W * W] === 15
     if (open) { shift.fromArray(spot).sub(own.set(stand[0], SPAWN[1], stand[2])); w.group.position.sub(seen.copy(shift).multiplyScalar(SCALE).applyQuaternion(w.group.quaternion)); w.group.updateMatrixWorld() }   // the film ends where we left the island; under a roof it cannot come down
     await new Promise(r => setTimeout(r, 300))   // its changed pieces are being built
+    await shine.warm(own.fromArray(stand).add(shift), camera)
     ready = true
     if (withSound) place.loadSounds()   // last: the way in must not wait for them
     guest.gate.prepare()   // and what is behind the gate, while the film still runs
   }
 
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })), dark = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })), dark = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.55, 0.85)
-  composer.addPass(new RenderPass(scene, camera))
+  composer.addPass(new SmoothPass(scene, camera))
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
 
@@ -440,6 +442,10 @@ export async function createIntro(canvas, shape) {
     composer.render()
   }
 
+  // what the film shows later is drawn once now, behind the glass, or each piece would cost a beat when it comes
+  renderer.setRenderTarget(dark)
+  await renderer.compileAsync(scene, camera)
+  renderer.setRenderTarget(dark); renderer.render(scene, camera); renderer.setRenderTarget(null)
   render(0, 0)
   return {
     render,

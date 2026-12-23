@@ -12,10 +12,9 @@ const turnTo = (a, b) => atan2(sin(b - a), cos(b - a))
 /** camera: we aim with its middle; hero: who we are; tell(text): a line on the screen; sound(name): see tones.js. */
 export function createCrew({ scene, camera, mat, keep, few, hero, tell, sound }) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(1, 1, 1), V = new THREE.Vector3(), A = new THREE.Vector3(), ray = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), none = new THREE.Vector3(0, 0, 0)
-  const loader = new THREE.ImageLoader(); loader.setCrossOrigin('anonymous')
   // ---- the crew: the first are one person each, in the order of CREW, the others show several
-  const map = keep(new THREE.Texture()); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 })
-  loader.load(`${CDN}crew-2.webp?tr=${few ? 'w-1200,q-70' : 'orig-true'}`, image => { map.image = image; map.needsUpdate = true; mesh.visible = true }, undefined, () => {})   // no picture, no pages
+  const map = keep(new THREE.Texture()); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8, flipY: false })
+  fetch(`${CDN}crew-2.webp?tr=${few ? 'w-1200,q-70' : 'orig-true'}`).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none' })).then(image => { map.image = image; map.needsUpdate = true; mesh.visible = true }).catch(() => {})   // unpacked beside the game, not in it. No picture, no pages
   const g = keep(new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(WIDE, HIGH, 5, 7))), bend = new THREE.InstancedBufferAttribute(new Float32Array(SHEETS), 1), m = mat({ map, side: THREE.DoubleSide, roughness: 0.85 }), mesh = keep(new THREE.InstancedMesh(g, m, SHEETS))
   g.setAttribute('aPage', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHEETS }, (_, i) => i), 1)); g.setAttribute('aBend', bend)
   m.onBeforeCompile = s => {

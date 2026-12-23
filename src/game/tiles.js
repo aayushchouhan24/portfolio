@@ -288,7 +288,7 @@ export function chip(id) {
 
 /** One picture, as a canvas. */
 export const picture = (layer, shade = 0) => {
-  const c = Object.assign(document.createElement('canvas'), { width: N, height: N }), f = c.getContext('2d'), image = f.createImageData(N, N)
+  const c = Object.assign(document.createElement('canvas'), { width: N, height: N }), f = c.getContext('2d', { willReadFrequently: true }), image = f.createImageData(N, N)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const from = ((N - 1 - y) * N + x + layer * N * N) * 4, to = (y * N + x) * 4; for (let i = 0; i < 3; i++) image.data[to + i] = data[from + i] * (1 - shade); image.data[to + 3] = data[from + 3] }
   f.putImageData(image, 0, 0)
   return c
@@ -308,7 +308,8 @@ export function icon(id) {
   if (icons[id]) return icons[id]
   const it = ITEMS[id]
   if (it?.art || !it) return icons[id] = picture(ART[it?.art ?? id]).toDataURL()
-  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = canvas.getContext('2d'), t = TILES[it.block]
+  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = canvas.getContext('2d', { willReadFrequently: true })   // kept off the graphics card: reading it back from there stops the game
+  const t = TILES[it.block]
   g.imageSmoothingEnabled = false
   if (BLOCKS[it.block].boxes) drawBoxes(g, it.block)
   else for (const [tile, shade, ...m] of [[t[2], 0, 1.75, 0.875, -1.75, 0.875, 32, 4], [t[0], 0.2, 1.75, 0.875, 0, 1.9, 4, 18], [t[4], 0.42, 1.75, -0.875, 0, 1.9, 32, 32]]) {

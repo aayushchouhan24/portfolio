@@ -1,0 +1,16 @@
+name: Keep the world awake
+
+# Render's free machine sleeps after 15 minutes without a visitor. GitHub runs this late at times, so the machine also calls itself, see server/index.js.
+on:
+  schedule:
+    - cron: '3/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  knock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --retry 4 --retry-all-errors --max-time 60 https://aayush-world.onrender.com/

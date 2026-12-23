@@ -210,5 +210,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (spare && !url) throw new Error('A spare machine needs REDIS_URL')
   world = await attach(http, { lease: url ? await createLease(url, { spare }) : null })
   http.listen(process.env.PORT || 5230, process.env.HOST, () => log(`listens on ${http.address().port}`))
+  // Render puts a free machine to sleep after 15 minutes without a request; the spare one may sleep
+  const own = process.env.RENDER_EXTERNAL_URL
+  if (own && !spare) setInterval(() => fetch(own).then(r => r.text()).catch(() => {}), 10 * 60e3)
   for (const s of ['SIGTERM', 'SIGINT']) process.once(s, async () => { await world.close(); process.exit(0) })
 }

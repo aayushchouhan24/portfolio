@@ -88,8 +88,22 @@ export const POSES = {
   cross: { hips: [0, -0.12], lean: 0.32, twist: -0.95, armL: [1.62, 0.05, 0], armR: [0.6, 0.2, 2.2], legL: [-0.7, -0.1, 0.1], legR: [0.85, 0.1, 0.8] },
   kick: { hips: [0, 0.03], lean: -0.55, twist: 0.5, armL: [-0.4, -0.9, 0.7], armR: [0.2, 0.9, 1.2], legL: [-0.1, -0.05, 0.15], legR: [1.85, 0.1, 0.02], nod: 0.5 },
   float: { hips: [0, 0.02], lean: -0.35, armL: [-0.35, -0.75, 0.35], armR: [-0.25, 0.8, 0.3], legL: [0.35, -0.12, 0.7], legR: [0.05, 0.12, 0.45], nod: -0.5 },
+  // in a fight of two, see duel.js. How deep the hips are follows from the legs, below
+  stance: { lean: 0.2, twist: 0.4, armL: [1.05, -0.15, 1.6], armR: [0.7, 0.12, 2.1], legL: [0.6, -0.1, 0.75], legR: [-0.4, 0.12, 0.45] },
+  wall: { lean: 0.02, twist: 0.2, armL: [1.35, 0.12, 2.2], armR: [1.35, -0.12, 2.2], legL: [0.45, -0.1, 0.6], legR: [-0.5, 0.12, 0.45], nod: -0.25 },
+  duck: { lean: 0.5, twist: 0.3, armL: [1.0, -0.12, 1.8], armR: [0.7, 0.12, 2.1], legL: [1.75, -0.18, 2.3], legR: [0.7, 0.2, 2.1], nod: -0.4 },
+  shell: { lean: 0.6, twist: 0.1, armL: [1.5, 0.1, 2.1], armR: [1.5, -0.1, 2.1], legL: [1.75, -0.18, 2.3], legR: [0.7, 0.2, 2.1], nod: -0.2 },
+  hop: { hips: [0, 0], lean: 0.35, armL: [0.6, -0.6, 1.2], armR: [0.6, 0.6, 1.2], legL: [1.5, -0.1, 2], legR: [1.1, 0.1, 2.1] },
+  knee: { lean: -0.1, twist: 0.3, armL: [0.9, -0.3, 1.5], armR: [0.3, 0.5, 1.3], legL: [-0.02, -0.06, 0.15], legR: [1.6, 0.05, 2.1] },
+  sweep: { lean: 0.35, twist: 0.5, armL: [0.3, -0.7, 0.7], armR: [-0.6, 0.6, 0.4], legL: [1.75, -0.2, 2.4], legR: [1.36, 0.05, 0.03], nod: -0.3 },
+  dip: { lean: 0.6, twist: 0.6, armL: [1.0, -0.12, 1.8], armR: [-0.6, 0.15, 1.2], legL: [1.6, -0.18, 2.1], legR: [0.7, 0.2, 2.0] },
+  upper: { lean: -0.22, twist: 0.8, armL: [0.2, -0.3, 1.4], armR: [2.95, -0.05, 0.2], legL: [0.35, -0.08, 0.2], legR: [-0.3, 0.1, 0.1], nod: 0.3 },
+  reel: { lean: -0.55, twist: -0.2, armL: [0.8, -0.8, 0.4], armR: [0.4, 0.95, 0.5], legL: [0.6, -0.1, 0.7], legR: [-0.2, 0.12, 0.5], nod: 0.5 },
+  flung: { hips: [0, 0], lean: -0.4, armL: [2.2, -0.7, 0.3], armR: [2, 0.8, 0.4], legL: [0.8, -0.15, 0.6], legR: [0.45, 0.2, 0.8], nod: 0.4 },
+  won: { lean: -0.1, armL: [0.1, -0.55, 1.6], armR: [2.95, 0.12, 0.3], legL: [0.12, -0.16, 0.05], legR: [-0.1, 0.16, 0.05], nod: 0.2 },
   hurt: { hips: [0, -0.1], lean: -0.5, armL: [0.9, -0.7, 0.2], armR: [0.9, 0.7, 0.2], legL: [0.5, -0.1, 0.5], legR: [0.3, 0.1, 0.7], nod: 0.4 },
 }
+for (const p of Object.values(POSES)) p.hips ??= [0, Math.max(...[p.legL, p.legR].map(([swing, , bend]) => 0.46 * Math.cos(swing) + 0.5 * Math.cos(swing - bend))) - 0.95]
 export function createFighters(most) {
   const rod = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true), inked({ tones: true, shade: 0 }), most * 9), ball = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), rod.material, most * 11)
   const tones = [most * 9, most * 11].map((n, i) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); (i ? ball : rod).geometry.setAttribute('aTone', a); return a })

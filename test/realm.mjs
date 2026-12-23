@@ -184,6 +184,12 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   { const blows = [], tell = b.tell; b.tell = (...e) => { if (e[0] === 'blow') blows.push(e[2]); tell(...e) }
     for (let i = 0; i < 5; i++) { run(0.3); realm.hear(a, ['blow', b.id]) } assert.deepEqual(blows, [false, false, false, false, true]); realm.hear(a, ['blow', b.id]); assert.equal(blows.length, 5, 'not that fast')
     run(0.3); realm.hear(a, ['trip', 1, 0, 40, 2, 3, 0.5, 0]); realm.hear(a, ['blow', b.id]); realm.hear(a, ['blow', a.id]); assert.equal(blows.length, 5, 'not from afar'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); b.tell = tell; run(0.2) }
+  // two who agree fight; the rules are in test/duel.mjs. Other blows do not count meanwhile, and who leaves has lost
+  { realm.hear(a, ['dare', b.id]); assert.deepEqual(last(b, 'duel'), ['duel', 'ask', a.id, 'Ada']); realm.hear(b, ['dare', a.id]); assert(a.duel && a.duel === b.duel); run(3); assert.equal(a.duel.part, 'fight')
+    for (const [p, s] of [[a, -0.7], [b, 0.7]]) { const d = a.duel, was = p.trip; realm.hear(p, ['trip', 1, 0, d.x + d.dx * s, 0, d.z + d.dz * s, 0, 20]); assert(Math.hypot(p.trip[1][0] - was[1][0], p.trip[1][2] - was[1][2]) < 2.4, 'no leaps'); const q = p.duel.who.indexOf(p) ? 0.7 : -0.7; p.trip = [1000, [d.x + d.dx * q, 0, d.z + d.dz * q, 0], 20] }
+    realm.hear(b, ['strike', 0]); run(0.3); assert.equal(a.duel.f[a.duel.who.indexOf(a)].hp, 94); assert.equal(last(a, 'duel')[1], 'hit'); const n = a.mail.length; realm.hear(b, ['blow', a.id]); run(0.2); assert(!a.mail.slice(n).some(m => m[0] === 'blow'))
+    for (const no of [[], ['x'], [null], [{}], [-1], ['constructor']]) { realm.hear(b, ['strike', ...no]); realm.hear(b, ['dare', ...no]) }
+    realm.hear(a, ['yield']); assert(!a.duel && !b.duel); assert.equal(last(b, 'duel')[1], 'end'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2) }
   realm.hear(b, ['trip', 2, 3, 4, 0, 6, 0, 2]); run(0.2); assert.deepEqual(mates(a), ['mates', 1000, [], [b.id]], 'gone to another room')
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')

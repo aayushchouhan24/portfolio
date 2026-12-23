@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { READER } from '../world/looks.js'
 import { createCrew } from './crew.js'
+import { seen } from './duel.js'
 import { createHero, stride, strideOf } from './hero.js'
 import { OPENS, SHEET, createPages } from './pages.js'
 import { NOISE, createCarry, createLook, ease, glass, smooth } from './stage.js'
@@ -119,24 +120,26 @@ export async function createWhite(renderer, few, stage, projects, pause) {
   const shot = keep(new THREE.WebGLRenderTarget(768, 768, { samples: 4 })), still = new THREE.PerspectiveCamera(46, 1, 0.3, 260)
   const FRESH = structuredClone({ ...me, pos: null })
   const self = {
-    scene, camera, look, me, hero, vel, DOOR, crew, tell() {},
+    scene, camera, look, me, hero, vel, DOOR, crew, tell() {}, duel: null,   // duel: see duel.js, set by the journey
+    /** The camera is ours again. */
+    loose() { shown = 0 },
     /** As if nobody had been here. */
     reset() { part = 'empty'; t = shake = shown = calm = 0; hero.group.visible = false; Object.assign(me, FRESH, { pos: me.pos.set(0, -50, 0), off: null }); land.copy(LANDS); self.dive = null; self.book.on = false; aim.set(0, 1.5, 0); fu.uCrack.value = du.uOpen.value = 0; door.visible = false; book.visible = true; hero.u.uPull.value = 0; hero.group.scale.setScalar(1); crew.reset() },
     /** One panel of the open book as an opening: where, which way one goes, and the step is big enough. */
     book: { at: new THREE.Vector3(), way: new THREE.Vector3(), up: new THREE.Vector3() }, pages: pages.map,
     get part() { return part }, get open() { return part === 'pull' ? du.uOpen.value : 0 }, get gone() { return part === 'pull' && t > GONE }, sound: () => {},
     /** For the others: where our feet are, which way we look, and 0 on the ground, 1 up, 2 falling, 3 landing, 4 on the way into the book. */
-    get state() { const p = hero.group.position; return hero.group.visible && part !== 'read' ? [0, p.x, p.y, p.z, me.turn, part === 'air' ? 2 : part === 'land' && t < 1.05 ? 3 : part === 'pull' && t > IN ? 4 : me.sore > 0 ? 7 : me.blow > 0 ? 5 + me.side : me.air ? me.vy > 1 ? 1 : 2 : 0] : null },
+    get state() { const p = hero.group.position; return hero.group.visible && part !== 'read' ? [0, p.x, p.y, p.z, me.turn, part === 'air' ? 2 : part === 'land' && t < 1.05 ? 3 : part === 'pull' && t > IN ? 4 : self.duel?.on ? self.duel.does : me.sore > 0 ? 7 : me.blow > 0 ? 5 + me.side : me.air ? me.vy > 1 ? 1 : 2 : 0] : null },
     /** The others who are here. */
     company(dt, list) {
       if (list.length > guests.length) { list.sort((a, b) => a.pos.distanceTo(eye) - b.pos.distanceTo(eye)); list.length = guests.length }
       for (const g of guests) if (!list.includes(g.who)) g.who = null
       for (const m of list) if (!guests.some(g => g.who === m)) { const g = guests.find(g => !g.who); g.who = m; g.wear(m.look) }
       guests.forEach(g => {
-        const m = g.who; g.group.visible = !!m; if (!m) return; const act = m.sore > 0 ? 7 : m.act
+        const m = g.who; g.group.visible = !!m; if (!m) return; if (self.duel?.foe === m.id) return self.duel.foes(m, g, dt); g.body.rotation.x = ease(g.body.rotation.x, m.act === 30 ? 1.5 : 0, 12, dt); const act = m.sore > 0 ? 7 : m.act
         const run = smooth(m.fast, 2.4, 7), amount = smooth(m.fast, 0.1, 1.9), still = IDLE(m.age); m.phase += m.fast * dt / strideOf(run)
         const going = stride(m.phase, amount, run); for (const j in going) going[j] = going[j].map((v, k) => v + (still[j]?.[k] ?? 0) * (1 - amount)); going.hips = [0, still.hips[1] * (1 - amount), 0]
-        g.group.position.copy(m.pos); g.group.rotation.set(0, m.turn, 0); g.pose([going, JUMP, DROP, LAND, PULLED(m.age), ...JABS, HURT][act] ?? going, act > 4 ? 30 : act ? 13 : 20, dt); if (!act || act === 3 || act > 4 && m.pos.y < 0.1) g.ground(1)
+        g.group.position.copy(m.pos); g.group.rotation.set(0, m.turn, 0); g.pose([going, JUMP, DROP, LAND, PULLED(m.age), ...JABS, HURT][act] ?? seen(act, m.age) ?? going, act > 4 ? 30 : act ? 13 : 20, dt); if (!act || act === 3 || act > 4 && m.pos.y < 0.1) g.ground(1)
         g.group.scale.setScalar(m.act === 4 ? max(0.02, smooth(m.pos.distanceTo(self.book.at), 0.05, 2.6)) : 1)
       })
     },
@@ -183,7 +186,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         hero.group.position.set(land.x, 0, land.z); hero.ground(1); me.pos.copy(hero.group.position); calm = rise
         if (t > 1.55 || t > 0.85 && (input.jump || hypot(input.x, input.y) > 0.3)) { part = 'walk'; t = 0; me.want = input.jump ? 0.15 : 0 }
       }
-      if (part === 'walk') {
+      if (part === 'walk' && self.duel?.on) { self.duel.update(dt, input); crew.update(dt, me, false) } else if (part === 'walk') {
         // free: we have weight and a swing of our own, on the ground and in the air
         me.yaw -= input.dx; me.pitch = max(-1.15, min(0.6, me.pitch - input.dy))
         const l = min(1, hypot(input.x, input.y)), way = Math.atan2(-input.x, -input.y) + me.yaw, most = l * (input.run ? 9.6 : 5.2), hold = me.air ? 2.6 : l > 0.05 ? 9 : 11
@@ -239,7 +242,8 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         if (w < 1) bezier(w, self.dive, P, W, q2, eye); else eye.addScaledVector(b.way, dt * 1.5)
         P.copy(me.pos).setY(max(0.9, me.pos.y)).lerp(W.copy(b.at).addScaledVector(b.way, 1.2), late); aim.lerp(P, 1 - exp(-(5 + 60 * late) * dt))
         camera.fov = ease(camera.fov, 54 + 14 * k, 3, dt)
-      } else {
+      } else if (part === 'walk' && self.duel?.on) { camera.near = 0.05; self.duel.film(eye, aim, camera, dt) }
+      else {
         camera.near = 0.05; const high = part === 'land' ? 1 - smooth(t, 0.35, 1.7) : 0, near = smooth(hypot(me.pos.x, me.pos.z), 9, 4.5)
         aim.set(ease(aim.x, me.pos.x + cos(me.yaw) * 0.62, 7 + 7 * shown, dt), ease(aim.y, 1.62 - 0.5 * high + me.y * 0.75, me.air ? 9 : 5, dt), ease(aim.z, me.pos.z - sin(me.yaw) * 0.62, 14, dt))
         const far = 4.4 - 0.7 * near + 0.5 * me.run; P.set(aim.x + sin(me.yaw) * c * far, max(0.22, aim.y - sin(me.pitch) * far + 1.3 * high), aim.z + cos(me.yaw) * c * far)

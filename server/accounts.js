@@ -2,7 +2,9 @@
 import { createHash, createPublicKey, randomBytes, scrypt, timingSafeEqual, verify } from 'node:crypto'
 
 const COST = { N: 16384, r: 8, p: 5, maxmem: 64 << 20 }, CERTS = 'https://www.googleapis.com/oauth2/v3/certs'
-const WRONG = 'That ID and password do not match', LATER = 'Too many tries. Wait a few minutes', RESERVED = /^(aayush|admin|server|gatekeeper|guest)/i
+const WRONG = 'That ID and password do not match', LATER = 'Too many tries. Wait a few minutes', RESERVED = /^(admin|server|gatekeeper|guest)/i
+/** The names of the owner. Others may well be called Aayush too: AayushSharma or Aayush_07 is free. */
+export const MINE = /^aayush[ _]?(chouhan.*)?$/i
 /** The ID of the one this site belongs to. Its password is ADMIN_PASSWORD, and it opens /admin. */
 export const OWNER = 'aayush'
 const digest = s => createHash('sha256').update(String(s)).digest()
@@ -59,10 +61,12 @@ export function createAccounts(store, password) {
       }
       if (!byAddress(ip) || kind === 'in' && !byId(low)) return { error: LATER }
       if (kind === 'new') {
-        if (RESERVED.test(id) || await store.account(low)) return { error: 'That ID is taken' }
+        if (MINE.test(id)) return { error: 'That ID belongs to the owner of this site. If that is you, write aayush and your admin password, then press Log In' }
+        if (RESERVED.test(id)) return { error: 'That ID is not free. Choose another' }
+        if (await store.account(low)) return { error: 'That ID is taken. If it is yours, press Log In' }
         if (!made(ip)) return { error: LATER }
         const salt = randomBytes(16), player = randomBytes(32).toString('hex')
-        if (!await store.addAccount({ _id: low, name: id, salt: salt.toString('base64'), print: (await print(pass, salt)).toString('base64'), player })) return { error: 'That ID is taken' }
+        if (!await store.addAccount({ _id: low, name: id, salt: salt.toString('base64'), print: (await print(pass, salt)).toString('base64'), player })) return { error: 'That ID is taken. If it is yours, press Log In' }
         return { id: low, player, name: id, fresh: true }
       }
       const known = await store.account(low), is = await print(pass, Buffer.from(known?.salt || 'nobody', 'base64'))   // as slow for an ID nobody has

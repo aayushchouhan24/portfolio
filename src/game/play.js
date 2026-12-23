@@ -58,7 +58,7 @@ export function createPlayer(world, canvas, camera, from) {
   const MORNING = 3.4   // seconds in bed until the sun is up
   const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0, far: 0 }, look = { id: null }
   const touch = matchMedia('(pointer: coarse)').matches
-  const sfx = createSound(), wake = () => { if (withSound) { sfx.wake(); withSound = false } }   // browsers allow sound only after a click
+  const sfx = createSound(), wake = () => { if (withSound && navigator.userActivation?.hasBeenActive !== false) { sfx.wake(); withSound = false } }   // browsers allow sound only after a click
 
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
@@ -105,6 +105,7 @@ export function createPlayer(world, canvas, camera, from) {
       for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
       for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
       if (cells.length) world.set(cells)
+      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       link.send(['slot', slot])
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met()
@@ -124,6 +125,7 @@ export function createPlayer(world, canvas, camera, from) {
     now: (rows, gone) => crowd.now(rows, gone),
     mates: (place, rows, gone) => player.away?.mates?.take(place, rows, gone),
     blow: (id, hard) => player.away?.struck?.(id, hard),
+    duel: (...m) => player.away?.duel?.hear(...m),
     news: text => player.away?.news?.(text),
     near: people => game.talk.near(people),
     rtc: (id, text) => game.talk.hear(id, text),
@@ -516,7 +518,8 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- windows and death
   // Browsers refuse the mouse for a second or so after Esc has freed it, and while Esc is still down it would be lost again: so we keep asking.
   let until = 0, wanted = false, esc = false, paused = 0
-  const grab = () => { if (touch) return; until = performance.now() + 2500; wanted = true; ask() }
+  const gamepad = () => document.body.classList.contains('pad'), ours = () => held || gamepad()   // a controller needs no hold of the mouse
+  const grab = () => { if (touch || gamepad()) return; until = performance.now() + 2500; wanted = true; ask() }
   function ask() {
     if (held || !playing() || performance.now() > until) return
     if (!esc) canvas.requestPointerLock()?.catch?.(() => {})
@@ -591,14 +594,14 @@ export function createPlayer(world, canvas, camera, from) {
     if (screens.kind === 'chart' && e.code === 'KeyM') { go(); return }
     if (screens.kind === 'sign' || screens.kind in BACK) return   // we are writing, or in a menu
     if (screens.kind) { if (screens.key(e)) e.preventDefault(); else if (e.code === 'KeyE') { screens.close(); e.preventDefault() } return }
-    if (e.ctrlKey && !held && !/^Control/.test(e.code)) return   // the browser's own
+    if (e.ctrlKey && !ours() && !/^Control/.test(e.code)) return   // the browser's own
     const to = MOVES[e.code]
     if (to) {
       if (to === 'ahead' && !e.repeat) { if (performance.now() - tapped < 300) running = true; tapped = performance.now() }
       if (to === 'jump' && !e.repeat) hop()
       if (S[to] === true) { if (!e.repeat) keys[to] = !keys[to] } else keys[to] = true   // held down, or one press on and one off
     } else if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) choose(+e.code[5] - 1) }
-    else if (e.repeat && e.code !== 'KeyQ') { if (!held) return }
+    else if (e.repeat && e.code !== 'KeyQ') { if (!ours()) return }
     else if (e.code === 'KeyE') openBag()
     else if (e.code === 'KeyQ') toss(e.ctrlKey)
     else if (e.code === 'KeyM') go('chart')
@@ -608,7 +611,7 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'F5') look3()
     else if (e.code === 'F3') { debug = !debug; $('debug').hidden = !debug }
     else if (e.code === 'F1') { bare = !bare; $('hud').classList.toggle('bare', bare) }
-    else if (!held) return
+    else if (!ours()) return
     if (e.code !== 'Escape' && !/^F1[12]$/.test(e.code) && !(e.ctrlKey && e.code === 'KeyR')) e.preventDefault()
   })
   addEventListener('keyup', e => { if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
@@ -619,17 +622,29 @@ export function createPlayer(world, canvas, camera, from) {
     else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
   })
   addEventListener('mousedown', e => {
-    if (touch || !playing()) return
+    if (touch && e.isTrusted || !playing()) return
     wake()
-    if (!held) { if (e.target === canvas && !visit(pointed(e))) grab(); return }
+    if (!ours()) { if (e.target === canvas && !visit(pointed(e))) grab(); return }
     if (e.button === 0) strike()
     if (e.button === 2) press()
   })
   let aimed = 0   // a short click on a link opens it; holding on breaks the wall it hangs on
   const strike = () => { if (free) return; if (read()) return; if (prey) return attack(); aimed = performance.now(); mining = true; if (!target) attack() }
-  addEventListener('mouseup', e => { if (e.button === 0) { if (mining && held && performance.now() - aimed < 250) visit(aim, head); mining = false } if (e.button === 2) release() })
+  addEventListener('mouseup', e => { if (e.button === 0) { if (mining && ours() && performance.now() - aimed < 250) visit(aim, head); mining = false } if (e.button === 2) release() })
   addEventListener('contextmenu', e => e.preventDefault())
   addEventListener('wheel', e => { if (e.deltaY && playing()) choose(slot + Math.sign(e.deltaY)) }, { passive: true })
+
+  // ---- a controller, see pad.js
+  const PAD = { A: 'Space', B: 'ShiftLeft', Y: 'KeyE', X: 'KeyM', RS: 'F5', RT: 0, LT: 2, up: 'F6', down: 'KeyQ', left: 'KeyV', right: 'KeyF', start: 'Escape', back: 'Escape' }
+  addEventListener('pad', e => {
+    if (!playing()) return
+    e.preventDefault()
+    const { x, y, rx, ry, dt, run, hit, keys: send } = e.detail
+    if (stick.id === null) { stick.dx = x; stick.dy = y; stick.far = run ? 2 : 0 }
+    if (rx || ry) steer(rx * Math.hypot(rx, ry), ry * Math.hypot(rx, ry), 3.6 * dt * zoom)
+    if (hit('LB') || hit('RB')) choose(slot + (hit('RB') ? 1 : -1))
+    send(PAD)
+  })
 
   // ---- fingers: left half walks, right half looks; a tap hits, builds or uses, holding still mines, eats or draws
   canvas.style.touchAction = 'none'
@@ -846,7 +861,7 @@ export function createPlayer(world, canvas, camera, from) {
       const real = Math.min(dt, 0.1), stop = screens.kind in BACK   // a menu stops the world
       dt = stop ? 0 : Math.min(dt, 0.1)
       clock += dt
-      game.awake = !stop && (held || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
+      game.awake = !stop && (ours() || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
       left = Math.min(left + dt, 0.1)
       while (left >= STEP) { if (!asleep && !player.chase) step(); left -= STEP }
       const bob = walked / 2.1 * Math.PI
@@ -884,7 +899,7 @@ export function createPlayer(world, canvas, camera, from) {
       // and how it looks
       const wetEye = cellOf(world, eye)
       world.uniforms.uSunk.value = HEAT[wetEye] >= 0 ? 2 : +wet(world, eye)
-      const on = !!target && !prey && breakTime(target.id, null) < Infinity && (held || touch) && !bare
+      const on = !!target && !prey && breakTime(target.id, null) < Infinity && (ours() || touch) && !bare
       world.outline.visible = on
       world.cracks.visible = on && stage >= 0 && mined > 0
       if (on) {
@@ -909,8 +924,8 @@ export function createPlayer(world, canvas, camera, from) {
       bars(); hud(dt)
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
-      $('free').hidden = !(wanted && !held && playing() && performance.now() > until - 1900)
-      $('aim').hidden = !(held || touch) || !playing() || VIEWS[view] === 'front' || !!free
+      $('free').hidden = !(wanted && !ours() && playing() && performance.now() > until - 1900)
+      $('aim').hidden = !(ours() || touch) || !playing() || VIEWS[view] === 'front' || !!free
       $('aim').style.setProperty('--ready', Math.min(1, since * (ITEMS[slots[slot]?.id]?.tool?.pace || 4)))
       const as = link.me.as || link.where !== 'shared' && link.where !== 'alone' || !!screens.kind
       if ($('guest').hidden !== !!as) $('guest').hidden = !!as

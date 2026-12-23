@@ -18,6 +18,8 @@ function fadeOut() {
   }, 50)
 }
 
+addEventListener('gamepadconnected', () => import('./pad.js'), { once: true })   // it tells of itself with its first button
+
 /** The film flies on into the block world, which is the site. plain: there is no picture, show a page instead. */
 function openSite(plain) {
   if (plain) { document.body.classList.add('plain'); $('site').hidden = false }
@@ -67,10 +69,13 @@ async function start() {
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
   let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower
   let last = 0, drift = 0, sound = false, loading = false, failed = false
+  /** A controller may start the film but not the music, for browsers want a key or a click for that: it joins in with the first one. */
+  const late = () => { if (opened) return; theme.currentTime = film.t; theme.play().then(() => { sound = true }, () => {}) }
   const film = {
     t: 0, running: false,
     async play(withSound = true) {
       if (withSound) sound = await theme.play().then(() => true, () => false)   // blocked or missing: the film still runs
+      if (withSound && !sound) for (const what of ['pointerdown', 'keydown']) addEventListener(what, e => { if (e.isTrusted && !sound) late() })
       film.running = true
     },
   }

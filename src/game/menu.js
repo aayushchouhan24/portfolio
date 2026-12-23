@@ -7,6 +7,7 @@ const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if 
 /** Which menu Esc leads back to. */
 export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
 
 export async function fullscreen() {
@@ -90,7 +91,7 @@ export function createMenu(go, game, touch) {
     video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
       slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), cycle('hop', 'Auto-Jump', ON),
-      ...(touch ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(touch ? THUMBS : KEYS),
+      ...(touch ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
       button('Reset All Options', () => { reset(); go('controls') }, true),
     ]],
     stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],

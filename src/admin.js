@@ -114,4 +114,5 @@ $('login').onsubmit = async e => {
   b.disabled = false
 }
 $('login').hidden = false
+addEventListener('gamepadconnected', () => import('./pad.js'), { once: true })
 for (const name of ['admin', 'realm']) if ($('all').hidden && (word = box(localStorage, name) || '')) { $('wait').textContent = 'One moment.'; try { await open() } catch (e) { word = ''; $('wait').textContent = e.code === 401 ? '' : e.message } }

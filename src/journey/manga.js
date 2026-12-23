@@ -2,7 +2,8 @@
 import { createGrains } from './grains.js'
 import * as THREE from 'three'
 import { AAYUSH } from '../world/looks.js'
-import { CLIP, HEAVY, createFighters, createGear, createScarf, fit, hang, inked, pictured, printed, run, sheet, wrap } from './ink.js'
+import { CLIP, HEAVY, POSES, createFighters, createGear, createScarf, fit, hang, inked, pictured, printed, run, sheet, wrap } from './ink.js'
+import { DOES } from './duel.js'
 import { createShip } from './ship.js'
 import { NOISE, createCarry, createLook, ease, glass, smooth, through } from './stage.js'
 
@@ -255,9 +256,24 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const roar = keep(printed(keep(sheet(512, 512, g => { g.clearRect(0, 0, 512, 512); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.translate(256, 262); g.transform(1, -0.12, -0.16, 1, 0, 0); g.font = `900 340px ${HEAVY}`; g.lineWidth = 92; g.strokeStyle = '#fff'; g.strokeText('ゴ', 0, 0); g.lineWidth = 50; g.strokeStyle = g.fillStyle = '#0b0b0f'; g.strokeText('ゴ', 0, 0); g.fillText('ゴ', 0, 0) })), { fragmentShader: 'uniform sampler2D uMap; varying vec2 vUv; void main() { vec4 c = texture2D(uMap, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }' }))   // no haze: it is a sound
   const roars = [[-74, 27, 30], [-88, 1, 24], [-72, -20, 18], [73, 29, 28], [87, 4, 23], [73, -18, 17]].map(at => { const o = add(scene, plane, roar, 0, 0, 0); o.visible = false; o.at = at; return o })
 
-  let robe = AAYUSH, time = 0, slow = 0, shake = 0, close = null, seen = 0, using = false, blurs = 0, auto = null, punch = 0, asleep = true, leaving = null, camIn = false, wasGap = 9
+  let robe = AAYUSH, time = 0, slow = 0, shake = 0, close = null, seen = 0, using = false, blurs = 0, auto = null, punch = 0, asleep = true, leaving = null, camIn = false, wasGap = 9, release = null
   const view = { yaw: 0, pitch: -0.12, far: 5.4, now: 5.4, up: 0 }, eye = new THREE.Vector3(), look = new THREE.Vector3(0, 6, 0), pick = [], carry = createCarry(), A = new THREE.Vector3(), B = new THREE.Vector3(), other = new THREE.PerspectiveCamera(62, 1, 0.1, 420), old = new THREE.Vector3(), vel = new THREE.Vector3()
+  /** The streets as a ring for two, see duel.js. */
+  const ring = {
+    get free() { return !asleep && !inside && !leaving && !using && !auto && !camIn }, get pos() { return hero.pos },
+    sound(what) { tone({ swing: 'swish', off: 'jump' }[what] || what, 0.6) },
+    landed(at, hard) { splash(at, hard ? 30 : 12, hard ? 6 : 4); cry(at.setY(at.y + 0.6), hard ? 2.5 : 1.5); tone(hard ? 'kapow' : 'hit', 0.8); shake = hard ? 0.25 : 0.1 },
+    begin() { hero.act = null; hero.next = false; hero.v.set(0, 0, 0); hero.flip = hero.hurt = hero.dash = hero.fast = 0; open(null) },
+    done() { hero.pos.y = 0; hero.v.set(0, 0, 0); hero.fast = hero.flip = hero.hurt = hero.jumps = 0; hero.floor = true; view.yaw = hero.turn; view.pitch = -0.12; release = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov }; look.copy(hero.pos).setY(1.65) },
+    put(who, name, { at, turn, y, tip, down, walk, run, gone }, speed, dt) {
+      const f = who || hero; let to = name; f.pos.copy(at).setY(y - 0.8 * down); f.turn = turn
+      if (walk) { const w = fighters.run(gone * PI * 2, walk), p = POSES[name]; to = { ...p, hips: [0, p.hips[1] * 0.4], legL: w.legL.map((v, n) => v + p.legL[n] * 0.25), legR: w.legR.map((v, n) => v + p.legR[n] * 0.25) } }
+      fighters.pose(f, to, speed, dt); f.now.flip = ease(f.now.flip, -tip, 14, dt); if (name === 'stance') f.now.hips[1] += sin(time * 5) * 0.002
+    },
+    glide(at, phase, dt) { hero.pos.copy(at); fighters.pose(hero, fighters.run(phase * PI * 2, 1), 20, dt) },
+  }
   const self = {
+    ring, duel: null,
     rift: { at: new THREE.Vector3(), way: new THREE.Vector3(), up: UP }, camera, view, hero, walls, streets, look: look2, PORT, ship, SCREEN, ROOM, vel, portal: port,
     get scene() { return camIn && link ? link.room.scene : scene },
     get near() { return inside || leaving ? null : close }, get inside() { return inside }, get camIn() { return camIn }, get busy() { return !!leaving }, get leaving() { return leaving },
@@ -278,7 +294,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       ship.group.visible = ship.beam.visible = crack.visible = shards.visible = rocks.visible = false; roars.forEach(o => { o.visible = false }); riftU.uCrack.value = riftU.uOpen.value = 0; portU.uOpen.value = 1; crew.matrix.identity(); crew.matrixWorldNeedsUpdate = true
     },
     /** For the others: the room we are in (0: the streets), where, which way we look and what we do. */
-    get state() { return asleep || leaving?.in ? null : [inside ? walls.indexOf(inside.wall) + 1 : 0, hero.pos.x, hero.pos.y, hero.pos.z, hero.turn, hero.does || 0] },
+    get state() { return asleep || leaving?.in ? null : [inside ? walls.indexOf(inside.wall) + 1 : 0, hero.pos.x, hero.pos.y, hero.pos.z, hero.turn, self.duel?.on ? self.duel.does : hero.does || 0] },
     punch() {},   // set by the journey: a blow for another visitor
     wear(l) { robe = l; scarf.dye(l.mark) },
     /** Somebody hit us. from: where they stand; hard: off our feet. */
@@ -310,7 +326,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     update(real, input) {
       const dt = real * (slow > 0 ? 0.06 : 1), h = hero
       slow -= real; time += real; shake = max(0, shake - real * 1.1); punch = max(0, punch - real * 1.6); sky.material.uniforms.uT.value = time; portU.uT.value = time; portU.uOpen.value = ease(portU.uOpen.value, leaving ? 0 : 1, 6, real); port.visible = portU.uOpen.value > 0.02
-      const can = !using && !leaving && !asleep
+      const duel = self.duel?.on, can = !using && !leaving && !asleep && !duel
       input ||= { x: 0, y: 0, dx: 0, dy: 0 }
       const facing = can && link && (inside ? !camIn : camIn || auto?.into)   // in or out, the lens hangs straight behind us until it is through as well
       if (facing) { const o = link.wall.out, to = inside ? 0 : camIn && !auto?.into ? Math.atan2(-o.x, -o.z) : Math.atan2(o.x, o.z); view.yaw += Math.atan2(sin(to - view.yaw), cos(to - view.yaw)) * (1 - Math.exp(-5 * real)); view.pitch = ease(view.pitch, -0.08, 4, real) }
@@ -327,7 +343,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       if (can && input.jump && !inside && h.jumps < 2) { h.v.y = h.jumps ? 8.6 : 9.4; h.jumps++; h.floor = false; h.flip = h.jumps === 2 ? 1e-3 : 0; tone(h.jumps === 2 ? 'flip' : 'jump', 0.5); if (h.jumps === 2) splash(h.pos, 6, 2, 0.07) }
       if (can && input.dash && h.dash < -0.35) { h.dash = 0.24; if (l > 0.1) h.turn = way; splash(V.copy(h.pos).setY(h.pos.y + 0.8), 8, 2.5, 0.07); tone('dash', 0.6) }
       if (can && input.hit) hit()
-      if (!asleep && !leaving?.up) {
+      if (!asleep && !leaving?.up && !duel) {
         const speed = h.hurt > 0 ? 0 : h.dash > 0 ? 24 : h.act ? 1.5 : l * (input.run && !auto ? 12.5 : 8.6) * (inside ? 0.55 : 1)
         h.fast = ease(h.fast, speed, h.dash > 0 ? 40 : h.floor ? 10 : 1.6, dt)
         if (l > 0.05 && h.dash <= 0 && h.hurt <= 0) h.turn += Math.atan2(sin(way - h.turn), cos(way - h.turn)) * (1 - Math.exp(-(h.act ? 5 : 13) * dt))
@@ -341,17 +357,20 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       const before = h.phase
       h.phase += h.fast * dt * 1.55
       if (h.floor && h.fast > 1 && floor(before / PI) !== floor(h.phase / PI)) tone('step', 0.4)
+      if (duel) self.duel.update(real, input)
+      else {
       const pose = leaving?.up ? 'float' : h.hurt > 0 ? 'hurt' : h.act ? h.act.name : h.dash > 0 ? 'dash' : !h.floor ? h.v.y > 0 ? 'up' : 'down' : h.fast > 0.4 ? fighters.run(h.phase, min(1, h.fast / 8), smooth(h.fast, 9.2, 11.8)) : h.since < 3 ? 'guard' : null
       h.does = Math.max(0, ACTS.indexOf(pose))
       fighters.pose(h, pose, h.act ? 28 : leaving?.up ? 5 : 15, dt)
       h.now.flip = h.flip || 0
       if (!pose || pose === 'guard') h.now.hips[1] += sin(time * 2.4) * 0.0016
+      }
       if (leaving) board(real)
 
       // they who train on the square
       fighters.begin(); crowd.begin(); gear.begin()
       const neck = asleep || leaving?.in ? null : fighters.draw(h); if (neck) gear.draw(h, robe)
-      for (const f of foes) {
+      for (const f of duel ? [] : foes) {   // they leave the square to the two
         f.hurt -= dt; f.wait -= dt
         if (f.gone) { f.gone += dt; f.spin = (f.spin || 0) + dt * 9; if (f.gone > 4.5) { Object.assign(f, { gone: 0, hp: 3, angry: false, hurt: 0, spin: 0 }); f.pos.copy(f.home).setY(8); f.v.set(0, 0, 0); splash(V.copy(f.home).setY(8), 10, 2) } }
         V.copy(h.pos).sub(f.pos); const far = inside || asleep ? 99 : hypot(V.x, V.z), to = Math.atan2(-V.x, -V.z), chase = f.angry && !f.gone && f.hurt < 0 && far < 14 && far > 1.7 && hypot(h.pos.x, h.pos.z) < R
@@ -370,10 +389,11 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       // and the visitors who are where we are
       mates.update(real, crew, camera, 2.2); others.begin()
       for (const m of mates.list.slice(0, many)) {
+        const foe = self.duel?.foe === m.id, f = foe ? m.twin ??= { pos: m.pos.clone(), tone: m.tone, thick: m.thick, now: structuredClone(m.now) } : m
         m.phase += m.fast * real * 1.55
-        others.pose(m, m.sore > 0 ? 'hurt' : ACTS[m.act] || (m.fast > 0.4 ? others.run(m.phase, min(1, m.fast / 8), smooth(m.fast, 9.2, 11.8)) : null), 15, real)
+        if (foe) self.duel.foes(m, f, real); else { m.twin = null; others.pose(m, m.sore > 0 ? 'hurt' : DOES[m.act] || ACTS[m.act] || (m.fast > 0.4 ? others.run(m.phase, min(1, m.fast / 8), smooth(m.fast, 9.2, 11.8)) : null), DOES[m.act] ? 26 : 15, real); m.now.flip = ease(m.now.flip, m.act === 30 ? -1.5 : 0, 12, real) }
         if (!m.scarf) { m.scarf = createScarf(m.look.mark); crew.add(m.scarf.mesh) }
-        m.scarf.update(others.draw(m), real, time + m.id); gear.draw(m, m.look)
+        m.scarf.update(others.draw(f), real, time + m.id); gear.draw(f, m.look)
       }
       others.end(); gear.end()
       scarf.mesh.visible = !!neck
@@ -387,7 +407,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       // which wall we stand at, and what hangs on those we pass
       if (!inside) {
         close = null
-        const at = hypot(h.pos.x, h.pos.z) > R - 2 && !leaving
+        const at = hypot(h.pos.x, h.pos.z) > R - 2 && !leaving && !duel
         for (const w of walls) {
           const d = hypot(w.at.x - h.pos.x, w.at.z - h.pos.z); w.d = d
           w.m.visible = d < 110
@@ -423,6 +443,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       eye.lerp(V.set(0, SCREEN.y - 0.16, -ROOM.z + 0.18 + d), 1 - Math.exp(-7 * real)); look.lerp(V.set(0, SCREEN.y - 0.16, -ROOM.z), 1 - Math.exp(-7 * real)); camera.fov = ease(camera.fov, 40, 7, real); camera.position.copy(eye); camera.lookAt(look); camIn = true; return
     }
     if (leaving) return   // the ship has the camera
+    if (self.duel?.on) { self.duel.film(eye, look, camera, real); camera.position.copy(eye).add(P.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(shake)); camera.lookAt(look); old.copy(camera.position); camIn = false; return }
     const high = (inside ? 2 : 1.65) + h.pos.y * (inside ? 0 : asleep ? 1 : 0.75)
     look.x = ease(look.x, h.pos.x, 22, real); look.z = ease(look.z, h.pos.z, 22, real); look.y = ease(look.y, high, 9, real); view.up = ease(view.up, inside ? 0.7 : 0, 4, real)
     const far = inside ? 5 : view.far + (h.pos.y > 1 ? 0.8 : 0), dir = V.set(sin(view.yaw) * c, -sin(view.pitch), cos(view.yaw) * c).clone()
@@ -432,6 +453,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     eye.copy(look).addScaledVector(dir, view.now); eye.y = max(0.3, eye.y)
     camera.position.copy(eye).add(P.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(shake)); camera.lookAt(look.x, look.y + view.up, look.z)
     camera.fov = ease(camera.fov, inside ? 54 : 62 + (h.dash > 0 ? 14 : h.fast > 10 && h.floor ? 5 : 0), 5, real)
+    if (release) { carry.take(release, V.set(0, 0, 0), camera, 0.9); release = null }
     carry.apply(camera, real)
     if (real > 0) vel.copy(camera.position).sub(old).divideScalar(real); old.copy(camera.position)
     // on which side is it?

@@ -4,6 +4,7 @@ import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer
 import './journey.css'
 import projects from './projects.json'
 import { lying, point } from '../game/lying.js'
+import { createDuel } from './duel.js'
 import { createFlight } from './flight.js'
 import { createHero } from './hero.js'
 import { lookOf } from '../world/looks.js'
@@ -19,7 +20,7 @@ import { createWhite } from './white.js'
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run' }
 const frame = () => new Promise(r => requestAnimationFrame(r))
-const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated'
+const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated; gamepad'
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. onEnd: we stand there. */
 export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, send, onEnd }) {
@@ -45,18 +46,20 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, turn = { id: null, x: 0, y: 0, far: 0, dx: 0, dy: 0 }
 
   // ---- what lies over the picture
-  const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) b.append(make('kbd', { textContent: k })); return b }
+  const PADS = { Tab: 'Start', B: 'View', E: 'Y', Q: 'B', Esc: 'B' }, padded = () => document.body.classList.contains('pad')
+  const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) { const it = make('kbd', { textContent: k }); it.dataset.pad = PADS[k]; b.append(it) } return b }
   const live = make('div', { className: 'live' }), street = make('p', { className: 'street', hidden: true }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
   const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
   const cross = make('i', { className: 'cross', hidden: true })
   root.append(cross, live, hint, street, top, pads, bar, list)
+  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, act: { hit() { once.hit = true }, kick() { once.dash = true } } })
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
-  const grab = () => { if (!touch) canvas.requestPointerLock()?.catch?.(() => {}) }, let_go = () => { if (document.pointerLockElement === canvas) document.exitPointerLock() }
+  const grab = () => { if (!touch && !padded()) canvas.requestPointerLock()?.catch?.(() => {}) }, let_go = () => { if (document.pointerLockElement === canvas) document.exitPointerLock() }
 
   // ---- the showcase itself, as it is
   list.append(make('header', {}, make('span', { textContent: 'All projects' }), key('Esc', 'Back to the street', () => shut())))
-  const openList = () => { if (part !== 'manga' || manga.busy) return
+  const openList = () => { if (part !== 'manga' || manga.busy || duel.on) return
     if (manga.using) use(false)
     if (list.childElementCount < 2) {
       const f = make('iframe', { src: `${SHOWCASE}/`, title: 'All projects of Aayush Chouhan', allow: ALLOW })
@@ -88,10 +91,10 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (!manga.using) out.push(key('Q', 'Leave', () => manga.leave()))
     bar.replaceChildren(...out)
   }
-  const enter = () => { if (part !== 'manga') return; if (manga.inside) { if (!manga.using) use(true) } else manga.enter() }
+  const enter = () => { if (part !== 'manga' || duel.on) return; if (manga.inside) { if (!manga.using) use(true) } else manga.enter() }
 
   /** The ship takes us back. */
-  const home = () => { if (part !== 'manga' || manga.busy) return; if (manga.using) use(false); top.hidden = pads.hidden = true; manga.depart() }
+  const home = () => { if (part !== 'manga' || manga.busy || duel.on) return; if (manga.using) use(false); top.hidden = pads.hidden = true; manga.depart() }
 
   // ---- keys, mouse, fingers
   const open = () => list.hidden && !manga.using
@@ -105,15 +108,25 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (KEYS[e.code]) keys[KEYS[e.code]] = true
     else if (e.repeat) return
     else if (e.code === 'Space') once.jump = true
-    else if (e.code === 'ControlLeft' || e.code === 'KeyC') once.dash = true
+    else if (e.code === 'ControlLeft' || e.code === 'KeyC' || e.code === 'KeyK') once.dash = true
     else if (e.code === 'KeyJ' || e.code === 'KeyF') once.hit = true
     else if (e.code === 'KeyE' || e.code === 'Enter') { if (part === 'flight') skip(); else enter() }
+    else if (e.code === 'KeyG' && (part === 'white' || part === 'manga')) duel.dare()
+    else if (e.code === 'KeyQ' && duel.on) duel.quit()
     else if (e.code === 'KeyQ' && manga.inside && !manga.using) manga.leave()
     else if (e.code === 'Escape' && manga.using) use(false)
     else if (e.code === 'Tab' && part === 'manga') openList()
     else if (e.code === 'KeyB' && part === 'manga') home()
     else return
     e.preventDefault()
+  })
+  at(window, 'pad', e => {   // a controller, see pad.js
+    if (!open()) return
+    e.preventDefault()
+    const { x, y, rx, ry, dt, run, is, keys: send } = e.detail
+    if (stick.id === null) { stick.dx = duel.on && (is.left || is.right) ? (is.right ? 1 : 0) - (is.left ? 1 : 0) : x; stick.dy = duel.on && (is.up || is.down) ? (is.down ? 1 : 0) - (is.up ? 1 : 0) : y; keys.run = run }
+    turn.dx += rx * Math.hypot(rx, ry) * 3.4 * dt; turn.dy += ry * Math.hypot(rx, ry) * 2.6 * dt
+    send(duel.on ? { A: 'Space', X: 'KeyJ', RT: 'KeyJ', Y: 'KeyK', B: 'KeyK', LT: 'KeyK', back: 'KeyQ' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Tab', back: 'KeyB', left: 'KeyV' })
   })
   at(window, 'keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = false })
   at(window, 'blur', () => { for (const k in keys) keys[k] = false })
@@ -140,10 +153,11 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   }
 
   /** The others hear where we are, and we hear of them. where: 0 between the worlds, 1 white, 2 paper; state: see white.js and manga.js. */
-  let sent = '', since = 0
+  let sent = '', since = 0, does = 0
   function tell(where, state, dt = 1) {
     const [room, ...rest] = state || [0, 0, 0, 0, 0, 0], place = state ? where * 1000 + room : 0
-    if ((since += dt) < 0.1 && place === mates.place) return
+    if ((since += dt) < (duel.on ? rest[4] === does ? 0.05 : 0.02 : 0.1) && place === mates.place) return
+    does = rest[4]
     mates.place = place; since = 0; mates.me = state ? new THREE.Vector3(...rest) : null
     const row = ['trip', state ? where : 0, room, ...rest.map(v => Math.round(v * 100) / 100)], text = row.join()
     if (text !== sent) { sent = text; send(row) }
@@ -151,7 +165,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   /** We are home. All of it stays as it was made, for the next time. */
   function end() {
     if (manga.using) use(false)
-    dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
+    duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
     part = 'gate'; came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
     root.className = touch ? 'touch dark' : 'dark'; street.hidden = top.hidden = pads.hidden = bar.hidden = list.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
@@ -233,7 +247,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   await stage.warm(flight.scene, flight.camera, frame); await stage.warm(white.scene, white.camera, frame); await frame(); white.portrait(0); white.reset()
   await stage.warm(paper.scene, paper.camera, frame); await manga.warm(frame); await stage.warm(cast, manga.camera, frame); fallen.group.visible = dent.visible = false
   return {
-    get part() { return part }, manga, white, paper, flight, stage, end, home, mates,
+    get part() { return part }, manga, white, paper, flight, stage, end, home, mates, duel,
     beyond: stage.beyond.texture,
     /** What is seen through the gate. from: { position, quaternion, fov }, as if the gate stood at the origin and we went toward -z. */
     peek(from, dt) { time += dt; if (flight.led) flight.update(dt, NONE); else flight.wait(dt); put(flight.camera, from); draw(flight.scene, flight.camera, flight.look, true) },
@@ -254,7 +268,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       dt = Math.min(dt, 0.05); t += dt; time += dt
       if (part === 'flight') {
         const i = input(); flight.update(dt, i)
-        say(t < 1.2 ? '' : t < 7.5 ? touch ? 'Drag to steer' : 'Steer: mouse or W A S D. Shift: faster. Space: roll' : been && flight.s > 20 && flight.s < flight.LONG - 90 && t < 12 ? touch ? '' : 'Enter: skip' : '')
+        say(t < 1.2 ? '' : t < 7.5 ? touch ? 'Drag to steer' : padded() ? 'Steer with a stick, A rolls' : 'Steer: mouse or W A S D. Shift: faster. Space: roll' : been && flight.s > 20 && flight.s < flight.LONG - 90 && t < 12 ? touch ? '' : padded() ? 'Y: skip' : 'Enter: skip' : '')
         const close = flight.camAt > flight.LONG - 74
         if (flight.s >= flight.LONG) white.arrive()
         if (close) {
@@ -268,11 +282,11 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
         white.update(dt, input()); tell(1, white.gone ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
-        cross.hidden = white.part !== 'walk'; cross.classList.toggle('on', white.crew.near)
-        say(white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
+        duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on; cross.classList.toggle('on', white.crew.near)
+        say(duel.on ? duel.hint : white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
           step = through(white.book, paper.MOUTH, SMALL)
-          if (white.gone && !came) { came = true; paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }
+          if (white.gone && !came) { came = true; duel.stop(); paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }
           paper.update(dt, NONE); step.pose(white.camera, paper.camera); draw(paper.scene, paper.camera, paper.look, true)
         }
         if (came && past(white.camera, white.book, 0.012)) {
@@ -293,12 +307,12 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(paper.scene, paper.camera, paper.look)
       } else if (part === 'manga') {
         manga.camera.aspect = innerWidth / innerHeight
-        manga.update(dt, input()); tell(2, manga.state, dt)
+        manga.update(dt, input()); tell(2, manga.state, dt); duel.look(dt, manga.camera)
         if (!manga.inside && manga.portal.visible && (looks = (looks + 1) % 3) === 0) manga.portal.material.uniforms.uMap.value = white.portrait(dt * 3)   // where we came from: somebody still sits there and reads
         if (manga.inside !== room) { dim(); room = manga.inside; dressBar() }
         const s = manga.street(), near = manga.near, go = manga.leaving
         street.hidden = !s || !!room; if (s && street.textContent !== s.name) street.textContent = s.name
-        say(room || go ? '' : near ? near.p.title : !touch && !held ? 'Click to look around' : t > 2 && t < 18 ? touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
+        say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
         live.style.opacity = manga.camIn ? 1 : 0
         if (go?.window) {   // the sky has a crack, and the island is behind it
           if (!sky) { arrange(island.back()) }

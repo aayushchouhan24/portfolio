@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createSign, generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import WebSocket from 'ws'
-import { attach } from '../server/index.js'
+import { attach, nameOf } from '../server/index.js'
 import { google } from '../server/accounts.js'
 
 const http = createServer(), world = await attach(http, { uri: '', origins: [], client: 'site' })
@@ -23,7 +23,8 @@ async function come(word = null) {
 }
 const a = await come()
 assert.equal(a.as, ''); assert.match(a.name, /^Guest/)
-assert.equal((await a.ask('new', 'x', 'long enough'))[0], 'account'); assert.match((await a.ask('new', 'Ada', 'short'))[1], /8 characters/); assert.match((await a.ask('new', 'Aayush', 'long enough'))[1], /taken/)
+assert.equal((await a.ask('new', 'x', 'long enough'))[0], 'account'); assert.match((await a.ask('new', 'Ada', 'short'))[1], /8 characters/); for (const id of ['Aayush', 'aayush_', 'AayushChouhan', 'aayush_chouhan24']) assert.match((await a.ask('new', id, 'long enough'))[1], /the owner/)
+for (const [name, free] of [['Aayush', 0], ['Aayush Chouhan', 0], ['AayushSharma', 1], ['Aayush_07', 1], ['admin1', 0]]) assert.equal(nameOf(name) === name, !!free, name)
 assert.match((await a.ask('in', 'Ada', 'long enough'))[1], /do not match/); assert.match((await a.ask('in', { $ne: 1 }, { $ne: 1 }))[1], /do not match/)
 const [what, word] = await a.ask('new', 'Ada', 'long enough'); assert.equal(what, 'key')
 const b = await come(word); assert.equal(b.as, 'ada'); assert.equal(b.name, 'Ada')

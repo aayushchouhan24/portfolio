@@ -6,14 +6,14 @@ import { Binary, MongoClient } from 'mongodb'
 import { WebSocketServer } from 'ws'
 import { createRealm } from '../src/world/realm.js'
 import { SPAWN } from '../src/world/spot.js'
-import { createAccounts, OWNER } from './accounts.js'
+import { createAccounts, MINE, OWNER } from './accounts.js'
 import { createAdmin } from './admin.js'
 import { createLease } from './lease.js'
 
 const MOST = 40, EACH = 6, TALK = 90   // players at once, from one address, and messages a second from one of them
 const digest = s => createHash('sha256').update(s).digest('hex'), log = (...a) => console.log('[realm]', ...a)
 /** A name people may read: no tricks with odd letters, and nobody is Aayush but Aayush. */
-export const nameOf = s => { const n = String(s ?? '').replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); return n.length < 2 || /^(aayush|admin|server|gatekeeper)/i.test(n) ? `Guest${1000 + Math.floor(Math.random() * 9000)}` : n }
+export const nameOf = s => { const n = String(s ?? '').replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); return n.length < 2 || MINE.test(n) || /^(admin|server|gatekeeper)/i.test(n) ? `Guest${1000 + Math.floor(Math.random() * 9000)}` : n }
 
 /** Keeps players and the world in Mongo, or in memory where there is no database. */
 export async function openStore(uri) {

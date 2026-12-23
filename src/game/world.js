@@ -321,7 +321,7 @@ export function createWorld(anisotropy, scale, touch) {
   sheet.frustumCulled = false
   group.add(sign, sheet)
   async function hang() {
-    const { image, links, canvas } = await drawSign(world.above, touch), map = new THREE.Texture(image)
+    const { image, links, island, canvas } = await drawSign(world.above, touch), map = new THREE.Texture(image)
     map.flipY = false
     map.needsUpdate = true
     map.colorSpace = THREE.SRGBColorSpace
@@ -329,7 +329,7 @@ export function createWorld(anisotropy, scale, touch) {
     sign.material.uniforms.uMap.value = sheet.material.uniforms.uMap.value = map
     world.paper = canvas
     sign.visible = true
-    world.links = links
+    world.links = links; world.island = island
     world.fresh.push(sign)
   }
 

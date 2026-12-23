@@ -58,7 +58,7 @@ async function start() {
 
   const [{ createIntro }, shape] = await Promise.all([import('./film/intro.js'), pack.shape])
   theme.preload = 'auto'
-  theme.src = '/theme.mp3'
+  theme.src = 'https://ik.imagekit.io/technoaayush/portfolio/sound/theme.mp3'
   await gate
   Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work

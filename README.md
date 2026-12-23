@@ -24,7 +24,7 @@ No setup is needed: without a `.env` the shared world runs beside the page and f
 | `src/journey` | Behind the nether gate: the flight, the white world, paper, ink, the project rooms |
 | `server` | The shared world: accounts, the socket, and who runs it |
 | `api` | Vercel function: which set of sounds is on |
-| `public` | Music, sounds, the packed film; `public/work` is the built projects page |
+| `public` | Only the packed film: the first thing a visitor waits for comes from the same address. Sounds, pictures and films are on ImageKit |
 | `tools` | Scripts that make the files in `public` |
 | `deploy` | How the server gets onto its machine |
 | `test` | `npm test` |

@@ -19,7 +19,7 @@ import { createWhite } from './white.js'
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run' }
 const frame = () => new Promise(r => requestAnimationFrame(r))
-const ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated'
+const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated'
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. onEnd: we stand there. */
 export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, send, onEnd }) {
@@ -34,10 +34,12 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const manga = await createManga(projects, few, tone, stage, mates, frame); await frame()
   // the slide and the white world sound like the block world we come from; what is drawn sounds like pencil and paper
   const portal = v => sfx.loop('portal', v, 'you')
-  white.sound = what => ({ land() { sfx.mine('boom', 0.7); sfx.mine('grass.step', 0.9) }, step() { sfx.mine('grass.step', 0.2) }, wind() { portal(0.45) }, off() { sfx.mine('swing', 0.7) }, swing() { sfx.mine('swing', 0.5) }, hit() { sfx.mine('hit', 0.9) }, hurt() { sfx.mine('hurt', 0.9) } })[what]()
+  const FLOOR = { land() { sfx.mine('boom', 0.7); sfx.mine('grass.step', 0.9) }, step() { sfx.mine('grass.step', 0.2) }, wind() { portal(0.45) }, off() { sfx.mine('swing', 0.7) }, swing() { sfx.mine('swing', 0.5) }, hit() { sfx.mine('hit', 0.9) }, hurt() { sfx.mine('hurt', 0.9) } }
+  white.sound = what => FLOOR[what] ? FLOOR[what]() : tone(what, 0.7)
   white.aimed = (pos, way) => mates.before(pos, way, 3.2)
   white.punch = () => { const o = mates.before(white.hero.group.position, white.me.turn, 3.2); if (o) { o.sore = 0.3; white.landed(o.pos); send(['blow', o.id]) } }
   manga.punch = o => send(['blow', o.id])
+  white.tell = text => { news = text; until = performance.now() + 4500 }
   paper.sound = () => tone('goo', 0.9)
   let part = 'gate', t = 0, time = 0, held = false, room = null, css = null, web = null, told = '', on = null
   const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, turn = { id: null, x: 0, y: 0, far: 0, dx: 0, dy: 0 }
@@ -51,16 +53,13 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   const grab = () => { if (!touch) canvas.requestPointerLock()?.catch?.(() => {}) }, let_go = () => { if (document.pointerLockElement === canvas) document.exitPointerLock() }
 
-  // ---- the showcase itself, as it is: tools/projects.mjs builds it into public/work
+  // ---- the showcase itself, as it is
   list.append(make('header', {}, make('span', { textContent: 'All projects' }), key('Esc', 'Back to the street', () => shut())))
   const openList = () => { if (part !== 'manga' || manga.busy) return
     if (manga.using) use(false)
     if (list.childElementCount < 2) {
-      const f = make('iframe', { src: '/work/index.html', title: 'All projects of Aayush Chouhan', allow: ALLOW })
-      f.onload = () => {   // it is a page of ours, so its keys and its links are ours to mind
-        f.contentWindow.addEventListener('keydown', e => { if (e.code === 'Escape' && !f.contentDocument.querySelector('dialog[open]')) shut() })
-        f.contentDocument.addEventListener('click', e => { const a = e.target.closest('a[href^=http]'); if (a) a.target = '_blank' }, true)
-      }
+      const f = make('iframe', { src: `${SHOWCASE}/`, title: 'All projects of Aayush Chouhan', allow: ALLOW })
+      addEventListener('message', e => { if (e.source === f.contentWindow && e.origin === SHOWCASE && e.data === 'shut') shut() })   // Escape was pressed in there
       list.append(f)
     }
     list.hidden = false; let_go(); list.lastChild.focus() }
@@ -268,7 +267,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
         white.update(dt, input()); tell(1, white.gone ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
-        say(white.part !== 'walk' || t < 3 ? '' : touch ? 'Walk to the one who reads' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits. Go to the one who reads' : 'Click to look around')
+        say(white.part !== 'walk' || t < 3 ? '' : white.crew.near ? `${white.crew.near}. ${touch ? 'Tap' : 'Click'} to hit the page` : touch ? 'Tap hits. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits. Walk right up to the book to go on' : 'Click to look around')
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
           step = through(white.book, paper.MOUTH, SMALL)
           if (white.gone && !came) { came = true; paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }

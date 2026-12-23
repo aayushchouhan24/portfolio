@@ -6,7 +6,7 @@ import { Binary, MongoClient } from 'mongodb'
 import { WebSocketServer } from 'ws'
 import { createRealm } from '../src/world/realm.js'
 import { SPAWN } from '../src/world/spot.js'
-import { createAccounts } from './accounts.js'
+import { createAccounts, OWNER } from './accounts.js'
 import { createAdmin } from './admin.js'
 import { createLease } from './lease.js'
 
@@ -56,13 +56,13 @@ export async function attach(http, { uri = process.env.MONGODB_URI, password = p
     is.ws.close(code, 'sent out')
     store.savePlayer(key, kept).catch(e => console.error('[realm] not kept:', e.message))
   }
-  const staff = { kick: p => kick(keyOf(p), 4013), ban(p) { const key = keyOf(p); store.setRole(key, { op: false, banned: true, name: p.name }).catch(e => console.error('[realm] ban not kept:', e.message)); kick(key, 4014) } }
+  const staff = { kick: p => { if (!present.get(keyOf(p)).owner) kick(keyOf(p), 4013) }, ban(p) { const key = keyOf(p); if (present.get(key).owner) return; store.setRole(key, { op: false, banned: true, name: p.name }).catch(e => console.error('[realm] ban not kept:', e.message)); kick(key, 4014) } }
   /** The world wakes up with the first visitor. */
   let waking = null
   const wake = () => waking ??= (async () => {
     if (!await ours()) throw new Error('the other machine has the world')
     store ??= given || await openStore(uri)
-    accounts = createAccounts(store)
+    accounts = createAccounts(store, password)
     realm = createRealm({ staff, memory: await store.world(), wait: process.env.MEND ? process.env.MEND * 1e3 : undefined })   // MEND: seconds until the copper golem comes, to try him out
     log('awake')
   })().catch(e => { waking = null; throw e })
@@ -90,7 +90,15 @@ export async function attach(http, { uri = process.env.MONGODB_URI, password = p
   }, lease.hold / 4)
 
   const addressOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim()
-  const door = createAdmin({ password, origins, wake: () => wake(), store: () => store, realm: () => realm, present, kick })
+  /** The word a browser keeps after logging in. The owner's also hangs on the password: with a new one the old words are worth nothing. */
+  async function begin(is) {
+    const word = randomBytes(32).toString('base64url')
+    await store.addSession({ _id: digest(word), account: is.id, player: is.player, ...(is.id === OWNER ? { door: digest(word + password) } : {}) })
+    return word
+  }
+  async function sessionOf(word) { const s = await store.session(digest(word)); return s && (s.account !== OWNER || password && s.door === digest(word + password)) ? s : null }
+  const owns = async word => typeof word === 'string' && /^[\w-]{43}$/.test(word) && (await sessionOf(word))?.account === OWNER
+  const door = createAdmin({ owns, leave: word => store.endSession(digest(word)), async enter(id, pass, ip) { const is = await accounts.enter('in', id, pass, ip); return is.error ? is : is.id === OWNER ? { word: await begin(is) } : { error: 'This account does not run the site' } }, origins, wake: () => wake(), store: () => store, realm: () => realm, present, kick })
   http.on('upgrade', (req, socket, head) => {
     if (!/^\/realm(\?|$)/.test(req.url)) return
     const no = code => { socket.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); socket.destroy() }
@@ -120,13 +128,12 @@ export async function attach(http, { uri = process.env.MONGODB_URI, password = p
         if (ws.readyState !== ws.OPEN || present.get(key)?.p !== p) return
         if (is.error) return p.tell('account', is.error)
         if (is.fresh) {   // what they carried so far is theirs from now on
-          const all = { ...realm.profile(p), name: nameOf(is.name) }
+          const all = { ...realm.profile(p), name: is.id === OWNER ? is.name : nameOf(is.name) }
           realm.leave(p); present.delete(key)
           await store.savePlayer(is.player, all); await store.forget(key)
           const role = await store.role(key); if (role) { await store.setRole(is.player, { op: role.op, banned: role.banned, name: all.name }); await store.setRole(key, {}) }
         }
-        const word = randomBytes(32).toString('base64url')
-        await store.addSession({ _id: digest(word), account: is.id, player: is.player })
+        const word = await begin(is)
         ws.send(JSON.stringify([['key', word]])); ws.close(4011, 'as somebody else')
       } catch (e) { console.error('[realm]', e.message); if (present.get(key)?.p === p) p.tell('account', 'That did not work. Try again'); else ws.close(4003, 'not now') } finally { entering = false }
     }
@@ -141,27 +148,27 @@ export async function attach(http, { uri = process.env.MONGODB_URI, password = p
       if (--tokens < 0) return ws.close(4008, 'too much')
       if (binary) return ws.close(4002, 'odd')
       let wish; try { wish = JSON.parse(data) } catch { return ws.close(4002, 'odd') }
-      if (p) { if (!realm) return; try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') { if (p.once('name', 2)) { p.name = nameOf(wish[1]); p.tell('named', p.name) } } else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); ws.close(4002, 'odd') } return }
+      if (p) { if (!realm) return; try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') { if (!present.get(key)?.owner && p.once('name', 2)) { p.name = nameOf(wish[1]); p.tell('named', p.name) } } else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); ws.close(4002, 'odd') } return }
       if (greeted || !Array.isArray(wish) || wish[0] !== 'hi') return ws.close(4002, 'odd')
       greeted = true
       try { await wake() } catch (e) { log('not now:', e.message); return ws.close(4012, 'not here') }
       try {
         // who they are: a long random word only their browser knows. We keep only its print, so a stolen database opens no bag
         const given = typeof wish[1] === 'string' && /^[\w-]{43}$/.test(wish[1]) ? wish[1] : null
-        const on = given && await store.session(digest(given))   // logged in: the word stands for the account
+        const on = given && await sessionOf(given)   // logged in: the word stands for the account
         let known = given && await store.player(on ? on.player : digest(given))
         const word = on || known || present.has(given && digest(given)) ? given : randomBytes(32).toString('base64url')
         key = on ? on.player : digest(word)
-        const role = await store.role(key)
-        if (role?.banned) return ws.close(4014, 'banned')
+        const owner = on?.account === OWNER, role = await store.role(key)
+        if (role?.banned && !owner) return ws.close(4014, 'banned')
         if (on) session = { word: on._id, account: on.account }
         const old = present.get(key)
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); old.ws.close(4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? on.account.replace(/:.*/, '') : '', google: client, nonce }]]))
-        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) ws.close(4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null)
-        present.set(key, { p, ws, account: !!on, came: Date.now() })
-        if (role?.op) realm.role(p, true)
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) ws.close(4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? 'Aayush' : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null)
+        present.set(key, { p, ws, account: !!on, owner, came: Date.now() })
+        if (role?.op || owner) realm.role(p, true)
         log(`${p.name} came, ${realm.players.length} here`)
       } catch (e) { console.error('[realm]', e.message); ws.close(4003, 'not now') }
     })

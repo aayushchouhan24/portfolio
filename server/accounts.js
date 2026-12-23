@@ -1,8 +1,11 @@
 // Who somebody is, on every device: an ID and a password, or their Google account. Only prints are kept, never a password, an email or a session word.
-import { createPublicKey, randomBytes, scrypt, timingSafeEqual, verify } from 'node:crypto'
+import { createHash, createPublicKey, randomBytes, scrypt, timingSafeEqual, verify } from 'node:crypto'
 
 const COST = { N: 16384, r: 8, p: 5, maxmem: 64 << 20 }, CERTS = 'https://www.googleapis.com/oauth2/v3/certs'
 const WRONG = 'That ID and password do not match', LATER = 'Too many tries. Wait a few minutes', RESERVED = /^(aayush|admin|server|gatekeeper|guest)/i
+/** The ID of the one this site belongs to. Its password is ADMIN_PASSWORD, and it opens /admin. */
+export const OWNER = 'aayush'
+const digest = s => createHash('sha256').update(String(s)).digest()
 let busy = Promise.resolve()
 /** One at a time: each needs 16 MB and a good part of a second, by design. */
 const print = (pass, salt) => busy = busy.catch(() => {}).then(() => new Promise((done, no) => scrypt(pass.normalize('NFKC'), salt, 32, COST, (e, key) => e ? no(e) : done(key))))
@@ -36,8 +39,9 @@ export async function google(token, audience, nonce, load = async () => (await (
   } catch { return null }
 }
 
-/** store: { account(id), addAccount(doc) -> false if it is taken }. */
-export function createAccounts(store) {
+/** store: { account(id), addAccount(doc) -> false if it is taken }. password: the owner's. */
+export function createAccounts(store, password) {
+  const wrong = limit(10, 600e3), all = limit(200, 600e3)   // of the owner's: from one address, and from everywhere, for an address can be made up
   const byAddress = limit(20, 600e3), byId = limit(10, 600e3), made = limit(5, 3600e3)
   return {
     /** Returns { id, player, name?, fresh? } or { error }. player: the key everything of theirs is kept under. fresh: the account is new. */
@@ -45,8 +49,14 @@ export function createAccounts(store) {
       if (typeof id !== 'string' || typeof pass !== 'string') return { error: WRONG }
       id = id.trim()
       if (!/^[A-Za-z0-9_]{3,16}$/.test(id)) return { error: 'An ID has 3 to 16 letters, numbers or _' }
-      if (pass.length < 8 || pass.length > 128) return { error: 'A password has at least 8 characters' }
+      if (id.toLowerCase() !== OWNER && pass.length < 8 || pass.length > 128) return { error: 'A password has at least 8 characters' }
       const low = id.toLowerCase()
+      if (low === OWNER && kind === 'in') {
+        if (wrong.full(ip) || all.full('')) return { error: LATER }
+        if (!password || !timingSafeEqual(digest(pass), digest(password))) { wrong(ip); all(''); return { error: WRONG } }
+        const player = randomBytes(32).toString('hex')
+        return await store.addAccount({ _id: OWNER, player }) ? { id: OWNER, player, name: 'Aayush', fresh: true } : { id: OWNER, player: (await store.account(OWNER)).player }
+      }
       if (!byAddress(ip) || kind === 'in' && !byId(low)) return { error: LATER }
       if (kind === 'new') {
         if (RESERVED.test(id) || await store.account(low)) return { error: 'That ID is taken' }

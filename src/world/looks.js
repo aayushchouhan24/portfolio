@@ -5,6 +5,20 @@ const PANTS = ['#26262e', '#33415e', '#4a5a7c', '#5b4a3a', '#7d7461', '#3e4d38',
 
 /** The one who made all this. His parts are in the bodies themselves. */
 export const AAYUSH = { key: 'aayush', own: true, skin: '#c99470', hair: '#1d1716', eye: '#3a2417', beard: true, top: '#b9b4ec', sleeve: '#b9b4ec', pants: '#26262e', shoe: '#4fae4c', mark: '#ed1229', parts: [] }
+/** What Aayush's own account wears: black over lime with a 10, and a watch on the left wrist. */
+const NIGHT = '#12211f', GLOW = '#4dff1f', RUST = '#7c3521'
+const TEN = {
+  key: 'ten', skin: '#eeb188', hair: RUST, eye: '#58b81a', beard: false, top: '#9be800', sleeve: '#eeb188', pants: '#5c4a16', shoe: '#1c1c20', mark: GLOW,
+  parts: [
+    ...[[[8.7, 2, 8.7], [0, 32.3, 0]], [[8.8, 6, 1.4], [0, 28.8, -4.2]], [[1, 5, 5.6], [4.4, 29.6, -1.4]], [[1, 5, 5.6], [-4.4, 29.6, -1.4]], [[8.7, 1.1, 0.8], [0, 31.3, 4.3]], [[1.6, 1.9, 0.8], [-3.4, 30.6, 4.3]], [[1.3, 1.5, 0.8], [0.4, 30.6, 4.3]], [[1.6, 2.2, 0.8], [3.5, 30.5, 4.3]], [[5, 1, 5.4], [-0.8, 33.6, -0.4]]].map(([s, at]) => [s, at, 'head', RUST]),
+    [[1.1, 1.1, 0.15], [1.55, 27.9, 4.06], 'head', '#58b81a'], [[1.1, 1.1, 0.15], [-1.55, 27.9, 4.06], 'head', '#58b81a'],
+    [[8.6, 3.4, 4.6], [0, 22.4, 0], 'spine', NIGHT], [[4.6, 2.4, 4.6], [2, 19.8, 0], 'spine', NIGHT], [[2, 1, 4.6], [-3.3, 20.5, 0], 'spine', NIGHT],
+    ...[[[0.7, 3, 0.3], [0.9, 20.6, 2.4]], [[0.7, 3, 0.3], [2, 20.6, 2.4]], [[0.7, 3, 0.3], [3.5, 20.6, 2.4]], [[0.9, 0.7, 0.3], [2.75, 21.75, 2.4]], [[0.9, 0.7, 0.3], [2.75, 19.45, 2.4]]].map(([s, at]) => [s, at, 'spine', '#ffffff']),
+    [[4.5, 6, 4.7], [6, 21.2, 0], 'armL', NIGHT], [[4.5, 6, 4.7], [-6, 21.2, 0], 'armR', NIGHT],
+    [[4.7, 2.8, 4.7], [6, 14.6, 0], 'armL', '#2b2c30'], [[4.9, 0.6, 4.9], [6, 15.6, 0], 'armL', '#f1f1ee'], [[4.9, 0.6, 4.9], [6, 13.6, 0], 'armL', '#f1f1ee'],
+    [[2.8, 2.8, 0.5], [6, 14.6, 2.6], 'armL', '#17171c'], [[1.1, 1.1, 0.4], [5.4, 15.2, 2.9], 'armL', GLOW], [[1.1, 1.1, 0.4], [6.6, 14, 2.9], 'armL', GLOW],
+  ],
+}
 export const READER = { ...AAYUSH, key: 'reader', jacket: true, pants: '#24201f', shoe: '#eceae6' }
 
 const paint = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return `#${f(0)}${f(8)}${f(4)}` }
@@ -58,7 +72,7 @@ const BACKS = [
 const known = new Map()
 /** The look of a name. Always the same object for the same name. */
 export function lookOf(name) {
-  const who = String(name || ''); if (/^aayush/i.test(who)) return AAYUSH   // the server gives this name to nobody else
+  const who = String(name || ''); if (/^aayush/i.test(who)) return TEN   // the server gives this name to nobody else
   if (known.has(who)) return known.get(who)
   let seed = 2166136261; for (let i = 0; i < who.length; i++) seed = Math.imul(seed ^ who.charCodeAt(i), 16777619)
   const dice = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, any = list => list[Math.floor(dice() * list.length)]

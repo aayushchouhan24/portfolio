@@ -1,7 +1,7 @@
 // Pages of a manga, no two alike: drawn scenes, lettering, and the projects themselves printed in dots.
 import * as THREE from 'three'
 
-export const SHEET = { across: 6, down: 4 }
+export const SHEET = { across: 6, down: 4 }, OPENS = 7   // the page whose middle panel is the way in, see PANEL in white.js
 const INK = '#111118', PAPER = '#fffdf6', CRIES = ['ドン!', 'BOOM', 'धड़ाम', 'ゴゴゴ', 'POW!', 'भागो', 'ザワ', 'CLICK', 'バキッ', 'WHOOSH']
 const blob = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
 const path = (g, ...p) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)) }
@@ -28,7 +28,7 @@ export function createPages(shots) {
     const plan = [[0.42, 0.3, 0.28], [0.3, 0.42, 0.28], [0.56, 0.44], [0.26, 0.26, 0.48], [1], [0.34, 0.66]][n % 6], inner = H - 28 - (plan.length - 1) * 7
     let y = Y + 14, panel = 0
     for (const share of plan) {
-      const tall = inner * share, cut = share > 0.6 ? [1] : r() < 0.45 ? [1] : [0.34 + r() * 0.32]; if (cut[0] < 1) cut.push(1 - cut[0])
+      const tall = inner * share, cut = share > 0.6 || share === 0.42 && n % 6 === 1 ? [1] : r() < 0.45 ? [1] : [0.34 + r() * 0.32]; if (cut[0] < 1) cut.push(1 - cut[0])
       let x = X + 14
       for (const part of cut) {
         const wide = (W - 28 - (cut.length - 1) * 7) * part, art = DRAW[(n * 3 + panel * 5 + Math.floor(r() * 2)) % DRAW.length], shot = (n + panel) % 2 === 0 && shots.length

@@ -62,7 +62,7 @@ export function createCommands({ game, players, place, send, staff = {} }) {
       if (over) o.drop({ id, n: over })   // the bag is full: the rest of this stack falls at their feet, and no more come
       return `${o.name} got ${got} ${ITEMS[id].name}`
     },
-    clear(p, [name]) { const o = who(name, p); if (o.box) o.shut(); o.slots.forEach((s, i) => { if (s && s.id !== 'guide' && s.id !== 'enderchest') o.slots[i] = null }); return `${o.name} carries nothing any more` },
+    clear(p, [name]) { const o = who(name, p); if (o.box) o.shut(); o.slots.forEach((s, i) => { if (s && !['guide', 'enderchest', 'map'].includes(s.id)) o.slots[i] = null }); return `${o.name} carries nothing any more` },
     tp(p, a) {
       const number = s => /^[~\d.-]+$/.test(s || ''), first = number(a[0]) ? p || wrong('Say which player') : who(a[0]), rest = number(a[0]) ? a : a.slice(1), one = rest.length ? first : p || wrong('Where to?')
       const to = rest.length ? number(rest[0]) ? spot(rest, one.me.pos) : here(who(rest.join(' '))).me.pos.toArray() : here(first).me.pos.toArray()

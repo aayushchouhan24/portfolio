@@ -65,7 +65,7 @@ export function createPlayer(world, canvas, camera, from) {
   const known = new Set(), game = {
     world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', who: 1, resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
-    paper: () => ({ canvas: world.paper, links: world.links }),
+    paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
     move(op) { const done = bag.move(op); act('move', op); return done },
     closed(kind, more) {
@@ -173,7 +173,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   /** Where we are and how we look, about twelve times a second. */
   function report(dt) {
-    const idle = player.away === FILM ? 2 : +!game.awake   // 2: still in the film, nobody can touch us
+    const idle = player.away ? 2 : +!game.awake   // 2: in the film or on the way back from another world, not on the island yet: nobody sees or touches us
     if (idle !== away) { away = idle; link.send(['menu', idle]) }
     if (player.away && player.away !== FILM) { if (!returning && (toldAt += dt) > 2) { toldAt = 0; act('gate', 1) } return }   // nobody of us stays behind on the island, not even after the line broke
     if ((toldAt += dt) >= 0.08) tellSpot()
@@ -524,7 +524,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
   game.chart = pick => bigMap(world, { pos, yaw, people: crowd.people, marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
-  game.visit = i => { game.guide = SECRETS[i]?.id; act('visit', i) }
+  game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }
   /** The gate takes us: seen from behind first, then the journey has the picture until it brings us back. */
   const gate = createGate({
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
@@ -540,9 +540,9 @@ export function createPlayer(world, canvas, camera, from) {
     send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'account'),
     far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
   }, touch)
-  const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), closed() { if (!touch && playing()) grab() } })
+  const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
   /** The line for commands. */
-  const command = () => { if (!playing()) return; still(); chat.show(); if (held) document.exitPointerLock() }
+  const command = start => { if (!playing()) return; still(); chat.show(start); if (held) document.exitPointerLock() }
   game.command = command; game.float = float
   const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
   const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; release() }
@@ -603,7 +603,7 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyQ') toss(e.ctrlKey)
     else if (e.code === 'KeyM') go('chart')
     else if (e.code === 'KeyF') swap()
-    else if (e.key === '/') command()
+    else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
     else if (e.code === 'F5') look3()
     else if (e.code === 'F3') { debug = !debug; $('debug').hidden = !debug }
@@ -822,7 +822,7 @@ export function createPlayer(world, canvas, camera, from) {
       const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
       while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
       if (stop) { pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
-      link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
+      away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
     get spot() { return given },
     away: FILM,   // where we are instead: still in the film, or on the journey through the gate
     live,

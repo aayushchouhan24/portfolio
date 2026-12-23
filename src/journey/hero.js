@@ -93,7 +93,7 @@ function build(look) {
     box([4.1, 11, 4.3], [s * 2.1, 7, 0], '', { all: Object.assign(cloth(L, 0.12, 1), { key: 'pants' }) }, leg); if (!look.bare) box([4.4, 1, 4.6], [s * 2.1, 2.1, 0], `shin${S}`, shade3(PANTS, 0.8))
     box([4.1, 1.7, 6.2], [s * 2.1, 1.35, 0.9], `foot${S}`, SHOE); box([3.2, 1, 3], [s * 2.1, 2.3, 0.3], `foot${S}`, shade3(SHOE, 0.9)); box([4.4, 0.6, 6.7], [s * 2.1, 0.3, 0.95], `foot${S}`, '#f7f7f4'); box([1.8, 0.4, 2], [s * 2.1, 2.6, 2.2], `foot${S}`, '#f7f7f4', { rot: [0.35, 0, 0] })
   }
-  for (const [size, at, bone, c] of look.parts) box(size, at, bone, c === HAIR ? HAIRY : c)
+  for (const [size, at, bone, c] of look.parts) box(size, at, at[1] < 17 ? bone.replace('arm', 'fore') : bone, c === HAIR ? HAIRY : c)
   function shade3(c, k = 0.92) { const n = parseInt(c.slice(1), 16), f = v => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f(n >> 8 & 255)}${f(n & 255)}` }
 
   const geometry = new THREE.BufferGeometry()

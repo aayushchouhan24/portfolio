@@ -8,8 +8,8 @@ const { abs, random, floor, max, min } = Math, MARK = 0.05   // where the click 
 const madeOf = n => /glass|neon|lamp|lantern|^ice$/i.test(n) ? 'glass' : /^(raw)?(coal|gold|iron|diamond|emerald|copper|redstone|lapis)/i.test(n) ? 'ore' : /stone|deepslate|brick|obsidian|bedrock|furnace|lit/i.test(n) ? 'stone' : /log|planks|wall|post|table|chest|ladder|campfire|torch|door|fence|gate|stairs|slab|sign|bookshelf|^pumpkin|^melon/i.test(n) ? 'wood' : /sand/i.test(n) ? 'sand' : /snow/i.test(n) ? 'snow' : /wool|^(lilac|purple|red|orange|yellow|lime|blue|cyan|black|gray|skinny|brown|pink)$|^bed|cactus|cobweb|sponge/i.test(n) ? 'cloth' : /dirt|farmland|gravel|clay/i.test(n) ? 'dirt' : 'grass'
 const groupOf = n => /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
 
-let own, choice
-const ours = () => { own ??= fetch('/blocks.mp3').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
+let own, choice   // v: count it up after a new upload
+const ours = () => { own ??= fetch('https://ik.imagekit.io/technoaayush/portfolio/sound/blocks.mp3?v=1').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
 /** Asks which sounds to play: the links to minecraft.wiki, or our own recordings. No answer means our own. */
 export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki === true, () => false).then(wiki => { if (!wiki) ours(); return wiki })
 

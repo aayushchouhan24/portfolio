@@ -1,17 +1,17 @@
 // The map that hangs on the wall: the island, who made it, how to move, where to find me. Links can be clicked on it.
 import { SPAWN } from '../world/spot.js'
-import { drawRoad } from './minimap.js'
+import { LAND, drawRoad } from './minimap.js'
 import { SECRETS } from '../world/tale.js'
 
 const WIDE = 2560, TALL = 1280, INK = '#38230f', RED = '#a3271b'
 const SWASH = '"Berkshire Swash"', TEXT = 'italic 800'
 const LINKS = [['GitHub', 'https://github.com/aayushchouhan24'], ['LinkedIn', 'https://www.linkedin.com/in/aayushchouhan24/'], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']]
-const KEYS = [['W A S D', 'walk'], ['Space', 'jump, swim'], ['Ctrl', 'sprint'], ['Left click', 'mine, hit'], ['Right click', 'build, use'], ['Hold right', 'eat, bow'], ['E', 'bag, craft'], ['1 to 9, wheel', 'pick item'], ['Q', 'drop'], ['F', 'swap hands'], ['Shift', 'sneak'], ['Shift (boat)', 'get out'], ['M', 'big map'], ['F5', 'change view'], ['F1', 'hide bars'], ['F6', 'free camera'], ['Esc', 'menu'], ['/', 'commands']]
+const KEYS = [['W A S D', 'walk'], ['Space', 'jump, swim'], ['Ctrl', 'sprint'], ['Left click', 'mine, hit'], ['Right click', 'build, use'], ['Hold right', 'eat, bow'], ['E', 'bag, craft'], ['1 to 9, wheel', 'pick item'], ['Q', 'drop'], ['F', 'swap hands'], ['Shift', 'sneak'], ['Shift (boat)', 'get out'], ['M', 'big map'], ['F5', 'change view'], ['F1', 'hide bars'], ['F6', 'free camera'], ['Esc', 'menu'], ['T', 'chat']]
 const FINGERS = [['Left thumb', 'walk'], ['Right thumb', 'look'], ['Tap', 'build, hit'], ['Hold', 'mine, eat'], ['Bag', 'craft'], ['View', 'change view'], ['Small map', 'big map'], ['Sneak', 'leave boat'], ['II', 'menu, log in']]
 
 const beat = () => new Promise(requestAnimationFrame)   // the film is running: a little in each frame
 
-/** above: the island, a pixel a block. Returns { image, links, canvas }, image upside down as the graphics card likes it, links being [href, left, top, right, bottom] in 0..1 from the top left. */
+/** above: the island, a pixel a block. Returns { island, image, links, canvas }, island: [left, top, width, height] of the land on it in 0..1, image upside down as the graphics card likes it, links being [href, left, top, right, bottom] in 0..1 from the top left. */
 export async function drawSign(above, touch) {
   const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: TALL }), g = canvas.getContext('2d', { willReadFrequently: true })
   const small = (w, h, paint) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), k = c.getContext('2d'), i = k.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, c = paint(x, y); i.data[o] = c[0]; i.data[o + 1] = c[1]; i.data[o + 2] = c[2]; i.data[o + 3] = 255 }; k.putImageData(i, 0, 0); return c }
@@ -25,7 +25,7 @@ export async function drawSign(above, touch) {
 
   await beat()
   // ---- the island from above
-  const from = 20, low = 7, size = 222, box = [90, 84, 900]
+  const { from, low, size } = LAND, box = [90, 84, 900]
   g.drawImage(above, from, low, size, size, box[0], box[1], box[2], box[2])
   g.save(); g.translate(box[0], box[1]); g.scale(box[2] / size, box[2] / size); g.translate(-from, -low); drawRoad(g, '#f3e6c3', 4, []); drawRoad(g, RED, 1.8, [3, 4]); g.restore()
   g.strokeStyle = INK
@@ -47,9 +47,9 @@ export async function drawSign(above, touch) {
   await beat()
   // ---- what there is to find
   const body = `"Playfair Display"`, L = 1090;
-  [['Dotted path', `${SECRETS.length} places that tell my story`], ['Purple gate', 'in the village: all my projects'], ['Every 12 hours', 'the island is made new']].forEach(([key, what], i) => {
-    write(key, 90, 1072 + i * 60, `${TEXT} 44px ${body}`, RED)
-    write(what, 420, 1072 + i * 60, `${TEXT} 42px ${body}`)
+  [['Dotted path', `${SECRETS.length} places that tell my story`], ['Purple gate', 'in the village: all my projects'], ['Every 12 hours', 'the island is made new'], ['Click the map', 'to travel to any place']].forEach(([key, what], i) => {
+    write(key, 90, 1062 + i * 48, `${TEXT} 42px ${body}`, RED)
+    write(what, 420, 1062 + i * 48, `${TEXT} 40px ${body}`)
   })
 
   await beat()
@@ -81,5 +81,5 @@ export async function drawSign(above, touch) {
     write(key, x, y, `${TEXT} ${big}px ${body}`, RED)
     if (touch) write(what, x, y + 46, `${TEXT} 42px ${body}`); else write(what, x + [250, 240, 235][col], y, `${TEXT} 36px ${body}`)
   })
-  return { image: await createImageBitmap(canvas, { imageOrientation: 'flipY' }), links, canvas }
+  return { island: [box[0] / WIDE, box[1] / TALL, box[2] / WIDE, box[2] / TALL], image: await createImageBitmap(canvas, { imageOrientation: 'flipY' }), links, canvas }
 }

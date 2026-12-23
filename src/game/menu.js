@@ -6,7 +6,7 @@ import { S, reset, set } from './settings.js'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
 export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
 
 export async function fullscreen() {
@@ -56,7 +56,7 @@ export function createMenu(go, game, touch) {
       form.onsubmit = e => { e.preventDefault(); game.link.name(text.value.trim()); go('pause') }
       return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}`), form, button('Save Name', () => form.requestSubmit()), button('Log Out', () => { go(); game.link.send(['account', 'out']) })]
     }
-    const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', minLength: 8, maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
+    const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
     let kind = 'in'
     const ask = (...what) => { note.textContent = 'One moment...'; game.link.send(['account', ...what]) }, enter = as => () => { kind = as; pass.autocomplete = as === 'new' ? 'new-password' : 'current-password'; form.requestSubmit() }
     game.refused = text => { note.textContent = text }
@@ -71,14 +71,14 @@ export function createMenu(go, game, touch) {
     if (!touch) setTimeout(() => id.focus(), 20)
     return list
   }
-  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', 'Choose a place to go there, or follow the yellow road.'), button('Close', () => go()))) }
+  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', 'Click anywhere to go there, or follow the yellow road.'), button('Close', () => go()))) }
   const PAGES = {
     pause: ['Game Menu', () => [
       make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : 'Your own world. This browser keeps it'),
       button('Back to Game', () => go(), true), ...(game.link.ready && !shared() ? [button('Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
-      button('Commands', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
+      button('Chat', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
       button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true),
     ]],
     account: ['Account', account],

@@ -7,7 +7,7 @@ There are two sets, and the switch between them is on `/admin`:
 
 ## Our own set
 
-Every sound of this set is a real recording released under CC0 (public domain): free to use on a public site, no credit required. `tools/sounds.py` cuts them into `public/blocks.mp3` and writes `src/sounds.json`.
+Every sound of this set is a real recording released under CC0 (public domain): free to use on a public site, no credit required. `tools/sounds.py` cuts them into `public/blocks.mp3` (upload it to ImageKit as `portfolio/sound/blocks.mp3`, then delete it here) and writes `src/sounds.json`.
 
 From OpenGameArt (each pack unpacked into `<folder>/<name>/x`):
 

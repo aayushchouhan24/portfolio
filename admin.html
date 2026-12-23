@@ -6,123 +6,47 @@
   <meta name="robots" content="noindex">
   <title>Admin</title>
   <link rel="icon" href="data:,">
-  <style>
-    :root { color-scheme: dark; --line: #35313f; --soft: #bdb8cc; --gold: #ffd84a }
-    * { box-sizing: border-box }
-    body { margin: 0; background: #0c0b12; color: #f2f0f7; font: 16px/1.5 system-ui, sans-serif }
-    [hidden] { display: none !important }
-    h1, h2, p { margin: 0 }
-    h1 { font-size: 26px } h2 { font-size: 18px }
-    p, small { color: var(--soft) }
-    input, button { font: inherit; min-height: 44px; border-radius: 8px }
-    input { width: 100%; background: #191722; color: inherit; border: 1px solid #6d6780; padding: 0 14px }
-    button { border: 1px solid #6d6780; background: #221f2e; color: inherit; padding: 0 16px; cursor: pointer; white-space: nowrap }
-    button:hover { background: #322d43 }
-    button.main { border-color: var(--gold); background: var(--gold); color: #171204; font-weight: 700 }
-    button.bad { border-color: #ff8d8d; color: #ffb3b3 }
-    button:disabled { opacity: .5; cursor: default }
-    :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
-    #login { min-height: 100svh; display: grid; place-content: center; gap: 16px; grid-template-columns: min(380px, 100vw - 48px) }
-    #login label { display: grid; gap: 6px }
-    #all { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px }
-    header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; padding-bottom: 20px }
-    section { border-top: 1px solid var(--line); padding: 20px 0; display: grid; gap: 14px }
-    .row { display: flex; flex-wrap: wrap; gap: 8px }
-    .row input { flex: 1; width: auto; min-width: 180px }
-    ul { list-style: none; margin: 0; padding: 0 }
-    li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 0 }
-    li + li { border-top: 1px solid var(--line) }
-    li div { flex: 1; min-width: 220px } li b { overflow-wrap: anywhere } li small { display: block }
-    li b span { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #3a3210; color: var(--gold); font-size: 13px; font-weight: 600 }
-    li b .no { background: #431a1a; color: #ffb3b3 }
-    pre { margin: 0; padding: 12px 14px; height: 200px; overflow: auto; background: #14121c; border-radius: 8px; font: 14px/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
-    #note { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; max-width: calc(100vw - 40px); padding: 10px 18px; border-radius: 8px; background: #431a1a; color: #ffd9d9 }
-    #note:empty { display: none }
-  </style>
+  <link rel="stylesheet" href="/src/admin.css">
 </head>
 <body>
-  <form id="login">
+  <form id="login" hidden>
+    <canvas id="me" width="64" height="128" aria-hidden="true"></canvas>
     <h1>Admin</h1>
-    <label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
-    <button class="main">Log in</button>
+    <label>ID <input name="id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+    <button>Log in</button>
+    <a class="stone" href="/">Back to the island</a>
     <p id="wait" role="status"></p>
   </form>
   <main id="all" hidden>
-    <header><h1>Admin</h1><p id="world"></p></header>
-    <section><h2 id="count">Players here</h2><ul id="here"></ul></section>
-    <section>
-      <h2>Find somebody who is not here</h2>
-      <form class="row" id="search"><input name="text" maxlength="16" placeholder="Name" aria-label="Name" required><button>Find</button></form>
-      <ul id="found"></ul>
-    </section>
-    <section><h2>Operators and banned</h2><ul id="roles"></ul></section>
-    <section>
-      <h2>World</h2>
+    <header>
+      <h1>The island</h1>
+      <p id="clock"></p>
+      <p id="world"></p>
+      <nav><a class="stone" href="/">Play</a><button id="out" type="button">Log out</button></nav>
+    </header>
+    <div id="left">
+      <div id="map"><canvas role="img" aria-label="The island from above"></canvas></div>
       <div class="row" id="quick"></div>
-    </section>
-    <section>
-      <h2>Commands</h2>
-      <pre id="log" role="log" tabindex="0" aria-label="Answers"></pre>
-      <form class="row" id="type"><input name="text" maxlength="200" placeholder="/help" aria-label="Command" autocomplete="off" spellcheck="false" required><button class="main">Run</button></form>
-    </section>
-    <section><h2>Sounds</h2><p id="sounds"></p><div class="row"><button id="swap"></button></div><p>Visitors hear the change within a minute, the next time they open the site.</p></section>
+    </div>
+    <div id="right">
+      <section><h2 id="count">Players</h2><ul id="here"></ul></section>
+      <section>
+        <h2>Find a player</h2>
+        <form class="row" id="search"><input name="text" maxlength="16" placeholder="Name" aria-label="Name" required><button>Find</button></form>
+        <ul id="found"></ul>
+      </section>
+      <section><h2>Operators and banned</h2><ul id="roles"></ul></section>
+      <section>
+        <h2>Commands</h2>
+        <pre id="log" role="log" tabindex="0" aria-label="Answers">Type /help to see them all.
+</pre>
+        <form class="row" id="type"><input name="text" maxlength="200" placeholder="/" aria-label="Command" autocomplete="off" spellcheck="false" required><button>Run</button></form>
+      </section>
+      <section><h2>Sounds</h2><div class="row"><p id="sounds"></p><button id="swap" type="button"></button></div></section>
+    </div>
   </main>
   <p id="note" role="alert"></p>
-  <script type="module">
-    // The machines the world may run on, as in src/game/net.js. Only the one that runs it answers.
-    const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`)
-    const $ = id => document.getElementById(id), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
-    let password = '', state = null, found = [], noted = 0
-
-    async function ask(what, more, patience = 70e3) {
-      let last = new Error('The server does not answer.')
-      for (const home of HOMES) {
-        let r, d
-        try { r = await fetch(home, { method: 'POST', body: JSON.stringify({ password, do: what, ...more }), signal: AbortSignal.timeout(home === HOMES.at(-1) ? patience : 6000) }); d = await r.json() } catch { continue }
-        if (r.ok) return d
-        last = Object.assign(new Error(d.error || `The server answered ${r.status}.`), { code: r.status })
-        if (!d.elsewhere) break
-      }
-      throw last
-    }
-    const note = text => { $('note').textContent = text; clearTimeout(noted); noted = setTimeout(() => { $('note').textContent = '' }, 6000) }
-    /** Does something and shows how things are then. */
-    const act = async (what, more) => { try { const d = await ask(what, more); if (d.world) show(d); return d } catch (e) { note(e.message) } }
-    const button = (text, act, cls = '') => make('button', { type: 'button', textContent: text, className: cls, async onclick() { this.disabled = true; await act(); this.disabled = false } })
-    const run = async text => { const d = await act('run', { text }); if (!d) return; $('log').append(`> ${text}\n${d.lines.map(l => `${l}\n`).join('')}`); $('log').scrollTop = $('log').scrollHeight }
-
-    function person(p, small, out) {
-      const role = state.roles.find(r => r.key === p.key), { op = false, banned = false } = role || {}, set = more => () => act('role', { key: p.key, name: p.name, op, banned, ...more })
-      return make('li', {}, make('div', {}, make('b', {}, p.name || 'No name', ...(op ? [make('span', { textContent: 'Operator' })] : []), ...(banned ? [make('span', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small })),
-        ...(banned ? [] : [button(op ? 'Take operator away' : 'Make operator', set({ op: !op }))]), ...(out ? [button('Send out', () => act('kick', { key: p.key }))] : []),
-        button(banned ? 'Let in again' : 'Ban', banned ? set({ banned: false }) : () => confirm(`Ban ${p.name}? They cannot come back until you let them in.`) && set({ op: false, banned: true })(), banned ? '' : 'bad'))
-    }
-    /** Only what changed is drawn anew, so that no button is replaced under a finger or loses the focus. */
-    const fill = (list, rows, empty) => { const key = JSON.stringify([rows, state.roles]); if (list.key === key) return; list.key = key; list.replaceChildren(...(rows.length ? rows.map(r => person(...r)) : [make('p', { textContent: empty })])) }
-    function show(d) {
-      state = d
-      const { time, days, raining, reset, creatures } = d.world, m = Math.floor((time * 24 + 6) % 24 * 60), left = Math.ceil(reset / 60e3)
-      $('world').textContent = `Day ${days + 1}, ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}${raining ? ', rain' : ''}. ${creatures} creatures. New island in ${Math.floor(left / 60)}h ${left % 60}m`
-      $('count').textContent = `Players here: ${d.here.length}`
-      fill($('here'), d.here.map(p => [p, `${p.account ? 'Account' : 'Guest'}, here for ${p.minutes} min, ${p.at ? `at ${p.at.join(' ')}, ${p.hp / 2} hearts` : 'behind the gate'}${p.creative ? ', creative' : ''}`, true]), 'Nobody is here right now.')
-      fill($('roles'), d.roles.map(r => [r, d.here.some(p => p.key === r.key) ? 'Here now' : 'Not here']), 'Nobody yet.')
-      fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : '']), '')
-      $('sounds').textContent = d.wiki ? 'Now playing: Minecraft sounds, straight from minecraft.wiki.' : 'Now playing: our own free sounds.'
-      $('swap').textContent = d.wiki ? 'Switch to our own sounds' : 'Switch to minecraft.wiki sounds'
-    }
-
-    for (const [text, command] of [['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night'], ['Rain', '/weather rain'], ['Clear sky', '/weather clear']]) $('quick').append(button(text, () => run(command)))
-    $('quick').append(button('Make the island new', () => confirm('Make the island new? Everything people built or put into chests on it is gone. What they carry stays.') && act('renew'), 'bad'))
-    $('swap').onclick = () => act('sounds', { wiki: !state.wiki })
-    $('type').onsubmit = e => { e.preventDefault(); const t = e.target.text; run(t.value.trim()); t.value = '' }
-    $('search').onsubmit = async e => { e.preventDefault(); const d = await act('find', { text: e.target.text.value }); if (d) { found = d.found; show(state); if (!found.length) $('found').replaceChildren(make('p', { textContent: 'Nobody of that name was ever here.' })) } }
-    $('login').onsubmit = async e => {
-      e.preventDefault()
-      const b = e.target.querySelector('button')
-      password = e.target.password.value; b.disabled = true; $('wait').textContent = 'One moment. The spare machine may need a minute to wake up.'
-      try { show(await ask('look')); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''; setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, () => {}) }, 4000) } catch (e) { $('wait').textContent = e.message }
-      b.disabled = false
-    }
-  </script>
+  <script type="module" src="/src/admin.js"></script>
 </body>
 </html>

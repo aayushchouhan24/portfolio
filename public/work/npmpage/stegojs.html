@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>stegojs · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/stegojs" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>stegojs</h1><div class="meta">1.0.6 • <b>Public</b> • Published 2026-12-22</div></div>
+<article><h1>StegoJS - Hide Text Inside Images</h1>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/aayushchouhan24/stegojs/master/docs/banner.png"><img src="https://raw.githubusercontent.com/aayushchouhan24/stegojs/master/docs/banner.png" alt="StegoJS: hide text inside an image or an audio file, and read it back" width="100%" style="max-width: 100%;"></a>
+</p>
+<p>Steganography in JavaScript. StegoJS hides a text message inside an image (or an audio file) by<br>
+changing the lowest bits of its data, so the file looks and sounds the same. Anyone with StegoJS can<br>
+read the message back out.</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/stegojs" target="_blank" rel="noopener" rel="nofollow"><img src="https://camo.githubusercontent.com/c366af9af251c2b27983c9e0c326df73354449aecfcf5db7ec389658b575ca8f/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f737465676f6a733f636f6c6f723d323263353565" alt="npm version" data-canonical-src="https://img.shields.io/npm/v/stegojs?color=22c55e" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/588f01790d4dad98a9851dc4f804c00cfc6888533aba5ab05b0105c9812e69b1/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f72756e73253230696e2d74686525323062726f777365722d306561356539"><img src="https://camo.githubusercontent.com/588f01790d4dad98a9851dc4f804c00cfc6888533aba5ab05b0105c9812e69b1/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f72756e73253230696e2d74686525323062726f777365722d306561356539" alt="Runs in the browser" data-canonical-src="https://img.shields.io/badge/runs%20in-the%20browser-0ea5e9" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/ec19b6f559f1749e8a206bc4f71fa78107e65ac6ea30eacd056ea8449a6d1e61/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646570656e64656e636965732d302d346164653830"><img src="https://camo.githubusercontent.com/ec19b6f559f1749e8a206bc4f71fa78107e65ac6ea30eacd056ea8449a6d1e61/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646570656e64656e636965732d302d346164653830" alt="No dependencies" data-canonical-src="https://img.shields.io/badge/dependencies-0-4ade80" style="max-width: 100%;"></a>
+</p>
+<p>The web front end built on it is <a href="https://github.com/aayushchouhan24/Steganography-Hub" target="_blank" rel="noopener">Steganography Hub</a>.</p>
+<h2>Install</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install stegojs</pre></div>
+<p>Or load the browser build from a CDN, which puts everything on a global <code class="notranslate">Stego</code>:</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/stegojs/dist/Stego.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<h2>Usage</h2>
+<h3>Hide text in an image</h3>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">encodeImage_LSB</span><span class="pl-kos">,</span> <span class="pl-s1">decodeImage_LSB</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'stegojs'</span>
+
+<span class="pl-c">// src: any image URL the page can draw on a canvas (same origin, CORS-enabled, data: or blob: URL)</span>
+<span class="pl-en">encodeImage_LSB</span><span class="pl-kos">(</span><span class="pl-s1">src</span><span class="pl-kos">,</span> <span class="pl-s">'meet at 9'</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-s1">pngDataUrl</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-c">// pngDataUrl is a PNG with the message hidden in it; download it or show it</span>
+  <span class="pl-en">decodeImage_LSB</span><span class="pl-kos">(</span><span class="pl-s1">pngDataUrl</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-s1">message</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-smi">console</span><span class="pl-kos">.</span><span class="pl-en">log</span><span class="pl-kos">(</span><span class="pl-s1">message</span><span class="pl-kos">)</span> <span class="pl-c">// "meet at 9"</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<p>Each byte of the message is split into four 2-bit pieces, which replace the two lowest bits of four<br>
+colour channels. A pixel changes by at most 3 out of 255 per channel, which the eye cannot see.</p>
+<h3>Hide text in an audio file (experimental)</h3>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">encodeAudio_LSB</span><span class="pl-kos">,</span> <span class="pl-s1">decodeAudio_LSB</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'stegojs'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">bytes</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-s1">file</span><span class="pl-kos">.</span><span class="pl-en">arrayBuffer</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c">// e.g. from an &lt;input type="file"&gt;</span>
+
+<span class="pl-en">encodeAudio_LSB</span><span class="pl-kos">(</span><span class="pl-s1">bytes</span><span class="pl-kos">,</span> <span class="pl-s">'hello'</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-s1">blobUrl</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-c">// blobUrl points to the new audio file</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-en">decodeAudio_LSB</span><span class="pl-kos">(</span><span class="pl-k">await</span> <span class="pl-s1">encodedFile</span><span class="pl-kos">.</span><span class="pl-en">arrayBuffer</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-s1">message</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-smi">console</span><span class="pl-kos">.</span><span class="pl-en">log</span><span class="pl-kos">(</span><span class="pl-s1">message</span><span class="pl-kos">)</span><span class="pl-kos">)</span></pre></div>
+<p>The audio functions write one bit into every 8th byte of the raw file. They work on the file as<br>
+bytes, not on decoded samples, so some players may refuse the result. Treat them as experimental.</p>
+<h2>API</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Function</th>
+<th>Arguments</th>
+<th>Callback receives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">encodeImage_LSB(src, text, callback)</code></td>
+<td>image URL, message</td>
+<td>PNG data URL with the message</td>
+</tr>
+<tr>
+<td><code class="notranslate">decodeImage_LSB(src, callback)</code></td>
+<td>image URL</td>
+<td>the hidden message</td>
+</tr>
+<tr>
+<td><code class="notranslate">encodeAudio_LSB(buffer, text, callback)</code></td>
+<td><code class="notranslate">ArrayBuffer</code> or bytes, message</td>
+<td>blob URL of the new file</td>
+</tr>
+<tr>
+<td><code class="notranslate">decodeAudio_LSB(buffer, callback)</code></td>
+<td><code class="notranslate">ArrayBuffer</code> or bytes</td>
+<td>the hidden message</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Good to know</h2>
+<ul>
+<li><strong>Keep the image as PNG.</strong> Saving it as JPEG, resizing it or sending it through an app that<br>
+recompresses images (most chat apps) destroys the message.</li>
+<li><strong>The message is not encrypted.</strong> Anyone who knows StegoJS can read it. Encrypt it first if it must<br>
+stay secret.</li>
+<li><strong>Size limit:</strong> an image holds about one byte of text per pixel. An audio file holds one character<br>
+per 64 bytes, up to 99,999 characters, and text there should be plain ASCII.</li>
+<li>Needs a browser (it uses <code class="notranslate">canvas</code>, <code class="notranslate">Image</code> and <code class="notranslate">Blob</code>), not Node.js.</li>
+</ul>
+<h2>Build from source</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install
+npm run build   <span class="pl-c"><span class="pl-c">#</span> writes the browser build to dist/Stego.js</span></pre></div>
+<h2>Structure</h2>
+<pre class="notranslate"><code class="notranslate">lib/Stego.js   entry: re-exports everything from Logic.js
+lib/Logic.js   image and audio encode / decode
+lib/Utils.js   bit packing and UTF-8 decoding
+dist/Stego.js  UMD browser build (global: Stego)
+</code></pre></article><aside><h3>Install</h3><div class="box">&gt; npm i stegojs</div><h3>Repository</h3><div class="item"><a href="https://github.com/aayushchouhan24/stegojs" target="_blank" rel="noopener">github.com/aayushchouhan24/stegojs</a></div><h3>Version</h3><div class="item">1.0.6</div></aside></div></body></html>

@@ -1,0 +1,44 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  world:
+    name: Shared world on AWS
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE != ''
+    runs-on: ubuntu-latest
+    concurrency: world
+    permissions:
+      id-token: write   # to become the AWS role, so no key is kept here
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: ap-south-1
+      - name: Update the machine
+        env:
+          MACHINE: ${{ vars.AWS_INSTANCE }}
+        run: |
+          id=$(aws ssm send-command --instance-ids "$MACHINE" --document-name AWS-RunShellScript --parameters "commands=['/usr/local/bin/realm-update $GITHUB_SHA']" --query Command.CommandId --output text)
+          aws ssm wait command-executed --command-id "$id" --instance-id "$MACHINE" || true
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$MACHINE" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text | tee out
+          grep -q '^Success' out

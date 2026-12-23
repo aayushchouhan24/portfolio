@@ -1,0 +1,265 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>scene-bridge-3d · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/scene-bridge-3d" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>scene-bridge-3d</h1><div class="meta">1.0.5 • <b>Public</b> • Published 2025-09-24</div></div>
+<article><h1>Scene Bridge 3D</h1>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/37bab6623f931c2d99c2c526c6a730f57f134ccccee05fad27ea770be008ab09/68747470733a2f2f6269742e6c792f7363656e652d6272696467652d33642d62616e6e6572"><img src="https://camo.githubusercontent.com/37bab6623f931c2d99c2c526c6a730f57f134ccccee05fad27ea770be008ab09/68747470733a2f2f6269742e6c792f7363656e652d6272696467652d33642d62616e6e6572" alt="Scene-Bridge-3D-Logo" data-canonical-src="https://bit.ly/scene-bridge-3d-banner" style="max-width: 100%;"></a></p>
+<blockquote>
+<p>Sync real DOM layout → live Three.js objects. Pixel mapping, scaling, anchoring, depth &amp; rotation — all driven by the HTML/CSS you already write.</p>
+</blockquote>
+<p><code class="notranslate">scene-bridge-3d</code> is a lightweight extension of <code class="notranslate">THREE.Scene</code> that lets you attach any <code class="notranslate">Object3D</code> to a DOM element and keep it perfectly aligned in 3D space. It converts DOM position &amp; size into world coordinates, supports multiple projection/target modes, anchors, responsive rescaling, optional depth &amp; rotation via attributes, and even raycasting to arbitrary geometry.</p>
+<hr>
+<h2>🚀 Why Use This?</h2>
+<ul>
+<li>Zero manual math for pixel → world conversions</li>
+<li>Drive 3D transforms directly from CSS layout or animated attributes</li>
+<li>Works with resizes, DPR changes (optional), and dynamic DOM movement</li>
+<li>Flexible projection targets: object depth or raycast hits</li>
+<li>Extend/opt-out per object with granular options</li>
+</ul>
+<hr>
+<h2>✨ Features</h2>
+<ul>
+<li>🔗 Attach any <code class="notranslate">THREE.Object3D</code> to a DOM element: <code class="notranslate">scene.add(mesh, element[, options])</code></li>
+<li>🎯 Anchor control: <code class="notranslate">center</code>, <code class="notranslate">top-left</code>, or custom <code class="notranslate">[ax, ay]</code> (0–1)</li>
+<li>🎥 Projection target modes: <code class="notranslate">objectZ</code> or <code class="notranslate">raycast</code></li>
+<li>🧲 Raycast mode: project DOM point onto arbitrary meshes (e.g. terrain / model surface)</li>
+<li>📐 Automatic scale mapping: element width/height → object scale (non‑uniform supported)</li>
+<li>🧭 Optional depth &amp; rotation via data attributes (<code class="notranslate">data-z</code>, <code class="notranslate">data-rot-x|y|z</code>)</li>
+<li>🧬 Maintains geometry center offset (avoids visual drift)</li>
+<li>🪄 Dynamic reassignment: <code class="notranslate">scene.setTracking(obj, newElement)</code> or detach with <code class="notranslate">null</code></li>
+<li>🛡️ <code class="notranslate">preserveZ</code> lets you keep depth while syncing only X/Y</li>
+<li>🖥️ Optional DPR-aware scaling (<code class="notranslate">applyDPR</code>)</li>
+<li>🪶 Minimal overhead: only updates tracked objects</li>
+<li>🧪 TypeScript friendly — full type exports</li>
+</ul>
+<hr>
+<h2>📦 Installation</h2>
+<p>Peer dependency: <code class="notranslate">three@^0.160.0</code></p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install three scene-bridge-3d
+<span class="pl-c"><span class="pl-c">#</span> or</span>
+yarn add three scene-bridge-3d
+<span class="pl-c"><span class="pl-c">#</span> or</span>
+pnpm add three scene-bridge-3d</pre></div>
+<p>ESM / TypeScript:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span><span class="pl-kos">;</span>
+<span class="pl-k">import</span> <span class="pl-v">Scene</span> <span class="pl-k">from</span> <span class="pl-s">'scene-bridge-3d'</span><span class="pl-kos">;</span></pre></div>
+<p>CommonJS:</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">const</span> <span class="pl-c1">THREE</span> <span class="pl-c1">=</span> <span class="pl-en">require</span><span class="pl-kos">(</span><span class="pl-s">'three'</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-k">const</span> <span class="pl-v">Scene</span> <span class="pl-c1">=</span> <span class="pl-en">require</span><span class="pl-kos">(</span><span class="pl-s">'scene-bridge-3d'</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-c1">default</span><span class="pl-kos">;</span></pre></div>
+<hr>
+<h2>⚡ Quick Start</h2>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span><span class="pl-kos">;</span>
+<span class="pl-k">import</span> <span class="pl-v">Scene</span> <span class="pl-k">from</span> <span class="pl-s">'scene-bridge-3d'</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">camera</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PerspectiveCamera</span><span class="pl-kos">(</span><span class="pl-c1">45</span><span class="pl-kos">,</span> <span class="pl-s1">innerWidth</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">,</span> <span class="pl-c1">0.1</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-s1">camera</span><span class="pl-kos">.</span><span class="pl-c1">position</span><span class="pl-kos">.</span><span class="pl-en">set</span><span class="pl-kos">(</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">5</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">scene</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Scene</span><span class="pl-kos">(</span><span class="pl-s1">camera</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-k">const</span> <span class="pl-s1">renderer</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">WebGLRenderer</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">antialias</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">setSize</span><span class="pl-kos">(</span><span class="pl-s1">innerWidth</span><span class="pl-kos">,</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">.</span><span class="pl-en">appendChild</span><span class="pl-kos">(</span><span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">geo</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">BoxGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-k">const</span> <span class="pl-s1">mat</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">MeshNormalMaterial</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-k">const</span> <span class="pl-s1">mesh</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Mesh</span><span class="pl-kos">(</span><span class="pl-s1">geo</span><span class="pl-kos">,</span> <span class="pl-s1">mat</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">el</span> <span class="pl-c1">=</span> <span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-en">querySelector</span><span class="pl-kos">(</span><span class="pl-s">'#card'</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">// some absolutely or relatively positioned element</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">anchor</span>: <span class="pl-s">'center'</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-k">function</span> <span class="pl-en">loop</span><span class="pl-kos">(</span><span class="pl-s1">t</span>?: <span class="pl-smi">number</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-en">requestAnimationFrame</span><span class="pl-kos">(</span><span class="pl-s1">loop</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+  <span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">update</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">render</span><span class="pl-kos">(</span><span class="pl-s1">scene</span><span class="pl-kos">,</span> <span class="pl-s1">camera</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-kos">}</span>
+<span class="pl-en">loop</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-en">addEventListener</span><span class="pl-kos">(</span><span class="pl-s">'resize'</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-s1">camera</span><span class="pl-kos">.</span><span class="pl-c1">aspect</span> <span class="pl-c1">=</span> <span class="pl-s1">innerWidth</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">;</span>
+  <span class="pl-s1">camera</span><span class="pl-kos">.</span><span class="pl-en">updateProjectionMatrix</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">setSize</span><span class="pl-kos">(</span><span class="pl-s1">innerWidth</span><span class="pl-kos">,</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>HTML:</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">id</span>="<span class="pl-s">card</span>" <span class="pl-c1">style</span>="<span class="pl-s">position:absolute;left:40vw;top:30vh;width:160px;height:200px;</span>"<span class="pl-kos">&gt;</span>
+  Hover me
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<p>Animate with CSS or GSAP — the 3D mesh follows automatically.</p>
+<hr>
+<h2>🛠 Advanced Usage</h2>
+<h3>Data Attribute Augmentation</h3>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">id</span>="<span class="pl-s">panel</span>" <span class="pl-c1">data-z</span>="<span class="pl-s">0.5</span>" <span class="pl-c1">data-rot-x</span>="<span class="pl-s">30</span>" <span class="pl-c1">data-rot-y</span>="<span class="pl-s">-20</span>" <span class="pl-c1">data-rot-z</span>="<span class="pl-s">15</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<ul>
+<li><code class="notranslate">data-z</code>: depth offset (scaled to world units)</li>
+<li><code class="notranslate">data-rot-*</code>: Euler rotations in degrees</li>
+</ul>
+<h3>Reassign / Detach Tracking</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">setTracking</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-en">querySelector</span><span class="pl-kos">(</span><span class="pl-s">'#other'</span><span class="pl-kos">)</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">setTracking</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-c1">null</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">// stop syncing</span></pre></div>
+<h3>Preserve Existing Z</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">preserveZ</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">// only x/y &amp; scale sync</span>
+<span class="pl-s1">mesh</span><span class="pl-kos">.</span><span class="pl-c1">position</span><span class="pl-kos">.</span><span class="pl-c1">z</span> <span class="pl-c1">=</span> <span class="pl-c1">2</span><span class="pl-kos">;</span> <span class="pl-c">// you control depth manually</span></pre></div>
+<h3>Custom Anchor</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">anchor</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">// left-bottom corner of element</span></pre></div>
+<h3>Target Modes</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-c">// (default) keep object's current Z plane</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">target</span>: <span class="pl-s">'objectZ'</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-c">// Raycast to arbitrary objects (first hit wins)</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">target</span>: <span class="pl-s">'raycast'</span><span class="pl-kos">,</span> <span class="pl-c1">raycastObjects</span>: <span class="pl-kos">[</span><span class="pl-s1">terrain</span><span class="pl-kos">,</span> <span class="pl-s1">model</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Raycast Projection Example</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">markerMesh</span><span class="pl-kos">,</span> <span class="pl-s1">domPointEl</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">target</span>: <span class="pl-s">'raycast'</span><span class="pl-kos">,</span>
+  <span class="pl-c1">raycastObjects</span>: <span class="pl-kos">[</span><span class="pl-s1">terrainMesh</span><span class="pl-kos">]</span><span class="pl-kos">,</span>
+  <span class="pl-c1">anchor</span>: <span class="pl-s">'center'</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>The DOM element's screen position is projected as a ray; the first intersection point becomes the mesh position.</p>
+<h3>DPR-Aware Scaling</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s1">el</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">applyDPR</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>Useful when using high pixel density canvases.</p>
+<hr>
+<h2>🔍 API Reference</h2>
+<h3><code class="notranslate">class Scene extends THREE.Scene</code></h3>
+<h4>Constructor</h4>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">new</span> <span class="pl-v">Scene</span><span class="pl-kos">(</span><span class="pl-s1">camera</span>: <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PerspectiveCamera</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>Stores a reference to <code class="notranslate">camera</code> for projections.</p>
+<h4>Overloaded <code class="notranslate">add</code></h4>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">object</span>: <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Object3D</span><span class="pl-kos">,</span> <span class="pl-s1">domElement</span>: <span class="pl-v">Element</span><span class="pl-kos">,</span> <span class="pl-s1">options</span>?: <span class="pl-v">DomObjectOptions</span><span class="pl-kos">)</span>: <span class="pl-v">Scene</span><span class="pl-kos">;</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span>...<span class="pl-s1">objects</span>: <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Object3D</span><span class="pl-kos">[</span><span class="pl-s1"></span><span class="pl-kos">]</span><span class="pl-kos">)</span>: <span class="pl-v">Scene</span><span class="pl-kos">;</span> <span class="pl-c">// native passthrough</span></pre></div>
+<p>Associates a DOM element with the object (first signature) or behaves like the normal Three.js <code class="notranslate">Scene.add</code> (second signature).</p>
+<h4><code class="notranslate">setTracking(object, el, options?)</code></h4>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">setTracking</span><span class="pl-kos">(</span><span class="pl-s1">obj</span><span class="pl-kos">,</span> <span class="pl-s1">element</span><span class="pl-kos">)</span><span class="pl-kos">;</span>      <span class="pl-c">// start or swap</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">setTracking</span><span class="pl-kos">(</span><span class="pl-s1">obj</span><span class="pl-kos">,</span> <span class="pl-c1">null</span><span class="pl-kos">)</span><span class="pl-kos">;</span>         <span class="pl-c">// detach</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">setTracking</span><span class="pl-kos">(</span><span class="pl-s1">obj</span><span class="pl-kos">,</span> <span class="pl-s1">element</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">anchor</span>: <span class="pl-s">'top-left'</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>Adds tracking if not tracked; swapping element updates mapping. Passing <code class="notranslate">null</code> removes from internal sync list.</p>
+<h4><code class="notranslate">update(dt?)</code></h4>
+<p>Call each frame (typically before <code class="notranslate">renderer.render</code>). Optional <code class="notranslate">dt</code> is ignored internally today (reserved for future easing/tween helpers).</p>
+<hr>
+<h3><code class="notranslate">DomObjectOptions</code></h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">anchor</code></td>
+<td>`'center'</td>
+<td>'top-left'</td>
+<td>[number, number]`</td>
+</tr>
+<tr>
+<td><code class="notranslate">applyDPR</code></td>
+<td><code class="notranslate">boolean</code></td>
+<td><code class="notranslate">false</code></td>
+<td>Multiply DOM pixel size by <code class="notranslate">devicePixelRatio</code> before world conversion.</td>
+</tr>
+<tr>
+<td><code class="notranslate">target</code></td>
+<td>`'objectZ'</td>
+<td>'raycast'`</td>
+<td><code class="notranslate">'objectZ'</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">raycastObjects</code></td>
+<td><code class="notranslate">THREE.Object3D[]</code></td>
+<td><code class="notranslate">undefined</code></td>
+<td>Required when <code class="notranslate">target='raycast'</code> — intersection candidates.</td>
+</tr>
+<tr>
+<td><code class="notranslate">preserveZ</code></td>
+<td><code class="notranslate">boolean</code></td>
+<td><code class="notranslate">false</code></td>
+<td>Keep object's existing Z (only X/Y updated).</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<blockquote>
+<p>Non-uniform scaling is applied; Z scale is derived from Y to preserve proportions.</p>
+</blockquote>
+<hr>
+<h2>📏 How Mapping Works (Conceptual)</h2>
+<ol>
+<li>DOM rect → normalized device coordinates (NDC)</li>
+<li>NDC unprojected through perspective to a 3D ray</li>
+<li>Intersect ray with: plane at objectZ, or meshes (raycast)</li>
+<li>Compute pixel→world scale using camera frustum height at object depth</li>
+<li>Apply scale &amp; positional anchor offset</li>
+<li>Optionally apply depth &amp; rotation attributes</li>
+</ol>
+<p>This keeps layout fidelity even when resizing or moving elements.</p>
+<hr>
+<h2>🧠 Performance Notes</h2>
+<ul>
+<li>O(N) per tracked element, lightweight math only</li>
+<li>Raycast mode adds intersection cost — keep <code class="notranslate">raycastObjects</code> small or pre-grouped</li>
+<li>Only reads attributes if present (<code class="notranslate">data-*</code> checks are conditional)</li>
+<li>Avoid excessive DOM reflow triggers; using transforms for movement is ideal</li>
+</ul>
+<hr>
+<h2>🗺 Roadmap / Ideas</h2>
+<ul>
+<li>Optional texture auto-binding from <code class="notranslate">&lt;img&gt;</code> / CSS background</li>
+<li>Built-in tween helpers using <code class="notranslate">dt</code></li>
+<li>Support for perspective-correct billboarding mode</li>
+<li>Utility to batch-manage multiple element/object pairs declaratively</li>
+</ul>
+<p>Have a feature request? Open an issue: <a href="https://bit.ly/scene-bridge-3d-issues" target="_blank" rel="noopener" rel="nofollow">https://bit.ly/scene-bridge-3d-issues</a></p>
+<hr>
+<h2>🤝 Contributing</h2>
+<ol>
+<li>Fork &amp; clone</li>
+<li>Install deps</li>
+<li>Build in watch mode:</li>
+</ol>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install
+npm run build:watch</pre></div>
+<ol start="4">
+<li>Open a PR with a clear description &amp; before/after visuals if UI-related.</li>
+</ol>
+<p>Repo: <a href="https://bit.ly/scene-bridge-3d-git" target="_blank" rel="noopener" rel="nofollow">https://bit.ly/scene-bridge-3d-git</a></p>
+<hr>
+<h2>📜 License</h2>
+<p>Released under the ISC License. See <a href="./LICENSE"><code class="notranslate">LICENSE</code></a>.</p>
+<hr>
+<h2>🙌 Acknowledgements</h2>
+<ul>
+<li><a href="https://threejs.org/" target="_blank" rel="noopener" rel="nofollow">Three.js</a></li>
+<li>Inspiration from various DOM &lt;-&gt; 3D projection techniques in the community</li>
+</ul>
+<hr>
+<h2>👤 Author</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234"><img src="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=1024" style="max-width: 100%;"></a></p>
+<p><strong>Aayush Chouhan</strong><br>
+GitHub: <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">@aayushchouhan24</a></p>
+<hr>
+<h2>🧪 Minimal TypeScript Types Glimpse</h2>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-v">Scene</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-v">DomObjectOptions</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'scene-bridge-3d'</span><span class="pl-kos">;</span></pre></div>
+<hr>
+<h2>🆘 FAQ</h2>
+<p><strong>Do I have to use absolutely positioned elements?</strong><br>
+No, any element with a stable layout box works; predictable coordinates help.</p>
+<p><strong>Why is my mesh distorted?</strong><br>
+Check geometry bounds; zero-sized geometry axes cause large scale factors.</p>
+<p><strong>Can I animate with GSAP?</strong><br>
+Yes — animate CSS left/top/width/height or data attributes; call <code class="notranslate">scene.update()</code> each frame.</p>
+<p><strong>Does it support OrthographicCamera?</strong><br>
+Currently tuned for <code class="notranslate">PerspectiveCamera</code>. An orthographic variant could be added (PR welcome).</p>
+<hr>
+<p>Enjoy building hybrid interfaces! If this helps you, a star ⭐ on GitHub means a lot.</p></article><aside><h3>Install</h3><div class="box">&gt; npm i scene-bridge-3d</div><h3>Repository</h3><div class="item"><a href="https://bit.ly/scene-bridge-3d-git" target="_blank" rel="noopener">bit.ly/scene-bridge-3d-git</a></div><h3>Version</h3><div class="item">1.0.5</div><h3>License</h3><div class="item">ISC</div></aside></div></body></html>

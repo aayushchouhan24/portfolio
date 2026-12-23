@@ -1,0 +1,20 @@
+# The spare machine of the shared world, on Render's free plan. It steps in only while the one on AWS is away; see server/lease.js.
+services:
+  - type: web
+    name: aayush-portfolio-realm
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: SPARE
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID   # the web client from Google Cloud, for "Continue with Google"; without it that button is not shown
+        sync: false
+      - key: ORIGINS   # the pages that may come in, separated by commas: https://…
+        sync: false

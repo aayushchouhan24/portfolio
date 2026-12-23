@@ -1,0 +1,367 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>shader3 · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / shader3</span><a href="https://github.com/Aayushchouhan24/shader3" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="Readme.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">Shader3 - Material Lab</h1><a id="user-content-shader3---material-lab" class="anchor" aria-label="Permalink: Shader3 - Material Lab" href="#shader3---material-lab"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/184eb38852f181c9e31d60e3ecb59dd643d14a7590b419fca36adc76aae14ea6/68747470733a2f2f6269742e6c792f736861646572332d62616e6e6572"><img src="https://camo.githubusercontent.com/184eb38852f181c9e31d60e3ecb59dd643d14a7590b419fca36adc76aae14ea6/68747470733a2f2f6269742e6c792f736861646572332d62616e6e6572" alt="Shader3-Logo" data-canonical-src="https://bit.ly/shader3-banner" style="max-width: 100%;"></a></p>
+<p dir="auto"><code>Shader3</code> is a library that extends and customizes built-in Three.js materials, providing enhanced flexibility and control over 3D rendering. With support for shader customization and a suite of noise functions, it enables the creation of unique visual effects for advanced 3D experiences.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📑 Table of Contents</h2><a id="user-content--table-of-contents" class="anchor" aria-label="Permalink: 📑 Table of Contents" href="#-table-of-contents"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><a href="#-features">✨ Features</a></li>
+<li><a href="#-installation">📦 Installation</a></li>
+<li><a href="#%EF%B8%8F-usage">🛠️ Usage</a>
+<ul dir="auto">
+<li><a href="#-holographic-material">🌐 Holographic Material</a></li>
+<li><a href="#-creating-custom-materials">📜 Creating Custom Materials</a>
+<ul dir="auto">
+<li><a href="#custom-materials-apis">Custom Materials APIs</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a href="#-noise-functions">👾 Noise Functions</a></li>
+<li><a href="#-meet-the-visionary-behind-shader3">🌟 Meet the Visionary Behind Shader3</a></li>
+<li><a href="#-contributing">🤝 Contributing</a></li>
+<li><a href="#-license">📄 License</a></li>
+<li><a href="#-acknowledgements">🙌 Acknowledgements</a></li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">✨ Features</h2><a id="user-content--features" class="anchor" aria-label="Permalink: ✨ Features" href="#-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>New Materials:</strong> Like <code>MeshHolographicMaterial</code> for your 3D objects.</li>
+<li><strong>Custom Shader Materials:</strong> Extend and customize materials like <code>MeshPhysicalMaterial</code> , <code>MeshDepthMaterial</code> for your 3D objects.</li>
+<li><strong>Shader Customization:</strong> Modify vertex and fragment shaders with ease for fine-tuned rendering effects.</li>
+<li><strong>Noise Functions:</strong> A range of noise functions (e.g., Perlin, Simplex) for adding dynamic visual effects to your shaders.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📦 Installation</h2><a id="user-content--installation" class="anchor" aria-label="Permalink: 📦 Installation" href="#-installation"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Install <code>Shader3</code> using your preferred package manager:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="npm install shader3"><pre>npm install shader3</pre></div>
+<p dir="auto">or</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="yarn add shader3"><pre>yarn add shader3</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Importing Shader3</h3><a id="user-content-importing-shader3" class="anchor" aria-label="Permalink: Importing Shader3" href="#importing-shader3"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">You can import the full library or specific materials depending on your project needs:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import * as Shader3 from &quot;shader3&quot;; // import all"><pre><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-v">Shader3</span> <span class="pl-k">from</span> <span class="pl-s">"shader3"</span><span class="pl-kos">;</span> <span class="pl-c">// import all</span></pre></div>
+<p dir="auto">Or for selective imports:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import { PhysicalShaderMaterial } from &quot;shader3&quot;; // import specific material"><pre><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">PhysicalShaderMaterial</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">"shader3"</span><span class="pl-kos">;</span> <span class="pl-c">// import specific material</span></pre></div>
+<p dir="auto">Alternatively use the standalone version found in ./dist locally</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;script
+  type=&quot;text/javascript&quot;
+  src=&quot;https://unpkg.com/shader3/dist/shader3.js&quot;
+&gt;&lt;/script&gt;
+
+&lt;!-- This will give Shader3 --&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">script</span>
+  <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>"
+  <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/shader3/dist/shader3.js</span>"
+<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- This will give Shader3 --&gt;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🛠️ Usage</h2><a id="user-content-️-usage" class="anchor" aria-label="Permalink: 🛠️ Usage" href="#️-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🌐 Holographic Material</h3><a id="user-content--holographic-material" class="anchor" aria-label="Permalink: 🌐 Holographic Material" href="#-holographic-material"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The <code>MeshHolographicMaterial</code> allows you to create a holographic material with customizable properties.</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import { MeshHolographicMaterial } from &quot;shader3&quot;;
+
+const material = new MeshHolographicMaterial({
+  // set parameters optional
+  color: &quot;red&quot;,
+});
+
+//update material parameters
+material.frame = 10;
+
+//use material
+const sphere = new THREE.Mesh(new THREE.SphereGeometry(), material);"><pre><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">MeshHolographicMaterial</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">"shader3"</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">material</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">MeshHolographicMaterial</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c">// set parameters optional</span>
+  <span class="pl-c1">color</span>: <span class="pl-s">"red"</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+
+<span class="pl-c">//update material parameters</span>
+<span class="pl-s1">material</span><span class="pl-kos">.</span><span class="pl-c1">frame</span> <span class="pl-c1">=</span> <span class="pl-c1">10</span><span class="pl-kos">;</span>
+
+<span class="pl-c">//use material</span>
+<span class="pl-k">const</span> <span class="pl-s1">sphere</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Mesh</span><span class="pl-kos">(</span><span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">SphereGeometry</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-s1">material</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Constructor</h3><a id="user-content-constructor" class="anchor" aria-label="Permalink: Constructor" href="#constructor"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"><code>MeshHolographicMaterial( parameters : Object )</code></h5><a id="user-content-meshholographicmaterial-parameters--object-" class="anchor" aria-label="Permalink: MeshHolographicMaterial( parameters : Object )" href="#meshholographicmaterial-parameters--object-"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>parameters</code> - (optional) an object with one or more properties defining the material's appearance. Any property of the ShaderMaterial (including any property inherited from Material) can be passed in here.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Properties</h3><a id="user-content-properties" class="anchor" aria-label="Permalink: Properties" href="#properties"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">See the Three.js <a target="_blank" rel="noopener" href="https://threejs.org/docs/?q=shader#api/en/materials/ShaderMaterial" rel="nofollow">Shader Material</a> for inherited properties.</p>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>.frame</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>Represents the current frame of the animation. This can be used to control time in the material. Default is <code>0</code>. Range: Any non-negative integer.</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"></h5><a id="" class="anchor" aria-label="Permalink: " href="#"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>.map</strong> : <code>THREE.Texture</code></p>
+<ul dir="auto">
+<li>The texture map to be applied to the material. This can be any texture, such as an image or procedural texture. Default is <code>null</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.color</strong> : <code>THREE.Color</code></p>
+<ul dir="auto">
+<li>The base color of the material. This is a <code>THREE.Color</code> object and can be set using a color string, hex value, or RGB values. Default is <code>#FFFFFF</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.stripCount</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>Controls the number of holographic strips. This multiplier affects the density of the strips in the holographic effect. Default is <code>20.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.fresnelExponent</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>Determines the strength of the Fresnel effect, which simulates the way light reflects off the surface at glancing angles. Default is <code>2.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.holographicOffset</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>Adjusts the offset amount for the holographic effect, influencing the displacement of the holographic strips. Default is <code>1.25</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.smoothEdgeStart</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The starting value for the smoothness of glitch start. Default is <code>0.8</code>. Range: <code>0.0</code> to <code>1.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.smoothEdgeEnd</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The ending value for the smoothness of glitch start. Default is <code>0.0</code>. Range: <code>0.0</code> to <code>1.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchStrength</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>Controls the intensity of the glitch effect. Higher values result in more pronounced glitches. Default is <code>0.25</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchMin</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The minimum value for the glitch effect's random range. This helps define the lower bound of the glitch intensity. Default is <code>0.3</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchMax</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The maximum value for the glitch effect's random range. This helps define the upper bound of the glitch intensity. Default is <code>1.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchFrequencyLow</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The frequency of low-intensity glitches. This controls how often low-level glitches occur. Default is <code>1.0</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchFrequencyMid</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The frequency of medium-intensity glitches. This controls how often mid-level glitches occur. Default is <code>3.45</code>.</li>
+</ul>
+<h5 dir="auto"></h5>
+</li>
+<li>
+<p dir="auto"><strong>.glitchFrequencyHigh</strong> : <code>Number</code></p>
+<ul dir="auto">
+<li>The frequency of high-intensity glitches. This controls how often high-level glitches occur. Default is <code>8.76</code>.</li>
+</ul>
+</li>
+</ul>
+<h2 dir="auto"></h2>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">📜Creating Custom Materials</h3><a id="user-content-creating-custom-materials" class="anchor" aria-label="Permalink: 📜Creating Custom Materials" href="#creating-custom-materials"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/bcdf95eb8bdd825f43d1342e75abf6d2c8811c8687ea8b645e2a23b4fd9a835e/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f736861646572332f64656d6f2e676966"><img src="https://camo.githubusercontent.com/bcdf95eb8bdd825f43d1342e75abf6d2c8811c8687ea8b645e2a23b4fd9a835e/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f736861646572332f64656d6f2e676966" alt="Shader3-Demo" data-animated-image="" data-canonical-src="https://ik.imagekit.io/technoaayush/shader3/demo.gif" style="max-width: 100%;"></a></p>
+<h4 dir="auto"><a target="_blank" rel="noopener" href="https://shader3.vercel.app/" rel="nofollow"><img src="https://camo.githubusercontent.com/0092e757e737df9406902615c2e91c233bf983ac33cb19c9fd9cf4fe2d9a9f55/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f436c69636b253230746f2532307669657725323064656d6f2d55736167652d677265656e3f7374796c653d666f722d7468652d6261646765266c6f676f3d676974687562" alt="Usage" data-canonical-src="https://img.shields.io/badge/Click%20to%20view%20demo-Usage-green?style=for-the-badge&amp;logo=github" style="max-width: 100%;"></a></h4>
+<p dir="auto">To create and use a custom material, follow the example below:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import * as Shader3 from &quot;shader3&quot;; // import all
+
+const material = new Shader3.PhysicalShaderMaterial({
+  vertexShader: `
+    uniform float time; 
+    void main () {
+      s3_position.y += sin(s3_position.x + time);
+    }
+  `,
+  fragmentShader: `
+    uniform float time;
+    void main () {
+      gl_FragColor = gl_FragColor * 1.5;
+    }
+  `,
+  uniforms: {
+    time: { value: 0.0 },
+  },
+});"><pre><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-v">Shader3</span> <span class="pl-k">from</span> <span class="pl-s">"shader3"</span><span class="pl-kos">;</span> <span class="pl-c">// import all</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">material</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Shader3</span><span class="pl-kos">.</span><span class="pl-c1">PhysicalShaderMaterial</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">vertexShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    uniform float time; </span>
+<span class="pl-s">    void main () {</span>
+<span class="pl-s">      s3_position.y += sin(s3_position.x + time);</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span><span class="pl-kos">,</span>
+  <span class="pl-c1">fragmentShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    uniform float time;</span>
+<span class="pl-s">    void main () {</span>
+<span class="pl-s">      gl_FragColor = gl_FragColor * 1.5;</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span><span class="pl-kos">,</span>
+  <span class="pl-c1">uniforms</span>: <span class="pl-kos">{</span>
+    <span class="pl-c1">time</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">0.0</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p dir="auto">In this example, the <code>PhysicalShaderMaterial</code> is extended with custom vertex and fragment shaders to create a dynamic effect.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Custom Materials APIs</h3><a id="user-content-custom-materials-apis" class="anchor" aria-label="Permalink: Custom Materials APIs" href="#custom-materials-apis"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Shader3 provides several extended materials, each supporting custom shaders and uniforms:</p>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"><code>StandardShaderMaterial</code>, <code>PhysicalShaderMaterial</code>,</h5><a id="user-content-standardshadermaterial-physicalshadermaterial" class="anchor" aria-label="Permalink: StandardShaderMaterial, PhysicalShaderMaterial," href="#standardshadermaterial-physicalshadermaterial"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"><code>MatcapShaderMaterial</code>, <code>DepthShaderMaterial</code></h5><a id="user-content-matcapshadermaterial-depthshadermaterial" class="anchor" aria-label="Permalink: MatcapShaderMaterial, DepthShaderMaterial" href="#matcapshadermaterial-depthshadermaterial"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Constructor</h3><a id="user-content-constructor-1" class="anchor" aria-label="Permalink: Constructor" href="#constructor-1"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h5 class="heading-element" dir="auto"><code>TypeShaderMaterial( parameters : Object )</code></h5><a id="user-content-typeshadermaterial-parameters--object-" class="anchor" aria-label="Permalink: TypeShaderMaterial( parameters : Object )" href="#typeshadermaterial-parameters--object-"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>parameters</code> - (optional) an object with one or more properties defining the material's appearance. Any property of the MeshTypeMaterial (including any property inherited from Material) can be passed in here.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Properties</h3><a id="user-content-properties-1" class="anchor" aria-label="Permalink: Properties" href="#properties-1"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">See the Three.js <a target="_blank" rel="noopener" href="https://threejs.org/docs/?q=shader#api/en/materials/MeshStandardMaterial" rel="nofollow">StandardShaderMaterial</a> / <a target="_blank" rel="noopener" href="https://threejs.org/docs/?q=shader#api/en/materials/MeshPhysicalMaterial" rel="nofollow">MeshPhysicalMaterial</a> / <a target="_blank" rel="noopener" href="https://threejs.org/docs/?q=shader#api/en/materials/MeshMatcapMaterial" rel="nofollow">MatcapShaderMaterial</a> / <a target="_blank" rel="noopener" href="https://threejs.org/docs/?q=shader#api/en/materials/MeshDepthMaterial" rel="nofollow">DepthShaderMaterial</a> for inherited properties.</p>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>.uniforms</strong> : <code>{ [uniform: string]: { value: string}  }</code></p>
+<ul dir="auto">
+<li><strong>Description</strong>: An optional object containing custom uniforms for the shader. Each uniform is a <code>THREE.IUniform</code> object. Example - <code>{ time : { value:0 } }</code></li>
+</ul>
+</li>
+</ul>
+<h4 dir="auto"></h4>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>.vertexShader</strong> : <code>String</code></p>
+<ul dir="auto">
+<li><strong>Description</strong>: An custom vertex shader as a string. Default is an empty string.</li>
+</ul>
+</li>
+</ul>
+<h4 dir="auto"></h4>
+<ul dir="auto">
+<li><strong>.fragmentShader</strong> : <code>String</code>
+<ul dir="auto">
+<li><strong>Description</strong>: An custom fragment shader as a string. Default is an empty string.</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Updating Uniforms</h3><a id="user-content-updating-uniforms" class="anchor" aria-label="Permalink: Updating Uniforms" href="#updating-uniforms"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Updating uniforms is as simple as modifying material properties, just like adjusting roughness:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="material.time = elapsedTime; // Dynamically update time uniform"><pre><span class="pl-s1">material</span><span class="pl-kos">.</span><span class="pl-c1">time</span> <span class="pl-c1">=</span> <span class="pl-s1">elapsedTime</span><span class="pl-kos">;</span> <span class="pl-c">// Dynamically update time uniform</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">👾 Noise Functions</h2><a id="user-content--noise-functions" class="anchor" aria-label="Permalink: 👾 Noise Functions" href="#-noise-functions"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Shader3 provides a variety of noise functions to enhance your visual effects. Here's an example using Perlin noise in a vertex shader:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import { perlin } from &quot;shader3&quot;;
+
+const vertexShader = `
+${perlin}  // Add Perlin noise function
+void main () {
+  s3_position.y += perlin(s3_position);  // Apply noise
+}`;"><pre><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">perlin</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">"shader3"</span><span class="pl-kos">;</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">vertexShader</span> <span class="pl-c1">=</span> <span class="pl-s">`</span>
+<span class="pl-s"><span class="pl-s1"><span class="pl-kos">${</span><span class="pl-s1">perlin</span><span class="pl-kos">}</span></span>  // Add Perlin noise function</span>
+<span class="pl-s">void main () {</span>
+<span class="pl-s">  s3_position.y += perlin(s3_position);  // Apply noise</span>
+<span class="pl-s">}`</span><span class="pl-kos">;</span></pre></div>
+<p dir="auto">The following noise functions are included by default in Shader3:</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>perlin</code></h3><a id="user-content-perlin" class="anchor" aria-label="Permalink: perlin" href="#perlin"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Implements Perlin noise for 2D and 3D vectors.</li>
+<li><strong>Functions</strong>:
+<ul dir="auto">
+<li><code>perlin(P: vec2): float</code><br>
+Returns the Perlin noise value for a 2D input vector.</li>
+<li><code>perlin(P: vec3): float</code><br>
+Returns the Perlin noise value for a 3D input vector.</li>
+<li><code>perlin(P: vec3, rep: vec3): float</code><br>
+Returns repeatable Perlin noise for a 3D input vector with repetition.</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>fbm</code></h3><a id="user-content-fbm" class="anchor" aria-label="Permalink: fbm" href="#fbm"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Implements fractal Brownian motion (fBm) noise.</li>
+<li><strong>Functions</strong>:
+<ul dir="auto">
+<li><code>fbm(P: float): float</code><br>
+Returns fBm noise for a 1D input.</li>
+<li><code>fbm(P: vec2): float</code><br>
+Returns fBm noise for a 2D input.</li>
+<li><code>fbm(P: vec3): float</code><br>
+Returns fBm noise for a 3D input.</li>
+<li><code>fbm(P: vec4): float</code><br>
+Returns fBm noise for a 4D input.</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>simplex</code></h3><a id="user-content-simplex" class="anchor" aria-label="Permalink: simplex" href="#simplex"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Implements Simplex noise for generating smooth gradients in 2D or 3D space.</li>
+<li><strong>Functions</strong>:
+<ul dir="auto">
+<li><code>simplex(P: vec2): float</code><br>
+Returns the Simplex noise value for a 2D input vector.</li>
+<li><code>simplex(P: vec3): float</code><br>
+Returns the Simplex noise value for a 3D input vector.</li>
+<li><code>simplex(P: vec4): float</code><br>
+Returns the Simplex noise value for a 4D input vector.</li>
+<li><code>simplexFractal(P: vec3): float</code><br>
+Returns the Simplex Fractal noise value for a 3D input vector.</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>truchetPattern</code></h3><a id="user-content-truchetpattern" class="anchor" aria-label="Permalink: truchetPattern" href="#truchetpattern"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>
+<p dir="auto">Generates a Truchet pattern based on the input values.</p>
+</li>
+<li>
+<p dir="auto"><strong>Parameters</strong>:</p>
+<ul dir="auto">
+<li><code>s</code>: A 2D vector input.</li>
+<li><code>i</code>: A floating-point index to determine the pattern variation.</li>
+</ul>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="float pattern = truchetPattern(vec2(0.5, 0.8), 2.0);"><pre><span class="pl-k">float</span> pattern <span class="pl-k">=</span> truchetPattern(<span class="pl-k">vec2</span>(<span class="pl-c1">0.5</span>, <span class="pl-c1">0.8</span>), <span class="pl-c1">2.0</span>);</pre></div>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🌟 Meet the Visionary Behind Shader3</h2><a id="user-content--meet-the-visionary-behind-shader3" class="anchor" aria-label="Permalink: 🌟 Meet the Visionary Behind Shader3" href="#-meet-the-visionary-behind-shader3"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">In the heart of the dynamic world of web development, the creator of Shader is making waves with their unique visions and unwavering determination.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎮 Aayush Chouhan - <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">@aayushchouhan24</a></h3><a id="user-content--aayush-chouhan---aayushchouhan24" class="anchor" aria-label="Permalink: 🎮 Aayush Chouhan - @aayushchouhan24" href="#-aayush-chouhan---aayushchouhan24"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234"><img src="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=1024" style="max-width: 100%;"></a></p>
+<p dir="auto">Aayush Chouhan, a tech lover and gaming enthusiast, embarked on a journey through cyberspace. From freelancing to diving into web and Android development, he honed his skills in programming languages. Joining Sheryians, he embraced Three.js, immersing himself in the captivating realm of 3D graphics, marking an exciting milestone in his career.</p>
+<p dir="auto"><a target="_blank" rel="noopener" href="https://www.instagram.com/aayushchouhan_24/" rel="nofollow"><img src="https://camo.githubusercontent.com/99d1a886956c873008c53ebe676528e8f29c010ac4a868b8102eb9e8e1c537e9/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f496e7374616772616d2d2532334534343035462e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d496e7374616772616d266c6f676f436f6c6f723d7768697465" alt="Instagram" data-canonical-src="https://img.shields.io/badge/Instagram-%23E4405F.svg?style=for-the-badge&amp;logo=Instagram&amp;logoColor=white" style="max-width: 100%;"></a> <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/aayushchouhan24/" rel="nofollow"><img src="https://camo.githubusercontent.com/e132907502e12789197d74cbab384a51ec844d12b36c40dd7064fca6734aff40/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c696e6b6564696e2d2532333030373742352e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" alt="LinkedIn" data-canonical-src="https://img.shields.io/badge/linkedin-%230077B5.svg?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a> <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24"><img src="https://camo.githubusercontent.com/78a17300efe0b584c04603dfcfaf185bbf2a300b48a6ba34e7940ef6cd3b43af/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6769746875622d2532333132313031312e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" alt="GitHub" data-canonical-src="https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🤝 Contributing</h2><a id="user-content--contributing" class="anchor" aria-label="Permalink: 🤝 Contributing" href="#-contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">We welcome contributions! If you have ideas for new features, bug fixes, or improvements, feel free to open an issue or submit a pull request on our <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24/shader3">GitHub repository</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📄 License</h2><a id="user-content--license" class="anchor" aria-label="Permalink: 📄 License" href="#-license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>Shader3</code> is licensed under the ICS License. For more information, refer to the <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/shader3/blob/HEAD/LICENSE">LICENSE</a> file.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🙌 Acknowledgements</h2><a id="user-content--acknowledgements" class="anchor" aria-label="Permalink: 🙌 Acknowledgements" href="#-acknowledgements"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong><a target="_blank" rel="noopener" href="https://threejs.org/" rel="nofollow">Three.js</a>:</strong> The core library for 3D rendering.</li>
+<li><strong><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/OpenGL_Shading_Language" rel="nofollow">GLSL</a>:</strong> The language used for shader programming.</li>
+</ul>
+</article></div></main></body></html>

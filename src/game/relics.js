@@ -1,0 +1,185 @@
+// The memories, seen: over each wooden stand floats a crystal in two turning frames, with a ring of signs; a beam of light shows each from afar. One that was read turns to gold and rests.
+import { inner } from './pace.js'
+import * as THREE from 'three'
+import { play } from './motion.js'
+import { PORTAL } from '../world/spot.js'
+import { SECRETS } from '../world/tale.js'
+
+let all = null
+/** A project of the showcase by its name there. */
+export const project = async id => (await (all ??= import('../journey/projects.json'))).default.find(p => p.id === id)
+const UP = new THREE.Vector3(0, 1, 0)
+/** A canvas as a picture in the world. */
+function painted(w, h, draw) {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), t = new THREE.CanvasTexture(c)
+  draw(c.getContext('2d'))
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return t
+}
+function lines(g, text, wide) { const out = ['']; for (const w of text.split(' ')) { const next = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (g.measureText(next).width > wide && out.at(-1)) out.push(w); else out[out.length - 1] = next } return out }
+/** The name that floats over a station. */
+const nameplate = text => { const g = document.createElement('canvas').getContext('2d'); g.font = '64px Pixel, monospace'; const w = Math.ceil(g.measureText(text).width) + 40; return [w / 88, painted(w, 88, g => { g.fillStyle = '#0d0718c0'; g.fillRect(0, 0, w, 88); g.fillStyle = '#ffd97a'; g.fillRect(0, 82, w, 6); g.font = '64px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, 20, 44) })] }
+/** What a station says at a glance. */
+function board(s, touch) {
+  const W = 1280, H = 640, shot = new Image()
+  let g, name = '', stop = null, file = ''
+  const put = (image, wide, tall) => { const k = Math.max(520 / wide, 560 / tall), w = 520 / k, h = 560 / k; g.drawImage(image, (wide - w) / 2, (tall - h) / 2, w, h, 40, 40, 520, 560); g.fillStyle = '#0d0718e0'; g.fillRect(40, 536, 520, 64); g.font = '32px Pixel, monospace'; g.fillStyle = '#fff'; g.fillText(name, 60, 552); t.needsUpdate = true }
+  const t = painted(W, H, on => {
+    g = on
+    g.fillStyle = '#0d0718'; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#7b4dd6'; for (const r of [[0, 0, W, 8], [0, H - 8, W, 8], [0, 0, 8, H], [W - 8, 0, 8, H]]) g.fillRect(...r)
+    g.fillStyle = '#241640'; g.fillRect(40, 40, 520, 560)
+    g.textBaseline = 'top'; g.font = '36px Pixel, monospace'; g.fillStyle = '#c39af0'; g.fillText(s.area, 600, 48)
+    g.font = '56px Pixel, monospace'; g.fillStyle = '#ffe07a'
+    let y = 100
+    for (const l of lines(g, s.title, 620)) { g.fillText(l, 600, y); y += 64 }
+    y += 20
+    const facts = s.facts || (s.rows || []).slice(0, 4)
+    if (s.facts) for (const [i, [n, what]] of facts.slice(0, 3).entries()) { const x = 600 + i % 2 * 320, at = y + (i >> 1) * 130; g.font = '64px Pixel, monospace'; g.fillStyle = '#fff'; g.fillText(n, x, at); g.font = '28px Pixel, monospace'; g.fillStyle = '#b9b3c9'; for (const [k, l] of lines(g, what, 300).entries()) g.fillText(l, x, at + 70 + k * 30) }
+    else if (s.rows) for (const [when, what] of facts) { g.font = '28px Pixel, monospace'; g.fillStyle = '#c39af0'; g.fillText(when, 600, y); g.fillStyle = '#fff'; const all = lines(g, what, 460); for (const l of all) { g.fillText(l, 760, y); y += 34 } y += 14 }
+    else { g.font = '32px Pixel, monospace'; g.fillStyle = '#fff'; for (const l of lines(g, s.text, 620).slice(0, 6)) { g.fillText(l, 600, y); y += 42 } }
+    g.font = '32px Pixel, monospace'; g.fillStyle = '#ffd97a'; g.fillText(touch ? 'Tap to read more' : 'Click to read more', 600, H - 72)
+  })
+  let still = false
+  shot.onload = () => { still = true; put(shot, shot.width, shot.height) }
+  project(s.pics[0]).then(p => { name = p.title; file = p.anim; shot.src = p.shot })
+  /** Plays only while somebody looks. */
+  t.run = on => { if (!on) { stop?.(); stop = null } else if (!stop && still && file) stop = play(file, put) }
+  return t
+}
+
+const FAR = 70, BEAM = 90
+const GLOW = 'varying vec2 vUv; varying vec3 vAt; varying vec3 vN; void main() { vUv = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); vAt = p.xyz; gl_Position = projectionMatrix * p; }'
+
+/** The twelve edges of a cube, as bars. */
+function frame(size, bar) {
+  const p = [], n = [], ix = []
+  for (const axis of [0, 1, 2]) for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    const w = [bar, bar, bar], at = [0, 0, 0]
+    w[axis] = size + bar; at[(axis + 1) % 3] = a * size / 2; at[(axis + 2) % 3] = b * size / 2
+    const g = new THREE.BoxGeometry(...w).translate(...at), k = p.length / 3
+    p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); ix.push(...[...g.index.array].map(i => i + k))
+    g.dispose()
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(ix)
+  return g
+}
+/** A ring of signs, as a picture: rows of small squares, no letters of any language. */
+function signs() {
+  const c = Object.assign(document.createElement('canvas'), { width: 256, height: 8 }), g = c.getContext('2d')
+  g.fillStyle = '#fff'
+  let seed = 5
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  for (let s = 0; s < 32; s++) for (let x = 0; x < 3; x++) for (let y = 0; y < 6; y++) if (rnd() < 0.52) { g.fillRect(s * 8 + x, y + 1, 1, 1); g.fillRect(s * 8 + 5 - x, y + 1, 1, 1) }
+  const t = new THREE.CanvasTexture(c)
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false
+  return t
+}
+
+/** game: { world, found, eye, turn, me, guide }. guide: the station we are led to. Returns the drawing: call it every frame. */
+export function createRelics(game, touch) {
+  const { world } = game
+  const map = signs(), outer = frame(0.62, 0.055), inner = frame(0.44, 0.045), core = new THREE.OctahedronGeometry(0.21), ring = new THREE.CylinderGeometry(0.72, 0.72, 0.13, 48, 1, true), beam = new THREE.CylinderGeometry(0.16, 0.16, BEAM, 12, 1, true).translate(0, BEAM / 2, 0), halo = new THREE.PlaneGeometry(2.6, 2.6)
+  const motes = new THREE.BufferGeometry(), N = 26
+  motes.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from({ length: N * 3 }, Math.random), 3))
+  const all = SECRETS.map((s, i) => {
+    const { id } = s
+    const g = new THREE.Group(), u = { uT: { value: 0 }, uColor: { value: new THREE.Color() }, uLight: { value: 1 }, uMap: { value: map }, uSize: { value: 1 }, uBeam: { value: 0 } }
+    const make = (fragmentShader, more, vertexShader = GLOW) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader: `uniform float uT, uLight; uniform vec3 uColor; uniform sampler2D uMap; varying vec2 vUv; varying vec3 vAt, vN; ${fragmentShader}`, ...more })
+    const light = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }
+    const glass = make('void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vAt))); gl_FragColor = vec4(mix(uColor * 0.55, vec3(1.0), 0.75 * f * f) * (0.7 + 0.3 * vN.y), 1.0); }')
+    const a = new THREE.Mesh(outer, glass), b = new THREE.Mesh(inner, glass)
+    const heart = new THREE.Mesh(core, make('void main() { float f = abs(dot(normalize(vN), normalize(vAt))); gl_FragColor = vec4(mix(uColor * 1.3, vec3(1.35), f * f * (0.55 + 0.25 * sin(uT * 3.0))), 1.0); }'))
+    const band = new THREE.Mesh(ring, make('void main() { float s = texture2D(uMap, vec2(vUv.x * 1.0, vUv.y)).r; gl_FragColor = vec4(uColor * 1.4 + 0.3, s * uLight * (0.35 + 0.65 * smoothstep(0.35, 1.0, sin(vUv.x * 25.1 - uT * 1.5) * 0.5 + 0.8))); }', light))
+    const ray = new THREE.Mesh(beam, make('uniform float uBeam; void main() { float side = abs(dot(normalize(vN), normalize(vAt))); gl_FragColor = vec4(mix(uColor * 1.15, vec3(1.0), pow(side, 6.0) * 0.75), uBeam * side * side * (1.0 - smoothstep(0.35, 1.0, vUv.y)) * (0.62 + 0.14 * sin(vUv.y * 160.0 - uT * 5.0))); }', { ...light, blending: THREE.NormalBlending, side: THREE.FrontSide }))
+    const glow = new THREE.Mesh(halo, make('void main() { float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(uColor, pow(max(0.0, 1.0 - r), 2.4) * 0.55); }', light))
+    const dust = new THREE.Points(motes, make('void main() { vec2 c = abs(gl_PointCoord - 0.5); gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.5), vUv.x * uLight * step(max(c.x, c.y), 0.5)); }', light, `uniform float uT, uSize; varying vec2 vUv; varying vec3 vAt, vN;
+      void main() { float k = fract(position.x + uT * (0.1 + position.y * 0.12)), a = position.z * 6.283 + k * 5.0, r = mix(1.15, 0.12, k * k); vUv = vec2(sin(k * 3.1416)); vAt = vN = vec3(0.0);
+        vec4 p = modelViewMatrix * vec4(cos(a) * r, k * 1.7 - 0.6, sin(a) * r, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = 0.022 * length(modelMatrix[0].xyz) * uSize * projectionMatrix[1][1] / -p.z; }`))
+    for (const m of [band, ray, glow, dust]) m.renderOrder = 2
+    g.add(a, b, heart, band, glow, dust); world.group.add(ray)
+    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })), card = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    plate.renderOrder = card.renderOrder = 3
+    ray.visible = g.visible = plate.visible = card.visible = false
+    g.traverse(o => { o.frustumCulled = false })
+    world.group.add(g, plate, card)
+    return { s, id, plate, card, near: 0, g, a, b, heart, band, ray, glow, u, turn: i * 1.7, rest: 0, set: false }
+  })
+  const fresh = new THREE.Color('#a566ff'), read = new THREE.Color('#ffc24a'), q = new THREE.Quaternion()
+  const to = new THREE.Vector3(), quest = document.getElementById('quest')
+  let told = ''
+  /** Leads to the next station, then to the gate: a line under the small map. */
+  function lead() {
+    const left = all.filter(r => !game.found.has(r.id))
+    let next = left.find(r => r.id === game.guide)
+    if (!next) { next = left.find(r => all.indexOf(r) > all.findIndex(o => o.id === game.tale)) || left[0]; game.guide = next?.id }
+    const at = next ? next.g.position : to.set(PORTAL.x + 1, PORTAL.y, PORTAL.z), dx = at.x - game.me.pos.x, dz = at.z - game.me.pos.z
+    relics.marks = all.map(r => ({ x: r.g.position.x, z: r.g.position.z, has: game.found.has(r.id), to: r === next }))
+    const text = `${next ? `${all.indexOf(next) + 1}. ${next.s.area}` : 'The gate to my projects'}|${Math.round(Math.hypot(dx, dz))} blocks|${game.found.size} of ${all.length}`
+    if (text !== told) { told = text; const [a, b, c] = text.split('|'); quest.replaceChildren(quest.firstElementChild, ...[['b', a], ['span', b], ['small', c]].map(([tag, t]) => Object.assign(document.createElement(tag), { textContent: t }))) }
+    const e = new THREE.Euler().setFromQuaternion(game.turn, 'YXZ')
+    quest.firstElementChild.style.rotate = `${e.y - Math.atan2(-dx, -dz)}rad`
+  }
+  const relics = (time, dt) => {
+    const { memories } = world.land || {}
+    quest.hidden = !memories
+    if (!memories) return
+    all.forEach((r, i) => {
+      if (!r.set) { r.g.position.set(memories[i * 3] + 0.5, memories[i * 3 + 1] + 1.6, memories[i * 3 + 2] + 0.5); r.set = true; r.rest = +game.found.has(r.id) }
+      const far = r.g.position.distanceTo(game.eye)
+      // every station sends up its light: the next one the brightest, one that was read in gold
+      const next = r.id === game.guide, wide = (next ? 1.7 : 1) * (1 + far * 0.02)
+      r.ray.position.copy(r.g.position); r.ray.scale.set(wide, 1, wide); r.ray.visible = far > 2.5
+      r.u.uBeam.value = (next ? 1 : r.rest > 0.5 ? 0.45 : 0.7) * Math.min(1, (far - 2.5) / 6)
+      r.u.uT.value = time % 1000; r.u.uColor.value.copy(fresh).lerp(read, r.rest)
+      r.g.visible = far < FAR
+      // from afar its name, from close by its board
+      const { plate, card } = r, bigger = Math.max(1, far / 9)
+      r.near = Math.max(0, Math.min(1, r.near + (far < 6.5 ? dt : -dt) * 3.2))
+      plate.visible = far < (r.id === game.guide ? FAR : 34) && r.near < 0.5
+      if (plate.visible) {
+        if (!plate.material.map) { [plate.wide, plate.material.map] = nameplate(`${i + 1}. ${r.s.area}`); plate.material.needsUpdate = true }
+        plate.position.copy(r.g.position); plate.position.y += 0.75 + 0.3 * bigger
+        plate.scale.set(0.34 * bigger * plate.wide, 0.34 * bigger, 1)
+        plate.material.opacity = 1 - r.near * 2
+      }
+      card.visible = r.near > 0.01
+      card.material.map?.run(card.visible && far < 9)
+      if (card.visible) {
+        if (!card.material.map) { card.material.map = board(r.s, touch); card.material.needsUpdate = true }
+        const k = 1 - (1 - r.near) ** 3
+        card.position.copy(r.g.position); card.position.y = memories[i * 3 + 1] + 1.86 + Math.sin(time * 1.1) * 0.03
+        card.quaternion.setFromAxisAngle(UP, Math.atan2(game.eye.x - card.position.x, game.eye.z - card.position.z)); card.rotateX(-0.05)
+        card.scale.set(0.6 + 0.4 * k, k, 1)
+      }
+      if (!r.g.visible) return
+      r.rest += Math.max(-dt, Math.min(dt * 0.8, +game.found.has(r.id) - r.rest))
+      const near = Math.max(0, 1 - far / 6), calm = r.rest
+      r.turn += dt * (1.1 + near * 2.4) * (1 - calm * 0.65)
+      r.g.scale.setScalar(1 - 0.6 * r.near)   // it rises and makes room for the board
+      r.g.position.y = memories[i * 3 + 1] + 1.62 + 1.4 * r.near + Math.sin(time * 1.6 + i) * 0.07 + near * 0.08
+      r.a.rotation.set(0.615, r.turn, 0.785, 'YXZ'); r.b.rotation.set(-0.615, -r.turn * 1.6, 0.785, 'YXZ'); r.heart.rotation.y = r.turn * 2.2
+      r.heart.scale.setScalar(1 + 0.08 * Math.sin(time * 3 + i) + near * 0.15)
+      r.band.rotation.set(0.16 * Math.sin(time * 0.7 + i), -r.turn * 0.45, 0.16 * Math.cos(time * 0.6)); r.band.scale.setScalar(1 + near * 0.12)
+      r.glow.quaternion.copy(q.copy(game.turn))
+      r.u.uT.value = time % 1000; r.u.uSize.value = innerHeight * Math.min(devicePixelRatio, 1.75) * inner.by
+      r.u.uColor.value.copy(fresh).lerp(read, calm)
+      r.u.uLight.value = 1 - calm * 0.65
+    })
+    lead()
+  }
+  relics.marks = []
+  /** The stand whose crystal or board we point at, as a block to use; or nothing. */
+  relics.aimed = (head, aim) => {
+    for (const [i, r] of all.entries()) {
+      if (r.near < 0.5 || r.g.position.distanceTo(head) > 4.4) continue
+      const { memories } = world.land, block = [...memories.slice(i * 3, i * 3 + 3), 2]
+      if (to.copy(r.g.position).sub(head).cross(aim).length() < 0.4 && to.copy(r.g.position).sub(head).dot(aim) > 0) return block
+      r.card.updateMatrix()
+      const back = r.card.matrix.clone().invert(), a = to.copy(head).applyMatrix4(back), d = aim.clone().transformDirection(back), k = -a.z / d.z
+      if (k > 0 && Math.abs(a.x + d.x * k) < 1.6 && Math.abs(a.y + d.y * k) < 0.8) return block
+    }
+  }
+  return relics
+}

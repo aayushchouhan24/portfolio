@@ -1,0 +1,178 @@
+// The shared world on the line. `node server/index.js` runs it alone (AWS, and Render as the spare); vite.config.js hangs it onto the dev server.
+import { createHash, randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
+import { pathToFileURL } from 'node:url'
+import { Binary, MongoClient } from 'mongodb'
+import { WebSocketServer } from 'ws'
+import { createRealm } from '../src/world/realm.js'
+import { SPAWN } from '../src/world/spot.js'
+import { createAccounts } from './accounts.js'
+import { createLease } from './lease.js'
+
+const MOST = 40, EACH = 6, TALK = 90   // players at once, from one address, and messages a second from one of them
+const digest = s => createHash('sha256').update(s).digest('hex'), log = (...a) => console.log('[realm]', ...a)
+/** A name people may read: no tricks with odd letters, and nobody is Aayush but Aayush. */
+export const nameOf = s => { const n = String(s ?? '').replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); return n.length < 2 || /^(aayush|admin|server|gatekeeper)/i.test(n) ? `Guest${1000 + Math.floor(Math.random() * 9000)}` : n }
+
+/** Keeps players and the world in Mongo, or in memory where there is no database. */
+export async function openStore(uri) {
+  if (!uri) { const all = new Map(), accounts = new Map(), sessions = new Map(); log('no MONGODB_URI: nothing is kept'); return { account: async id => accounts.get(id) || null, addAccount: async d => !accounts.has(d._id) && !!accounts.set(d._id, d), session: async k => sessions.get(k) || null, addSession: async d => { sessions.set(d._id, d) }, endSession: async k => { sessions.delete(k) }, forget: async k => { all.delete(k) }, player: async k => all.get(k) || null, savePlayer: async (k, d) => { all.set(k, d) }, world: async () => null, saveWorld: async () => {} } }
+  const db = (await new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect()).db('portfolio'), players = db.collection('players'), worlds = db.collection('world'), accounts = db.collection('accounts'), sessions = db.collection('sessions')
+  await sessions.createIndex({ seen: 1 }, { expireAfterSeconds: 90 * 86400 })
+  return {
+    account: _id => accounts.findOne({ _id }),
+    addAccount: d => accounts.insertOne({ ...d, made: new Date() }).then(() => true, e => { if (e.code === 11000) return false; throw e }),
+    session: _id => sessions.findOneAndUpdate({ _id }, { $set: { seen: new Date() } }),
+    addSession: d => sessions.insertOne({ ...d, seen: new Date() }),
+    endSession: _id => sessions.deleteOne({ _id }),
+    forget: _id => players.deleteOne({ _id }),
+    player: k => players.findOne({ _id: k }),
+    savePlayer: (k, d) => players.replaceOne({ _id: k }, { ...d, seen: new Date() }, { upsert: true }),
+    async world() { const d = await worlds.findOne({ _id: 'island' }); return d && { ...d, cells: new Uint32Array(d.cells.buffer.buffer.slice(d.cells.buffer.byteOffset, d.cells.buffer.byteOffset + d.cells.length())) } },
+    saveWorld: d => worlds.replaceOne({ _id: 'island' }, { ...d, cells: new Binary(Buffer.from(d.cells.buffer, d.cells.byteOffset, d.cells.byteLength)) }, { upsert: true }),
+  }
+}
+
+/** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. */
+export async function attach(http, { uri = process.env.MONGODB_URI, creative = process.env.CREATIVE === '1', client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map()   // present: key -> { p, ws }
+  let store = null, realm = null, accounts = null
+  /** The world wakes up with the first visitor. */
+  let waking = null
+  const wake = () => waking ??= (async () => {
+    if (!await ours()) throw new Error('the other machine has the world')
+    store ??= given || await openStore(uri)
+    accounts = createAccounts(store)
+    realm = createRealm({ creative, memory: await store.world(), wait: process.env.MEND ? process.env.MEND * 1e3 : undefined })   // MEND: seconds until the copper golem comes, to try him out
+    log('awake')
+  })().catch(e => { waking = null; throw e })
+  /** Whether we may run the world. The main machine does so even when Redis is away; the spare one never without its word. */
+  let mine = !lease
+  const ours = async () => { if (!lease || mine) return true; const is = await lease.take(); return mine = is === 'ours' || is === 'unknown' && !lease.spare }
+  /** We stop running the world: everybody goes to where it is now. keep: we still have the right to write it down. */
+  async function yieldIt(keep) {
+    if (keep) { while (saving) await new Promise(r => setTimeout(r, 20)); await save() }
+    present.clear(); realm = null; waking = null; mine = false
+    for (const ws of wss.clients) ws.close(1012, 'moved')
+    if (keep) await lease.give()
+    log(keep ? 'handed over' : 'taken over by the other machine')
+  }
+  let empty = 0, asking = false
+  const watch = lease && setInterval(async () => {
+    if (asking || lease.spare && !mine) return
+    asking = true
+    try {
+      if (!mine) { if (await ours()) log('the world is ours') ; return }
+      const is = await lease.take()
+      empty = present.size ? 0 : empty + 1
+      if (is === 'theirs') await yieldIt(false); else if (is === 'wanted' || lease.spare && empty > 6) await yieldIt(true)
+    } finally { asking = false }
+  }, lease.hold / 4)
+
+  http.on('upgrade', (req, socket, head) => {
+    if (!/^\/realm(\?|$)/.test(req.url)) return
+    const no = code => { socket.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); socket.destroy() }
+    let host; try { host = new URL(req.headers.origin).host } catch { return no('403 Forbidden') }
+    if (origins.length ? !origins.includes(req.headers.origin) : host !== req.headers.host) return no('403 Forbidden')
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim()
+    if (wss.clients.size >= MOST || (from.get(ip) || 0) >= EACH) return no('503 Service Unavailable')
+    wss.handleUpgrade(req, socket, head, ws => {
+      from.set(ip, (from.get(ip) || 0) + 1)
+      ws.once('close', () => { const n = from.get(ip) - 1; if (n) from.set(ip, n); else from.delete(ip) })
+      serve(ws, ip)
+    })
+  })
+
+  function serve(ws, ip) {
+    const nonce = randomBytes(16).toString('base64url')
+    let entering = false, session = null
+    /** Logs in, makes an account or logs out. After it the page comes in anew, as who it is then. */
+    async function account([, kind, a, b]) {
+      if (entering) return
+      entering = true
+      try {
+        const again = async word => { p.tell('key', word); realm.post(); ws.close(4011, 'as somebody else') }
+        if (kind === 'out') { if (session) { await store.endSession(session.word); await again('') } return }
+        if (session || !['in', 'new', 'google'].includes(kind)) return
+        const is = kind === 'google' ? await accounts.google(a, client, nonce, ip) : await accounts.enter(kind, a, b, ip)
+        if (ws.readyState !== ws.OPEN || present.get(key)?.p !== p) return
+        if (is.error) return p.tell('account', is.error)
+        if (is.fresh) {   // what they carried so far is theirs from now on
+          const all = { ...realm.profile(p), name: nameOf(is.name) }
+          realm.leave(p); present.delete(key)
+          await store.savePlayer(is.player, all); await store.forget(key)
+        }
+        const word = randomBytes(32).toString('base64url')
+        await store.addSession({ _id: digest(word), account: is.id, player: is.player })
+        ws.send(JSON.stringify([['key', word]])); ws.close(4011, 'as somebody else')
+      } catch (e) { console.error('[realm]', e.message); if (present.get(key)?.p === p) p.tell('account', 'That did not work. Try again'); else ws.close(4003, 'not now') } finally { entering = false }
+    }
+    let p = null, key = null, tokens = TALK, at = Date.now(), greeted = false
+    ws.alive = true
+    ws.on('pong', () => { ws.alive = true })
+    ws.on('error', () => {})
+    const late = setTimeout(() => { if (!greeted) ws.close(4001, 'no greeting') }, 10000)
+    ws.on('message', async (data, binary) => {
+      const now = Date.now()
+      tokens = Math.min(TALK, tokens + (now - at) / 1000 * TALK); at = now
+      if (--tokens < 0) return ws.close(4008, 'too much')
+      if (binary) return ws.close(4002, 'odd')
+      let wish; try { wish = JSON.parse(data) } catch { return ws.close(4002, 'odd') }
+      if (p) { if (!realm) return; try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') { if (p.once('name', 2)) { p.name = nameOf(wish[1]); p.tell('named', p.name) } } else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); ws.close(4002, 'odd') } return }
+      if (greeted || !Array.isArray(wish) || wish[0] !== 'hi') return ws.close(4002, 'odd')
+      greeted = true
+      try { await wake() } catch (e) { log('not now:', e.message); return ws.close(4012, 'not here') }
+      try {
+        // who they are: a long random word only their browser knows. We keep only its print, so a stolen database opens no bag
+        const given = typeof wish[1] === 'string' && /^[\w-]{43}$/.test(wish[1]) ? wish[1] : null
+        const on = given && await store.session(digest(given))   // logged in: the word stands for the account
+        let known = given && await store.player(on ? on.player : digest(given))
+        const word = on || known || present.has(given && digest(given)) ? given : randomBytes(32).toString('base64url')
+        key = on ? on.player : digest(word)
+        if (on) session = { word: on._id, account: on.account }
+        const old = present.get(key)
+        if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); old.ws.close(4009, 'elsewhere') }   // the same person in a second window: the first one closes
+        if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
+        ws.send(JSON.stringify([['key', word, { as: on ? on.account.replace(/:.*/, '') : '', google: client, nonce }]]))
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) ws.close(4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null)
+        present.set(key, { p, ws })
+        log(`${p.name} came, ${realm.players.length} here`)
+      } catch (e) { console.error('[realm]', e.message); ws.close(4003, 'not now') }
+    })
+    ws.on('close', () => {
+      clearTimeout(late)
+      if (!p || present.get(key)?.p !== p) return
+      const kept = realm.profile(p)
+      realm.leave(p); present.delete(key)
+      store.savePlayer(key, kept).catch(e => console.error('[realm] not kept:', e.message))
+      log(`${p.name} left, ${realm.players.length} here`)
+    })
+  }
+
+  let last = performance.now(), n = 0, saving = false
+  const beat = setInterval(() => {
+    const now = performance.now(), dt = (now - last) / 1000
+    last = now
+    if (!realm) return
+    try { realm.update(dt); if (++n % 2) realm.post() } catch (e) { console.error('[realm]', e) }
+  }, 50)
+  /** Everything that must outlive us. */
+  async function save() {
+    if (!realm || saving) return
+    saving = true
+    try { await store.saveWorld(realm.keep()); await Promise.all([...present].map(([key, { p }]) => store.savePlayer(key, realm.profile(p)))) } catch (e) { console.error('[realm] not kept:', e.message) } finally { saving = false }
+  }
+  const saver = setInterval(() => { if (present.size) save() }, 45000), pulse = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue } ws.alive = false; ws.ping() } }, 30000)
+  return { save, wake, get here() { return realm?.players.length ?? 0 }, get runs() { return mine }, async close() { clearInterval(beat); clearInterval(saver); clearInterval(pulse); clearInterval(watch); await save(); for (const ws of wss.clients) ws.close(1012, 'back soon'); if (lease?.spare && mine) await lease.give() } }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let world
+  const http = createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }).end(JSON.stringify({ here: world?.here ?? 0, runs: world?.runs ?? false, version: process.env.VERSION || process.env.RENDER_GIT_COMMIT?.slice(0, 7) })) })
+  // SPARE=1: we only step in while the main machine is away
+  const url = process.env.REDIS_URL, spare = process.env.SPARE === '1'
+  if (spare && !url) throw new Error('A spare machine needs REDIS_URL')
+  world = await attach(http, { lease: url ? await createLease(url, { spare }) : null })
+  http.listen(process.env.PORT || 5230, process.env.HOST, () => log(`listens on ${http.address().port}`))
+  for (const s of ['SIGTERM', 'SIGINT']) process.once(s, async () => { await world.close(); process.exit(0) })
+}

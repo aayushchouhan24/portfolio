@@ -1,0 +1,73 @@
+// How everybody looks. A name always gives the same person: skin, hair, clothes, something on the head, something on the back.
+// The parts are boxes in sixteenths of a block, [size, middle, bone, colour], facing +z with the left hand at +x. bodies.js and journey/hero.js build from them, ink.js puts the head's on a stick fighter.
+const SKIN = ['#f3d2b8', '#e6b896', '#d9a37c', '#c99470', '#b07a55', '#8f5d3e', '#6f452e', '#4f3224'], HAIR = ['#1d1716', '#2e211b', '#4b3021', '#7a4a28', '#a8743c', '#d9b45f', '#efe3c0', '#b4482a', '#8d8f98', '#e46aa6', '#4f8fe6', '#5fc08a', '#8d5fd8'], EYE = ['#3a2417', '#6b4423', '#2f6f4a', '#2f62a8', '#55606c']
+const PANTS = ['#26262e', '#33415e', '#4a5a7c', '#5b4a3a', '#7d7461', '#3e4d38', '#5d2f38', '#c9c3b4'], SHOE = ['#eceae6', '#d8413c', '#2f6fd0', '#f0b429', '#1f1f24', '#e58ab8', '#38a59a', '#7a4a28'], DARK = '#17171c', GOLD = '#f0b429'
+
+/** The one who made all this. His parts are in the bodies themselves. */
+export const AAYUSH = { key: 'aayush', own: true, skin: '#c99470', hair: '#1d1716', eye: '#3a2417', beard: true, top: '#b9b4ec', sleeve: '#b9b4ec', pants: '#26262e', shoe: '#4fae4c', mark: '#ed1229', parts: [] }
+export const READER = { ...AAYUSH, key: 'reader', jacket: true, pants: '#24201f', shoe: '#eceae6' }
+
+const paint = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return `#${f(0)}${f(8)}${f(4)}` }
+/** A colour made lighter or darker. */
+export const tone = (c, k) => `#${[1, 3, 5].map(i => Math.round(Math.min(255, parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`
+const both = (size, [x, y, z], bone, c) => [[size, [x, y, z], `${bone}L`, c], [size, [-x, y, z], `${bone}R`, c]], twice = (size, [x, y, z], bone, c) => [[size, [x, y, z], bone, c], [size, [-x, y, z], bone, c]], on = (bone, c, ...list) => list.map(([size, at]) => [size, at, bone, c])
+
+const HAIRS = [
+  c => on('head', c, [[8.6, 2, 8.6], [0, 32.2, 0]], [[8.6, 5, 1.2], [0, 29, -4]], [[8.6, 1.5, 0.8], [0, 31, 4.2]]),
+  c => [...on('head', c, [[8.6, 1.8, 8.6], [0, 32.1, 0]], [[8.6, 4.4, 1.2], [0, 29.2, -4]], [[2, 3, 2], [0, 34, 0]], [[2, 2.2, 1], [0, 30.8, 4.3]]), ...twice([2, 2.6, 2], [2.8, 33.8, 2.4], 'head', c), ...twice([2, 2.6, 2], [2.8, 33.8, -2.4], 'head', c), ...twice([1.8, 1.4, 1], [2.7, 31.2, 4.3], 'head', c)],
+  c => [...on('head', c, [[8.7, 2, 8.7], [0, 32.2, 0]], [[8.9, 11, 1.4], [0, 26.4, -4.4]], [[8.6, 1.4, 0.8], [0, 31.2, 4.2]]), ...twice([1, 9, 5.4], [4.5, 27.4, -1.6], 'head', c)],
+  c => [...on('head', c, [[8.7, 2, 8.7], [0, 32.2, 0]], [[8.9, 6.4, 1.4], [0, 28.6, -4.4]], [[8.6, 2.2, 0.9], [0, 30.8, 4.2]]), ...twice([1, 6.2, 7.6], [4.5, 28.6, -0.6], 'head', c)],
+  c => on('head', c, [[8.6, 2, 8.6], [0, 32.2, 0]], [[8.6, 5, 1.2], [0, 29.2, -4]], [[4, 3.4, 4], [0, 34.6, -1.6]]),
+  c => on('head', c, [[8.6, 2, 8.6], [0, 32.2, 0]], [[8.6, 4, 1.2], [0, 29.6, -4]], [[2.4, 2.4, 1.6], [0, 31, -5.2]], [[2, 7.6, 1.8], [0, 27, -6]], [[5, 1.8, 0.8], [1.6, 31, 4.2]]),
+  c => on('head', c, [[8.3, 0.6, 8.3], [0, 32, 0]], [[1.9, 3.6, 9], [0, 33.8, -0.3]], [[1.9, 5, 1.4], [0, 29.6, -4.5]]),
+  c => [...on('head', c, [[9.8, 4, 9.6], [0, 32.4, -0.4]], [[7.4, 1.4, 7.4], [0, 35, -0.4]], [[9.8, 4.6, 3], [0, 28.6, -3.6]]), ...twice([1.6, 3, 6], [4.8, 29.6, -0.8], 'head', c)],
+  c => on('head', c, [[8.6, 2.2, 8.6], [0, 32.3, 0]], [[8.6, 5, 1.2], [0, 29, -4]], [[5.4, 3, 1], [-1.6, 30.6, 4.3]], [[1, 4.4, 3], [-4.5, 29.6, 2.4]]),
+]
+const HATS = [
+  null, null, null,
+  c => on('head', c, [[9, 2.8, 9], [0, 32.8, 0]], [[7.6, 0.7, 4.2], [0, 31.7, 6]]),
+  (c, d) => [...on('head', c, [[9, 3.4, 9], [0, 33, 0]]), ...on('head', d, [[9.5, 1.6, 9.5], [0, 31, 0]], [[2.4, 2.2, 2.4], [0, 35.6, 0]])],
+  c => on('head', c, [[9, 1.6, 9], [0, 30.5, 0]], [[1.2, 4, 0.7], [1.2, 28.4, -5]], [[1.2, 3, 0.7], [-0.6, 28.8, -5]]),
+  (c, d) => [...on('head', d, [[10.6, 1, 1.8], [0, 34, 0]]), ...twice([0.9, 5, 1.6], [5.1, 31.8, 0], 'head', d), ...twice([1.6, 3.8, 3.8], [5.1, 28.4, 0], 'head', c)],
+  () => [...on('head', GOLD, [[9.2, 1.5, 9.2], [0, 32.6, 0]]), ...twice([1.6, 2.2, 1], [3.6, 34, 4], 'head', GOLD), ...on('head', GOLD, [[1.6, 2.8, 1], [0, 34.2, 4]]), ...twice([1, 2.2, 1.6], [4.1, 34, -2.6], 'head', GOLD)],
+  (c, d) => [...on('head', '#d9b45f', [[14, 0.8, 14], [0, 31.7, 0]], [[8.8, 2.6, 8.8], [0, 33.3, 0]]), ...on('head', d, [[9.1, 0.9, 9.1], [0, 32.4, 0]])],
+  c => [...twice([2.6, 2.8, 1.4], [2.7, 34.2, 0.6], 'head', c), ...twice([1.3, 1.5, 0.3], [2.7, 33.9, 1.4], 'head', '#f2a7b8')],
+]
+const COVERS = new Set([3, 4, 7, 8])   // under these, high hair is pressed flat
+const SPECS = [
+  null, null, null,
+  () => [...on('head', DARK, [[8.7, 0.6, 0.4], [0, 29.4, 4.5]]), ...twice([3.2, 1.9, 0.5], [2, 28.4, 4.5], 'head', DARK), ...twice([0.3, 0.4, 4.8], [4.3, 29.4, 2.2], 'head', DARK)],
+  (c, d) => [...twice([3.4, 0.35, 0.4], [2.1, 29.7, 4.5], 'head', d), ...twice([3.4, 0.35, 0.4], [2.1, 26.9, 4.5], 'head', d), ...twice([0.35, 2.8, 0.4], [3.75, 28.3, 4.5], 'head', d), ...twice([0.35, 2.8, 0.4], [0.5, 28.3, 4.5], 'head', d), ...twice([0.3, 0.35, 4.8], [4.3, 29, 2.2], 'head', d)],
+  c => on('head', DARK, [[9, 0.8, 9], [0, 28.4, 0]]).concat(on('head', c, [[7.4, 2.2, 0.7], [0, 28.4, 4.5]])),
+]
+const TOPS = [
+  { long: true, parts: (c, d) => [...on('spine', tone(c, 0.9), [[7.4, 2.6, 2.6], [0, 22.9, -3]], [[5.4, 3, 0.7], [0, 15, 2.1]]), ...twice([0.4, 3.2, 0.6], [1.2, 21.4, 2.2], 'spine', '#f4f2ff')] },
+  { parts: (c, d) => on('spine', d, [[3.6, 3.6, 0.7], [0, 19.4, 2.1]]) },
+  { long: true, parts: (c, d) => on('spine', d, [[8.7, 1.6, 4.7], [0, 21, 0]], [[8.7, 1.6, 4.7], [0, 17.6, 0]], [[8.7, 1.6, 4.7], [0, 14.2, 0]]) },
+  { long: true, parts: (c, d) => [...on('spine', d, [[2.8, 7.6, 0.7], [0, 20, 2.1]], [[2.8, 3.8, 0.7], [0, 14.2, 2.1]]), ...on('spine', tone(c, 0.8), [[8.8, 1.4, 5], [0, 23.6, 0]])] },
+  { parts: (c, d, p) => [...on('spine', p, [[5.6, 4.8, 0.8], [0, 18.6, 2.1]], [[8.8, 4.4, 4.8], [0, 14, 0]]), ...twice([1.2, 4, 0.7], [2.4, 22, 2.1], 'spine', p), ...twice([1.2, 7.6, 0.7], [2.4, 20, -2.1], 'spine', p)] },
+  { long: true, sleeve: true, parts: (c, d) => [...on('spine', d, [[2.6, 3, 0.7], [1.8, 20.4, 2.1]]), ...on('spine', '#f4f2ee', [[8.7, 1.2, 4.7], [0, 12.8, 0]], [[8.7, 1, 4.7], [0, 23.4, 0]])] },
+]
+const BACKS = [
+  null, null, null,
+  (c, d) => on('spine', d, [[6.4, 7.6, 3], [0, 18.8, -3.8]]).concat(on('spine', tone(d, 0.8), [[4.6, 3, 1], [0, 17, -5.6]]), twice([1.1, 7.6, 0.6], [2.8, 19.6, 2.1], 'spine', tone(d, 0.8))),
+  (c, d) => on('spine', d, [[8, 7.6, 0.6], [0, 19.8, -2.8]], [[8.8, 6.4, 0.6], [0, 12.9, -3.1]]),
+  (c, d) => on('spine', DARK, [[1.3, 7.8, 1], [2, 16.4, -2.8]], [[1, 3.4, 1], [2, 22.8, -2.8]]).concat(on('spine', GOLD, [[2.4, 0.7, 1.8], [2, 20.8, -2.8]])),
+]
+
+const known = new Map()
+/** The look of a name. Always the same object for the same name. */
+export function lookOf(name) {
+  const who = String(name || ''); if (/^aayush/i.test(who)) return AAYUSH   // the server gives this name to nobody else
+  if (known.has(who)) return known.get(who)
+  let seed = 2166136261; for (let i = 0; i < who.length; i++) seed = Math.imul(seed ^ who.charCodeAt(i), 16777619)
+  const dice = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, any = list => list[Math.floor(dice() * list.length)]
+  dice(); dice()
+  const h = dice() * 360, h2 = (h + 90 + dice() * 180) % 360, top = paint(h, 0.35 + dice() * 0.45, 0.42 + dice() * 0.26), other = paint(h2, 0.6 + dice() * 0.3, 0.5 + dice() * 0.12), pants = any(PANTS), skin = any(SKIN), hair = any(HAIR), cut = Math.floor(dice() * HAIRS.length), hat = Math.floor(dice() * HATS.length), kind = any(TOPS), short = !kind.long, bare = short && dice() < 0.5
+  const locks = HAIRS[cut](hair).filter(([size, at]) => !COVERS.has(hat) || at[1] + size[1] / 2 < 33.4), look = {
+    key: who, skin, hair, eye: any(EYE), beard: dice() < 0.25, top, sleeve: short ? skin : kind.sleeve ? other : top, pants, shoe: any(SHOE), mark: paint(h2, 0.85, 0.48), bare,
+    parts: [...locks, ...HATS[hat]?.(other, top) || [], ...any(SPECS)?.(other, any([DARK, GOLD, '#dfe5ee'])) || [], ...kind.parts(top, other, pants), ...any(BACKS)?.(top, other) || [], ...short ? both([4.5, 4.8, 4.7], [6, 21.2, 0], 'arm', top) : [], ...bare ? both([4.4, 6, 4.7], [2.1, 9.1, 0], 'leg', pants) : []],
+  }
+  if (known.size > 400) known.clear()
+  known.set(who, look); return look
+}

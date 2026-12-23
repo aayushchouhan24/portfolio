@@ -1,0 +1,67 @@
+import { PORTAL, SIGN, VILLAGE } from '../world/spot.js'
+import { ROADS, follow } from '../world/island.js'
+import { H, LEVEL } from '../world/land.js'
+
+const ACROSS = 56, DOTS = 4   // blocks from edge to edge, pixels to a block
+
+const diamond = (g, x, z, r, color) => { for (const [s, c] of [[r + r / 3, '#000'], [r, color]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, z - s); g.lineTo(x + s, z); g.lineTo(x, z + s); g.lineTo(x - s, z); g.fill() } }
+/** The road of the story as a line on a map: g draws in blocks. */
+export function drawRoad(g, color, wide, dash) {
+  g.strokeStyle = color; g.lineWidth = wide; g.lineJoin = g.lineCap = 'round'; g.setLineDash(dash)
+  g.beginPath()
+  for (const way of ROADS.slice(0, -3)) { let first = true; follow(way, 2, (x, z) => { if (first) g.moveTo(x, z); else g.lineTo(x, z); first = false }) }
+  g.stroke(); g.setLineDash([])
+}
+/** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. go(id): somebody chose a chapter. */
+export function bigMap(world, { pos, yaw, people, marks, names }, go) {
+  const root = document.createElement('div'), canvas = document.createElement('canvas'), K = 4, from = 20, low = 7, size = 222, side = size * K, g = canvas.getContext('2d')
+  root.className = 'chart'; canvas.width = canvas.height = side
+  g.imageSmoothingEnabled = false
+  // one sees the world through it: the land thinly, the sea barely
+  const thin = Object.assign(document.createElement('canvas'), { width: size, height: size }), t = thin.getContext('2d')
+  t.drawImage(world.above, -from, -low)
+  const dots = t.getImageData(0, 0, size, size)
+  for (let z = 0, o = 3; z < size; z++) for (let x = 0; x < size; x++, o += 4) { let y = H - 1; while (y > 0 && !world.get(x + from, y, z + low)) y--; dots.data[o] = LEVEL[world.get(x + from, y, z + low)] >= 0 ? 30 : 165 }
+  t.putImageData(dots, 0, 0)
+  g.drawImage(thin, 0, 0, side, side)
+  g.setTransform(K, 0, 0, K, -from * K, -low * K)
+  drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
+  for (const p of people) { g.fillStyle = '#000'; g.fillRect(p.pos.x - 1.6, p.pos.z - 1.6, 3.2, 3.2); g.fillStyle = '#7fe0ff'; g.fillRect(p.pos.x - 1, p.pos.z - 1, 2, 2) }
+  g.save(); g.translate(pos.x, pos.z); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
+  const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
+  root.append(canvas)
+  marks.forEach((m, i) => pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}`, [['b', i + 1], ['span', names[i]]], { onclick: () => go(i) }))
+  pin(PORTAL.x + 3, PORTAL.z - 2, 'button', 'pin gate', [['b', ''], ['span', 'My projects']], { onclick: () => go(marks.length) }); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
+  return root
+}
+
+/** The corner map: north is up, we are the arrow in the middle. Returns draw(pos, yaw, people, marks). marks: { x, z, has, to } the stations; the one we are led to stays at the rim. */
+export function createMinimap(world) {
+  const canvas = document.querySelector('#map canvas'), g = canvas.getContext('2d'), cells = [...document.querySelectorAll('#map b')]
+  const size = canvas.width = canvas.height = ACROSS * DOTS
+  g.imageSmoothingEnabled = false
+  return (pos, yaw, people = [], marks = []) => {
+    if (!world.above) return
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.fillStyle = '#5b86a8'
+    g.fillRect(0, 0, size, size)
+    g.setTransform(DOTS, 0, 0, DOTS, size / 2 - pos.x * DOTS, size / 2 - pos.z * DOTS)
+    g.drawImage(world.above, 0, 0)
+    g.fillStyle = '#e0342a'
+    g.fillRect(SIGN.x - 1, SIGN.z - 1.5, SIGN.w + 2, 2)   // the wall with the big map
+    g.fillStyle = '#b04cf0'
+    g.fillRect(PORTAL.x - 1, PORTAL.z - 1, 8, 3)   // the gate to the projects
+    for (const m of marks) if (m.to || Math.max(Math.abs(m.x - pos.x), Math.abs(m.z - pos.z)) < ACROSS / 2 - 3) {   // only what is near, and the next one at the rim
+      const half = ACROSS / 2 - 4, k = m.to ? Math.min(1, half / Math.max(Math.abs(m.x - pos.x), Math.abs(m.z - pos.z), 1)) : 1, r = m.to ? 2.6 : 1.4
+      diamond(g, pos.x + (m.x - pos.x) * k, pos.z + (m.z - pos.z) * k, r, m.has ? '#ffc24a' : m.to ? '#fff36b' : '#c78bff')
+    }
+    g.fillStyle = '#fff'
+    for (const p of people) g.fillRect(p.pos.x - 1, p.pos.z - 1, 2, 2)
+    g.setTransform(1, 0, 0, 1, size / 2, size / 2)
+    g.rotate(-yaw)
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath()
+    g.lineWidth = 5; g.strokeStyle = '#000'; g.stroke()
+    g.fillStyle = '#fff'; g.fill();
+    [pos.x, pos.y + 0.01, pos.z].forEach((v, i) => { const s = String(Math.floor(v)); if (cells[i].textContent !== s) cells[i].textContent = s })
+  }
+}

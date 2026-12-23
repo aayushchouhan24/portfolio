@@ -1,0 +1,287 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartEInkQuotes · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / SmartEInkQuotes</span><a href="https://github.com/Aayushchouhan24/SmartEInkQuotes" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">E-Ink Anime Display</h1><a id="user-content-e-ink-anime-display" class="anchor" aria-label="Permalink: E-Ink Anime Display" href="#e-ink-anime-display"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<blockquote>
+<p dir="auto">AI-powered e-ink display that shows anime art and quotes, controlled wirelessly via Bluetooth.</p>
+</blockquote>
+<p dir="auto">An ESP32-powered 2.9" e-ink display that fetches AI-generated anime artwork and iconic anime quotes from a Node.js server. Configure everything wirelessly through a sleek Web Bluetooth control panel — no wires, no serial monitor needed.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Features</h2><a id="user-content-features" class="anchor" aria-label="Permalink: Features" href="#features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>AI-Generated Anime Art</strong> — Pixazo Flux Schnell generates unique anime scenes (free, no credit card)</li>
+<li><strong>Anime Quotes</strong> — AI picks iconic lines from Naruto, One Piece, Attack on Titan, Death Note, and more</li>
+<li><strong>Quote ↔ Image Sync</strong> — Each image is derived from its paired quote, so they always match thematically</li>
+<li><strong>3 Display Modes</strong> — AI Art + Quote, Quotes Only, or Custom Text</li>
+<li><strong>BLE Control Panel</strong> — Configure Wi-Fi, switch modes, adjust refresh timing, send custom text — all from your browser</li>
+<li><strong>Always-On Bluetooth</strong> — Reconfigure anytime without reflashing</li>
+<li><strong>Floyd-Steinberg Dithering</strong> — Converts AI images to crisp 1-bit bitmaps optimized for e-ink</li>
+<li><strong>100% Free APIs</strong> — Both Puter.com (text) and Pixazo (images) have free tiers with no credit card required</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Hardware</h2><a id="user-content-hardware" class="anchor" aria-label="Permalink: Hardware" href="#hardware"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCU</td>
+<td>ESP32-S3 (or any ESP32 with BLE)</td>
+</tr>
+<tr>
+<td>Display</td>
+<td>Waveshare 2.9" e-ink (296×128), driver: GDEH029A1 / SSD1680</td>
+</tr>
+<tr>
+<td>Wiring</td>
+<td>CS→10, DC→13, RST→14, BUSY→4, PWR→5</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Architecture</h2><a id="user-content-architecture" class="anchor" aria-label="Permalink: Architecture" href="#architecture"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="┌─────────────┐    Wi-Fi     ┌──────────────┐    HTTPS     ┌──────────────┐
+│   ESP32 +   │ ──────────── │  Node.js     │ ──────────── │  Pixazo AI   │
+│  2.9&quot; E-Ink │   GET /image │  Server      │  Flux image  │  (free)      │
+│             │   GET /quote │  :8787       │              └──────────────┘
+└──────┬──────┘              │              │    HTTPS     ┌──────────────┐
+       │ BLE                 │              │ ──────────── │  Puter.com   │
+┌──────┴──────┐              │              │  GPT-4o-mini │  (free)      │
+│  Browser    │ ─── HTTP ──→ │  /           │              └──────────────┘
+│  Control    │              │  (panel)     │
+│  Panel      │              └──────────────┘
+└─────────────┘"><pre class="notranslate"><code>┌─────────────┐    Wi-Fi     ┌──────────────┐    HTTPS     ┌──────────────┐
+│   ESP32 +   │ ──────────── │  Node.js     │ ──────────── │  Pixazo AI   │
+│  2.9" E-Ink │   GET /image │  Server      │  Flux image  │  (free)      │
+│             │   GET /quote │  :8787       │              └──────────────┘
+└──────┬──────┘              │              │    HTTPS     ┌──────────────┐
+       │ BLE                 │              │ ──────────── │  Puter.com   │
+┌──────┴──────┐              │              │  GPT-4o-mini │  (free)      │
+│  Browser    │ ─── HTTP ──→ │  /           │              └──────────────┘
+│  Control    │              │  (panel)     │
+│  Panel      │              └──────────────┘
+└─────────────┘
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Quick Start</h2><a id="user-content-quick-start" class="anchor" aria-label="Permalink: Quick Start" href="#quick-start"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">1. Server Setup</h3><a id="user-content-1-server-setup" class="anchor" aria-label="Permalink: 1. Server Setup" href="#1-server-setup"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="cd server
+cp .env.example .env
+# Edit .env — add your Puter auth token and Pixazo API key (both free)
+npm install
+node server.js"><pre><span class="pl-c1">cd</span> server
+cp .env.example .env
+<span class="pl-c"><span class="pl-c">#</span> Edit .env — add your Puter auth token and Pixazo API key (both free)</span>
+npm install
+node server.js</pre></div>
+<p dir="auto">Get your free API keys:</p>
+<ul dir="auto">
+<li><strong>Puter</strong>: Sign up at <a target="_blank" rel="noopener" href="https://puter.com" rel="nofollow">puter.com</a>, get token from developer settings</li>
+<li><strong>Pixazo</strong>: Sign up at <a target="_blank" rel="noopener" href="https://www.pixazo.ai" rel="nofollow">pixazo.ai</a>, get API key from dashboard</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">2. Flash the ESP32</h3><a id="user-content-2-flash-the-esp32" class="anchor" aria-label="Permalink: 2. Flash the ESP32" href="#2-flash-the-esp32"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Open <code>eink.ino</code> in Arduino IDE</li>
+<li>Install libraries: <strong>GxEPD2</strong>, <strong>Adafruit GFX</strong></li>
+<li>Select your ESP32 board and port</li>
+<li>Upload</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">3. Connect &amp; Configure</h3><a id="user-content-3-connect--configure" class="anchor" aria-label="Permalink: 3. Connect &amp; Configure" href="#3-connect--configure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Open <code>http://localhost:8787</code> in Chrome/Edge</li>
+<li>Click <strong>"Scan for Device"</strong> → select <code>EInk-Display</code></li>
+<li>Enter your Wi-Fi credentials and server IP (e.g., <code>192.168.1.100:8787</code>)</li>
+<li>Click <strong>Save &amp; Connect</strong></li>
+</ol>
+<p dir="auto">The display will immediately fetch its first anime artwork!</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">API Endpoints</h2><a id="user-content-api-endpoints" class="anchor" aria-label="Permalink: API Endpoints" href="#api-endpoints"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /</code></td>
+<td>Web control panel (BLE + server controls)</td>
+</tr>
+<tr>
+<td><code>GET /image</code></td>
+<td>AI anime image → 1-bit bitmap (4736 bytes)</td>
+</tr>
+<tr>
+<td><code>GET /image?prompt=...</code></td>
+<td>Custom prompt → bitmap</td>
+</tr>
+<tr>
+<td><code>GET /quote</code></td>
+<td>Anime quote (synced with last image)</td>
+</tr>
+<tr>
+<td><code>GET /custom?text=...</code></td>
+<td>Render custom text → bitmap</td>
+</tr>
+<tr>
+<td><code>GET /preview</code></td>
+<td>Last served bitmap as PNG</td>
+</tr>
+<tr>
+<td><code>GET /health</code></td>
+<td>Server health check</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Display Modes</h2><a id="user-content-display-modes" class="anchor" aria-label="Permalink: Display Modes" href="#display-modes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AI Art</strong> (0)</td>
+<td>Generates paired anime quote + matching artwork</td>
+</tr>
+<tr>
+<td><strong>Quotes</strong> (1)</td>
+<td>Full-screen anime quote rendered as text bitmap</td>
+</tr>
+<tr>
+<td><strong>Custom</strong> (2)</td>
+<td>Shows your custom text message</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">BLE Commands</h2><a id="user-content-ble-commands" class="anchor" aria-label="Permalink: BLE Commands" href="#ble-commands"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Send these via the Command characteristic from the control panel:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SAVE</code></td>
+<td>Save Wi-Fi credentials and reconnect</td>
+</tr>
+<tr>
+<td><code>REFRESH</code></td>
+<td>Force immediate display update</td>
+</tr>
+<tr>
+<td><code>MODE:0/1/2</code></td>
+<td>Switch display mode</td>
+</tr>
+<tr>
+<td><code>DELAY:ms</code></td>
+<td>Set refresh interval (milliseconds)</td>
+</tr>
+<tr>
+<td><code>CUSTOM:text</code></td>
+<td>Set custom display text</td>
+</tr>
+<tr>
+<td><code>STATUS</code></td>
+<td>Get device info (mode, delay, Wi-Fi, IP)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Control Panel</h2><a id="user-content-control-panel" class="anchor" aria-label="Permalink: Control Panel" href="#control-panel"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The web-based control panel has 4 tabs:</p>
+<ul dir="auto">
+<li><strong>Setup</strong> — Wi-Fi SSID, password, server address</li>
+<li><strong>Display</strong> — Mode selection, refresh, status, live preview</li>
+<li><strong>Custom</strong> — Custom text input, AI image prompt generator</li>
+<li><strong>Settings</strong> — Refresh delay slider, server preview, device info</li>
+</ul>
+<blockquote>
+<p dir="auto"><strong>Note</strong>: Web Bluetooth requires Chrome/Edge and either HTTPS or <code>localhost</code>. It does not work on Firefox or Safari.</p>
+</blockquote>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Project Structure</h2><a id="user-content-project-structure" class="anchor" aria-label="Permalink: Project Structure" href="#project-structure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="eink/
+├── eink.ino              # ESP32 firmware (Arduino)
+├── README.md
+├── LICENSE
+├── .gitignore
+└── server/
+    ├── server.js          # Node.js Express server
+    ├── ble-config.html    # Web control panel
+    ├── package.json
+    ├── .env.example       # Config template
+    └── .env               # Your config (git-ignored)"><pre class="notranslate"><code>eink/
+├── eink.ino              # ESP32 firmware (Arduino)
+├── README.md
+├── LICENSE
+├── .gitignore
+└── server/
+    ├── server.js          # Node.js Express server
+    ├── ble-config.html    # Web control panel
+    ├── package.json
+    ├── .env.example       # Config template
+    └── .env               # Your config (git-ignored)
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">How It Works</h2><a id="user-content-how-it-works" class="anchor" aria-label="Permalink: How It Works" href="#how-it-works"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><strong>Server generates a quote</strong> — AI picks an iconic anime line via Puter (GPT-4o-mini)</li>
+<li><strong>Server derives an image scene</strong> — AI describes a dramatic visual scene matching the quote</li>
+<li><strong>Pixazo renders the scene</strong> — Flux Schnell generates a 512×512 image from the description</li>
+<li><strong>Server dithers to 1-bit</strong> — Floyd-Steinberg dithering converts to 296×128 packed bitmap</li>
+<li><strong>ESP32 fetches &amp; displays</strong> — HTTP GET retrieves bitmap + paired quote, draws on e-ink</li>
+<li><strong>Repeat</strong> — Auto-refreshes every N seconds (configurable via BLE)</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Troubleshooting</h2><a id="user-content-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#troubleshooting"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BLE "requestDevice" error</td>
+<td>Open panel via <code>localhost:8787</code>, use Chrome/Edge</td>
+</tr>
+<tr>
+<td>"Failed to fetch" on custom prompt</td>
+<td>Server must be running; CORS is enabled</td>
+</tr>
+<tr>
+<td>Display shows "No WiFi"</td>
+<td>Re-enter credentials via BLE control panel</td>
+</tr>
+<tr>
+<td>Images look too dark/light</td>
+<td>Adjust dithering threshold in <code>server.js</code> (line ~112)</td>
+</tr>
+<tr>
+<td>Pixazo 429 error</td>
+<td>Rate limited — wait a minute and retry</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Tech Stack</h2><a id="user-content-tech-stack" class="anchor" aria-label="Permalink: Tech Stack" href="#tech-stack"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>Firmware</strong>: Arduino (C++) — ESP32, GxEPD2, BLE</li>
+<li><strong>Server</strong>: Node.js, Express, Sharp (image processing)</li>
+<li><strong>AI Text</strong>: Puter.com (GPT-4o-mini) — free tier</li>
+<li><strong>AI Images</strong>: Pixazo (Flux 1 Schnell) — free tier</li>
+<li><strong>Control</strong>: Web Bluetooth API, vanilla HTML/CSS/JS</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">License</h2><a id="user-content-license" class="anchor" aria-label="Permalink: License" href="#license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">MIT — see <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/SmartEInkQuotes/blob/HEAD/LICENSE">LICENSE</a></p>
+</article></div></main></body></html>

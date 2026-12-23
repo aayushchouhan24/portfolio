@@ -1,0 +1,47 @@
+// node test/accounts.mjs: accounts over the real line, with nothing but memory behind it.
+import assert from 'node:assert/strict'
+import { createSign, generateKeyPairSync } from 'node:crypto'
+import { createServer } from 'node:http'
+import WebSocket from 'ws'
+import { attach } from '../server/index.js'
+import { google } from '../server/accounts.js'
+
+const http = createServer(), world = await attach(http, { uri: '', origins: [], client: 'site' })
+await new Promise(r => http.listen(0, '127.0.0.1', r))
+const host = `127.0.0.1:${http.address().port}`
+/** Somebody comes in. word: what their browser kept. */
+async function come(word = null) {
+  const ws = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}` }), news = []
+  let code = 0
+  ws.on('message', d => news.push(...JSON.parse(d))); ws.on('close', c => { code = c })
+  await new Promise((r, no) => { ws.on('open', r); ws.on('error', no) })
+  ws.send(JSON.stringify(['hi', word, '', 0]))
+  const wait = async f => { for (let i = 0; i < 400; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)) } assert.fail(`nothing came: ${f}`) }
+  const hello = await wait(() => news.find(n => n[0] === 'hello')), key = news.find(n => n[0] === 'key')
+  const ask = async (...w) => { news.length = 0; ws.send(JSON.stringify(['account', ...w])); return wait(() => news.find(n => n[0] === 'account') || code === 4011 && news.find(n => n[0] === 'key')) }
+  return { ws, word: key[1], as: key[2].as, name: hello[1].name, ask }
+}
+const a = await come()
+assert.equal(a.as, ''); assert.match(a.name, /^Guest/)
+assert.equal((await a.ask('new', 'x', 'long enough'))[0], 'account'); assert.match((await a.ask('new', 'Ada', 'short'))[1], /8 characters/); assert.match((await a.ask('new', 'Aayush', 'long enough'))[1], /taken/)
+assert.match((await a.ask('in', 'Ada', 'long enough'))[1], /do not match/); assert.match((await a.ask('in', { $ne: 1 }, { $ne: 1 }))[1], /do not match/)
+const [what, word] = await a.ask('new', 'Ada', 'long enough'); assert.equal(what, 'key')
+const b = await come(word); assert.equal(b.as, 'ada'); assert.equal(b.name, 'Ada')
+const old = await come(a.word); assert.notEqual(old.word, a.word, 'the word of the guest opens nothing any more'); assert.equal(old.as, '')
+assert.match((await old.ask('new', 'ADA', 'long enough'))[1], /taken/); assert.match((await old.ask('in', 'ada', 'long enougH'))[1], /do not match/)
+const again = await old.ask('in', 'ADA', 'long enough'); assert.equal(again[0], 'key'); assert.notEqual(again[1], word)
+const c = await come(again[1]); assert.equal(c.name, 'Ada')
+assert.deepEqual((await c.ask('out')).slice(0, 2), ['key', '']); const d = await come(again[1]); assert.equal(d.as, '', 'logged out is logged out')
+for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.match((await d.ask('in', 'ada', 'long enough'))[1], /Too many/)
+
+// a token of Google: only a fresh one, for us, with their signature
+{
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 }), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Date.now() / 1000
+  const good = { iss: 'https://accounts.google.com', aud: 'site', sub: '42', given_name: 'Ada', nonce: 'n', iat: now, exp: now + 99 }, load = async () => [{ ...publicKey.export({ format: 'jwk' }), kid: 'k' }]
+  const token = (claims, key = privateKey, alg = 'RS256') => { const t = `${b64({ alg, kid: 'k' })}.${b64({ ...good, ...claims })}`; return `${t}.${createSign('RSA-SHA256').update(t).sign(key, 'base64url')}` }, ask = t => google(t, 'site', 'n', load)
+  assert.deepEqual(await ask(token({})), { sub: '42', name: 'Ada' })
+  for (const bad of [token({ aud: 'else' }), token({ nonce: 'old' }), token({ exp: now - 1 }), token({ iss: 'https://evil.example' }), token({}, other.privateKey), token({}, privateKey, 'none'), 'a.b.c', '']) assert.equal(await ask(bad), null)
+}
+await world.close(); http.close()
+console.log('accounts ok')
+process.exit(0)

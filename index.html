@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aayush Chouhan</title>
+  <meta name="description" content="Aayush Chouhan: creative developer, software developer and security researcher. I build things, and I break things.">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/intro.bin" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="loading">
+  <main id="site" hidden>
+    <h1>Aayush<br>Chouhan</h1>
+    <p>I build things, and I break things.</p>
+    <nav aria-label="Profiles">
+      <a href="https://github.com/aayushchouhan24">GitHub</a>
+      <a href="https://www.linkedin.com/in/aayushchouhan24/">LinkedIn</a>
+      <a href="https://www.instagram.com/aayushchouhan_24/">Instagram</a>
+      <a href="https://x.com/aayushchouhan24">X</a>
+    </nav>
+  </main>
+
+  <div id="intro">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div id="gate">
+      <div id="enter" inert>
+        <button id="sound">Experience with sound</button>
+        <button id="mute">or without</button>
+      </div>
+    </div>
+    <p id="speed" aria-hidden="true"></p>
+    <div id="hud" hidden>
+      <div id="fire" hidden></div>
+      <div id="hurt"></div>
+      <span id="aim"></span>
+      <div id="effects"></div>
+      <p id="quest" hidden><i></i></p>
+      <p id="guest" hidden></p>
+      <pre id="debug" hidden></pre>
+      <div id="foot">
+        <p id="name"></p>
+        <div id="life"><canvas id="stats" width="184" height="30" aria-hidden="true"></canvas><b id="level"></b></div>
+        <div id="bar"></div>
+      </div>
+      <div id="map" aria-hidden="true"><canvas></canvas><p><span>X <b></b></span><span>Y <b></b></span><span>Z <b></b></span></p></div>
+      <button id="jump" class="finger">Jump</button>
+      <button id="sneak" class="finger">Sneak</button>
+      <button id="open" class="finger">Bag</button>
+      <button id="view" class="finger">View</button>
+      <button id="pause" class="finger" aria-label="Game menu">II</button>
+      <p id="free" hidden>Click to play</p>
+      <nav aria-label="Profiles">
+        <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/aayushchouhan24/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://www.instagram.com/aayushchouhan_24/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://x.com/aayushchouhan24" target="_blank" rel="noopener">X</a>
+      </nav>
+      <div id="screen" hidden><div id="panel" role="dialog" aria-label="Window"></div></div>
+      <div id="tip" hidden></div>
+      <div id="carried" class="slot" hidden></div>
+      <div id="dead" role="alertdialog" aria-labelledby="died" hidden><h2 id="died">You died</h2><p id="cause"></p><button id="again">Respawn</button></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

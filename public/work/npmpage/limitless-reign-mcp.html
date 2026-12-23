@@ -1,0 +1,2144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>limitless-reign-mcp · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/limitless-reign-mcp" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>limitless-reign-mcp</h1><div class="meta">1.0.10 • <b>Public</b> • Published 2026-12-22</div></div>
+<article><h1>Limitless Reign MCP</h1>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/aayushchouhan24/limitless-reign-mcp/master/docs/banner.png"><img src="https://raw.githubusercontent.com/aayushchouhan24/limitless-reign-mcp/master/docs/banner.png" alt="limitless-reign-mcp banner" width="100%" style="max-width: 100%;"></a>
+</p>
+<h2>AI-Powered Discord Bot Control | 280+ Tools | Works with Claude, ChatGPT, Cursor</h2>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/916bb6fcdc642d17ce2021af64a1a6654c0229aa374dd22d069f7b52b9f6862e/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d353836354632"><img src="https://camo.githubusercontent.com/916bb6fcdc642d17ce2021af64a1a6654c0229aa374dd22d069f7b52b9f6862e/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d353836354632" alt="npm" data-canonical-src="https://img.shields.io/npm/v/limitless-reign-mcp?style=for-the-badge&amp;color=5865F2" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/a7422b00c9eb602db641431133409074044ca7f1881961d718a712908a9034ff/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f646d2f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d353746323837"><img src="https://camo.githubusercontent.com/a7422b00c9eb602db641431133409074044ca7f1881961d718a712908a9034ff/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f646d2f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d353746323837" alt="downloads" data-canonical-src="https://img.shields.io/npm/dm/limitless-reign-mcp?style=for-the-badge&amp;color=57F287" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/c306041ba09b27e27bad1c38ad8e655fd0739351806fc82e329b5ff29f764809/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f73746172732f61617975736863686f7568616e32342f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d464545373543"><img src="https://camo.githubusercontent.com/c306041ba09b27e27bad1c38ad8e655fd0739351806fc82e329b5ff29f764809/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f73746172732f61617975736863686f7568616e32342f6c696d69746c6573732d726569676e2d6d63703f7374796c653d666f722d7468652d626164676526636f6c6f723d464545373543" alt="stars" data-canonical-src="https://img.shields.io/github/stars/aayushchouhan24/limitless-reign-mcp?style=for-the-badge&amp;color=FEE75C" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/a8c94ff349a195a24eec52c589c39eb32338ed4efdecbaa026ace7b7ac9b3faf/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646973636f72642e6a732d7631342d3538363546323f7374796c653d666f722d7468652d6261646765"><img src="https://camo.githubusercontent.com/a8c94ff349a195a24eec52c589c39eb32338ed4efdecbaa026ace7b7ac9b3faf/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646973636f72642e6a732d7631342d3538363546323f7374796c653d666f722d7468652d6261646765" alt="discord.js" data-canonical-src="https://img.shields.io/badge/discord.js-v14-5865F2?style=for-the-badge" style="max-width: 100%;"></a>
+</p>
+<p align="center">
+  <strong>Let AI manage your Discord server with natural language</strong>
+</p>
+<p align="center">
+  <a href="#-one-command-setup">Quick Start</a> •
+  <a href="#-what-ai-can-do">Features</a> •
+  <a href="#-all-116-tools">All Tools</a> •
+  <a href="#-connect-any-ai">Connect AI</a> •
+  <a href="https://github.com/aayushchouhan24/limitless-reign-mcp/issues" target="_blank" rel="noopener">Support</a>
+</p>
+<hr>
+<h2>Why Limitless Reign MCP?</h2>
+<p>Stop writing Discord bot commands. Just tell AI what you want.</p>
+<pre class="notranslate"><code class="notranslate">You:  "Set up my gaming server with channels and automod"
+
+AI:   ✓ Created #rules, #announcements, #general
+      ✓ Created Gaming voice channels  
+      ✓ Set up automod for spam/slurs
+      ✓ Created Moderator and Member roles
+      Done! Your server is ready.
+</code></pre>
+<p><strong>The most complete Discord MCP integration:</strong></p>
+<ul>
+<li><strong>116 Discord tools</strong> - Every Discord.js v14 API</li>
+<li><strong>Any AI client</strong> - Claude, ChatGPT, Cursor, Windsurf, GPT Actions</li>
+<li><strong>Zero config</strong> - One command to start</li>
+<li><strong>Open source</strong> - MIT license, free forever</li>
+</ul>
+<hr>
+<h2>🚀 One Command Setup</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx limitless-reign --token YOUR_BOT_TOKEN</pre></div>
+<p><strong>That's it.</strong> Server runs at <code class="notranslate">http://localhost:3000</code>. Connect your AI and go.</p>
+<details>
+<summary><strong>Get your bot token</strong></summary>
+<ol>
+<li>Go to <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" rel="nofollow">discord.com/developers/applications</a></li>
+<li>Create app or select existing</li>
+<li>Go to <strong>Bot</strong> → <strong>Reset Token</strong> → Copy</li>
+<li>Add bot to server with <strong>Administrator</strong> permission</li>
+</ol>
+</details>
+<hr>
+<h2>🎯 What AI Can Do</h2>
+<h3>Messages &amp; Content</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Ask AI</th>
+<th>What Happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Announce the new update in #general"</td>
+<td>Sends formatted message</td>
+</tr>
+<tr>
+<td>"Create a poll: What game tonight?"</td>
+<td>Creates interactive poll</td>
+</tr>
+<tr>
+<td>"Delete spam from the last hour"</td>
+<td>Bulk deletes messages</td>
+</tr>
+<tr>
+<td>"Pin the rules message"</td>
+<td>Pins to channel</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3>Server Setup</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Ask AI</th>
+<th>What Happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Create a gaming server layout"</td>
+<td>Creates categories + channels</td>
+</tr>
+<tr>
+<td>"Set up roles for staff and members"</td>
+<td>Creates role hierarchy</td>
+</tr>
+<tr>
+<td>"Make #admin visible only to mods"</td>
+<td>Sets channel permissions</td>
+</tr>
+<tr>
+<td>"Add automod to block spam"</td>
+<td>Creates automod rules</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3>Member Management</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Ask AI</th>
+<th>What Happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Timeout toxic_user for 1 day"</td>
+<td>Applies timeout</td>
+</tr>
+<tr>
+<td>"Give VIP role to our supporters"</td>
+<td>Adds roles to members</td>
+</tr>
+<tr>
+<td>"Kick inactive members"</td>
+<td>Removes members</td>
+</tr>
+<tr>
+<td>"Who has the Admin role?"</td>
+<td>Lists members</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3>Advanced</h3>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Ask AI</th>
+<th>What Happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Create a /announce command"</td>
+<td>Registers slash command</td>
+</tr>
+<tr>
+<td>"Set up a webhook for alerts"</td>
+<td>Creates webhook</td>
+</tr>
+<tr>
+<td>"Schedule game night for Friday"</td>
+<td>Creates event</td>
+</tr>
+<tr>
+<td>"Add trending emojis from emoji.gg"</td>
+<td>Imports emojis</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<hr>
+<h2>📋 All 283 Tools</h2>
+<details>
+<summary><strong>Bot &amp; Gateway Connection (5)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_get_bot_info</code></td>
+<td>Bot user details, guild count, uptime, and ready status</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_gateway_info</code></td>
+<td>Gateway ping, connection status, shard count</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_presence</code></td>
+<td>Online/idle/dnd/invisible status</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_activity</code></td>
+<td>Playing/streaming/listening/watching/custom activity</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_disconnect</code></td>
+<td>Gracefully disconnect bot from gateway</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Direct Messages / DMs (4)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_send_dm</code></td>
+<td>Send a private DM to a user</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_dm</code></td>
+<td>Edit a private DM</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_dm</code></td>
+<td>Delete a private DM</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_dms</code></td>
+<td>Read DM message history with user</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Servers &amp; Community (33)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">get_allowed_guilds</code></td>
+<td>List your authorized servers</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_guilds</code></td>
+<td>List accessible servers</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild</code></td>
+<td>Server details &amp; features</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild</code></td>
+<td>Edit server settings &amp; icons</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_server_stats</code></td>
+<td>Comprehensive stats (humans, bots, voice active, channels, boost tier)</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_preview</code></td>
+<td>Get public preview of discoverable server</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_regions</code></td>
+<td>List voice RTC regions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_active_threads</code></td>
+<td>List all active threads across server</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_vanity_url</code></td>
+<td>Modify vanity invite code</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_incidents</code></td>
+<td>Get raid alerts &amp; incident state</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_incidents</code></td>
+<td>Configure raid alerts &amp; disable invites/DMs</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member_safety_settings</code></td>
+<td>Get verification &amp; safety requirements</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_mfa_level</code></td>
+<td>Get server 2FA/MFA moderation level</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_nsfw_level</code></td>
+<td>Get server NSFW classification</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_channels</code></td>
+<td>List channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_roles</code></td>
+<td>List roles</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_emojis</code></td>
+<td>List emojis</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_stickers</code></td>
+<td>List stickers</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_invites</code></td>
+<td>List invites</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_webhooks</code></td>
+<td>List webhooks</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_bans</code></td>
+<td>List bans</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_audit_log</code></td>
+<td>Audit log</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_vanity_url</code></td>
+<td>Vanity URL</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_leave_guild</code></td>
+<td>Leave server</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_apply_template</code></td>
+<td>Apply predefined template</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_prune_count</code></td>
+<td>Preview inactive member prune count</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_begin_guild_prune</code></td>
+<td>Prune inactive members</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_widget</code></td>
+<td>Get server widget embed &amp; settings</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_widget</code></td>
+<td>Enable/disable widget &amp; channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_welcome_screen</code></td>
+<td>Community welcome screen info</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_welcome_screen</code></td>
+<td>Edit welcome screen &amp; channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_onboarding</code></td>
+<td>Get community onboarding flow</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_onboarding</code></td>
+<td>Edit onboarding questions &amp; default channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_integrations</code></td>
+<td>List Twitch/YouTube/bot integrations</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_guild_integration</code></td>
+<td>Delete server integration</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Native Discord Server Templates (7)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_get_template</code></td>
+<td>Get native template by code</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_guild_templates</code></td>
+<td>List server's native templates</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_guild_template</code></td>
+<td>Create template from server</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_sync_guild_template</code></td>
+<td>Sync template with server layout</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_template</code></td>
+<td>Edit template name &amp; description</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_guild_template</code></td>
+<td>Delete server template</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_guild_from_template</code></td>
+<td>Create new guild from template</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Channels, Voice &amp; Stage (22)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_channel</code></td>
+<td>Create any channel type</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_channel</code></td>
+<td>Edit settings</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_channel</code></td>
+<td>Delete channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_clone_channel</code></td>
+<td>Clone with settings</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_find_channel</code></td>
+<td>Find channel by name &amp; type</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_channel_info</code></td>
+<td>Get channel details</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_move_channel</code></td>
+<td>Move channel to category/position</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_lock_channel</code></td>
+<td>Lock channel to prevent member messages</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unlock_channel</code></td>
+<td>Unlock a locked channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_slowmode</code></td>
+<td>Set or remove channel slowmode delay</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_channel_topic</code></td>
+<td>Update channel topic</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_modify_channel_positions</code></td>
+<td>Reorder multiple channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_sync_channel_permissions</code></td>
+<td>Sync permissions with parent category</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_voice_channel</code></td>
+<td>Create voice channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_stage_channel</code></td>
+<td>Create stage channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_voice_channel</code></td>
+<td>Edit voice/stage settings</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_voice_channel_members</code></td>
+<td>List connected members in voice channel with audio/video status</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_voice_states</code></td>
+<td>Snapshot of all active voice channels &amp; users in server</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_channel_permissions</code></td>
+<td>Set permissions overwrite</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_channel_permissions</code></td>
+<td>List channel overwrites</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_channel_permissions</code></td>
+<td>Delete channel overwrite</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_invite</code></td>
+<td>Create invite link</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_invite</code></td>
+<td>Revoke invite link</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_invite_details</code></td>
+<td>Get invite details &amp; stats</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Categories (5)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_category</code></td>
+<td>Create new category</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_category</code></td>
+<td>Edit category name/position</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_category</code></td>
+<td>Delete category</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_find_category</code></td>
+<td>Find category by name</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_channels_in_category</code></td>
+<td>List category's channels</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Forums &amp; Threads (24)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_forum_channel</code></td>
+<td>Create forum channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_forum_channel</code></td>
+<td>Edit forum settings/tags</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_forum_channels</code></td>
+<td>List forum channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_forum_channel_info</code></td>
+<td>Forum settings &amp; tags</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_forum_tags</code></td>
+<td>List available tags</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_forum_posts</code></td>
+<td>List active posts</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_forum_post</code></td>
+<td>Create forum post</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_modify_forum_post</code></td>
+<td>Edit tags, pin/unpin, lock, archive forum post</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_thread</code></td>
+<td>Create thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_thread</code></td>
+<td>Get full thread metadata &amp; counts</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_thread</code></td>
+<td>Edit thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_thread</code></td>
+<td>Delete thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_lock_thread</code></td>
+<td>Lock thread to prevent new replies</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unlock_thread</code></td>
+<td>Unlock thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_archive_thread</code></td>
+<td>Archive thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unarchive_thread</code></td>
+<td>Unarchive thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_active_threads</code></td>
+<td>List active threads</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_archived_public_threads</code></td>
+<td>List public archived threads</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_archived_private_threads</code></td>
+<td>List private archived threads</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_joined_private_threads</code></td>
+<td>List joined private archived threads</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_join_thread</code></td>
+<td>Bot joins thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_leave_thread</code></td>
+<td>Bot leaves thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_add_thread_member</code></td>
+<td>Add user to thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_remove_thread_member</code></td>
+<td>Remove user from thread</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_thread_member</code></td>
+<td>Get user thread membership</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_thread_members</code></td>
+<td>List all thread members</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Messages (29)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_send_message</code></td>
+<td>Send with embeds/buttons</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_embed</code></td>
+<td>Rich embed</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_components_v2</code></td>
+<td>Components V2</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_message</code></td>
+<td>Fetch single message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_reply_to_message</code></td>
+<td>Referenced inline reply</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_typing</code></td>
+<td>Trigger typing indicator</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_attachment</code></td>
+<td>Upload files with message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_download_attachment</code></td>
+<td>Retrieve file attachment metadata &amp; URL</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_forward_message</code></td>
+<td>Forward message using snapshots</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_message</code></td>
+<td>Edit message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_message</code></td>
+<td>Delete message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_bulk_delete_messages</code></td>
+<td>Bulk delete</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_messages</code></td>
+<td>Fetch messages</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_search_messages</code></td>
+<td>Search messages across channel or server with keyword &amp; author filters</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_user_messages</code></td>
+<td>Fetch last 100-500 messages sent by a specific user across channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_export_channel_transcript</code></td>
+<td>Export full message transcript from channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_crosspost_message</code></td>
+<td>Publish announcement message to follower channels</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_announcement_follower</code></td>
+<td>Follow announcement channel to auto-receive posts</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_pinned_messages</code></td>
+<td>Get all pinned messages in channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_pin_message</code></td>
+<td>Pin message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unpin_message</code></td>
+<td>Unpin message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_reactions</code></td>
+<td>Get users who reacted with emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_add_reaction</code></td>
+<td>Add reaction</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_remove_reaction</code></td>
+<td>Remove reaction</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_clear_reaction_emoji</code></td>
+<td>Clear all reactions for emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_clear_all_reactions</code></td>
+<td>Remove every reaction from message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_poll</code></td>
+<td>Create poll</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_end_poll</code></td>
+<td>Immediately expire active poll</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_poll_voters</code></td>
+<td>List voters for poll answer</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Users &amp; Members (27)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_get_user</code></td>
+<td>Fetch global Discord user profile, avatar, banner</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_user_profile</code></td>
+<td>Full profile: bio, custom status, rich presence games/Spotify, desktop/mobile status</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_bot_profile</code></td>
+<td>Edit bot username or avatar globally</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_current_member</code></td>
+<td>Get bot's server member &amp; permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_current_member</code></td>
+<td>Change bot server nickname</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member</code></td>
+<td>Member info</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_search_members</code></td>
+<td>Search members</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_members</code></td>
+<td>List members</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_user_id_by_name</code></td>
+<td>Get user ID for <code class="notranslate">&lt;@id&gt;</code> ping</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member_roles</code></td>
+<td>Get expanded role list for member</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_role_members</code></td>
+<td>Find all members holding a role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member_avatar</code></td>
+<td>Resolve server-specific avatar/banner</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member_permissions_in_channel</code></td>
+<td>Calculate channel effective permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_kick_member</code></td>
+<td>Kick</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_ban_member</code></td>
+<td>Ban</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_bulk_ban_members</code></td>
+<td>Native bulk ban multiple users</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unban_member</code></td>
+<td>Unban</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_timeout_member</code></td>
+<td>Timeout</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_remove_timeout</code></td>
+<td>Remove timeout</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_add_role</code></td>
+<td>Add role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_remove_role</code></td>
+<td>Remove role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_nickname</code></td>
+<td>Set nickname</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_move_member_voice</code></td>
+<td>Move to voice</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_disconnect_member</code></td>
+<td>Disconnect from voice</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_server_mute_member</code></td>
+<td>Server mute</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_server_deafen_member</code></td>
+<td>Server deafen</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_modify_voice_state</code></td>
+<td>Mute/deafen/suppress in voice</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Roles &amp; Permissions (12)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_role</code></td>
+<td>Create role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_role</code></td>
+<td>Get detailed role settings, permissions, icon</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_role</code></td>
+<td>Edit role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_role</code></td>
+<td>Delete role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_modify_single_role_position</code></td>
+<td>Set single role position</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_modify_role_positions</code></td>
+<td>Reorder role hierarchy</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_role_members</code></td>
+<td>List members holding role</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_default_everyone_role</code></td>
+<td>Get <a class="user-mention notranslate" data-hovercard-type="organization" data-hovercard-url="/orgs/everyone/hovercard" data-octo-click="hovercard-link-click" data-octo-dimensions="link_type:self" href="https://github.com/everyone">@everyone</a> role &amp; permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_role_icon</code></td>
+<td>Set role icon image</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_role_unicode_emoji</code></td>
+<td>Set role emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_member_permissions</code></td>
+<td>Compute effective member permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_permissions</code></td>
+<td>List permissions</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Emojis &amp; Stickers (10)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_emoji</code></td>
+<td>Create emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_emoji_details</code></td>
+<td>Emoji details &amp; author</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_emoji</code></td>
+<td>Rename or role-restrict emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_emoji</code></td>
+<td>Delete emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_sticker</code></td>
+<td>Create sticker</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_sticker</code></td>
+<td>Get sticker details</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_sticker</code></td>
+<td>Edit sticker name/description/tags</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_sticker</code></td>
+<td>Delete sticker</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_search_emojigg</code></td>
+<td>Search emoji.gg</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_add_emojigg</code></td>
+<td>Add from emoji.gg</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Webhooks (13)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_webhook</code></td>
+<td>Create webhook</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_webhook</code></td>
+<td>Get webhook details by ID</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_channel_webhooks</code></td>
+<td>List all webhooks in channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_webhook</code></td>
+<td>Edit webhook name, avatar, or channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_webhook</code></td>
+<td>Delete webhook</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_execute_webhook</code></td>
+<td>Send via webhook</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_execute_webhook_wait</code></td>
+<td>Send webhook message &amp; return created object</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_execute_webhook_in_thread</code></td>
+<td>Send into thread or create forum post</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_execute_webhook_slack</code></td>
+<td>Send Slack-compatible webhook payload</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_execute_webhook_github</code></td>
+<td>Send GitHub-compatible webhook payload</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_webhook_message</code></td>
+<td>Fetch webhook message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_webhook_message</code></td>
+<td>Edit webhook message</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_webhook_message</code></td>
+<td>Delete webhook message</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>AutoMod (5)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_get_automod_rules</code></td>
+<td>List rules</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_automod_rule</code></td>
+<td>Get single rule details</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_automod_rule</code></td>
+<td>Create rule</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_automod_rule</code></td>
+<td>Edit rule &amp; filters</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_automod_rule</code></td>
+<td>Delete rule</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Stage Instances (4)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_get_stage_instance</code></td>
+<td>Get active stage instance details</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_stage_instance</code></td>
+<td>Start/open a stage instance with topic</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_stage_instance</code></td>
+<td>Edit active stage topic/privacy</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_stage_instance</code></td>
+<td>Close/end a stage instance</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Soundboard (7)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_list_soundboard_sounds</code></td>
+<td>List custom soundboard sounds</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_soundboard_sound</code></td>
+<td>Get soundboard sound details</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_soundboard_sound</code></td>
+<td>Upload custom soundboard audio</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_soundboard_sound</code></td>
+<td>Edit sound name/volume/emoji</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_soundboard_sound</code></td>
+<td>Delete soundboard sound</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_soundboard_sound</code></td>
+<td>Play soundboard audio in voice channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_default_soundboard_sounds</code></td>
+<td>List Discord default soundboard sounds</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Scheduled Events (6)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_scheduled_event</code></td>
+<td>Create event</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_scheduled_event</code></td>
+<td>Fetch event details &amp; interested user count</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_scheduled_event</code></td>
+<td>Edit event &amp; status</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_scheduled_events</code></td>
+<td>List events</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_scheduled_event_users</code></td>
+<td>List interested users</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_scheduled_event</code></td>
+<td>Delete event</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Slash Commands (15)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_create_global_command</code></td>
+<td>Create global command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_global_command</code></td>
+<td>Fetch single global command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_global_commands</code></td>
+<td>List global commands</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_global_command</code></td>
+<td>Edit global command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_global_command</code></td>
+<td>Delete global command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_bulk_overwrite_global_commands</code></td>
+<td>Bulk overwrite all global commands</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_create_guild_command</code></td>
+<td>Create guild command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_command</code></td>
+<td>Fetch single guild command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_commands</code></td>
+<td>List guild commands</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_guild_command</code></td>
+<td>Edit guild command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_guild_command</code></td>
+<td>Delete guild command</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_bulk_overwrite_guild_commands</code></td>
+<td>Bulk overwrite all guild commands</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_command_permissions</code></td>
+<td>Get command permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_command_permissions</code></td>
+<td>Set command permissions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_batch_edit_command_permissions</code></td>
+<td>Batch edit permissions for commands</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Interactions &amp; Activities (11)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_reply_interaction</code></td>
+<td>Reply to interaction</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_defer_interaction</code></td>
+<td>Defer interaction ("thinking...")</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_interaction_reply</code></td>
+<td>Edit initial interaction reply</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_interaction_reply</code></td>
+<td>Delete initial interaction reply</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_send_interaction_followup</code></td>
+<td>Send interaction follow-up</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_interaction_followup</code></td>
+<td>Fetch interaction follow-up</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_edit_interaction_followup</code></td>
+<td>Edit interaction follow-up</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_delete_interaction_followup</code></td>
+<td>Delete interaction follow-up</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_reply_autocomplete</code></td>
+<td>Respond to autocomplete suggestions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_show_modal</code></td>
+<td>Open modal popup</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_launch_activity</code></td>
+<td>Create activity link in voice channel</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Gateway Event Subscriptions &amp; Automations (12)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_subscribe_events</code></td>
+<td>Subscribe to gateway events</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unsubscribe_events</code></td>
+<td>Unsubscribe from gateway events</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_event_subscriptions</code></td>
+<td>List active event subscriptions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_wait_for_event</code></td>
+<td>Wait/poll until specific event occurs</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_recent_events</code></td>
+<td>Query recent events buffer with filters</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_message_handler</code></td>
+<td>Automated message handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_reaction_handler</code></td>
+<td>Automated reaction handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_member_handler</code></td>
+<td>Automated member join/leave handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_voice_handler</code></td>
+<td>Automated voice state handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_thread_handler</code></td>
+<td>Automated thread handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_register_interaction_handler</code></td>
+<td>Automated interaction handler</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_unregister_handler</code></td>
+<td>Remove automated handler</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Live Voice Connection, Audio Streaming &amp; Recording (14)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_join_voice_channel</code></td>
+<td>Connect bot to voice or stage channel (Opcode 4 Gateway WebRTC)</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_leave_voice_channel</code></td>
+<td>Disconnect bot from active voice channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_bot_voice_state</code></td>
+<td>Get bot voice state, active playback track, and volume</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_play_audio</code></td>
+<td>Stream audio from YouTube, Spotify, SoundCloud, or direct URLs</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_play_audio_url</code></td>
+<td>Stream direct audio URL (.mp3, .wav, .ogg, .aac, .mp4 stream)</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_play_local_audio</code></td>
+<td>Play local sound file from disk into voice channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_speak_tts</code></td>
+<td>Synthesize text to speech and speak in voice channel</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_pause_audio</code></td>
+<td>Pause active audio playback</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_resume_audio</code></td>
+<td>Resume paused audio playback</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_stop_audio</code></td>
+<td>Stop audio playback and clear track</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_audio_volume</code></td>
+<td>Adjust playback volume (0–200%)</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_start_voice_recording</code></td>
+<td>Multi-track voice recording (all speakers + separate per-user tracks + user filters)</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_stop_voice_recording</code></td>
+<td>Stop recording, finalize <code class="notranslate">.opus</code> files, and get duration &amp; file size</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_list_voice_recordings</code></td>
+<td>List saved voice channel audio recordings on disk</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<details>
+<summary><strong>Database &amp; Scheduled Tasks (8)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">db_query</code></td>
+<td>SQL query on local SQLite</td>
+</tr>
+<tr>
+<td><code class="notranslate">db_execute</code></td>
+<td>Execute SQL statement</td>
+</tr>
+<tr>
+<td><code class="notranslate">db_list_tables</code></td>
+<td>List tables in DB</td>
+</tr>
+<tr>
+<td><code class="notranslate">db_get_schema</code></td>
+<td>Get table schema</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_logs</code></td>
+<td>Query action logs</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_guild_config</code></td>
+<td>Get guild config</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_set_guild_config</code></td>
+<td>Update guild config</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_db_stats</code></td>
+<td>Database stats</td>
+</tr>
+<tr>
+<td><code class="notranslate">schedule_task</code></td>
+<td>Schedule cron task</td>
+</tr>
+<tr>
+<td><code class="notranslate">list_scheduled_tasks</code></td>
+<td>List scheduled tasks</td>
+</tr>
+<tr>
+<td><code class="notranslate">cancel_scheduled_task</code></td>
+<td>Cancel scheduled task</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+
+<details>
+<summary><strong>High-Leverage Power Primitives (7)</strong></summary>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">discord_resolve</code></td>
+<td>Universal parser for URLs, mentions (<code class="notranslate">&lt;#id&gt;</code>, <code class="notranslate">&lt;@id&gt;</code>, <code class="notranslate">&lt;@&amp;id&gt;</code>), IDs, and names into Discord entities</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_permission_check</code></td>
+<td>Preflight check for bot permissions &amp; role hierarchy before executing destructive actions</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_batch</code></td>
+<td>Execute multiple independent MCP tool calls concurrently with per-operation results</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_get_api_capabilities</code></td>
+<td>Inspect active Gateway intents, privileged flags, voice readiness, and REST API version</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_asset_to_data_uri</code></td>
+<td>Convert web URLs or local images into Discord base64 Data URIs for emojis/stickers/icons</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_add_guild_member</code></td>
+<td>Add OAuth2-authorized user to a server using their OAuth access token</td>
+</tr>
+<tr>
+<td><code class="notranslate">discord_api_call</code></td>
+<td>Raw Discord REST API call (<code class="notranslate">GET</code>, <code class="notranslate">POST</code>, <code class="notranslate">PATCH</code>, <code class="notranslate">PUT</code>, <code class="notranslate">DELETE</code>) with query params &amp; audit log reason</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</details>
+<hr>
+<h2>🎙️ Live Voice Streaming &amp; Multi-Track Audio Recording</h2>
+<p>Limitless Reign includes a full <strong>WebRTC Audio Pipeline (<code class="notranslate">@discordjs/voice</code>)</strong> allowing AI models to stream music, speak TTS, and record multi-user voice conversations with individual per-speaker tracks.</p>
+<h3>1. Connect &amp; Stream Music / Audio</h3>
+<div class="highlight highlight-source-json"><pre class="notranslate"><span class="pl-ii">// 1. Join Voice Channel</span>
+{
+  <span class="pl-ent">"tool"</span>: <span class="pl-s"><span class="pl-pds">"</span>discord_join_voice_channel<span class="pl-pds">"</span></span>,
+  <span class="pl-ent">"arguments"</span>: {
+    <span class="pl-ent">"guildId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857484<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"channelId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1537206459102666803<span class="pl-pds">"</span></span>
+  }
+}
+
+<span class="pl-ii">// 2. Stream YouTube, Spotify, or Direct MP3</span>
+{
+  <span class="pl-ent">"tool"</span>: <span class="pl-s"><span class="pl-pds">"</span>discord_play_audio<span class="pl-pds">"</span></span>,
+  <span class="pl-ent">"arguments"</span>: {
+    <span class="pl-ent">"guildId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857484<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"source"</span>: <span class="pl-s"><span class="pl-pds">"</span>https://www.youtube.com/watch?v=dQw4w9WgXcQ<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"title"</span>: <span class="pl-s"><span class="pl-pds">"</span>Never Gonna Give You Up<span class="pl-pds">"</span></span>
+  }
+}
+
+<span class="pl-ii">// 3. Adjust Volume</span>
+{
+  <span class="pl-ent">"tool"</span>: <span class="pl-s"><span class="pl-pds">"</span>discord_set_audio_volume<span class="pl-pds">"</span></span>,
+  <span class="pl-ent">"arguments"</span>: {
+    <span class="pl-ent">"guildId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857484<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"volume"</span>: <span class="pl-c1">75</span>
+  }
+}</pre></div>
+<h3>2. Pure In-Memory Multi-Track Recording (Zero Disk Required)</h3>
+<div class="highlight highlight-source-json"><pre class="notranslate"><span class="pl-ii">// Start Recording (buffered purely in memory with optional exclusion filters)</span>
+{
+  <span class="pl-ent">"tool"</span>: <span class="pl-s"><span class="pl-pds">"</span>discord_start_voice_recording<span class="pl-pds">"</span></span>,
+  <span class="pl-ent">"arguments"</span>: {
+    <span class="pl-ent">"guildId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857484<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"multiTrack"</span>: <span class="pl-c1">true</span>,
+    <span class="pl-ent">"excludedUserIds"</span>: [<span class="pl-s"><span class="pl-pds">"</span>123456789012345678<span class="pl-pds">"</span></span>] <span class="pl-ii">// Ignore bots or noisy users</span>
+  }
+}
+
+<span class="pl-ii">// Stop Recording &amp; optionally upload directly to a Discord text channel</span>
+{
+  <span class="pl-ent">"tool"</span>: <span class="pl-s"><span class="pl-pds">"</span>discord_stop_voice_recording<span class="pl-pds">"</span></span>,
+  <span class="pl-ent">"arguments"</span>: {
+    <span class="pl-ent">"guildId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857484<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"sendToChannelId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1532381127564857486<span class="pl-pds">"</span></span> <span class="pl-ii">// Optional: uploads in-memory buffer as Discord attachment message</span>
+  }
+}</pre></div>
+<p><strong>Response Output (In-Memory Base64 Data URIs &amp; CDN Attachment):</strong></p>
+<div class="highlight highlight-source-json"><pre class="notranslate">{
+  <span class="pl-ent">"success"</span>: <span class="pl-c1">true</span>,
+  <span class="pl-ent">"data"</span>: {
+    <span class="pl-ent">"recording"</span>: {
+      <span class="pl-ent">"id"</span>: <span class="pl-s"><span class="pl-pds">"</span>rec_1788029582<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"durationSeconds"</span>: <span class="pl-c1">45</span>,
+      <span class="pl-ent">"sizeBytes"</span>: <span class="pl-c1">542100</span>,
+      <span class="pl-ent">"status"</span>: <span class="pl-s"><span class="pl-pds">"</span>completed<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"attachmentUrl"</span>: <span class="pl-s"><span class="pl-pds">"</span>https://cdn.discordapp.com/attachments/.../rec_1788029582_recording.opus<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"dataUri"</span>: <span class="pl-s"><span class="pl-pds">"</span>data:audio/ogg;codecs=opus;base64,T3B1c0hlYWQ...<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"tracks"</span>: [
+        {
+          <span class="pl-ent">"name"</span>: <span class="pl-s"><span class="pl-pds">"</span>Master Combined Track (All Speakers)<span class="pl-pds">"</span></span>,
+          <span class="pl-ent">"sizeBytes"</span>: <span class="pl-c1">542100</span>,
+          <span class="pl-ent">"dataUri"</span>: <span class="pl-s"><span class="pl-pds">"</span>data:audio/ogg;codecs=opus;base64,...<span class="pl-pds">"</span></span>
+        },
+        {
+          <span class="pl-ent">"userId"</span>: <span class="pl-s"><span class="pl-pds">"</span>1136967689517142087<span class="pl-pds">"</span></span>,
+          <span class="pl-ent">"name"</span>: <span class="pl-s"><span class="pl-pds">"</span>Speaker Track (User 1136967689517142087)<span class="pl-pds">"</span></span>,
+          <span class="pl-ent">"sizeBytes"</span>: <span class="pl-c1">271000</span>,
+          <span class="pl-ent">"dataUri"</span>: <span class="pl-s"><span class="pl-pds">"</span>data:audio/ogg;codecs=opus;base64,...<span class="pl-pds">"</span></span>
+        }
+      ]
+    }
+  }
+}</pre></div>
+<hr>
+<h2>🔌 Connect Any AI</h2>
+<h3>Claude Desktop</h3>
+<p>Edit <code class="notranslate">claude_desktop_config.json</code>:</p>
+<p><strong>Windows:</strong> <code class="notranslate">%APPDATA%\Claude\claude_desktop_config.json</code><br>
+<strong>Mac:</strong> <code class="notranslate">~/Library/Application Support/Claude/claude_desktop_config.json</code></p>
+<div class="highlight highlight-source-json"><pre class="notranslate">{
+  <span class="pl-ent">"mcpServers"</span>: {
+    <span class="pl-ent">"discord"</span>: {
+      <span class="pl-ent">"url"</span>: <span class="pl-s"><span class="pl-pds">"</span>http://localhost:3000<span class="pl-pds">"</span></span>
+    }
+  }
+}</pre></div>
+<h3>Claude Code</h3>
+<p>Install package and use the skill:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install limitless-reign-mcp</pre></div>
+<p>Then type <code class="notranslate">/limitless-reign</code> in Claude Code.</p>
+<h3>ChatGPT</h3>
+<p><strong>Web Plugin:</strong> Settings → Security → Developer Mode → Plugins → Add:</p>
+<pre class="notranslate"><code class="notranslate">http://localhost:3000/sse
+</code></pre>
+<p><strong>Desktop:</strong> Settings → Integrations → Add MCP Server → Streamable HTTP:</p>
+<pre class="notranslate"><code class="notranslate">http://localhost:3000
+</code></pre>
+<h3>Cursor / Windsurf</h3>
+<p>Settings → Features → MCP → Add Server:</p>
+<pre class="notranslate"><code class="notranslate">URL: http://localhost:3000
+</code></pre>
+<h3>GPT Actions</h3>
+<p>Get OpenAPI schema:</p>
+<pre class="notranslate"><code class="notranslate">GET http://localhost:3000?format=openapi
+</code></pre>
+<p>Paste in Custom GPT → Configure → Actions</p>
+<hr>
+<h2>💻 SDK Usage</h2>
+<p>Works with <strong>any</strong> backend framework. Just create the MCP server and mount it.</p>
+<h3>Core Setup (All Frameworks)</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">Client</span><span class="pl-kos">,</span> <span class="pl-v">GatewayIntentBits</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'discord.js'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createMCPServer</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">client</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Client</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">intents</span>: <span class="pl-kos">[</span><span class="pl-v">GatewayIntentBits</span><span class="pl-kos">.</span><span class="pl-c1">Guilds</span><span class="pl-kos">,</span> <span class="pl-v">GatewayIntentBits</span><span class="pl-kos">.</span><span class="pl-c1">GuildMembers</span><span class="pl-kos">]</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">mcp</span> <span class="pl-c1">=</span> <span class="pl-en">createMCPServer</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  client<span class="pl-kos">,</span>
+  <span class="pl-en">validateAccess</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">apiKey</span><span class="pl-kos">,</span> <span class="pl-s1">guildId</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-c">// Your auth logic</span>
+    <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">valid</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c1">userId</span>: <span class="pl-s">'user-id'</span> <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-en">getAllowedGuilds</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">apiKey</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-k">return</span> <span class="pl-kos">[</span><span class="pl-kos">{</span> <span class="pl-c1">id</span>: <span class="pl-s">'123'</span><span class="pl-kos">,</span> <span class="pl-c1">name</span>: <span class="pl-s">'My Server'</span><span class="pl-kos">,</span> <span class="pl-c1">icon</span>: <span class="pl-c1">null</span> <span class="pl-kos">}</span><span class="pl-kos">]</span>
+  <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-k">await</span> <span class="pl-s1">client</span><span class="pl-kos">.</span><span class="pl-en">login</span><span class="pl-kos">(</span><span class="pl-s1">process</span><span class="pl-kos">.</span><span class="pl-c1">env</span><span class="pl-kos">.</span><span class="pl-c1">DISCORD_TOKEN</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Express</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-s1">express</span> <span class="pl-k">from</span> <span class="pl-s">'express'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">expressMiddleware</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">app</span> <span class="pl-c1">=</span> <span class="pl-en">express</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">use</span><span class="pl-kos">(</span><span class="pl-s1">express</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span>
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">use</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">,</span> <span class="pl-en">expressMiddleware</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">)</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">listen</span><span class="pl-kos">(</span><span class="pl-c1">3000</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Next.js (App Router)</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-c">// lib/mcp.ts</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createMCPServer</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">let</span> <span class="pl-s1">mcp</span>: <span class="pl-smi">ReturnType</span><span class="pl-c1">&lt;</span><span class="pl-k">typeof</span> <span class="pl-s1">createMCPServer</span><span class="pl-c1">&gt;</span>
+
+<span class="pl-k">export</span> <span class="pl-k">async</span> <span class="pl-k">function</span> <span class="pl-en">getMCP</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-c1">!</span><span class="pl-s1">mcp</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+    <span class="pl-c">// ... setup client</span>
+    <span class="pl-s1">mcp</span> <span class="pl-c1">=</span> <span class="pl-en">createMCPServer</span><span class="pl-kos">(</span><span class="pl-kos">{</span> client<span class="pl-kos">,</span> validateAccess<span class="pl-kos">,</span> getAllowedGuilds <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-kos">}</span>
+  <span class="pl-k">return</span> <span class="pl-s1">mcp</span>
+<span class="pl-kos">}</span></pre></div>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-c">// app/api/mcp/route.ts</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createNextjsRoute</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">getMCP</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'@/lib/mcp'</span>
+
+<span class="pl-k">export</span> <span class="pl-k">const</span> <span class="pl-kos">{</span> <span class="pl-c1">GET</span><span class="pl-kos">,</span> <span class="pl-c1">POST</span><span class="pl-kos">,</span> <span class="pl-c1">OPTIONS</span> <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-en">createNextjsRoute</span><span class="pl-kos">(</span><span class="pl-s1">getMCP</span><span class="pl-kos">)</span></pre></div>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-c">// app/api/mcp/sse/route.ts</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createNextjsSSERoute</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">getMCP</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'@/lib/mcp'</span>
+
+<span class="pl-k">export</span> <span class="pl-k">const</span> <span class="pl-kos">{</span> <span class="pl-c1">GET</span><span class="pl-kos">,</span> <span class="pl-c1">POST</span><span class="pl-kos">,</span> <span class="pl-c1">OPTIONS</span> <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-en">createNextjsSSERoute</span><span class="pl-kos">(</span><span class="pl-s1">getMCP</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Fastify</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-v">Fastify</span> <span class="pl-k">from</span> <span class="pl-s">'fastify'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">app</span> <span class="pl-c1">=</span> <span class="pl-v">Fastify</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">all</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">,</span> <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">,</span> <span class="pl-s1">reply</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">method</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-kos">,</span>
+    <span class="pl-c1">url</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">,</span>
+    <span class="pl-c1">headers</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">headers</span> <span class="pl-k">as</span> <span class="pl-smi">Record</span><span class="pl-c1">&lt;</span><span class="pl-smi">string</span><span class="pl-kos">,</span> <span class="pl-smi">string</span><span class="pl-c1">&gt;</span><span class="pl-kos">,</span>
+    <span class="pl-c1">body</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">,</span>
+    <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-s1">reply</span><span class="pl-kos">.</span><span class="pl-en">status</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-en">send</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">listen</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">port</span>: <span class="pl-c1">3000</span> <span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Hono</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">Hono</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'hono'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">app</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Hono</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">all</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">,</span> <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">c</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">method</span>: <span class="pl-s1">c</span><span class="pl-kos">.</span><span class="pl-c1">req</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-kos">,</span>
+    <span class="pl-c1">url</span>: <span class="pl-s1">c</span><span class="pl-kos">.</span><span class="pl-c1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">,</span>
+    <span class="pl-c1">headers</span>: <span class="pl-v">Object</span><span class="pl-kos">.</span><span class="pl-en">fromEntries</span><span class="pl-kos">(</span><span class="pl-s1">c</span><span class="pl-kos">.</span><span class="pl-c1">req</span><span class="pl-kos">.</span><span class="pl-c1">raw</span><span class="pl-kos">.</span><span class="pl-c1">headers</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+    <span class="pl-c1">body</span>: <span class="pl-k">await</span> <span class="pl-s1">c</span><span class="pl-kos">.</span><span class="pl-c1">req</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-en">catch</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-c1">null</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+    <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-k">return</span> <span class="pl-s1">c</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">,</span> <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-k">export</span> <span class="pl-k">default</span> <span class="pl-s1">app</span></pre></div>
+<hr>
+<h3>Koa</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-v">Koa</span> <span class="pl-k">from</span> <span class="pl-s">'koa'</span>
+<span class="pl-k">import</span> <span class="pl-v">Router</span> <span class="pl-k">from</span> <span class="pl-s">'@koa/router'</span>
+<span class="pl-k">import</span> <span class="pl-s1">bodyParser</span> <span class="pl-k">from</span> <span class="pl-s">'koa-bodyparser'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">app</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Koa</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">router</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">Router</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">router</span><span class="pl-kos">.</span><span class="pl-en">all</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">,</span> <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">ctx</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">method</span>: <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-kos">,</span>
+    <span class="pl-c1">url</span>: <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">href</span><span class="pl-kos">,</span>
+    <span class="pl-c1">headers</span>: <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">headers</span> <span class="pl-k">as</span> <span class="pl-smi">Record</span><span class="pl-c1">&lt;</span><span class="pl-smi">string</span><span class="pl-kos">,</span> <span class="pl-smi">string</span><span class="pl-c1">&gt;</span><span class="pl-kos">,</span>
+    <span class="pl-c1">body</span>: <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">request</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">,</span>
+    <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">status</span> <span class="pl-c1">=</span> <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span>
+  <span class="pl-s1">ctx</span><span class="pl-kos">.</span><span class="pl-c1">body</span> <span class="pl-c1">=</span> <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">use</span><span class="pl-kos">(</span><span class="pl-en">bodyParser</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span>
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">use</span><span class="pl-kos">(</span><span class="pl-s1">router</span><span class="pl-kos">.</span><span class="pl-en">routes</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span>
+<span class="pl-s1">app</span><span class="pl-kos">.</span><span class="pl-en">listen</span><span class="pl-kos">(</span><span class="pl-c1">3000</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Bun</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-v">Bun</span><span class="pl-kos">.</span><span class="pl-en">serve</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">port</span>: <span class="pl-c1">3000</span><span class="pl-kos">,</span>
+  <span class="pl-k">async</span> <span class="pl-en">fetch</span><span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+    <span class="pl-k">const</span> <span class="pl-s1">url</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">URL</span><span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">)</span>
+    <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">url</span><span class="pl-kos">.</span><span class="pl-c1">pathname</span><span class="pl-kos">.</span><span class="pl-en">startsWith</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">)</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+      <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+        <span class="pl-c1">method</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-kos">,</span>
+        <span class="pl-c1">url</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">,</span>
+        <span class="pl-c1">headers</span>: <span class="pl-v">Object</span><span class="pl-kos">.</span><span class="pl-en">fromEntries</span><span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">headers</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+        <span class="pl-c1">body</span>: <span class="pl-k">await</span> <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-en">catch</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-c1">null</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+        <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+      <span class="pl-kos">}</span><span class="pl-kos">)</span>
+      <span class="pl-k">return</span> <span class="pl-v">Response</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">status</span>: <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+    <span class="pl-kos">}</span>
+    <span class="pl-k">return</span> <span class="pl-k">new</span> <span class="pl-v">Response</span><span class="pl-kos">(</span><span class="pl-s">'Not found'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">status</span>: <span class="pl-c1">404</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Deno</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'npm:limitless-reign-mcp'</span>
+
+<span class="pl-v">Deno</span><span class="pl-kos">.</span><span class="pl-en">serve</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">port</span>: <span class="pl-c1">3000</span> <span class="pl-kos">}</span><span class="pl-kos">,</span> <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">url</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">URL</span><span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">)</span>
+  <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">url</span><span class="pl-kos">.</span><span class="pl-c1">pathname</span><span class="pl-kos">.</span><span class="pl-en">startsWith</span><span class="pl-kos">(</span><span class="pl-s">'/mcp'</span><span class="pl-kos">)</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+    <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+      <span class="pl-c1">method</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-kos">,</span>
+      <span class="pl-c1">url</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">,</span>
+      <span class="pl-c1">headers</span>: <span class="pl-v">Object</span><span class="pl-kos">.</span><span class="pl-en">fromEntries</span><span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">headers</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+      <span class="pl-c1">body</span>: <span class="pl-k">await</span> <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-en">catch</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-c1">null</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+      <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+    <span class="pl-kos">}</span><span class="pl-kos">)</span>
+    <span class="pl-k">return</span> <span class="pl-v">Response</span><span class="pl-kos">.</span><span class="pl-en">json</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">status</span>: <span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-kos">}</span>
+  <span class="pl-k">return</span> <span class="pl-k">new</span> <span class="pl-v">Response</span><span class="pl-kos">(</span><span class="pl-s">'Not found'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-c1">status</span>: <span class="pl-c1">404</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>Node.js HTTP (No Framework)</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-s1">http</span> <span class="pl-k">from</span> <span class="pl-s">'http'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">handleHTTPRequest</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-s1">http</span><span class="pl-kos">.</span><span class="pl-en">createServer</span><span class="pl-kos">(</span><span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">req</span><span class="pl-kos">,</span> <span class="pl-s1">res</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">let</span> <span class="pl-s1">body</span> <span class="pl-c1">=</span> <span class="pl-s">''</span>
+  <span class="pl-k">for</span> <span class="pl-k">await</span> <span class="pl-kos">(</span><span class="pl-k">const</span> <span class="pl-s1">chunk</span> <span class="pl-k">of</span> <span class="pl-s1">req</span><span class="pl-kos">)</span> <span class="pl-s1">body</span> <span class="pl-c1">+=</span> <span class="pl-s1">chunk</span>
+  
+  <span class="pl-k">const</span> <span class="pl-s1">result</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-en">handleHTTPRequest</span><span class="pl-kos">(</span><span class="pl-s1">mcp</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">method</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">method</span><span class="pl-c1">!</span><span class="pl-kos">,</span>
+    <span class="pl-c1">url</span>: <span class="pl-s">`http://localhost:3000<span class="pl-s1"><span class="pl-kos">${</span><span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">url</span><span class="pl-kos">}</span></span>`</span><span class="pl-kos">,</span>
+    <span class="pl-c1">headers</span>: <span class="pl-s1">req</span><span class="pl-kos">.</span><span class="pl-c1">headers</span> <span class="pl-k">as</span> <span class="pl-smi">Record</span><span class="pl-c1">&lt;</span><span class="pl-smi">string</span><span class="pl-kos">,</span> <span class="pl-smi">string</span><span class="pl-c1">&gt;</span><span class="pl-kos">,</span>
+    <span class="pl-c1">body</span>: <span class="pl-s1">body</span> ? <span class="pl-c1">JSON</span><span class="pl-kos">.</span><span class="pl-en">parse</span><span class="pl-kos">(</span><span class="pl-s1">body</span><span class="pl-kos">)</span> : <span class="pl-c1">null</span><span class="pl-kos">,</span>
+    <span class="pl-c1">basePath</span>: <span class="pl-s">'/mcp'</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  
+  <span class="pl-s1">res</span><span class="pl-kos">.</span><span class="pl-en">writeHead</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">status</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> <span class="pl-s">'Content-Type'</span>: <span class="pl-s">'application/json'</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+  <span class="pl-s1">res</span><span class="pl-kos">.</span><span class="pl-en">end</span><span class="pl-kos">(</span><span class="pl-c1">JSON</span><span class="pl-kos">.</span><span class="pl-en">stringify</span><span class="pl-kos">(</span><span class="pl-s1">result</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">)</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">.</span><span class="pl-en">listen</span><span class="pl-kos">(</span><span class="pl-c1">3000</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h2>🧩 Adding Custom &amp; External Tools</h2>
+<p>Limitless Reign MCP is fully extensible. You can add custom tools, external HTTP REST APIs, bridge remote MCP servers, and write modular plugins using 6 different methods:</p>
+<h3>1. Server Configuration (<code class="notranslate">customTools</code> option)</h3>
+<p>Pass custom tools directly when creating your server:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createMCPServer</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">mcp</span> <span class="pl-c1">=</span> <span class="pl-en">createMCPServer</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  client<span class="pl-kos">,</span>
+  <span class="pl-en">validateAccess</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">key</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">valid</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">,</span>
+  <span class="pl-c1">customTools</span>: <span class="pl-kos">[</span>
+    <span class="pl-kos">{</span>
+      <span class="pl-c1">name</span>: <span class="pl-s">'calculate_stats'</span><span class="pl-kos">,</span>
+      <span class="pl-c1">description</span>: <span class="pl-s">'Compute server analytics score'</span><span class="pl-kos">,</span>
+      <span class="pl-c1">inputSchema</span>: <span class="pl-kos">{</span>
+        <span class="pl-c1">type</span>: <span class="pl-s">'object'</span><span class="pl-kos">,</span>
+        <span class="pl-c1">properties</span>: <span class="pl-kos">{</span>
+          <span class="pl-c1">multiplier</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'number'</span><span class="pl-kos">,</span> <span class="pl-c1">description</span>: <span class="pl-s">'Score multiplier'</span> <span class="pl-kos">}</span>
+        <span class="pl-kos">}</span><span class="pl-kos">,</span>
+        <span class="pl-c1">required</span>: <span class="pl-kos">[</span><span class="pl-s">'multiplier'</span><span class="pl-kos">]</span>
+      <span class="pl-kos">}</span><span class="pl-kos">,</span>
+      <span class="pl-en">handler</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> client<span class="pl-kos">,</span> database <span class="pl-kos">}</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+        <span class="pl-k">const</span> <span class="pl-s1">memberCount</span> <span class="pl-c1">=</span> <span class="pl-s1">client</span><span class="pl-kos">.</span><span class="pl-c1">guilds</span><span class="pl-kos">.</span><span class="pl-c1">cache</span><span class="pl-kos">.</span><span class="pl-en">reduce</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-s1">acc</span><span class="pl-kos">,</span> <span class="pl-s1">g</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">acc</span> <span class="pl-c1">+</span> <span class="pl-s1">g</span><span class="pl-kos">.</span><span class="pl-c1">memberCount</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">)</span>
+        <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">totalMembers</span>: <span class="pl-s1">memberCount</span><span class="pl-kos">,</span> <span class="pl-c1">score</span>: <span class="pl-s1">memberCount</span> <span class="pl-c1">*</span> <span class="pl-s1">args</span><span class="pl-kos">.</span><span class="pl-c1">multiplier</span> <span class="pl-kos">}</span>
+      <span class="pl-kos">}</span>
+    <span class="pl-kos">}</span>
+  <span class="pl-kos">]</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>2. Runtime Registration (<code class="notranslate">mcp.registerTool</code> &amp; <code class="notranslate">mcp.registerTools</code>)</h3>
+<p>Register or unregister custom tools dynamically at any point:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">defineTool</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-c">// Register a single custom tool</span>
+<span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">registerTool</span><span class="pl-kos">(</span>
+  <span class="pl-en">defineTool</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+    <span class="pl-c1">name</span>: <span class="pl-s">'custom_send_alert'</span><span class="pl-kos">,</span>
+    <span class="pl-c1">description</span>: <span class="pl-s">'Send high priority alert to moderator channel'</span><span class="pl-kos">,</span>
+    <span class="pl-c1">inputSchema</span>: <span class="pl-kos">{</span>
+      <span class="pl-c1">type</span>: <span class="pl-s">'object'</span><span class="pl-kos">,</span>
+      <span class="pl-c1">properties</span>: <span class="pl-kos">{</span>
+        <span class="pl-c1">channelId</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'string'</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+        <span class="pl-c1">alertMessage</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'string'</span> <span class="pl-kos">}</span>
+      <span class="pl-kos">}</span><span class="pl-kos">,</span>
+      <span class="pl-c1">required</span>: <span class="pl-kos">[</span><span class="pl-s">'channelId'</span><span class="pl-kos">,</span> <span class="pl-s">'alertMessage'</span><span class="pl-kos">]</span>
+    <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-en">handler</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> client <span class="pl-kos">}</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+      <span class="pl-k">const</span> <span class="pl-s1">channel</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-s1">client</span><span class="pl-kos">.</span><span class="pl-c1">channels</span><span class="pl-kos">.</span><span class="pl-en">fetch</span><span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">.</span><span class="pl-c1">channelId</span><span class="pl-kos">)</span>
+      <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">channel</span><span class="pl-kos">?.</span><span class="pl-en">isTextBased</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+        <span class="pl-k">await</span> <span class="pl-s1">channel</span><span class="pl-kos">.</span><span class="pl-en">send</span><span class="pl-kos">(</span><span class="pl-s">`🚨 **ALERT:** <span class="pl-s1"><span class="pl-kos">${</span><span class="pl-s1">args</span><span class="pl-kos">.</span><span class="pl-c1">alertMessage</span><span class="pl-kos">}</span></span>`</span><span class="pl-kos">)</span>
+        <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">success</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c1">delivered</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span>
+      <span class="pl-kos">}</span>
+      <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">success</span>: <span class="pl-c1">false</span><span class="pl-kos">,</span> <span class="pl-c1">error</span>: <span class="pl-s">'Channel is not text-based'</span> <span class="pl-kos">}</span>
+    <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-kos">)</span>
+
+<span class="pl-c">// Check or unregister tools</span>
+<span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">hasTool</span><span class="pl-kos">(</span><span class="pl-s">'custom_send_alert'</span><span class="pl-kos">)</span> <span class="pl-c">// true</span>
+<span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">unregisterTool</span><span class="pl-kos">(</span><span class="pl-s">'custom_send_alert'</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>3. External HTTP / REST API Tools (<code class="notranslate">createHttpTool</code>)</h3>
+<p>Turn any REST API endpoint or Webhook into an MCP tool with schema validation and authentication:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">createHttpTool</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">weatherTool</span> <span class="pl-c1">=</span> <span class="pl-en">createHttpTool</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">name</span>: <span class="pl-s">'get_weather_report'</span><span class="pl-kos">,</span>
+  <span class="pl-c1">description</span>: <span class="pl-s">'Fetch current weather for a city'</span><span class="pl-kos">,</span>
+  <span class="pl-en">url</span>: <span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s">`https://api.weatherapi.com/v1/current.json?q=<span class="pl-s1"><span class="pl-kos">${</span><span class="pl-en">encodeURIComponent</span><span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">.</span><span class="pl-c1">city</span><span class="pl-kos">)</span><span class="pl-kos">}</span></span>&amp;key=YOUR_API_KEY`</span><span class="pl-kos">,</span>
+  <span class="pl-c1">method</span>: <span class="pl-s">'GET'</span><span class="pl-kos">,</span>
+  <span class="pl-c1">inputSchema</span>: <span class="pl-kos">{</span>
+    <span class="pl-c1">type</span>: <span class="pl-s">'object'</span><span class="pl-kos">,</span>
+    <span class="pl-c1">properties</span>: <span class="pl-kos">{</span>
+      <span class="pl-c1">city</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'string'</span><span class="pl-kos">,</span> <span class="pl-c1">description</span>: <span class="pl-s">'City name'</span> <span class="pl-kos">}</span>
+    <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">required</span>: <span class="pl-kos">[</span><span class="pl-s">'city'</span><span class="pl-kos">]</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-en">transformResponse</span>: <span class="pl-kos">(</span><span class="pl-s1">data</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">(</span><span class="pl-kos">{</span>
+    <span class="pl-c1">city</span>: <span class="pl-s1">data</span><span class="pl-kos">.</span><span class="pl-c1">location</span><span class="pl-kos">?.</span><span class="pl-c1">name</span><span class="pl-kos">,</span>
+    <span class="pl-c1">temp_c</span>: <span class="pl-s1">data</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">?.</span><span class="pl-c1">temp_c</span><span class="pl-kos">,</span>
+    <span class="pl-c1">condition</span>: <span class="pl-s1">data</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">?.</span><span class="pl-c1">condition</span><span class="pl-kos">?.</span><span class="pl-c1">text</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">registerTool</span><span class="pl-kos">(</span><span class="pl-s1">weatherTool</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>4. Bridge &amp; Proxy External MCP Servers (<code class="notranslate">registerExternalMCP</code>)</h3>
+<p>Seamlessly connect remote MCP servers (such as GitHub MCP, Database MCP, or Web Search MCP) and merge their tools into your Discord MCP catalog:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-c">// Proxy an external MCP server over HTTP/SSE</span>
+<span class="pl-k">await</span> <span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">registerExternalMCP</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">url</span>: <span class="pl-s">'http://localhost:8080/mcp'</span><span class="pl-kos">,</span>
+  <span class="pl-c1">prefix</span>: <span class="pl-s">'ext_'</span><span class="pl-kos">,</span> <span class="pl-c">// Optional prefix to avoid tool name clashes</span>
+  <span class="pl-c1">headers</span>: <span class="pl-kos">{</span>
+    <span class="pl-s">'Authorization'</span>: <span class="pl-s">'Bearer YOUR_REMOTE_TOKEN'</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-en">filterTools</span>: <span class="pl-kos">(</span><span class="pl-s1">toolName</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-c1">!</span><span class="pl-s1">toolName</span><span class="pl-kos">.</span><span class="pl-en">startsWith</span><span class="pl-kos">(</span><span class="pl-s">'dangerous_'</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>5. Modular Plugins (<code class="notranslate">mcp.use</code>)</h3>
+<p>Package and organize custom tools into reusable plugins:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-k">type</span> <span class="pl-kos">{</span> <span class="pl-v">DiscordMCPServer</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'limitless-reign-mcp'</span>
+
+<span class="pl-k">function</span> <span class="pl-en">moderationPlugin</span><span class="pl-kos">(</span><span class="pl-s1">server</span>: <span class="pl-smi">DiscordMCPServer</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-s1">server</span><span class="pl-kos">.</span><span class="pl-en">registerTool</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+    <span class="pl-c1">name</span>: <span class="pl-s">'auto_quarantine_user'</span><span class="pl-kos">,</span>
+    <span class="pl-c1">description</span>: <span class="pl-s">'Move user to isolated quarantine role'</span><span class="pl-kos">,</span>
+    <span class="pl-c1">inputSchema</span>: <span class="pl-kos">{</span>
+      <span class="pl-c1">type</span>: <span class="pl-s">'object'</span><span class="pl-kos">,</span>
+      <span class="pl-c1">properties</span>: <span class="pl-kos">{</span>
+        <span class="pl-c1">guildId</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'string'</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+        <span class="pl-c1">userId</span>: <span class="pl-kos">{</span> <span class="pl-c1">type</span>: <span class="pl-s">'string'</span> <span class="pl-kos">}</span>
+      <span class="pl-kos">}</span><span class="pl-kos">,</span>
+      <span class="pl-c1">required</span>: <span class="pl-kos">[</span><span class="pl-s">'guildId'</span><span class="pl-kos">,</span> <span class="pl-s">'userId'</span><span class="pl-kos">]</span>
+    <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-en">handler</span>: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">args</span><span class="pl-kos">,</span> <span class="pl-kos">{</span> client <span class="pl-kos">}</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+      <span class="pl-c">// Your custom quarantine logic</span>
+      <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">quarantined</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c1">userId</span>: <span class="pl-s1">args</span><span class="pl-kos">.</span><span class="pl-c1">userId</span> <span class="pl-kos">}</span>
+    <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-s1">mcp</span><span class="pl-kos">.</span><span class="pl-en">use</span><span class="pl-kos">(</span><span class="pl-s1">moderationPlugin</span><span class="pl-kos">)</span></pre></div>
+<hr>
+<h3>6. CLI Dynamic Loading (<code class="notranslate">--tools</code>, <code class="notranslate">--plugin</code>, <code class="notranslate">--external-mcp</code>)</h3>
+<p>When using the standalone CLI, pass custom tools, plugins, or external MCP servers via command line flags or environment variables:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Load custom tools file</span>
+npx limitless-reign --token YOUR_BOT_TOKEN --tools ./my-tools.js
+
+<span class="pl-c"><span class="pl-c">#</span> Load a plugin</span>
+npx limitless-reign --token YOUR_BOT_TOKEN --plugin ./my-plugin.js
+
+<span class="pl-c"><span class="pl-c">#</span> Proxy a remote MCP server</span>
+npx limitless-reign --token YOUR_BOT_TOKEN --external-mcp http://localhost:8000/mcp</pre></div>
+<hr>
+<h2>🛡️ Access Control</h2>
+<p>Built-in permission system:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate">validateAccess: <span class="pl-k">async</span> <span class="pl-kos">(</span><span class="pl-s1">apiKey</span><span class="pl-kos">,</span> <span class="pl-s1">guildId</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">user</span> <span class="pl-c1">=</span> <span class="pl-k">await</span> <span class="pl-s1">db</span><span class="pl-kos">.</span><span class="pl-c1">users</span><span class="pl-kos">.</span><span class="pl-en">findByApiKey</span><span class="pl-kos">(</span><span class="pl-s1">apiKey</span><span class="pl-kos">)</span>
+  
+  <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-c1">!</span><span class="pl-s1">user</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+    <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">valid</span>: <span class="pl-c1">false</span><span class="pl-kos">,</span> <span class="pl-c1">error</span>: <span class="pl-s">'Invalid API key'</span> <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span>
+  
+  <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">guildId</span> <span class="pl-c1">&amp;&amp;</span> <span class="pl-c1">!</span><span class="pl-s1">user</span><span class="pl-kos">.</span><span class="pl-en">hasAccessTo</span><span class="pl-kos">(</span><span class="pl-s1">guildId</span><span class="pl-kos">)</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+    <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">valid</span>: <span class="pl-c1">false</span><span class="pl-kos">,</span> <span class="pl-c1">error</span>: <span class="pl-s">'No access to this server'</span> <span class="pl-kos">}</span>  
+  <span class="pl-kos">}</span>
+  
+  <span class="pl-k">return</span> <span class="pl-kos">{</span> <span class="pl-c1">valid</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c1">userId</span>: <span class="pl-s1">user</span><span class="pl-kos">.</span><span class="pl-c1">id</span> <span class="pl-kos">}</span>
+<span class="pl-kos">}</span></pre></div>
+<hr>
+<h2>📦 What's Included</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">dist/cli.js</code></td>
+<td>CLI - <code class="notranslate">npx limitless-reign</code></td>
+</tr>
+<tr>
+<td><code class="notranslate">dist/index.js</code></td>
+<td>SDK exports</td>
+</tr>
+<tr>
+<td><code class="notranslate">.claude/skills/</code></td>
+<td>Claude Code skill</td>
+</tr>
+<tr>
+<td><code class="notranslate">CLAUDE.md</code></td>
+<td>AI instructions</td>
+</tr>
+<tr>
+<td><code class="notranslate">AGENTS.md</code></td>
+<td>Agent documentation</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<hr>
+<h2>🔗 Links</h2>
+<ul>
+<li><strong>GitHub:</strong> <a href="https://github.com/aayushchouhan24/limitless-reign-mcp" target="_blank" rel="noopener">github.com/aayushchouhan24/limitless-reign-mcp</a></li>
+<li><strong>npm:</strong> <a href="https://npmjs.com/package/limitless-reign-mcp" target="_blank" rel="noopener" rel="nofollow">npmjs.com/package/limitless-reign-mcp</a></li>
+<li><strong>Issues:</strong> <a href="https://github.com/aayushchouhan24/limitless-reign-mcp/issues" target="_blank" rel="noopener">Report bugs</a></li>
+<li><strong>Limitless Reign App:</strong> <a href="https://github.com/aayushchouhan24/limitless-reign-mcp" target="_blank" rel="noopener">github.com/aayushchouhan24/limitless-reign-mcp</a></li>
+</ul>
+<hr>
+<h2>⭐ Star This Repo</h2>
+<p>If this helped you, give it a star! It helps others find it.</p>
+<p><a href="https://github.com/aayushchouhan24/limitless-reign-mcp" target="_blank" rel="noopener"><img src="https://camo.githubusercontent.com/1cc855bcd362228601bafc0562d30cc59dd78154962c866c0562f5a8682d4809/68747470733a2f2f696d672e736869656c64732e696f2f6769746875622f73746172732f61617975736863686f7568616e32342f6c696d69746c6573732d726569676e3f7374796c653d736f6369616c" alt="Star" data-canonical-src="https://img.shields.io/github/stars/aayushchouhan24/limitless-reign?style=social" style="max-width: 100%;"></a></p>
+<hr>
+<h2>🌟 Author</h2>
+<markdown-accessiblity-table><table role="table">
+  <tbody><tr>
+    <td align="center">
+      <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">
+        <img src="https://camo.githubusercontent.com/db432448740f631bb1ac393dcec605a0141a5845912cacab54200da32e04f221/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d323536" width="100px;" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=256" style="max-width: 100%;">
+        <br>
+        <sub><b>Aayush Chouhan</b></sub>
+      </a>
+      <br>
+      <a href="https://www.instagram.com/aayushchouhan_24/" target="_blank" rel="noopener" title="Instagram" rel="nofollow"><img src="https://camo.githubusercontent.com/87a753dca7c1a196f32cb5889f885a5f214632ae04afffd91ad7ecfaaa9ea490/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d496e7374616772616d2d4534343035463f7374796c653d666c61742d737175617265266c6f676f3d696e7374616772616d266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-Instagram-E4405F?style=flat-square&amp;logo=instagram&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a href="https://www.linkedin.com/in/aayushchouhan24/" target="_blank" rel="noopener" title="LinkedIn" rel="nofollow"><img src="https://camo.githubusercontent.com/9f61fc172094927a3e7f2d1b5a35a80ffdb5504be88db26f0d095ce5c9f80241/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4c696e6b6564496e2d3030373742353f7374796c653d666c61742d737175617265266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-LinkedIn-0077B5?style=flat-square&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener" title="GitHub"><img src="https://camo.githubusercontent.com/1c6e96f6dc79b59b37db3e47e8b2a6a68b64f132b3536bf39c61304b96e80056/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4769744875622d3138313731373f7374796c653d666c61742d737175617265266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a>
+    </td>
+  </tr>
+</tbody></table></markdown-accessiblity-table>
+<hr>
+<h2>🤝 Contributing</h2>
+<p>Contributions are welcome! Feel free to:</p>
+<ol>
+<li>Fork the repository</li>
+<li>Create a feature branch (<code class="notranslate">git checkout -b feature/amazing-feature</code>)</li>
+<li>Commit your changes (<code class="notranslate">git commit -m 'Add amazing feature'</code>)</li>
+<li>Push to the branch (<code class="notranslate">git push origin feature/amazing-feature</code>)</li>
+<li>Open a Pull Request</li>
+</ol>
+<hr>
+<h2>📄 License</h2>
+<p>MIT © <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">Aayush Chouhan</a></p>
+<hr>
+<p align="center">
+  Built with ❤️ using
+  <a href="https://discord.js.org/" target="_blank" rel="noopener" rel="nofollow">Discord.js</a> •
+  <a href="https://nodejs.org/" target="_blank" rel="noopener" rel="nofollow">Node.js</a> •
+  <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener" rel="nofollow">TypeScript</a>
+</p>
+</article><aside><h3>Install</h3><div class="box">&gt; npm i limitless-reign-mcp</div><h3>Repository</h3><div class="item"><a href="https://github.com/aayushchouhan24/limitless-reign-mcp" target="_blank" rel="noopener">github.com/aayushchouhan24/limitless-reign-mcp</a></div><h3>Version</h3><div class="item">1.0.10</div><h3>License</h3><div class="item">MIT</div></aside></div></body></html>

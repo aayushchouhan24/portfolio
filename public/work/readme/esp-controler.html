@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>esp-controler · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / esp-controler</span><a href="https://github.com/Aayushchouhan24/esp-controler" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">ESP32 Web Controller</h1><a id="user-content-esp32-web-controller" class="anchor" aria-label="Permalink: ESP32 Web Controller" href="#esp32-web-controller"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">A complete MVP web application for controlling an ESP32 robot via Web Bluetooth. Features a mobile-first, intuitive gamepad interface for motor control and light toggling.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Features</h2><a id="user-content-features" class="anchor" aria-label="Permalink: Features" href="#features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>🎮 <strong>Virtual Gamepad</strong> - Directional controls with visual feedback</li>
+<li>💡 <strong>Light Control</strong> - Toggle switch with state indication</li>
+<li>📱 <strong>Mobile First</strong> - Optimized for touch devices, works great on desktop</li>
+<li>🔵 <strong>Web Bluetooth</strong> - Direct wireless connection, no backend needed</li>
+<li>⚡ <strong>Auto-Stop</strong> - Motors automatically stop when buttons are released</li>
+<li>🎨 <strong>Modern UI</strong> - Clean, dark-themed interface with smooth animations</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Requirements</h2><a id="user-content-requirements" class="anchor" aria-label="Permalink: Requirements" href="#requirements"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Browser</h3><a id="user-content-browser" class="anchor" aria-label="Permalink: Browser" href="#browser"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Chrome or Edge (Web Bluetooth support required)</li>
+<li>HTTPS or localhost (Web Bluetooth security requirement)</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">ESP32 Setup</h3><a id="user-content-esp32-setup" class="anchor" aria-label="Permalink: ESP32 Setup" href="#esp32-setup"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Your ESP32 firmware must implement:</p>
+<ul dir="auto">
+<li><strong>Device Name</strong>: <code>ESP32 Gamepad Target</code></li>
+<li><strong>Service UUID</strong>: <code>12345678-1234-5678-1234-56789abcdef0</code></li>
+<li><strong>Write Characteristic UUID</strong>: <code>12345678-1234-5678-1234-56789abcdef1</code></li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Command Protocol</h3><a id="user-content-command-protocol" class="anchor" aria-label="Permalink: Command Protocol" href="#command-protocol"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Single-byte commands written to the characteristic:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Hex Value</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Motor Forward</td>
+<td><code>0x01</code></td>
+<td>Move forward</td>
+</tr>
+<tr>
+<td>Motor Backward</td>
+<td><code>0x02</code></td>
+<td>Move backward</td>
+</tr>
+<tr>
+<td>Motor Stop</td>
+<td><code>0x03</code></td>
+<td>Stop all motors</td>
+</tr>
+<tr>
+<td>Turn Left</td>
+<td><code>0x04</code></td>
+<td>Turn or steer left</td>
+</tr>
+<tr>
+<td>Turn Right</td>
+<td><code>0x05</code></td>
+<td>Turn or steer right</td>
+</tr>
+<tr>
+<td>Light On</td>
+<td><code>0x10</code></td>
+<td>Turn on light/LED</td>
+</tr>
+<tr>
+<td>Light Off</td>
+<td><code>0x11</code></td>
+<td>Turn off light/LED</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Installation &amp; Usage</h2><a id="user-content-installation--usage" class="anchor" aria-label="Permalink: Installation &amp; Usage" href="#installation--usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 1: Install Dependencies</h3><a id="user-content-step-1-install-dependencies" class="anchor" aria-label="Permalink: Step 1: Install Dependencies" href="#step-1-install-dependencies"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="pnpm install"><pre>pnpm install</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 2: Run Development Server</h3><a id="user-content-step-2-run-development-server" class="anchor" aria-label="Permalink: Step 2: Run Development Server" href="#step-2-run-development-server"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="pnpm dev"><pre>pnpm dev</pre></div>
+<p dir="auto">This will start Vite dev server, typically at <code>http://localhost:5173</code></p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 3: Connect to ESP32</h3><a id="user-content-step-3-connect-to-esp32" class="anchor" aria-label="Permalink: Step 3: Connect to ESP32" href="#step-3-connect-to-esp32"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Ensure your ESP32 is powered on and advertising with the correct name</li>
+<li>Open the web app in Chrome or Edge</li>
+<li>Click the <strong>"Connect to ESP32"</strong> button</li>
+<li>Select your device from the browser's Bluetooth pairing dialog</li>
+<li>Click <strong>"Pair"</strong></li>
+</ol>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 4: Control Your Robot</h3><a id="user-content-step-4-control-your-robot" class="anchor" aria-label="Permalink: Step 4: Control Your Robot" href="#step-4-control-your-robot"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>Directional Buttons</strong>: Tap/click and hold to move
+<ul dir="auto">
+<li>▲ Forward</li>
+<li>▼ Backward</li>
+<li>◀ Turn Left</li>
+<li>▶ Turn Right</li>
+<li><strong>STOP</strong> Emergency stop</li>
+</ul>
+</li>
+<li><strong>Light Button</strong>: Toggle to turn light on/off</li>
+<li><strong>Auto-Stop</strong>: Release any movement button to automatically send stop command</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Building for Production</h2><a id="user-content-building-for-production" class="anchor" aria-label="Permalink: Building for Production" href="#building-for-production"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="pnpm build"><pre>pnpm build</pre></div>
+<p dir="auto">The production build will be in the <code>dist/</code> folder. Deploy to any static hosting service that supports HTTPS (GitHub Pages, Netlify, Vercel, etc.).</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Project Structure</h2><a id="user-content-project-structure" class="anchor" aria-label="Permalink: Project Structure" href="#project-structure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="esp-controler/
+├── index.html          # Main HTML entry point
+├── src/
+│   ├── main.js         # Bluetooth logic &amp; event handlers
+│   └── style.css       # Complete styling (mobile-first)
+├── package.json        # Vite dev dependencies
+└── README.md          # This file"><pre class="notranslate"><code>esp-controler/
+├── index.html          # Main HTML entry point
+├── src/
+│   ├── main.js         # Bluetooth logic &amp; event handlers
+│   └── style.css       # Complete styling (mobile-first)
+├── package.json        # Vite dev dependencies
+└── README.md          # This file
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">ESP32 Example Code Snippet</h2><a id="user-content-esp32-example-code-snippet" class="anchor" aria-label="Permalink: ESP32 Example Code Snippet" href="#esp32-example-code-snippet"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Here's a minimal Arduino/ESP32 BLE server example:</p>
+<div class="highlight highlight-source-c++ notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="#include &lt;BLEDevice.h&gt;
+#include &lt;BLEServer.h&gt;
+#include &lt;BLEUtils.h&gt;
+
+#define SERVICE_UUID        &quot;12345678-1234-5678-1234-56789abcdef0&quot;
+#define CHARACTERISTIC_UUID &quot;12345678-1234-5678-1234-56789abcdef1&quot;
+
+class CommandCallbacks: public BLECharacteristicCallbacks {
+    void onWrite(BLECharacteristic *pCharacteristic) {
+      std::string value = pCharacteristic-&gt;getValue();
+      if (value.length() &gt; 0) {
+        uint8_t command = value[0];
+        
+        switch(command) {
+          case 0x01: // Forward
+            // Your motor forward code
+            break;
+          case 0x02: // Backward
+            // Your motor backward code
+            break;
+          case 0x03: // Stop
+            // Your motor stop code
+            break;
+          case 0x04: // Left
+            // Your left turn code
+            break;
+          case 0x05: // Right
+            // Your right turn code
+            break;
+          case 0x10: // Light On
+            digitalWrite(LED_PIN, HIGH);
+            break;
+          case 0x11: // Light Off
+            digitalWrite(LED_PIN, LOW);
+            break;
+        }
+      }
+    }
+};
+
+void setup() {
+  BLEDevice::init(&quot;ESP32 Gamepad Target&quot;);
+  BLEServer *pServer = BLEDevice::createServer();
+  BLEService *pService = pServer-&gt;createService(SERVICE_UUID);
+  
+  BLECharacteristic *pCharacteristic = pService-&gt;createCharacteristic(
+    CHARACTERISTIC_UUID,
+    BLECharacteristic::PROPERTY_WRITE
+  );
+  
+  pCharacteristic-&gt;setCallbacks(new CommandCallbacks());
+  pService-&gt;start();
+  
+  BLEAdvertising *pAdvertising = BLEDevice::getAdvertising();
+  pAdvertising-&gt;addServiceUUID(SERVICE_UUID);
+  pAdvertising-&gt;start();
+}
+
+void loop() {
+  delay(1000);
+}"><pre>#<span class="pl-k">include</span> <span class="pl-s"><span class="pl-pds">&lt;</span>BLEDevice.h<span class="pl-pds">&gt;</span></span>
+#<span class="pl-k">include</span> <span class="pl-s"><span class="pl-pds">&lt;</span>BLEServer.h<span class="pl-pds">&gt;</span></span>
+#<span class="pl-k">include</span> <span class="pl-s"><span class="pl-pds">&lt;</span>BLEUtils.h<span class="pl-pds">&gt;</span></span>
+
+#<span class="pl-k">define</span> <span class="pl-en">SERVICE_UUID</span>        <span class="pl-s"><span class="pl-pds">"</span>12345678-1234-5678-1234-56789abcdef0<span class="pl-pds">"</span></span>
+#<span class="pl-k">define</span> <span class="pl-en">CHARACTERISTIC_UUID</span> <span class="pl-s"><span class="pl-pds">"</span>12345678-1234-5678-1234-56789abcdef1<span class="pl-pds">"</span></span>
+
+<span class="pl-k">class</span> <span class="pl-en">CommandCallbacks</span>: <span class="pl-k">public</span> <span class="pl-en">BLECharacteristicCallbacks</span> {
+    <span class="pl-k">void</span> <span class="pl-en">onWrite</span>(BLECharacteristic *pCharacteristic) {
+      std::string value = pCharacteristic-&gt;<span class="pl-c1">getValue</span>();
+      <span class="pl-k">if</span> (value.<span class="pl-c1">length</span>() &gt; <span class="pl-c1">0</span>) {
+        <span class="pl-c1">uint8_t</span> command = value[<span class="pl-c1">0</span>];
+        
+        <span class="pl-k">switch</span>(command) {
+          <span class="pl-k">case</span> <span class="pl-c1">0x01</span>: <span class="pl-c"><span class="pl-c">//</span> Forward</span>
+            <span class="pl-c"><span class="pl-c">//</span> Your motor forward code</span>
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x02</span>: <span class="pl-c"><span class="pl-c">//</span> Backward</span>
+            <span class="pl-c"><span class="pl-c">//</span> Your motor backward code</span>
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x03</span>: <span class="pl-c"><span class="pl-c">//</span> Stop</span>
+            <span class="pl-c"><span class="pl-c">//</span> Your motor stop code</span>
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x04</span>: <span class="pl-c"><span class="pl-c">//</span> Left</span>
+            <span class="pl-c"><span class="pl-c">//</span> Your left turn code</span>
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x05</span>: <span class="pl-c"><span class="pl-c">//</span> Right</span>
+            <span class="pl-c"><span class="pl-c">//</span> Your right turn code</span>
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x10</span>: <span class="pl-c"><span class="pl-c">//</span> Light On</span>
+            <span class="pl-c1">digitalWrite</span>(<span class="pl-c1">LED_PIN</span>, <span class="pl-c1">HIGH</span>);
+            <span class="pl-k">break</span>;
+          <span class="pl-k">case</span> <span class="pl-c1">0x11</span>: <span class="pl-c"><span class="pl-c">//</span> Light Off</span>
+            <span class="pl-c1">digitalWrite</span>(<span class="pl-c1">LED_PIN</span>, <span class="pl-c1">LOW</span>);
+            <span class="pl-k">break</span>;
+        }
+      }
+    }
+};
+
+<span class="pl-k">void</span> <span class="pl-en">setup</span>() {
+  <span class="pl-c1">BLEDevice::init</span>(<span class="pl-s"><span class="pl-pds">"</span>ESP32 Gamepad Target<span class="pl-pds">"</span></span>);
+  BLEServer *pServer = <span class="pl-c1">BLEDevice::createServer</span>();
+  BLEService *pService = pServer-&gt;<span class="pl-c1">createService</span>(<span class="pl-c1">SERVICE_UUID</span>);
+  
+  BLECharacteristic *pCharacteristic = pService-&gt;<span class="pl-c1">createCharacteristic</span>(
+    <span class="pl-c1">CHARACTERISTIC_UUID</span>,
+    BLECharacteristic::<span class="pl-c1">PROPERTY_WRITE</span>
+  );
+  
+  pCharacteristic-&gt;<span class="pl-c1">setCallbacks</span>(<span class="pl-k">new</span> <span class="pl-c1">CommandCallbacks</span>());
+  pService-&gt;<span class="pl-c1">start</span>();
+  
+  BLEAdvertising *pAdvertising = <span class="pl-c1">BLEDevice::getAdvertising</span>();
+  pAdvertising-&gt;<span class="pl-c1">addServiceUUID</span>(<span class="pl-c1">SERVICE_UUID</span>);
+  pAdvertising-&gt;<span class="pl-c1">start</span>();
+}
+
+<span class="pl-k">void</span> <span class="pl-en">loop</span>() {
+  <span class="pl-c1">delay</span>(<span class="pl-c1">1000</span>);
+}</pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Mobile Device Setup (IMPORTANT!)</h2><a id="user-content-mobile-device-setup-important" class="anchor" aria-label="Permalink: Mobile Device Setup (IMPORTANT!)" href="#mobile-device-setup-important"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">For Android:</h3><a id="user-content-for-android" class="anchor" aria-label="Permalink: For Android:" href="#for-android"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><strong>Use Chrome browser</strong> (version 56+)</li>
+<li><strong>HTTPS is required</strong> for Bluetooth on mobile
+<ul dir="auto">
+<li>Option A: Deploy to HTTPS hosting (recommended)</li>
+<li>Option B: Use ngrok or similar tunneling service</li>
+<li>Option C: Use <strong>Bluefy browser</strong> (supports HTTP Bluetooth)</li>
+</ul>
+</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">To use ngrok for testing:</h3><a id="user-content-to-use-ngrok-for-testing" class="anchor" aria-label="Permalink: To use ngrok for testing:" href="#to-use-ngrok-for-testing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="# Install ngrok from https://ngrok.com
+pnpm dev    # Start dev server on port 5173
+ngrok http 5173   # In another terminal
+# Use the https:// URL provided by ngrok on your phone"><pre><span class="pl-c"><span class="pl-c">#</span> Install ngrok from https://ngrok.com</span>
+pnpm dev    <span class="pl-c"><span class="pl-c">#</span> Start dev server on port 5173</span>
+ngrok http 5173   <span class="pl-c"><span class="pl-c">#</span> In another terminal</span>
+<span class="pl-c"><span class="pl-c">#</span> Use the https:// URL provided by ngrok on your phone</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">For iOS:</h3><a id="user-content-for-ios" class="anchor" aria-label="Permalink: For iOS:" href="#for-ios"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>Web Bluetooth is NOT supported</strong> on iOS Safari</li>
+<li>Use <strong>Bluefy browser</strong> from App Store (paid app)</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Troubleshooting</h2><a id="user-content-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#troubleshooting"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">"Your browser does not support Web Bluetooth"</h3><a id="user-content-your-browser-does-not-support-web-bluetooth" class="anchor" aria-label="Permalink: &quot;Your browser does not support Web Bluetooth&quot;" href="#your-browser-does-not-support-web-bluetooth"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Use Chrome or Edge browser on desktop</li>
+<li>On Android: Use Chrome or Bluefy browser</li>
+<li>On iOS: Use Bluefy browser (Web Bluetooth not in Safari)</li>
+<li><strong>Mobile requires HTTPS</strong> - use ngrok or deploy to HTTPS hosting</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">"Device not found"</h3><a id="user-content-device-not-found" class="anchor" aria-label="Permalink: &quot;Device not found&quot;" href="#device-not-found"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Verify ESP32 is powered on and advertising</li>
+<li>Check the device name matches exactly: <code>ESP32 Gamepad Target</code></li>
+<li>Try power cycling the ESP32</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">"Connection lost"</h3><a id="user-content-connection-lost" class="anchor" aria-label="Permalink: &quot;Connection lost&quot;" href="#connection-lost"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Bluetooth range limited to ~10 meters</li>
+<li>Check ESP32 is still powered</li>
+<li>Try reconnecting using the "Connect to ESP32" button</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Commands not working</h3><a id="user-content-commands-not-working" class="anchor" aria-label="Permalink: Commands not working" href="#commands-not-working"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Verify Service and Characteristic UUIDs match exactly</li>
+<li>Check ESP32 firmware is correctly handling write callbacks</li>
+<li>Open browser DevTools (F12) and check Console for error messages</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">License</h2><a id="user-content-license" class="anchor" aria-label="Permalink: License" href="#license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">MIT - Feel free to use and modify for your projects!</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Credits</h2><a id="user-content-credits" class="anchor" aria-label="Permalink: Credits" href="#credits"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Built with Vite and vanilla JavaScript. No frameworks, just clean code! 🚀</p>
+</article></div></main></body></html>

@@ -1,0 +1,425 @@
+// The block world as plain data: what is where, how light falls, and which faces can be seen. No three.js, so the worker can run it too.
+import { SEA, SIGN, SPAWN } from './spot.js'
+import { settle } from './places.js'
+import { WIDE, hash, island, kindOf, noise, rough, smooth } from './island.js'
+
+export const W = WIDE, H = 64, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
+export const SUN = [-0.5, 0.7, 0.5].map(v => v / Math.hypot(0.5, 0.7, 0.5))
+
+export const TILE = Object.fromEntries('grassTop grassSide dirt stone cobble sand logSide logTop leaves planks brick glass lamp water snow snowSide coal gold bedrock weed poppy dandelion crack0 crack1 crack2 crack3 iron tableTop tableSide torch campfire farmland sprout wheat1 wheat2 wheat3 carrots3 potatoes3 lava wool furnaceTop furnaceSide furnaceFront furnaceLit chestTop chestSide chestFront ladder diamond emerald obsidian gravel tntTop tntSide doorLow doorHigh fire bookshelf clay sandstone sandstoneTop ice sapling copper redstone lapis deepslate cobbledDeep grassLow grassHigh cactusSide cactusTop cane vine deadbush cobweb sponge wetsponge pumpkinSide pumpkinTop melonSide melonTop stem1 stem2 beets3 lantern blanket ironBlock goldBlock diamondBlock emeraldBlock redstoneBlock lapisBlock copperBlock coalBlock rawIronBlock rawCopperBlock rawGoldBlock portal enderTop enderSide enderFront memory memoryTop lilac purple red orange yellow lime blue cyan black gray skinny brown pink cherry needles stonebricks neon neonpink'.split(' ').map((n, i) => [n, i]))
+/** The sides a block can look to, as numbers into SIDES. Blocks with a front come four times, one for each. */
+export const FACING = [0, 1, 4, 5]
+const turned = (name, tiles, front, more) => FACING.map((face, i) => ({ name: name + (i || ''), tiles, front, face, ...more }))
+const door = (name, tile, more) => FACING.map((face, i) => ({ name: name + (i || ''), tiles: [tile], face: more ? [5, 4, 0, 1][i] : face, see: true, thin: true, soft: more, slab: !more }))
+const crop = (name, tiles) => tiles.map((t, i) => ({ name: name + i, tiles: [t], see: true, soft: true, plant: true }))
+const cut = (name, tiles, boxes, more) => ({ name, tiles, boxes, see: true, ...more })
+/** The part of a cell towards a side, `deep` sixteenths thick, from y0 to y1. */
+const against = (side, deep, y0 = 0, y1 = 16) => ({ 0: [16 - deep, y0, 0, 16, y1, 16], 1: [0, y0, 0, deep, y1, 16], 4: [0, y0, 16 - deep, 16, y1, 16], 5: [0, y0, 0, 16, y1, deep] })[side]
+const faced = (name, tiles, boxes, more) => FACING.map((face, i) => cut(name + (i || ''), tiles, boxes(face), { face, ...more }))
+const swap = ([a, b, c, d, e, f, ...t]) => [c, b, a, f, e, d, ...t]   // the same box, lying the other way
+/** Half a bed: its two legs at the end towards `side`, the frame, and what lies on it. */
+const bedHalf = (side, ...on) => { const x = side < 2, [a, , b, c, , d] = against(side, 3); return [[a, 0, b, x ? c : 3, 3, x ? 3 : d, 'planks'], [x ? a : 13, 0, x ? 13 : b, c, 3, d, 'planks'], [0, 3, 0, 16, 5, 16, 'planks'], ...on] }
+const pillow = side => { const [a, , b, c, , d] = against(side, 7), x = side < 2; return [a + (side === 1 || !x ? 1 : 0) + (x ? 0 : 1), 9, b + (side === 5 || x ? 1 : 0) + (x ? 1 : 0), c - (side === 0 || !x ? 1 : 0) - (x ? 0 : 1), 10, d - (side === 4 || x ? 1 : 0) - (x ? 1 : 0), 'wool'] }
+const POST = [6, 0, 6, 10, 16, 10], GATE = [[0, 5, 7, 2, 16, 9], [14, 5, 7, 16, 16, 9]], SHUT = [...GATE, [2, 6, 7, 14, 9, 9], [2, 12, 7, 14, 15, 9], [6, 9, 7, 10, 12, 9]], AJAR = [...GATE, ...[0, 14].flatMap(x => [[x, 6, 9, x + 2, 9, 16], [x, 12, 9, x + 2, 15, 16]])], BOARD = [[7, 0, 7, 9, 8, 9], [1, 7, 7, 15, 15, 9]]
+// tiles: [top, side, bottom] or one for all. boxes: its shape in sixteenths of a cell, [x, y, z, x, y, z, its own tile], if it is not a full block. high: how high it stops us, if that is more than we see. stands: falls when what is under it goes. climb: a way up. see: light and sight pass. soft: we walk through it. plant: drawn as two crossed cards.
+// thin: a card on the wall behind it. slab: only as thick as that card. tall: how high we bump into it, 1 if not given. How hard they are to break is in items.js.
+export const BLOCKS = [
+  { name: 'air', see: true, soft: true },
+  { name: 'Grass', tiles: ['grassTop', 'grassSide', 'dirt'] },
+  { name: 'Dirt', tiles: ['dirt'] },
+  { name: 'Stone', tiles: ['stone'] },
+  { name: 'Cobblestone', tiles: ['cobble'] },
+  { name: 'Sand', tiles: ['sand'] },
+  { name: 'Log', tiles: ['logTop', 'logSide', 'logTop'] },
+  { name: 'Leaves', tiles: ['leaves'], see: true },
+  { name: 'Planks', tiles: ['planks'] },
+  { name: 'Brick', tiles: ['brick'] },
+  { name: 'Glass', tiles: ['glass'], see: true },
+  { name: 'Lamp', tiles: ['lamp'], glow: 15 },
+  { name: 'Water', tiles: ['water'], see: true, soft: true },
+  { name: 'Snow', tiles: ['snow'] },
+  { name: 'Coal', tiles: ['coal'] },
+  { name: 'Gold', tiles: ['gold'] },
+  { name: 'Bedrock', tiles: ['bedrock'] },
+  { name: 'Weed', tiles: ['weed'], see: true, soft: true, plant: true },
+  { name: 'Poppy', tiles: ['poppy'], see: true, soft: true, plant: true },
+  { name: 'Dandelion', tiles: ['dandelion'], see: true, soft: true, plant: true },
+  { name: 'Wall', tiles: ['planks'] }, { name: 'Post', tiles: ['logTop', 'logSide', 'logTop'] },   // hold up the map
+  { name: 'Iron', tiles: ['iron'] },
+  { name: 'Table', tiles: ['tableTop', 'tableSide', 'planks'] },
+  { name: 'Torch', tiles: ['torch'], see: true, soft: true, plant: true, glow: 14 },
+  { name: 'Campfire', tiles: ['campfire'], see: true, plant: true, glow: 15, tall: 0.44 },
+  { name: 'Farmland', tiles: ['farmland', 'dirt', 'dirt'], tall: 0.94 },
+  ...crop('Wheat', ['sprout', 'wheat1', 'wheat2', 'wheat3']), ...crop('Carrots', ['sprout', 'sprout', 'wheat1', 'carrots3']), ...crop('Potatoes', ['sprout', 'sprout', 'wheat1', 'potatoes3']),
+  { name: 'Lava', tiles: ['lava'], see: true, soft: true, glow: 15 },
+  { name: 'Wool', tiles: ['wool'] },
+  { name: 'LogX', tiles: ['logSide'], ends: 0 }, { name: 'LogZ', tiles: ['logSide'], ends: 4 },   // lying
+  ...turned('Furnace', ['furnaceTop', 'furnaceSide', 'furnaceTop'], 'furnaceFront'),
+  ...turned('Lit', ['furnaceTop', 'furnaceSide', 'furnaceTop'], 'furnaceLit', { glow: 13 }),
+  ...turned('Chest', ['chestTop', 'chestSide', 'chestTop'], 'chestFront'),
+  ...turned('Ladder', ['ladder'], 'ladder', { see: true, soft: true, thin: true, climb: true }),
+  ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ name: 'Flow' + n, tiles: ['water'], see: true, soft: true })), { name: 'Falls', tiles: ['water'], see: true, soft: true },   // running water: how far from its source
+  ...[2, 4, 6].map(n => ({ name: 'Lava' + n, tiles: ['lava'], see: true, soft: true, glow: 15 })), { name: 'LavaFalls', tiles: ['lava'], see: true, soft: true, glow: 15 },
+  { name: 'Diamond', tiles: ['diamond'] }, { name: 'Emerald', tiles: ['emerald'] }, { name: 'Obsidian', tiles: ['obsidian'] }, { name: 'Gravel', tiles: ['gravel'] }, { name: 'TNT', tiles: ['tntTop', 'tntSide', 'tntTop'] }, { name: 'Bookshelf', tiles: ['planks', 'bookshelf', 'planks'] },
+  { name: 'Fire', tiles: ['fire'], see: true, soft: true, plant: true, glow: 15 },
+  ...door('DoorA', 'doorLow'), ...door('DoorB', 'doorHigh'), ...door('DoorC', 'doorLow', true), ...door('DoorD', 'doorHigh', true),   // lower and upper half: closed, then open
+  { name: 'Clay', tiles: ['clay'] }, { name: 'Sandstone', tiles: ['sandstoneTop', 'sandstone', 'sandstoneTop'] }, { name: 'Ice', tiles: ['ice'] },
+  { name: 'Copper', tiles: ['copper'] }, { name: 'Redstone', tiles: ['redstone'] }, { name: 'Lapis', tiles: ['lapis'] }, { name: 'Deepslate', tiles: ['deepslate'] }, { name: 'CobbledDeepslate', tiles: ['cobbledDeep'] },
+  ...[['Sapling', 'sapling'], ['TallGrassA', 'grassLow'], ['TallGrassB', 'grassHigh'], ['SugarCane', 'cane'], ['DeadBush', 'deadbush'], ['Cobweb', 'cobweb', { web: true }]].map(([name, tile, more]) => ({ name, tiles: [tile], see: true, soft: true, plant: true, ...more })),
+  ...turned('Vine', ['vine'], 'vine', { see: true, soft: true, thin: true, climb: true }),
+  cut('Cactus', ['cactusTop', 'cactusSide', 'cactusTop'], [[1, 0, 1, 15, 16, 15]], { stands: true }), cut('SnowLayer', ['snow'], [[0, 0, 0, 16, 2, 16]], { soft: true, plant: true }),
+  cut('Fence', ['planks'], [POST], { high: 24, fence: true }), cut('Gate', ['planks'], SHUT, { high: 24, fence: true }), cut('GateX', ['planks'], SHUT.map(swap), { high: 24, fence: true }), cut('GateOpen', ['planks'], AJAR, { soft: true, fence: true }), cut('GateOpenX', ['planks'], AJAR.map(swap), { soft: true, fence: true }),
+  ...faced('Stairs', ['planks'], face => [[0, 0, 0, 16, 8, 16], against(face ^ 1, 8, 8)]), cut('Slab', ['planks'], [[0, 0, 0, 16, 8, 16]]),
+  ...faced('Trapdoor', ['planks'], () => [[0, 0, 0, 16, 3, 16]]), ...faced('TrapdoorOpen', ['planks'], face => [against(face ^ 1, 3)]),
+  cut('Sign', ['planks'], BOARD, { soft: true, stands: true }), cut('SignX', ['planks'], BOARD.map(swap), { soft: true, stands: true }),
+  ...faced('BedA', ['blanket'], face => bedHalf(face ^ 1, [0, 5, 0, 16, 9, 16])),
+  ...faced('BedB', ['blanket'], face => bedHalf(face, against(face ^ 1, 8, 5, 9), against(face, 8, 5, 9).concat('wool'), pillow(face))),   // foot and head; it looks the way from foot to head
+  cut('Lantern', ['lantern'], [[5, 0, 5, 11, 7, 11], [6, 7, 6, 10, 9, 10]], { stands: true, glow: 15 }),
+  { name: 'Sponge', tiles: ['sponge'] }, { name: 'WetSponge', tiles: ['wetsponge'] },
+  ...crop('Stem', ['sprout', 'stem1', 'stem2']), { name: 'Pumpkin', tiles: ['pumpkinTop', 'pumpkinSide', 'pumpkinTop'] }, ...crop('Vines', ['sprout', 'stem1', 'stem2']), { name: 'Melon', tiles: ['melonTop', 'melonSide', 'melonTop'] },   // the last stage is the fruit
+  ...crop('Beets', ['sprout', 'sprout', 'stem1', 'beets3']),
+  ...['iron', 'gold', 'diamond', 'emerald', 'redstone', 'lapis', 'copper', 'coal', 'rawIron', 'rawCopper', 'rawGold'].map(n => ({ name: n[0].toUpperCase() + n.slice(1) + 'Block', tiles: [n + 'Block'] })),
+  ...turned('EnderChest', ['enderTop', 'enderSide', 'enderTop'], 'enderFront', { glow: 7 }), cut('Memory', ['memoryTop', 'memory'], [[1, 0, 1, 15, 2, 15], [2, 2, 2, 14, 3, 14], [3, 3, 3, 13, 12, 13], [2, 12, 2, 14, 13, 14], [1, 13, 1, 15, 15, 15]], { glow: 12 }),   // Memory: a piece of the story, hidden on the island
+  { name: 'PortalX', tiles: ['portal'], see: true, soft: true, glow: 11 }, { name: 'PortalZ', tiles: ['portal'], see: true, soft: true, glow: 11 },   // the frame runs along x, or along z
+  ...'Lilac Purple Red Orange Yellow Lime Blue Cyan Black Gray Skinny Brown Pink'.split(' ').map(name => ({ name, tiles: [name.toLowerCase()] })),   // dyed wool
+  { name: 'Cherry', tiles: ['cherry'], see: true }, { name: 'Needles', tiles: ['needles'], see: true }, { name: 'StoneBricks', tiles: ['stonebricks'] }, { name: 'Neon', tiles: ['neon'], glow: 14 }, { name: 'NeonPink', tiles: ['neonpink'], glow: 14 }, cut('StoneSlab', ['stonebricks'], [[0, 0, 0, 16, 8, 16]]),
+]
+export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b.name.toLowerCase(), i]))
+export const AIR = ID.air
+const { water: WATER, bedrock: BEDROCK } = ID
+/** What grows on trees: light falls through it, dimmed. */
+export const LEAFY = Uint8Array.from(BLOCKS, b => +/^(Leaves|Cherry|Needles)$/.test(b.name))
+/** Water by block: 0 a source, 1 to 7 steps from it, 8 falling, -1 no water. */
+export const LEVEL = Int8Array.from(BLOCKS, b => b.name === 'Water' ? 0 : b.name === 'Falls' ? 8 : /^Flow/.test(b.name) ? +b.name[4] : -1)
+/** The same for lava, and for either of them. */
+export const HEAT = Int8Array.from(BLOCKS, b => b.name === 'Lava' ? 0 : b.name === 'LavaFalls' ? 8 : /^Lava\d/.test(b.name) ? +b.name[4] : -1)
+const FLUID = Uint8Array.from(BLOCKS, (_, i) => LEVEL[i] >= 0 ? 1 : HEAT[i] >= 0 ? 2 : 0)
+/** How high water or lava stands in its cell, with no water above it. */
+export const brim = id => (8 - ((FLUID[id] > 1 ? HEAT : LEVEL)[id] & 7)) / 9
+const SEE = Uint8Array.from(BLOCKS, b => +!!b.see), PLANT = Uint8Array.from(BLOCKS, b => +!!b.plant), THIN = Uint8Array.from(BLOCKS, b => +!!b.thin), GLOW = Uint8Array.from(BLOCKS, b => b.glow || 0)
+/** The tile on each of the six sides. */
+export const TILES = BLOCKS.map(({ tiles: t, front, face, ends }) => t && [0, 1, 2, 3, 4, 5].map(side => TILE[side === face && front ? front : side >> 1 === ends / 2 ? 'logTop' : side === 2 ? t[0] : side === 3 ? t[2] ?? t[0] : t[1] ?? t[0]]))
+
+// ---- shapes that are not a full block
+const CUT = Uint8Array.from(BLOCKS, b => +!!b.boxes), WHOLE = [0, 0, 0, 16, 16, 16]
+const RAILS = { 0: [[10, 6, 7, 16, 9, 9], [10, 12, 7, 16, 15, 9]], 1: [[0, 6, 7, 6, 9, 9], [0, 12, 7, 6, 15, 9]], 4: [[7, 6, 10, 9, 9, 16], [7, 12, 10, 9, 15, 16]], 5: [[7, 6, 0, 9, 9, 6], [7, 12, 0, 9, 15, 6]] }
+BLOCKS[ID.fence].show = [[6, 0, 0, 10, 16, 4], [6, 0, 12, 10, 16, 16], [7, 6, 4, 9, 9, 12], [7, 12, 4, 9, 15, 12]]   // in a slot and in the hand
+/** Every box there is, by number: the faces name theirs. Number 0 is the full block. */
+export const BOXES = [WHOLE]
+const boxNumber = new Map([[WHOLE.join(), 0]]), numberOf = box => { const k = box.slice(0, 6).join(); if (!boxNumber.has(k)) { boxNumber.set(k, BOXES.length); BOXES.push(box.slice(0, 6)) } return boxNumber.get(k) }
+for (const box of [...BLOCKS.flatMap(b => b.boxes || []), ...Object.values(RAILS).flat()]) numberOf(box)
+/** The boxes of the block at x, y, z, in sixteenths. A fence reaches out to what is beside it. */
+export function boxesAt(get, x, y, z) {
+  const id = get(x, y, z), { boxes } = BLOCKS[id]
+  if (id !== ID.fence) return boxes || [WHOLE]
+  return [...boxes, ...FACING.flatMap(side => { const [i, , k] = SIDES[side].n, n = get(x + i, y, z + k); return BLOCKS[n].fence || !SEE[n] ? RAILS[side] : [] })]
+}
+const NOTHING = [], unit = b => b.slice(0, 6).map(v => v / 16)
+const FIRM = BLOCKS.map(b => b.soft ? NOTHING : (b.slab ? [against([0, 1, 4, 5][FACING.indexOf(b.face)] ^ 1, 3)] : b.boxes || [[0, 0, 0, 16, 16 * (b.tall ?? 1), 16]]).map(([a, y, c, d, e, f]) => unit([a, y, c, d, b.high || e, f])))
+/** What stops a body there: boxes in cells, from the corner of its own. */
+export const firmAt = (get, x, y, z) => { const id = get(x, y, z); return id === ID.fence ? boxesAt(get, x, y, z).map(([a, , c, d, , f]) => unit([a, 0, c, d, 24, f])) : FIRM[id] }
+
+export const inside = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < W && z < W && y < H
+export const at = (x, y, z) => x + z * W + y * W * W
+
+// ---- the shape of the land
+const { min, max, hypot, floor, abs, round } = Math
+/** A tree with its foot at x, y, z: [[x, y, z, id], ...]. */
+export function tree(x, y0, z, trunk) {
+  const cells = []
+  for (let y = trunk - 2; y <= trunk + 1; y++) {
+    const r = y < trunk ? 2 : 1
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if (!(abs(i) === r && abs(j) === r && (y > trunk || hash(x + i, y, z + j) < 0.5))) cells.push([x + i, y0 + y, z + j, ID.leaves])
+  }
+  for (let y = 0; y < trunk; y++) cells.push([x, y0 + y, z, ID.log])
+  return cells
+}
+/** The other trees: 'pine', a cone; 'blossom', a wide pink crown; 'palm', a bent trunk with a star on top. */
+export function grove(kind, x, y0, z) {
+  const cells = [], r = hash(x, 21, z), put = (i, y, k, id) => cells.push([x + i, y0 + y, z + k, id])
+  if (kind === 'pine') {
+    const high = 8 + floor(r * 5)
+    for (let y = 2; y <= high; y++) { const w = y === high ? 0 : min(3, ((high - y) * 0.42 + 0.4) * ((high - y) % 2 ? 1 : 0.62)); for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) if (hypot(i, k) <= w + 0.35) put(i, y, k, ID.needles) }
+    for (let y = 0; y < high; y++) put(0, y, 0, ID.log)
+  } else if (kind === 'blossom') {
+    const high = 5 + floor(r * 2)
+    for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) for (let y = -2; y <= 2; y++) if ((i * i + k * k) / 15 + (y + (hypot(i, k) > 3 ? 1 : 0)) ** 2 / 4.6 + hash(x + i, y, z + k) * 0.3 < 1.12) put(i, high + y, k, ID.cherry)
+    for (let y = 0; y < high + 1; y++) put(0, y, 0, ID.log)
+    for (const [i, k] of r < 0.5 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) put(i, high - 2, k, i ? ID.logx : ID.logz)
+  } else {
+    const high = 7 + floor(r * 3), dx = r < 0.5 ? 1 : -1, lean = y => round(y * y / high / high * 2.4) * dx, cx = lean(high)
+    for (let y = 0; y < high; y++) put(lean(y), y, 0, ID.log)
+    put(cx, high, 0, ID.leaves)
+    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) for (let n = 1; n < (i && k ? 3 : 5); n++) put(cx + i * n, high - floor(n * n / 7), k * n, ID.leaves)
+  }
+  return cells
+}
+
+
+export const ORES = new Set([ID.coal, ID.iron, ID.gold, ID.diamond, ID.emerald, ID.copper, ID.redstone, ID.lapis])
+/**
+ * Where ore lies: a map from cell to block. The numbers in `salt` are the server's secret, so nobody can work out from the page what is under their feet.
+ * blocks: an island without ore; only its own stone turns to ore.
+ */
+export function scatter(blocks, [a, b, c]) {
+  const ores = new Map()
+  for (let i = W * W; i < W * W * 46; i++) {
+    const deep = blocks[i] === ID.deepslate
+    if (!deep && blocks[i] !== ID.stone) continue
+    const x = i % W, z = floor(i / W) % W, y = floor(i / W / W), r = hash((x >> 1) ^ a, (y >> 1) ^ b, (z >> 1) ^ c)
+    if (hash(x ^ c, y ^ a, z ^ b) > 0.7) continue
+    let id = r < 0.022 ? ID.coal : r > 0.45 && r < 0.475 ? ID.iron : r > 0.99 && y < 26 ? ID.gold : r > 0.7 && r < 0.7035 && y < 14 ? ID.diamond : r > 0.8 && r < 0.808 && y > 28 ? ID.emerald : r > 0.3 && r < 0.318 && y > 10 ? ID.copper : r > 0.2 && r < 0.216 && y < 16 ? ID.redstone : r > 0.55 && r < 0.558 && y < 26 ? ID.lapis : 0
+    if (!id && x > 113 && x < 146 && z > 43 && z < 72 && y < 18 && r > 0.6 && r < 0.69 && AROUND.some(([i, j, k]) => blocks[at(x + i, y + j, z + k)] === AIR)) id = r < 0.63 ? ID.diamond : r < 0.65 ? ID.gold : ID.iron   // riches in the walls of the hall
+    if (id) ores.set(i, id)
+  }
+  return ores
+}
+
+/** Which cells people built, not nature: 1 for each. Filled by generate. */
+export let built = null
+const WILD = /^(air|grass|dirt|sand|water|lava|cobweb|obsidian|fire)$/   // what the builders also lay down, but nobody would miss
+const lasts = (id, y) => +!(WILD.test(BLOCKS[id].name.toLowerCase()) && !(id === ID.obsidian && y > SEA) || BLOCKS[id].plant && id !== ID.torch && id !== ID.campfire)
+
+/** The island, without ore: see scatter. */
+export function generate() {
+  built = new Uint8Array(W * W * H)
+  const blocks = new Uint8Array(W * W * H), { tall, road, pad, land } = island(), kinds = Array.from({ length: W * W }, (_, i) => kindOf(i % W, floor(i / W)))
+  const top = (x, z) => tall[min(W - 1, max(0, x)) + min(W - 1, max(0, z)) * W]
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+    const h = top(x, z), steep = max(abs(top(x - 1, z) - top(x + 1, z)), abs(top(x, z - 1) - top(x, z + 1))) > 3, snow = h > 43 + 5 * hash(x, 7, z), beach = h <= SEA + 1 || kinds[x + z * W] === 'desert', clay = h < SEA && h > SEA - 7 && rough(x + 200, z, 11) > 0.6, ice = snow && rough(x, z + 90, 8) > 0.62
+    for (let y = 0; y <= max(h, SEA); y++) {
+      let b = AIR
+      if (y > h) b = WATER
+      else if (y === 0) b = BEDROCK
+      else if (y > h - 4 && !(steep && h > SEA + 5)) b = beach ? (clay ? ID.clay : ID.sand) : y < h ? (h > 38 ? ID.stone : ID.dirt) : snow ? (ice ? ID.ice : ID.snow) : ID.grass
+      else {
+        b = ID.stone
+        const ore = hash(x >> 1, (y >> 1) + 900, z >> 1)
+        if (hash(x, y, z) < 0.7 && ore > 0.6 && ore < 0.625) b = ID.gravel
+        if (beach && y > h - 8) b = ID.sandstone
+      }
+      // caves: where two noises are both near their middle, long tunnels run. Never into the sea.
+      if (y > 1 && y <= h && (h > SEA + 3 && min(road[x + z * W], pad[x + z * W] + 6) > 16 || y < h - 5)) {
+        const p = noise(x / 13, y / 8, z / 13) - 0.5, q = noise(x / 13 + 70, y / 8, z / 13 + 70) - 0.5
+        const hall = noise(x / 19 + 9, y / 9, z / 19 + 30)   // and here and there a tunnel opens into a hall
+        if (p * p + q * q < 0.0055 || hall > 0.8 && h - y > 6) b = y < 7 ? ID.lava : AIR; else if (y < 8 && p * p + q * q < 0.0085 && b === ID.stone && hash(x, y, z + 9) < 0.15) b = ID.obsidian
+      }
+      blocks[at(x, y, z)] = b
+    }
+  }
+  settle({ get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID })
+  for (let i = 0; i < W * W * 13; i++) if (blocks[i] === ID.stone && floor(i / W / W) < 8 + hash(i % W, 11, i) * 4) blocks[i] = ID.deepslate   // the deep
+  /** How much room there is around: 0 on the road or on level ground. */
+  const clear = (x, z) => min(road[x + z * W] - 3, pad[x + z * W], x > SIGN.x - 8 && x < SIGN.x + SIGN.w + 4 && z > SIGN.z - 5 && z < SPAWN[2] + 9 ? 0 : 99)
+  for (let x = SIGN.x - 1; x <= SIGN.x + SIGN.w; x++) {
+    const post = x < SIGN.x || x === SIGN.x + SIGN.w, roof = floor(SIGN.y + SIGN.h)
+    for (let y = min(roof, top(x, SIGN.z - 1)); y <= roof + post; y++) { const c = at(x, y, SIGN.z - 1); blocks[c] = y > roof ? ID.lamp : post ? ID.post : ID.wall; built[c] = 1 }
+  }
+  for (let gz = 0; gz < W; gz += 6) for (let gx = 0; gx < W; gx += 6) {
+    const x = gx + floor(hash(gx, 1, gz) * 6), z = gz + floor(hash(gx, 2, gz) * 6)
+    const kind = kinds[x + z * W], thick = smooth(0.42, 0.62, rough(x, z, 30))
+    if (x < 6 || z < 6 || x > W - 7 || z > W - 7 || clear(x, z) < (kind === 'blossom' ? 1.5 : 3.5) || kind === 'desert' || hash(gx, 3, gz) > (kind === 'blossom' ? 0.75 : kind === 'pine' ? 0.1 + 0.7 * thick : kind === 'palm' ? 0.22 : 0.03 + 0.65 * thick)) continue
+    const h = top(x, z), trunk = 4 + floor(hash(gx, 4, gz) * 3)
+    if (![ID.grass, kind === 'palm' && ID.sand].includes(blocks[at(x, h, z)]) || h > 44 || blocks[at(x, h + 1, z)]) continue
+    for (const [i, y, k, id] of kind === 'oak' ? tree(x, h + 1, z, trunk) : grove(kind, x, h + 1, z)) if (inside(i, y, k) && (id === ID.log || !blocks[at(i, y, k)])) blocks[at(i, y, k)] = id
+    if (kind === 'palm') continue
+    if (kind === 'oak' && hash(gx, 6, gz) > 0.75) FACING.forEach((side, i) => { const [a, , c] = SIDES[side].n; if (hash(x + a, 8, z + c) > 0.4) for (let y = h + 2; y < h + trunk - 1; y++) if (!blocks[at(x + a, y, z + c)]) blocks[at(x + a, y, z + c)] = ID.vine + i })
+    blocks[at(x, h, z)] = ID.dirt
+  }
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+    const h = top(x, z), c = at(x, h + 1, z), r = hash(x, 5, z)
+    if (blocks[c] || road[x + z * W] < 3 || x >= SIGN.x && x < SIGN.x + SIGN.w && z >= SIGN.z && z < SIGN.z + 3 || pad[x + z * W] < 0 && kinds[x + z * W] !== 'blossom') continue
+    const on = blocks[at(x, h, z)], near = FACING.map(side => SIDES[side].n).filter(([i, , k]) => inside(x + i, h, z + k)), shore = near.some(([i, , k]) => blocks[at(x + i, h, z + k)] === WATER)
+    if (shore && (on === ID.grass || on === ID.sand) && rough(x + 40, z, 7) > 0.68 && r < 0.5) { for (let y = 0; y < 2 + floor(r * 3); y++) blocks[at(x, h + 1 + y, z)] = ID.sugarcane; continue }
+    if (on === ID.sand && h >= SEA) {
+      if (r < 0.006 && clear(x, z) > 3 && near.every(([i, , k]) => !blocks[at(x + i, h + 1, z + k)])) for (let y = 0; y < 1 + floor(r * 480); y++) blocks[at(x, h + 1 + y, z)] = ID.cactus
+      else if (r > 0.993) blocks[c] = ID.deadbush
+      continue
+    }
+    if (h > 38 && h > 40 + 3 * hash(x, 9, z) && [ID.grass, ID.stone].includes(on)) { blocks[c] = ID.snowlayer; continue }
+    if (on !== ID.grass) continue
+    if (r > 0.13 && r < 0.14 && !blocks[c + W * W]) { blocks[c] = ID.tallgrassa; blocks[c + W * W] = ID.tallgrassb; continue }
+    if (r > 0.2 && r < 0.26 && rough(x, z + 700, 9) > 0.62) { blocks[c] = rough(x + 90, z, 30) > 0.5 ? ID.pumpkin : ID.melon; continue }
+    const flowers = rough(x + 60, z + 20, 12) > 0.62 ? 0.12 : 0.004   // they stand in patches
+    if (r < 0.07) blocks[c] = ID.weed; else if (r > 1 - flowers / 2) blocks[c] = ID.poppy; else if (r > 1 - flowers) blocks[c] = ID.dandelion
+  }
+  return blocks
+}
+
+// ---- light: 15 in the open, one less with every step into the dark; lamps the same, in a channel of their own
+const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+const passes = b => FLUID[b] || LEAFY[b] ? 2 : 1
+/** Works out sky and lamp light afresh between the columns x0..x1, z0..z1, from what is in there and what shines in from outside. */
+export function relight({ blocks, sky, lamp }, x0 = 0, z0 = 0, x1 = W - 1, z1 = W - 1) {
+  const spread = (light, queue) => {
+    for (let n = 0; n < queue.length; n++) {
+      const c = queue[n], x = c % W, z = floor(c / W) % W, y = floor(c / (W * W)), l = light[c]
+      if (l < 2) continue
+      for (const [i, j, k] of AROUND) {
+        const a = x + i, b = y + j, d = z + k
+        if (a < x0 || a > x1 || d < z0 || d > z1 || b < 0 || b >= H) continue
+        const to = at(a, b, d), id = blocks[to]
+        if (SEE[id] && light[to] < l - passes(id)) { light[to] = l - passes(id); queue.push(to) }
+      }
+    }
+  }
+  const down = [], glow = [], wide = x1 - x0 + 1, open = new Uint8Array(wide * (z1 - z0 + 1))   // open: how far down each column is in full light
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    let l = 15, full = 0
+    for (let y = H - 1; y >= 0; y--) {
+      const c = at(x, y, z), id = blocks[c]
+      if (!SEE[id]) l = 0; else if (passes(id) > 1) l = max(0, l - 2)
+      if (l < 15 && !full) full = y + 1
+      sky[c] = l
+      lamp[c] = GLOW[id]
+      if (GLOW[id]) glow.push(c)
+      if (l && l < 15) down.push(c)
+    }
+    open[x - x0 + (z - z0) * wide] = full
+  }
+  // full light only matters where a neighbour is not in full light itself
+  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+    const own = open[x - x0 + (z - z0) * wide]
+    let high = own + 1
+    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + i >= x0 && x + i <= x1 && z + k >= z0 && z + k <= z1) high = max(high, open[x + i - x0 + (z + k - z0) * wide])
+    for (let y = own; y < min(H, high); y++) down.push(at(x, y, z))
+  }
+  for (let y = 0; y < H; y++) {   // from outside
+    const edge = (x, z) => { if (inside(x, y, z)) { const c = at(x, y, z); if (sky[c] > 1) down.push(c); if (lamp[c] > 1) glow.push(c) } }
+    for (let x = x0; x <= x1; x++) { edge(x, z0 - 1); edge(x, z1 + 1) }
+    for (let z = z0; z <= z1; z++) { edge(x0 - 1, z); edge(x1 + 1, z) }
+  }
+  spread(sky, down)
+  spread(lamp, glow)
+}
+
+/** Walks the grid from a point. visit(x, y, z, face) returns true to stop. */
+export function walk([ox, oy, oz], [dx, dy, dz], far, visit) {
+  let x = floor(ox), y = floor(oy), z = floor(oz), face = null
+  const sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz), step = (o, d, s) => s ? ((s > 0 ? floor(o) + 1 : floor(o)) - o) / d : Infinity
+  let tx = step(ox, dx, sx), ty = step(oy, dy, sy), tz = step(oz, dz, sz)
+  for (;;) {
+    if (visit(x, y, z, face)) return true
+    const t = min(tx, ty, tz)
+    if (t > far) return false
+    if (t === tx) { x += sx; tx += 1 / abs(dx); face = [-sx, 0, 0] } else if (t === ty) { y += sy; ty += 1 / abs(dy); face = [0, -sy, 0] } else { z += sz; tz += 1 / abs(dz); face = [0, 0, -sz] }
+  }
+}
+
+// ---- faces. For each side: normal, the direction the picture runs right, and up (right x up = normal)
+export const SIDES = [
+  { n: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0] }, { n: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
+  { n: [0, 1, 0], u: [1, 0, 0], v: [0, 0, -1] }, { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1] },
+  { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
+]
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], SHADE = [0.42, 0.62, 0.82, 1]
+export const STRIDE = 20, WET_STRIDE = 20   // bytes per face: x % 16 + 16 (tile / 32) + 128 under water, y + 64 thin + 128 flag, z + 128 if x > 15, side + 8 (tile % 32); then sky, sun and lamp light for its four corners; then for water how high it stands there, for the rest the number of its box and three free bytes
+
+/** All faces of one chunk that can be seen: { solid, water }, both Uint8Array. */
+export function mesh(land, cx, cz) {
+  const { blocks, sky, lamp } = land
+  const X = cx * CHUNK, Z = cz * CHUNK, solid = [], water = []
+  const get = (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : y > SEA ? AIR : BEDROCK
+  // each cell is asked for many times whether the sun reaches it, so remember: 0 unknown, 1 no, 2 yes. edit() forgets what it changes
+  const known = land.sunny ??= new Uint8Array(blocks.length)
+  let hit
+  /** How high the water stands where four cells meet: they share it, so the surface has no steps. */
+  const rim = (x, y, z, kind) => {
+    let sum = 0, n = 0
+    for (const [i, k] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+      const id = get(x + i, y, z + k)
+      if (FLUID[id] === kind) { if (FLUID[get(x + i, y + 1, z + k)] === kind) return 1; const h = brim(id), w = h > 0.8 ? 10 : 1; sum += h * w; n += w } else if (SEE[id]) n++
+    }
+    return sum / n
+  }
+  const lit = (x, y, z) => {
+    const c = at(x, y, z)
+    if (!known[c]) {
+      hit = false
+      walk([x + 0.5, y + 0.5, z + 0.5], SUN, 70, (a, b, d) => { if (!inside(a, b, d)) return true; const id = blocks[at(a, b, d)]; return hit = !SEE[id] || (LEAFY[id] && (a !== x || b !== y || d !== z)) })
+      known[c] = hit ? 1 : 2
+    }
+    return known[c] - 1
+  }
+  for (let y = 0; y < H; y++) for (let z = Z; z < Z + CHUNK; z++) for (let x = X; x < X + CHUNK; x++) {
+    const b = blocks[at(x, y, z)]
+    if (!b) continue
+    if (CUT[b]) {
+      const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17].flatMap(v => [v, v, v, v])
+      for (const box of boxesAt(get, x, y, z)) for (let side = 0; side < 6; side++) {
+        const { n } = SIDES[side], k = side >> 1, tile = box[6] ? TILE[box[6]] : TILES[b][side]
+        if (box[side & 1 ? k : k + 3] === (side & 1 ? 0 : 16) && !SEE[get(x + n[0], y + n[1], z + n[2])]) continue
+        solid.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), 0, 0, 0)
+      }
+      continue
+    }
+    if (PLANT[b] || THIN[b]) {
+      const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17]
+      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, 0, 0, 0)
+      continue
+    }
+    if (b === ID.portalx || b === ID.portalz) {   // one sheet through the middle, seen from both sides (world.js)
+      const c = at(x, y, z), side = b === ID.portalx ? 4 : 0, tile = TILES[b][0]
+      water.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...[sky[c] * 17, 0, 255].flatMap(v => [v, v, v, v]), ...CORNERS.map(([, j]) => j > 0 ? 255 : 0))
+      continue
+    }
+    for (let side = 0; side < 6; side++) {
+      const { n, u, v } = SIDES[side], fx = x + n[0], fz = z + n[2], f = get(fx, y + n[1], fz), wet = FLUID[b] > 0, lid = wet && side === 2 && !SEE[f]   // lid: a block right above water that does not reach it
+      if (!SEE[f] && !lid || f === b || wet && FLUID[f] === FLUID[b]) continue
+      const fy = lid ? y : y + n[1], out = wet ? water : solid, light = [], dark = []
+      for (const [i, j] of CORNERS) {
+        // the four cells that meet at this corner, in front of the face
+        const s1 = [fx + u[0] * i, fy + u[1] * i, fz + u[2] * i], s2 = [fx + v[0] * j, fy + v[1] * j, fz + v[2] * j], s3 = [s1[0] + v[0] * j, s1[1] + v[1] * j, s1[2] + v[2] * j]
+        const g1 = get(...s1), g2 = get(...s2), g3 = get(...s3), h1 = !SEE[g1], h2 = !SEE[g2], h3 = !SEE[g3] || (h1 && h2)
+        let a = 0, s = 0, o = 0, k = 0
+        const take = (px, py, pz) => { k++; if (py >= H || !inside(px, py, pz)) { a += 15; s++ } else { const c = at(px, py, pz); a += sky[c]; o += lamp[c]; s += lit(px, py, pz) } }
+        take(fx, fy, fz)
+        if (!h1) take(...s1)
+        if (!h2) take(...s2)
+        if (!h3) take(...s3)
+        const ao = wet ? 1 : SHADE[h1 && h2 ? 0 : 3 - h1 - h2 - h3]
+        dark.push(ao)
+        light.push([a / k * 17 * ao, s / k * 255 * (0.5 + 0.5 * ao), o / k * 17 * (0.4 + 0.6 * ao)])
+      }
+      const flag = !wet && dark[0] + dark[2] < dark[1] + dark[3]   // split along the other diagonal
+      const tile = TILES[b][side]
+      out.push((x - X & 15) + 16 * (tile >> 5) + (LEVEL[f] >= 0 ? 128 : 0), y + (flag ? 128 : 0) + (b === ID.farmland && side === 2 ? 64 : 0), z - Z + (x - X & 16) * 8, side + 8 * (tile & 31))
+      for (let c = 0; c < 3; c++) for (const l of light) out.push(l[c])
+      if (wet) for (const [i, j] of CORNERS) out.push(n[1] + v[1] * j > 0 ? rim(x + (1 + n[0] + u[0] * i + v[0] * j) / 2, y, z + (1 + n[2] + u[2] * i + v[2] * j) / 2, FLUID[b]) * 255 : 0)
+      else out.push(0, 0, 0, 0)
+    }
+  }
+  return { solid: Uint8Array.from(solid), water: Uint8Array.from(water) }
+}
+
+// ---- seen from above
+const GROUND = { grass: [118, 158, 74], dirt: [134, 96, 67], sand: [219, 199, 142], snow: [240, 244, 246], leaves: [66, 108, 48], log: [96, 70, 42], planks: [176, 138, 84], brick: [156, 82, 66], lamp: [250, 208, 110], glass: [196, 222, 228], wall: [150, 60, 40], post: [150, 60, 40], water: [122, 160, 164], lava: [226, 98, 28], farmland: [104, 72, 48], wool: [236, 236, 236], table: [150, 110, 64], chest: [160, 112, 50], gravel: [150, 142, 136], tnt: [200, 60, 44], bookshelf: [176, 138, 84], lilac: [183, 163, 224], purple: [122, 62, 190], red: [190, 44, 40], orange: [232, 128, 40], yellow: [244, 204, 62], lime: [112, 190, 50], blue: [58, 84, 176], cyan: [40, 160, 170], black: [30, 30, 36], gray: [92, 96, 104], skinny: [214, 162, 124], brown: [92, 62, 40], pink: [238, 140, 178], cherry: [244, 176, 206], needles: [44, 84, 58], stonebricks: [132, 132, 134], stoneslab: [140, 140, 142], neon: [90, 240, 255], neonpink: [255, 110, 220], portalx: [150, 70, 220], ironblock: [220, 220, 220], goldblock: [246, 208, 64], diamondblock: [95, 226, 218], logx: [96, 70, 42], logz: [96, 70, 42], clay: [160, 166, 178], sandstone: [216, 203, 155], ice: [150, 190, 245], cactus: [84, 128, 50], pumpkin: [214, 122, 28], melon: [110, 146, 40], slab: [176, 138, 84], stairs: [176, 138, 84], stairs1: [176, 138, 84], stairs2: [176, 138, 84], stairs3: [176, 138, 84], fence: [176, 138, 84], sponge: [200, 196, 74], deepslate: [80, 80, 84], obsidian: [28, 20, 40], memory: [190, 120, 255], enderchest: [24, 44, 48], portalx: [110, 40, 190], portalz: [110, 40, 190], ironblock: [220, 220, 220], goldblock: [248, 212, 70], diamondblock: [110, 230, 224] }
+const COLOR = BLOCKS.map((b, i) => GROUND[FLUID[i] ? ['', 'water', 'lava'][FLUID[i]] : b.name.toLowerCase()] || [140, 140, 136])
+/** The highest block of a column that is not a plant. */
+export const summit = (blocks, x, z) => { let y = H - 1; while (y && (!blocks[at(x, y, z)] || PLANT[blocks[at(x, y, z)]] || THIN[blocks[at(x, y, z)]])) y--; return y }
+/** Colour of a column on a map: a step up from the north is lit, a step down in shade. */
+export function above(blocks, x, z) {
+  const y = summit(blocks, x, z), rise = z ? y - summit(blocks, x, z - 1) : 0, k = rise > 0 ? 1.1 : rise < 0 ? 0.84 : 1
+  return COLOR[blocks[at(x, y, z)]].map(v => v * k)
+}
+
+/** Changes blocks: [[x, y, z, id], ...], close together. Returns the chunks (x + z * 100) to draw again: near at once, far when there is time. */
+export function edit(land, cells) {
+  const { blocks, sky, lamp } = land, xs = cells.map(c => c[0]), zs = cells.map(c => c[2]), near = new Set(), far = new Set(), shades = id => !SEE[id] || LEAFY[id]
+  const cast = cells.filter(([x, y, z, id]) => shades(blocks[at(x, y, z)]) !== shades(id))
+  for (const [x, y, z, id] of cells) blocks[at(x, y, z)] = id
+  const x0 = max(0, min(...xs) - 15), x1 = min(W - 1, max(...xs) + 15), z0 = max(0, min(...zs) - 15), z1 = min(W - 1, max(...zs) + 15)
+  const touch = (set, x, z) => { for (const i of [-1, 1]) for (const k of [-1, 1]) if (inside(x + i, 0, z + k)) set.add(floor((x + i) / CHUNK) + floor((z + k) / CHUNK) * 100) }
+  const was = [sky.slice(), lamp.slice()]
+  relight(land, x0, z0, x1, z1)
+  for (let y = 0; y < H; y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++) if (sky[c] !== was[0][c] || lamp[c] !== was[1][c]) touch(far, x, z)
+  for (const [x, , z] of cells) touch(near, x, z)
+  if (land.sunny) for (const [x, y, z] of cast) for (let d = 0; d < 71 && y - SUN[1] * d > -1.5; d += 0.5) {   // all cells that saw the sun past it
+    const a = floor(x + 0.5 - SUN[0] * d), b = floor(y + 0.5 - SUN[1] * d), c = floor(z + 0.5 - SUN[2] * d)
+    for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (let i = -1; i < 2; i++) if (inside(a + i, b + j, c + k)) land.sunny[at(a + i, b + j, c + k)] = 0
+  }
+  for (const [x, y, z] of cast) {
+    for (let d = 1; d < y / SUN[1]; d++) touch(far, floor(x + 0.5 - SUN[0] * d), floor(z + 0.5 - SUN[2] * d))   // where its shadow falls
+  }
+  return { near: [...near], far: [...far].filter(k => !near.has(k)) }
+}

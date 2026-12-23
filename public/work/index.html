@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aayush Chouhan — Showcase</title>
+  <meta name="description" content="Live projects, builds and previews from Aayush Chouhan: 3D web, AI tools, apps, production work and reverse engineering.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/work/assets/index-rh6cczpf.js"></script>
+  <link rel="stylesheet" crossorigin href="/work/assets/index-CFKZmh2f.css">
+</head>
+<body>
+  <div class="frame">
+    <header class="nav">
+      <a class="logo" href="#top">&lt;/&gt; AAYUSH</a>
+      <span class="navfill"></span>
+      <a class="cta" href="https://www.linkedin.com/in/aayushchouhan24/">CONTACT ME →</a>
+    </header>
+
+    <section class="hero" id="top">
+      <div class="hero-text">
+        <span class="tag">HEY, I'M AAYUSH</span>
+        <h1>THINGS<br>I'VE SHIPPED.</h1>
+        <p class="mono">I build things and I break things. Click any project to open its live version right here.</p>
+        <div class="row">
+          <a class="btn solid" href="#work">VIEW MY WORK ↓</a>
+          <a class="btn" href="https://github.com/aayushchouhan24">GITHUB ↗</a>
+        </div>
+      </div>
+      <div class="hero-side">
+        <pre class="code" aria-label="Summary">&gt; const aayush = {
+  projects: <b id="n-projects"></b>,
+  webLive:  <b id="n-live"></b>,
+  demos:    <b id="n-demo"></b>,
+  npm:      <b id="n-npm"></b>,
+  repo:     <b id="n-code"></b>,
+  stack:    ['Three.js', 'React', 'Node'],
+  passion:  'building + breaking'
+}</pre>
+      </div>
+    </section>
+
+    <main id="work">
+      <div class="finder">
+        <div class="frow">
+          <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search projects, tech, tags…" aria-label="Search projects" autocomplete="off"></label>
+          <span id="n-shown" class="mono shown"></span>
+          <button id="f-clear" class="fclear" hidden>CLEAR ALL ✕</button>
+        </div>
+        <div class="frow"><b class="fhead">TYPE</b><nav class="filters" id="filters" aria-label="Filter by type"></nav></div>
+        <div class="frow"><b class="fhead">LANG</b><nav class="filters" id="langs" aria-label="Filter by language"></nav></div>
+      </div>
+      <section id="grid" class="grid" aria-live="polite"></section>
+    </main>
+
+    <footer class="foot">
+      <span class="logo">&lt;/&gt; AAYUSH CHOUHAN</span>
+      <span class="mono">© 2026 · Bhopal, India</span>
+      <span class="links">
+        <a href="https://github.com/aayushchouhan24">GitHub</a>
+        <a href="https://www.linkedin.com/in/aayushchouhan24/">LinkedIn</a>
+        <a href="https://www.npmjs.com/~aayushchouhan24">npm</a>
+      </span>
+    </footer>
+  </div>
+
+  <dialog id="viewer" aria-labelledby="v-title">
+    <div class="vbar">
+      <div class="vinfo"><b id="v-title"></b><span id="v-kind" class="mono"></span></div>
+      <div class="vbtns">
+        <button id="v-prev" aria-label="Previous project">←</button>
+        <button id="v-next" aria-label="Next project">→</button>
+        <button id="v-photos" hidden>PHOTOS</button>
+        <button id="v-code" hidden>CODE</button>
+        <a id="v-gh" target="_blank" rel="noopener" hidden>GITHUB ↗</a>
+        <a id="v-open" target="_blank" rel="noopener">OPEN ↗</a>
+        <button id="v-close" class="solid">CLOSE ✕</button>
+      </div>
+    </div>
+    <div class="vstage" id="v-stage"></div>
+    <p class="vdesc mono" id="v-desc"></p>
+  </dialog>
+
+</body>
+</html>

@@ -1,0 +1,125 @@
+import { DURATION, LAND } from './film/story.js'
+import { decipher } from './film/decipher.js'
+import { loadPack } from './film/pack.js'
+
+const $ = id => document.getElementById(id)
+const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
+let opened
+
+/** Phones play in full screen, and that needs a finger: call it in a tap. */
+const phone = matchMedia('(pointer: coarse)').matches
+const full = async () => { if (phone && !document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) }
+const hold = async () => { if (phone && innerWidth < innerHeight) await screen.orientation.lock(screen.orientation.type) }   // the camera rolls onto its side (lying.js): the phone must not turn the picture a second time
+
+function fadeOut() {
+  const step = setInterval(() => {
+    theme.volume = Math.max(0, theme.volume - 0.02)
+    if (!theme.volume) { theme.pause(); clearInterval(step) }
+  }, 50)
+}
+
+/** The film flies on into the block world, which is the site. plain: there is no picture, show a page instead. */
+function openSite(plain) {
+  if (plain) { document.body.classList.add('plain'); $('site').hidden = false }
+  if (opened) return
+  opened = true
+  if (!plain) hold().catch(() => {})
+  if (!theme.paused) fadeOut()
+  document.body.classList.remove('loading')
+  $('gate').classList.add('off')
+  setTimeout(() => $('gate').remove(), 1100)
+}
+
+async function start() {
+  let lines = []
+  const pack = loadPack(p => { for (const l of lines) l.progress(p * 0.85) })   // the site uses its fonts too
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { openSite(true); return pack.shape }
+  addEventListener('keydown', e => { if (e.key === 'Escape') openSite() })
+
+  // The buttons can be read, and clicked, once everything has arrived. The body is built behind the glass in the time it takes
+  // to do so; whoever is faster sees the button stay lit, and gets in the moment it is ready.
+  let begin, asked
+  const enter = withSound => {
+    asked = withSound
+    full().catch(() => {})
+    $('enter').inert = true
+    if (begin) return begin()
+    $(withSound ? 'sound' : 'mute').ariaBusy = true
+    if (withSound) { theme.play().catch(() => {}); theme.pause() }   // Safari only allows sound that was first asked for inside the click
+  }
+  $('sound').onclick = () => enter(true)
+  $('mute').onclick = () => enter(false)
+  const gate = pack.gate.then(() => {
+    if (opened) return
+    lines = [$('sound'), $('mute')].map(decipher)
+    $('gate').classList.add('ready')
+  })
+  gate.catch(() => {})   // the same failure reaches pack.shape
+
+  const [{ createIntro }, shape] = await Promise.all([import('./film/intro.js'), pack.shape])
+  theme.preload = 'auto'
+  theme.src = '/theme.mp3'
+  await gate
+  Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work
+  const intro = await createIntro($('gl'), shape)
+
+  const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
+  let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower
+  let last = 0, drift = 0, sound = false, loading = false, failed = false
+  const film = {
+    t: 0, running: false,
+    async play(withSound = true) {
+      if (withSound) sound = await theme.play().then(() => true, () => false)   // blocked or missing: the film still runs
+      film.running = true
+    },
+  }
+  addEventListener('wheel', e => {
+    if (!film.running || opened || e.ctrlKey) return
+    wanted = Math.max(0.25, Math.min(4, wanted * 2 ** (-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) / 200)))
+    const near = Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
+    $('speed').textContent = `${+near.toFixed(near < 1 ? 2 : 1)}×`
+    $('speed').classList.add('on')
+    clearTimeout(hush); hush = setTimeout(() => $('speed').classList.remove('on'), 900)
+  }, { passive: true })
+  const loop = now => {
+    if (!loading && (film.t || opened)) { loading = true; intro.load(asked).catch(e => { console.error(e); failed = true }) }   // not one byte of the block world before the film runs
+    if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
+    if (film.running) {
+      // The music leads, but its clock ticks unevenly. Following it tick by tick shakes the picture, so only our pace bends toward it.
+      const goal = opened ? 1 : Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
+      speed = Math.abs(goal - speed) < 0.01 ? goal : speed + (goal - speed) * Math.min(1, (now - last) / 120)
+      if (theme.playbackRate !== speed) theme.playbackRate = speed
+      let pace = 1
+      if (sound && !opened && !theme.paused) {
+        const off = theme.currentTime - film.t
+        if (Math.abs(off) > 0.25 * Math.max(1, speed)) { film.t += off; drift = 0 } else drift += (off - drift) * 0.03
+        pace += Math.max(-0.03, Math.min(0.03, drift * 0.5))
+      }
+      film.t += (now - last) / 1000 * pace * speed
+    }
+    last = now
+    if (!intro.ready && film.t > HOLD) film.t = HOLD   // a slow line: wait in the tunnel
+    if (failed && (opened || film.t === HOLD)) return openSite(true)
+    if (film.t >= DURATION) openSite()
+    if (film.t >= LAND) {
+      film.t = LAND
+      intro.leave(asked)
+    }
+    intro.render(film.t, now / 1000)
+    requestAnimationFrame(loop)
+  }
+  requestAnimationFrame(loop)
+
+  for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame)   // the first frames compile shaders and stall: get them over with
+  $('gl').classList.add('drawn')
+  begin = () => {
+    $('gate').classList.add('off')
+    $('gate').inert = true
+    film.play(asked)
+  }
+  if (asked !== undefined && !opened) begin()
+}
+
+// no WebGL, or a file failed: the site must still open
+start().catch(e => { console.error(e); openSite(true) })

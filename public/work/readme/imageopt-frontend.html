@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>imageopt-frontend · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / imageopt-frontend</span><a href="https://github.com/Aayushchouhan24/imageopt-frontend" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">ImageOpt Frontend</h1><a id="user-content-imageopt-frontend" class="anchor" aria-label="Permalink: ImageOpt Frontend" href="#imageopt-frontend"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Production-ready MVP frontend for an ImageKit-like image optimization SaaS platform.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🚀 Tech Stack</h2><a id="user-content--tech-stack" class="anchor" aria-label="Permalink: 🚀 Tech Stack" href="#-tech-stack"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>React 19</strong> - Latest React with modern hooks</li>
+<li><strong>Vite</strong> - Lightning-fast build tool and dev server</li>
+<li><strong>TypeScript</strong> - Type-safe code</li>
+<li><strong>React Router</strong> - Client-side routing</li>
+<li><strong>React Query</strong> - Server state management</li>
+<li><strong>shadcn/ui</strong> - Beautiful UI components (ONLY library used)</li>
+<li><strong>Tailwind CSS v4</strong> - Utility-first styling</li>
+<li><strong>Recharts</strong> - Data visualization</li>
+<li><strong>Lucide React</strong> - Icons</li>
+<li><strong>Sonner</strong> - Toast notifications</li>
+<li><strong>date-fns</strong> - Date formatting</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📁 Project Structure</h2><a id="user-content--project-structure" class="anchor" aria-label="Permalink: 📁 Project Structure" href="#-project-structure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="src/
+├── components/
+│   ├── ui/              # shadcn/ui components
+│   └── layout/          # Layout components (Sidebar, Topbar, etc.)
+├── pages/               # Page components
+│   ├── LoginPage.tsx
+│   ├── RegisterPage.tsx
+│   ├── DashboardPage.tsx
+│   ├── AssetsPage.tsx
+│   ├── TransformationsPage.tsx
+│   ├── AnalyticsPage.tsx
+│   ├── UsagePage.tsx
+│   └── SettingsPage.tsx
+├── contexts/            # React contexts
+│   └── AuthContext.tsx  # Authentication state
+├── hooks/               # Custom React hooks
+├── lib/                 # Utilities
+│   ├── api.ts          # API client with auth
+│   └── utils.ts        # Helper functions
+├── types/               # TypeScript type definitions
+│   └── index.ts
+├── App.tsx             # Main app with routing
+└── main.tsx            # Entry point"><pre class="notranslate"><code>src/
+├── components/
+│   ├── ui/              # shadcn/ui components
+│   └── layout/          # Layout components (Sidebar, Topbar, etc.)
+├── pages/               # Page components
+│   ├── LoginPage.tsx
+│   ├── RegisterPage.tsx
+│   ├── DashboardPage.tsx
+│   ├── AssetsPage.tsx
+│   ├── TransformationsPage.tsx
+│   ├── AnalyticsPage.tsx
+│   ├── UsagePage.tsx
+│   └── SettingsPage.tsx
+├── contexts/            # React contexts
+│   └── AuthContext.tsx  # Authentication state
+├── hooks/               # Custom React hooks
+├── lib/                 # Utilities
+│   ├── api.ts          # API client with auth
+│   └── utils.ts        # Helper functions
+├── types/               # TypeScript type definitions
+│   └── index.ts
+├── App.tsx             # Main app with routing
+└── main.tsx            # Entry point
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🎨 Features</h2><a id="user-content--features" class="anchor" aria-label="Permalink: 🎨 Features" href="#-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">✅ Completed Features</h3><a id="user-content--completed-features" class="anchor" aria-label="Permalink: ✅ Completed Features" href="#-completed-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><strong>Authentication</strong> - Login/Register, JWT tokens, protected routes</li>
+<li><strong>Dashboard Layout</strong> - Sidebar navigation, topbar with notifications</li>
+<li><strong>Dashboard Overview</strong> - Stats cards, bandwidth chart, recent assets</li>
+<li><strong>Assets Management</strong> - Grid view, S3 upload, search, delete</li>
+<li><strong>Transformations</strong> - URL builder with live preview</li>
+<li><strong>Analytics</strong> - Bandwidth and cost charts</li>
+<li><strong>Usage &amp; Billing</strong> - Usage tracking, cost breakdown</li>
+<li><strong>Settings</strong> - Profile, API tokens, logout</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🚀 Getting Started</h2><a id="user-content--getting-started" class="anchor" aria-label="Permalink: 🚀 Getting Started" href="#-getting-started"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="# Install dependencies
+pnpm install
+
+# Start development server (runs on http://localhost:5173)
+pnpm dev
+
+# Build for production
+pnpm build"><pre><span class="pl-c"><span class="pl-c">#</span> Install dependencies</span>
+pnpm install
+
+<span class="pl-c"><span class="pl-c">#</span> Start development server (runs on http://localhost:5173)</span>
+pnpm dev
+
+<span class="pl-c"><span class="pl-c">#</span> Build for production</span>
+pnpm build</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Environment Variables</h3><a id="user-content-environment-variables" class="anchor" aria-label="Permalink: Environment Variables" href="#environment-variables"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Create <code>.env</code> file:</p>
+<div class="highlight highlight-source-dotenv notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="VITE_API_URL=http://localhost:5000"><pre><span class="pl-v">VITE_API_URL</span><span class="pl-k">=</span><span class="pl-s">http://localhost:5000</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📡 API Integration</h2><a id="user-content--api-integration" class="anchor" aria-label="Permalink: 📡 API Integration" href="#-api-integration"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Backend must be running on <code>http://localhost:5000</code>. Uses JWT authentication with automatic header injection.</p>
+<p dir="auto"><strong>Upload Flow:</strong></p>
+<ol dir="auto">
+<li>Request presigned URL: <code>POST /api/assets/upload-url</code></li>
+<li>Upload to S3 using presigned URL</li>
+<li>Create asset record: <code>POST /api/assets</code></li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🎨 Design System</h2><a id="user-content--design-system" class="anchor" aria-label="Permalink: 🎨 Design System" href="#-design-system"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Dark Theme Only</strong> - Premium SaaS aesthetic with gradients</p>
+<ul dir="auto">
+<li>Background: <code>bg-zinc-950</code></li>
+<li>Cards: <code>bg-zinc-900</code> with <code>border-zinc-800</code></li>
+<li><strong>Only shadcn/ui components</strong> - no other UI libraries</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📝 Code Conventions</h2><a id="user-content--code-conventions" class="anchor" aria-label="Permalink: 📝 Code Conventions" href="#-code-conventions"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>TypeScript for all files</li>
+<li>Functional components with hooks</li>
+<li>Tailwind utilities only (no custom CSS)</li>
+<li>shadcn/ui components only</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🔮 Future Enhancements</h2><a id="user-content--future-enhancements" class="anchor" aria-label="Permalink: 🔮 Future Enhancements" href="#-future-enhancements"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Asset details page</li>
+<li>Bulk actions</li>
+<li>Real-time notifications</li>
+<li>Team collaboration</li>
+<li>Billing integration
+import reactDom from 'eslint-plugin-react-dom'</li>
+</ul>
+<p dir="auto">export default defineConfig([
+globalIgnores(['dist']),
+{
+files: ['**/*.{ts,tsx}'],
+extends: [
+// Other configs...
+// Enable lint rules for React
+reactX.configs['recommended-typescript'],
+// Enable lint rules for React DOM
+reactDom.configs.recommended,
+],
+languageOptions: {
+parserOptions: {
+project: ['./tsconfig.node.json', './tsconfig.app.json'],
+tsconfigRootDir: import.meta.dirname,
+},
+// other options...
+},
+},
+])</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content=""><pre class="notranslate"><code></code></pre></div>
+</article></div></main></body></html>

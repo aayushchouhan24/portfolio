@@ -1,0 +1,211 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>judge0-lean · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / judge0-lean</span><a href="https://github.com/Aayushchouhan24/judge0-lean" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">judge0-lean</h1><a id="user-content-judge0-lean" class="anchor" aria-label="Permalink: judge0-lean" href="#judge0-lean"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>A faster, leaner, drop-in Judge0.</strong> Same API as Judge0 CE 1.13.1, no database, compiles
+once per batch, and sandboxes on modern cgroup v2 hosts (tested on EKS AL2023 and Docker
+Desktop/WSL2).</p>
+<p dir="auto">It runs code through Judge0's <strong>Multi-file program</strong> language (<code>language_id: 89</code>): your
+archive brings a <code>run</code> script (and optionally <code>compile</code>), and the image ships the
+toolchains they call: <code>node</code> 20, <code>python3</code>, <code>javac</code>/<code>java</code> 17, <code>gcc</code> and <code>g++</code>.</p>
+<p dir="auto">If your app already talks to Judge0, point it at judge0-lean and keep your code as is:
+<code>POST /submissions/batch</code>, <code>GET /submissions/batch</code>, <code>POST /submissions</code>,
+<code>GET /submissions/:token</code>, base64, <code>X-Auth-Token</code>, statuses and response fields all behave
+the same.</p>
+<blockquote>
+<p dir="auto">judge0-lean is an independent, modified version of <a target="_blank" rel="noopener" href="https://github.com/judge0/judge0">Judge0</a>
+by Herman Zvonimir Došilović, released under the same GPLv3 license. It is not affiliated
+with or endorsed by the Judge0 project.</p>
+</blockquote>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Why judge0-lean</h2><a id="user-content-why-judge0-lean" class="anchor" aria-label="Permalink: Why judge0-lean" href="#why-judge0-lean"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th></th>
+<th>Judge0 CE 1.13.1</th>
+<th>judge0-lean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Datastore</td>
+<td>PostgreSQL + Redis</td>
+<td><strong>Redis only</strong> (submissions expire after a TTL)</td>
+</tr>
+<tr>
+<td>Batch of N test cases, same code</td>
+<td>N jobs, <strong>N compilations</strong></td>
+<td>1 job, <strong>1 compilation</strong>, N parallel runs</td>
+</tr>
+<tr>
+<td>Same code submitted again (Run, then Submit)</td>
+<td>Compiles again</td>
+<td><strong>Compile cache</strong>, no recompilation</td>
+</tr>
+<tr>
+<td>Compilation error in a batch</td>
+<td>Computed N times</td>
+<td>Computed once, applied to all</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>isolate 1.x, needs <strong>cgroup v1</strong></td>
+<td><strong>isolate 2.1.2, cgroup v2</strong></td>
+</tr>
+<tr>
+<td>Memory/CPU of student code</td>
+<td>Outside the container's limits</td>
+<td><strong>Inside the worker container's cgroup</strong> (Kubernetes limits and HPA see it)</td>
+</tr>
+<tr>
+<td>Batch poll</td>
+<td><code>SELECT *</code> per poll (loads source and archives)</td>
+<td>One Redis <code>MGET</code>, archives never read</td>
+</tr>
+<tr>
+<td>Worker per job</td>
+<td>Forks the Rails process</td>
+<td>No fork per job</td>
+</tr>
+<tr>
+<td>Health probe</td>
+<td><code>/system_info</code> (shells out to <code>lscpu</code>, <code>free</code>)</td>
+<td><strong><code>/healthz</code></strong> (no auth, Redis ping)</td>
+</tr>
+<tr>
+<td>Archives in a batch</td>
+<td>Stored once per test case</td>
+<td>Stored once per content hash</td>
+</tr>
+<tr>
+<td>JDK / Node</td>
+<td>Downloaded or swapped at container start</td>
+<td>Baked in (Temurin 17, Node 20)</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>On</td>
+<td>Off</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Measured</h3><a id="user-content-measured" class="anchor" aria-label="Permalink: Measured" href="#measured"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Two Sum problem, 5 test cases per Submit, through a real browser client, on the
+local Docker stack with real cgroup v2 limits:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JavaScript, Python, Java, C++, C (multi-file and single-file)</td>
+<td>Accepted, 0.3–1.1 s per Submit</td>
+</tr>
+<tr>
+<td>Infinite loop in all 5 test cases</td>
+<td>Time Limit Exceeded for all 5 in ~3 s</td>
+</tr>
+<tr>
+<td>Allocating past the 128 MB limit (C, JavaScript)</td>
+<td>Killed by the memory limit</td>
+</tr>
+<tr>
+<td>Broken Java/C/C++</td>
+<td>Compilation Error with compiler output</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Quick start</h2><a id="user-content-quick-start" class="anchor" aria-label="Permalink: Quick start" href="#quick-start"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="docker build -f Dockerfile.lean -t judge0-lean:1.13.1 .
+docker compose -f docker-compose.local.yml up -d
+curl http://localhost:2358/healthz"><pre>docker build -f Dockerfile.lean -t judge0-lean:1.13.1 <span class="pl-c1">.</span>
+docker compose -f docker-compose.local.yml up -d
+curl http://localhost:2358/healthz</pre></div>
+<p dir="auto">The API listens on <code>http://localhost:2358</code> with header <code>X-Auth-Token: local-dev-token</code>.</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="mkdir demo &amp;&amp; printf 'print(input()[::-1])\n' &gt; demo/main.py &amp;&amp; printf 'python3 main.py\n' &gt; demo/run
+(cd demo &amp;&amp; zip -q ../demo.zip main.py run)
+curl -s -X POST &quot;http://localhost:2358/submissions?base64_encoded=true&amp;wait=true&quot; \
+  -H &quot;X-Auth-Token: local-dev-token&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;language_id\&quot;: 89, \&quot;additional_files\&quot;: \&quot;$(base64 -w0 demo.zip)\&quot;, \&quot;stdin\&quot;: \&quot;$(printf judge0 | base64)\&quot;}&quot;"><pre>mkdir demo <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">printf</span> <span class="pl-s"><span class="pl-pds">'</span>print(input()[::-1])\n<span class="pl-pds">'</span></span> <span class="pl-k">&gt;</span> demo/main.py <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">printf</span> <span class="pl-s"><span class="pl-pds">'</span>python3 main.py\n<span class="pl-pds">'</span></span> <span class="pl-k">&gt;</span> demo/run
+(cd demo <span class="pl-k">&amp;&amp;</span> zip -q ../demo.zip main.py run)
+curl -s -X POST <span class="pl-s"><span class="pl-pds">"</span>http://localhost:2358/submissions?base64_encoded=true&amp;wait=true<span class="pl-pds">"</span></span> \
+  -H <span class="pl-s"><span class="pl-pds">"</span>X-Auth-Token: local-dev-token<span class="pl-pds">"</span></span> -H <span class="pl-s"><span class="pl-pds">"</span>Content-Type: application/json<span class="pl-pds">"</span></span> \
+  -d <span class="pl-s"><span class="pl-pds">"</span>{<span class="pl-cce">\"</span>language_id<span class="pl-cce">\"</span>: 89, <span class="pl-cce">\"</span>additional_files<span class="pl-cce">\"</span>: <span class="pl-cce">\"</span><span class="pl-s"><span class="pl-pds">$(</span>base64 -w0 demo.zip<span class="pl-pds">)</span></span><span class="pl-cce">\"</span>, <span class="pl-cce">\"</span>stdin<span class="pl-cce">\"</span>: <span class="pl-cce">\"</span><span class="pl-s"><span class="pl-pds">$(</span>printf judge0 <span class="pl-k">|</span> base64<span class="pl-pds">)</span></span><span class="pl-cce">\"</span>}<span class="pl-pds">"</span></span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Kubernetes</h2><a id="user-content-kubernetes" class="anchor" aria-label="Permalink: Kubernetes" href="#kubernetes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Run the API (2 pods) and Redis (1) as plain Deployments, and workers as a privileged
+Deployment (<code>command: ["./scripts/workers"]</code>, no host mounts needed). Workers delegate part
+of their own cgroup to isolate, so student code is capped by the pod's CPU and memory limits
+and is visible to a CPU-based HorizontalPodAutoscaler. Probe <code>/healthz</code>. Run Redis with
+<code>maxmemory-policy noeviction</code>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Configuration</h2><a id="user-content-configuration" class="anchor" aria-label="Permalink: Configuration" href="#configuration"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Everything in Judge0's <code>judge0.conf</code> still applies (time, memory and process limits, auth,
+queue size, ...). New settings, all optional:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUBMISSION_TTL_SECONDS</code></td>
+<td><code>3600</code></td>
+<td>How long submissions and results stay in Redis</td>
+</tr>
+<tr>
+<td><code>ENABLE_BATCH_COMPILE_ONCE</code></td>
+<td><code>true</code></td>
+<td>One compilation per batch of identical submissions</td>
+</tr>
+<tr>
+<td><code>BATCH_RUN_CONCURRENCY</code></td>
+<td><code>5</code></td>
+<td>Sandboxes a batch job runs in parallel</td>
+</tr>
+<tr>
+<td><code>ENABLE_COMPILE_CACHE</code></td>
+<td><code>true</code></td>
+<td>Worker-local cache of compiled sandboxes</td>
+</tr>
+<tr>
+<td><code>COMPILE_CACHE_TTL</code> / <code>COMPILE_CACHE_MAX_MB</code></td>
+<td><code>600</code> / <code>512</code></td>
+<td>Cache lifetime and size</td>
+</tr>
+<tr>
+<td><code>SLIM_UNIVERSAL_FIELDS</code></td>
+<td><code>true</code></td>
+<td><code>fields=*</code> returns the default fields only</td>
+</tr>
+<tr>
+<td><code>ENABLED_LANGUAGE_IDS</code></td>
+<td><code>89</code></td>
+<td>Language ids to serve (the image only ships the toolchains above)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Full details and design notes: <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/judge0-lean/blob/HEAD/LEAN_FORK.md">LEAN_FORK.md</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Differences to know</h2><a id="user-content-differences-to-know" class="anchor" aria-label="Permalink: Differences to know" href="#differences-to-know"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>No <code>GET /submissions</code> listing and a minimal <code>/statistics</code>: there is no history to list.</li>
+<li>Results disappear after <code>SUBMISSION_TTL_SECONDS</code>, so poll within that window.</li>
+<li>Redis must run with <code>maxmemory-policy noeviction</code>.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">License and credits</h2><a id="user-content-license-and-credits" class="anchor" aria-label="Permalink: License and credits" href="#license-and-credits"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">GPLv3, like Judge0. Built on <a target="_blank" rel="noopener" href="https://github.com/judge0/judge0">Judge0</a> and
+<a target="_blank" rel="noopener" href="https://github.com/ioi/isolate">isolate</a>. The original Judge0 README is kept in
+<a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/judge0-lean/blob/HEAD/docs/UPSTREAM_README.md">docs/UPSTREAM_README.md</a>.</p>
+</article></div></main></body></html>

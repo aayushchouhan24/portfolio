@@ -1,0 +1,56 @@
+// Two machines, one world: the spare one steps in when the main one goes, and gives it back. Needs REDIS_URL.
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { WebSocket } from 'ws'
+import { attach, openStore } from '../server/index.js'
+import { createLease } from '../server/lease.js'
+
+if (existsSync('.env')) process.loadEnvFile('.env')
+const url = process.env.REDIS_URL
+if (!url) { console.log('switch skipped: no REDIS_URL'); process.exit() }
+const store = await openStore(''), key = `portfolio:test:${process.pid}:${Date.now()}`, wait = ms => new Promise(r => setTimeout(r, ms)), hold = 4000
+const start = async spare => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold }), world = await attach(http, { uri: '', store, lease, creative: true, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
+/** Comes in. Gives { word, name, sent, code } once greeted or turned away. */
+const come = ({ port }, word = null) => new Promise(done => {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/realm`, { origin: 'http://test' }), is = { ws, word, all: [], code: 0 }
+  ws.on('open', () => ws.send(JSON.stringify(['hi', word, 'Muskan', 0])))
+  ws.on('message', d => { for (const e of JSON.parse(d)) { is.all.push(e); if (e[0] === 'key') is.word = e[1]; if (e[0] === 'back') ws.send(JSON.stringify(['ok', e[4]])); if (e[0] === 'hello') { is.hello = e[1]; done(is) } } })
+  ws.on('close', code => { is.code = code; done(is) }); ws.on('error', () => {})
+})
+const until = async (f, ms = 12000) => { const t = Date.now(); while (!f()) { assert(Date.now() - t < ms, `waited too long: ${f}`); await wait(50) } return Date.now() - t }
+
+let main = await start(false); const spare = await start(true)
+await until(() => main.world.runs)
+const a = await come(main); assert(a.hello, 'the main machine lets us in')
+assert.equal((await come(spare)).code, 4012, 'the spare one does not, while the main one runs')
+a.ws.send(JSON.stringify(['name', 'Harsh'])); await wait(300)
+await main.world.save()
+
+// the main one dies without a word: no farewell, no release
+main.http.close(); main.http.closeAllConnections(); a.ws.terminate(); clearIntervals(main)
+let b, t = Date.now(); do { b = await come(spare, a.word); if (!b.hello) await wait(300) } while (!b.hello && Date.now() - t < 15000)
+assert(b.hello, 'the spare one steps in'); assert.equal(b.word, a.word, 'and knows us'); console.log(`spare took over after ${((Date.now() - t) / 1000).toFixed(1)} s`)
+
+// it comes back: the spare one writes everything down, sends us off, and refuses from then on
+main = await start(false); console.log(`main had it back after ${(await until(() => main.world.runs) / 1000).toFixed(1)} s`)
+await until(() => b.code); assert.equal(b.code, 1012); assert(!spare.world.runs)
+assert.equal((await come(spare, a.word)).code, 4012)
+const c = await come(main, a.word); assert(c.hello); assert.equal(c.word, a.word); assert.equal(c.hello.name, b.hello.name, 'still the same person')
+
+// ---- the page's side: src/game/net.js with these two machines as its homes
+const { readFileSync } = await import('node:fs'), store_ = new Map(), heard = [], states = []
+Object.assign(globalThis, { location: { protocol: 'http:', host: 'test' }, localStorage: { setItem: (k, v) => store_.set(k, v), getItem: k => store_.get(k) ?? null }, WebSocket: class extends WebSocket { constructor(u) { super(u, { origin: 'http://test' }); this.on('error', () => {}) } }, Worker: class { postMessage() {} terminate() {} } })
+const line = async homes => (await import('data:text/javascript,' + encodeURIComponent(readFileSync(new URL('../src/game/net.js', import.meta.url), 'utf8').replaceAll('import.meta.env.VITE_REALM', JSON.stringify(homes)).replaceAll('import.meta.url', '"file:///x/"')))).createLink({ hear: e => { if (e[0] === 'hello') heard.push(e[1].name) }, state: s => states.push(s), landed: () => true, spot: () => null })
+const at = m => `ws://127.0.0.1:${m.port}/realm`, link = await line(`${at(main)},${at(spare)}`)
+await until(() => heard.length); assert.equal(link.where, 'shared'); assert.equal(main.world.here, 2)
+main.http.close(); clearIntervals(main); main.http.closeAllConnections()
+for (const ws of main.sockets) ws.destroy()
+await until(() => heard.length === 2, 25000); assert(spare.world.runs && spare.world.here === 1); console.log('the page followed to the spare machine:', states.join(' > '))
+assert(!states.includes('alone'), 'without ever playing alone')
+
+for (const m of [spare]) { await m.world.close(); await m.lease.give() }
+console.log('switch ok'); process.exit()
+
+/** As if the power went: it never writes or renews again. */
+function clearIntervals(m) { m.lease.take = () => new Promise(() => {}); m.lease.close(); m.world.save = async () => {} }

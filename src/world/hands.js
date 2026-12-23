@@ -1,0 +1,169 @@
+// What a player may do with their hands. Runs where the world is decided: every wish that comes in is checked against what is really there.
+import * as THREE from 'three'
+import { BLOCKS, HEAT, ID, LEVEL, SIDES, walk } from './land.js'
+import { ITEMS, breakTime, wear } from './items.js'
+import { blocked, rayBox, sees, wet } from './body.js'
+
+const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
+const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), whole = Number.isInteger
+
+/** game: { world, ground, mobs, drops, sky, players, quiet }. p: a player of realm.js. Every function returns whether something was done. */
+export function createHands(game) {
+  const { world, ground, mobs, drops } = game
+  const spend = (p, i) => { if (!p.life.god && !--p.slots[i].n) p.slots[i] = null }
+  const worn = (p, i, by) => { if (!p.life.god && wear(p.slots, i, by)) p.sfx('broke') }
+  /** What we hold is used up and leaves something else in our hand. */
+  function become(p, i, id) {
+    if (p.life.god) return
+    if (!--p.slots[i].n) p.slots[i] = { id, n: 1 }; else { const n = p.take({ id, n: 1 }); if (n) p.drop({ id, n }) }
+  }
+  const at = (x, y, z) => new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5)
+  /** A block they say they look at: { x, y, z, id, face }, or null if it is not there, too far or behind something. */
+  function target(p, t) {
+    if (!Array.isArray(t) || t.length !== 4 || !t.every(whole) || !SIDES[t[3]]) return null
+    const [x, y, z, side] = t, id = world.get(x, y, z), face = SIDES[side].n
+    if (!id || LEVEL[id] >= 0 || HEAT[id] >= 0 || !p.head) return null
+    t1.set(x + 0.5 + face[0] * 0.48, y + 0.5 + face[1] * 0.48, z + 0.5 + face[2] * 0.48)
+    if (Math.max(0, p.head.distanceTo(at(x, y, z)) - 0.87) > REACH + LATE) return null
+    // some way to it has to be clear: past its middle or past the side they name
+    const clear = to => { const d = t2.copy(to).sub(p.head), far = d.length(); return !walk(p.head.toArray(), d.divideScalar(far || 1).toArray(), far, (i, j, k) => (i !== x || j !== y || k !== z) && (b => !b.soft && !b.see && !b.boxes)(BLOCKS[world.get(i, j, k)])) }
+    if (!clear(t1) && !clear(at(x, y, z)) && ![[0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45]].some(([a, b]) => clear(new THREE.Vector3(x + 0.5 + (face[0] ? face[0] * 0.48 : a), y + 0.5 + (face[1] ? face[1] * 0.48 : face[0] ? a : b), z + 0.5 + (face[2] ? face[2] * 0.48 : b))))) return null
+    return { x, y, z, id, face }
+  }
+  const mobAt = (p, id) => { const m = mobs.list.find(m => m.uid === id); return m && !m.dying && m.pos.distanceTo(p.me.pos) < ARM + LATE + 1.5 + m.half ? m : null }
+  /** The source of water or lava they look at, if nothing solid is before it. */
+  function source(p) {
+    let is = null
+    walk(p.head.toArray(), p.aim.toArray(), REACH, (x, y, z) => { const id = world.get(x, y, z); if (!LEVEL[id] || !HEAT[id]) { is = [x, y, z, id]; return true } return !!id && !BLOCKS[id].soft })
+    return is
+  }
+  /** Seconds a block takes them, as they stand now. */
+  const needs = (p, id) => { const t = breakTime(id, p.slots[p.slot]); return p.life.god && t < Infinity ? 0 : t * (wet(world, p.head) ? 5 : 1) * (p.firm || wet(world, p.me.pos, 0.4) ? 1 : 5) }
+  const nobody = p => (x, y, z) => !game.players.some(({ me: { pos, half, tall } }) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall) && !mobs.list.some(m => x + 1 > m.pos.x - m.half && x < m.pos.x + m.half && z + 1 > m.pos.z - m.half && z < m.pos.z + m.half && y + 1 > m.pos.y && y < m.pos.y + m.tall)
+
+  function item(p, i, first, target) {
+    const { id } = p.slots[i], it = ITEMS[id]
+    if (it.tool?.kind === 'hoe' && target && ground.till(target)) { worn(p, i, 1); return true }
+    if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
+    if (!first && !it.block) return false
+    if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
+    if (id === 'boat') {
+      let on = null
+      walk(p.head.toArray(), p.aim.toArray(), REACH, (x, y, z, face) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0 && HEAT[id] < 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.75, z + 0.5]; return true } if (!id || BLOCKS[id].soft) return false; if (face?.[1] === 1) on = [x + 0.5, y + 1.01, z + 0.5]; return true })
+      if (!on || mobs.list.filter(m => m.kind.boat).length > 40 || blocked(world, { x: on[0], y: on[1], z: on[2] }, 0.62, 0.56)) return false   // shortcut: 40 boats on the island, sweep old ones when that is too few
+      mobs.add('boat', ...on, { yaw: p.yaw }); game.sfx.block(ID.planks, 0.7, 'break', at(...on)); spend(p, i); return true
+    }
+    if (id === 'bucket') { const s = source(p); if (!s) return false; ground.scoop(s[0], s[1], s[2], p.name); become(p, i, HEAT[s[3]] ? 'waterbucket' : 'lavabucket'); game.sfx('fill', 1, at(...s)); return true }
+    if (it.pours) { if (!target || !ground.pour(it.pours, target, p.name)) return false; game.sfx(it.pours === ID.lava ? 'lava' : 'pour', 1, at(target.x, target.y, target.z)); become(p, i, it.back); return true }
+    if (it.lighter) { if (!target || !ground.ignite(target, p.name)) return false; game.sfx('flint', 1, at(target.x, target.y, target.z)); worn(p, i, 1); return true }
+    if (it.armor && !p.slots[36 + it.armor.slot]) { p.slots[36 + it.armor.slot] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
+    if (id === 'bonemeal') { if (!target || !ground.nourish(target)) return false; spend(p, i); return true }
+    if (id === 'map') { if (!target || !ground.hang(target)) return false; spend(p, i); return true }
+    if (!it.block || !target) return false
+    game.quiet = p   // their page has done it already
+    const built = ground.build(id, target, p.aim, nobody(p), p)
+    game.quiet = null
+    if (built) { p.stats.placed++; spend(p, i) }
+    return built
+  }
+
+  return {
+    /** The first blow on a block: from now on time counts. */
+    begin(p, t) { const to = target(p, [...t, 0]) || target(p, [...t, 2]) || target(p, [...t, 4]); p.mine = to && { x: to.x, y: to.y, z: to.z, slot: p.slot, at: game.time, needs: needs(p, to.id) } },
+    /** They say it is broken. */
+    dig(p, [x, y, z]) {
+      const m = p.mine, id = world.get(x, y, z), time = Math.min(needs(p, id), m?.needs ?? Infinity)
+      p.mine = null
+      if (!p.head || at(x, y, z).distanceTo(p.head) > REACH + LATE + 0.87 || time === Infinity) return false
+      if (time) {
+        if (!m || m.x !== x || m.y !== y || m.z !== z || m.slot !== p.slot) return false
+        const short = time - (game.time - m.at)   // the news comes unevenly: a little early is fine, always a little early is not
+        if (short > 0.2 + time * 0.1 || p.early + short > 0.6) return false
+        p.early = Math.max(0, p.early + short)
+      } else if (!p.once('snap', 0.04)) return false
+      game.quiet = p
+      ground.dig([[x, y, z]], p.slots[p.slot], false, p)
+      game.quiet = null
+      p.stats.mined++
+      p.life.tired += 0.005
+      if (time) worn(p, p.slot, ITEMS[p.slots[p.slot]?.id]?.tool?.kind === 'sword' ? 2 : 1)
+      return true
+    },
+    /** A blow. who: it goes to a player, not to a creature. */
+    hit(p, id, who) {
+      const o = who && game.players.find(o => o.id === id && o !== p && !o.gone && !o.life.dead), m = who ? o && { pos: o.me.pos, half: o.me.half, tall: o.me.tall } : mobAt(p, id), tool = ITEMS[p.slots[p.slot]?.id]?.tool, since = game.time - p.struckAt
+      if (!m || since < 0.1 || p.life.dead) return false
+      if (rayBox(p.head, t1.set(m.pos.x, Math.max(m.pos.y, Math.min(p.head.y, m.pos.y + m.tall)), m.pos.z).sub(p.head).normalize(), m.pos, m.half, m.tall) > ARM + LATE || !sees(world, p.head, t2.set(m.pos.x, m.pos.y + m.tall * 0.7, m.pos.z))) return false
+      p.struckAt = game.time
+      const f = Math.min(1, since * (tool?.pace || 4)), crit = !p.firm && p.falling && f > 0.9 && !p.run
+      const hit = Math.max(0, (1 + (tool?.hit || 0)) * (0.2 + 0.8 * f * f) * (crit ? 1.5 : 1) + 3 * p.life.has('strength') - 4 * p.life.has('weakness'))
+      if (o) p.safe = 0   // who strikes is no longer spared
+      if (o && (o.menu === 2 || game.time < o.safe || o.life.god)) { if (p.once('spared', 2)) p.tell('say', o.life.god ? `${o.name} is in creative mode, nothing hurts them` : `${o.name} has just arrived. Wait a few seconds`); return false }
+      if (o ? !o.struck(hit, p.name, p.me.pos, p.run && f > 0.9 ? 1.5 : 1, null, p) : !mobs.hurt(m, hit, t1.set(p.aim.x, 0, p.aim.z).normalize().clone(), p.run && f > 0.9 ? 0.85 : 0.4, p)) return false
+      if (crit) { game.sfx('crit', 1, m.pos); world.burst(m.pos.x - 0.5, m.pos.y + m.tall * 0.6, m.pos.z - 0.5, 0, 9, () => [1, 0.95, 0.6]) }
+      p.life.tired += 0.1
+      if (tool) worn(p, p.slot, tool.kind === 'sword' ? 1 : 2)
+      return true
+    },
+    /** Right click on a creature. */
+    touch(p, id) {
+      const m = mobAt(p, id), hand = p.slots[p.slot]
+      if (!m) return false
+      if (m.kind.boat) return p.board(m)
+      if (hand && mobs.feed(m, hand.id)) { spend(p, p.slot); return true }
+      if (hand?.id === 'shears' && mobs.shear(m)) { worn(p, p.slot, 1); return true }
+      if (m.tale) { p.tell('talk', m.tale); return true }
+      if (m.job) { game.sfx('villager', 0.8, m.pos); p.open('trade', m); return true }
+      if (m.name === 'cow' && hand?.id === 'bucket') { become(p, p.slot, 'milk'); game.sfx('fill', 1, m.pos); return true }
+      return false
+    },
+    /** Right click on a block, or with a thing. first: just pressed, sneak: with what we hold, whatever it is. */
+    use(p, t, first, sneak) {
+      const to = t && target(p, t)
+      if (t && !to) return false
+      if (first && to && !sneak) {
+        const { x, y, z, id } = to, name = BLOCKS[id].name, what = /^Ender/.test(name) ? ['ender', p.ender] : ground.opens(to)
+        if (ground.swing(to)) return true
+        if (/^Bed/.test(name)) { p.rest(to); return true }
+        if (/^Sign/.test(name)) { p.tell('write', ground.key(x, y, z), ground.signs.get(ground.key(x, y, z)) || ''); p.signs = ground.key(x, y, z); return true }
+        if (name === 'Memory') { p.remember(x, y, z); return true }
+        if (what) { if (what[0] !== 'table') game.sfx(what[0] === 'furnace' ? 'click' : 'chest', 1, at(x, y, z)); p.open(what[0], what[1], [x, y, z]); return true }
+      }
+      for (const i of [p.slot, SECOND]) if (p.slots[i] && item(p, i, first, to)) return true
+      return false
+    },
+    /** Starts to eat, to draw the bow or to hold up the shield. */
+    start(p, i) {
+      const it = (i === p.slot || i === SECOND) && ITEMS[p.slots[i]?.id]
+      if (it && (it.eat || it.bow || it.shield)) p.busy = { i, id: p.slots[i].id, at: game.time, kind: it.eat ? 'eat' : it.bow ? 'bow' : 'shield' }
+    },
+    stop(p) {
+      const b = p.busy, now = p.slots[b?.i]
+      p.busy = null
+      if (!b || now?.id !== b.id) return false
+      const it = ITEMS[b.id], long = game.time - b.at
+      if (b.kind === 'eat') {
+        if (long < 1.3 || p.life.food >= 20 && !it.cures && !it.effects?.some(e => e[0] === 'regeneration')) return false
+        p.life.eat(it); p.sfx('burp', 0.6)
+        if (it.back) become(p, b.i, it.back); else spend(p, b.i)
+        return true
+      }
+      if (b.kind !== 'bow' || long < 0.15) return false
+      const n = [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
+      if (n === undefined && !p.life.god) return false
+      const f = Math.min(1, long), k = (f * f + 2 * f) / 3
+      drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round(2 + 7 * k)), p)
+      if (n !== undefined) spend(p, n)
+      game.sfx('bow', 1, p.head); worn(p, b.i, 1)
+      return true
+    },
+    toss(p, whole) {
+      const s = p.slots[p.slot]
+      if (!s) return false
+      const n = whole ? s.n : 1
+      p.drop({ ...s, n })
+      if (!(s.n -= n)) p.slots[p.slot] = null
+      return true
+    },
+  }
+}

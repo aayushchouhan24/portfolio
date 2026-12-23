@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>react-native-auto · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/react-native-auto" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>react-native-auto</h1><div class="meta">1.0.1 • <b>Public</b> • Published 2026-12-22</div></div>
+<article><h1>React Native Auto - One-Command Setup</h1>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/aayushchouhan24/react-native-auto/main/docs/banner.png"><img src="https://raw.githubusercontent.com/aayushchouhan24/react-native-auto/main/docs/banner.png" alt="react-native-auto: set up a complete React Native environment in one command" width="100%" style="max-width: 100%;"></a>
+</p>
+<p><strong>react-native-auto</strong> is an easy-to-use command-line tool that automates the setup of a React Native development environment on Windows, macOS and Linux. It runs the appropriate React Native setup script based on your operating system, ensuring you have everything ready for mobile app development.</p>
+<h2>✨ Features</h2>
+<ul>
+<li>Automatically detects your platform: <strong>Windows</strong>, <strong>macOS</strong> or <strong>Linux</strong>.</li>
+<li>Checks an existing setup with <code class="notranslate">doctor</code>, without changing anything.</li>
+<li>Creates and starts your first app if you want one.</li>
+<li>Simple one-command setup for the React Native environment.</li>
+</ul>
+<h2>📦 How to run</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx react-native-auto           <span class="pl-c"><span class="pl-c">#</span> set up this computer, then choose whether to create an app</span>
+npx react-native-auto MyApp     <span class="pl-c"><span class="pl-c">#</span> set up, then create and start MyApp</span>
+npx react-native-auto doctor    <span class="pl-c"><span class="pl-c">#</span> check the setup without changing anything</span></pre></div>
+<p>The script will automatically detect your operating system and run the corresponding React Native setup script.</p>
+<ul>
+<li>On <strong>macOS</strong>, the script will run the setup commands required for React Native development.</li>
+<li>On <strong>Windows</strong>, everything installs into your user account, so no administrator rights are needed.</li>
+<li>On <strong>Linux</strong> (x86_64), everything installs into your home folder without <code class="notranslate">sudo</code>. You need <code class="notranslate">curl</code>, <code class="notranslate">unzip</code> and <code class="notranslate">tar</code>. The emulator also needs KVM.</li>
+</ul>
+<p>You need a Node.js version that React Native supports: 22.13+, 24.3+ or 26+. The LTS version from <a href="https://nodejs.org" target="_blank" rel="noopener" rel="nofollow">nodejs.org</a> works. The setup accepts the <a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener" rel="nofollow">Android SDK licenses</a> for you.</p>
+<h2>🛠️ Creating a React Native Project</h2>
+<p><code class="notranslate">npx react-native-auto MyApp</code> does this for you. To do it by hand after the setup, open a new terminal and run:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx @react-native-community/cli@latest init ProjectName</pre></div>
+<p>This will initialize a new React Native project in a folder named <code class="notranslate">ProjectName</code>. After the project is created, navigate to the project directory:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c1">cd</span> ProjectName</pre></div>
+<p>Now, run the Android application with:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm run android</pre></div>
+<p>This command will start the Android emulator (if configured) or run the app on a connected Android device.</p>
+<h2>📑 How It Works</h2>
+<p>The setup scripts ship inside the package, in <a href="scripts"><code class="notranslate">scripts/</code></a>. Working tools you already have are kept, and damaged ones are repaired.</p>
+<ol>
+<li><strong>macOS</strong>: Installs Homebrew, Watchman, JDK 17, the Android SDK and an emulator, then adds the variables to your shell profile.</li>
+<li><strong>Windows</strong>: Installs JDK 17, the Android SDK and an emulator, then sets <code class="notranslate">JAVA_HOME</code>, <code class="notranslate">ANDROID_HOME</code> and <code class="notranslate">Path</code> for your user.</li>
+<li><strong>Linux</strong>: Installs JDK 17, the Android SDK and an emulator, then adds the variables to <code class="notranslate">~/.bashrc</code>, <code class="notranslate">~/.zshrc</code> or <code class="notranslate">~/.profile</code>.</li>
+</ol>
+<p>If <code class="notranslate">JAVA_HOME</code> points to another Java version, it is changed to JDK 17 and the old value is printed.</p>
+<h2>🖥️ Supported Platforms</h2>
+<ul>
+<li><strong>macOS</strong>: Supports React Native development on macOS systems.</li>
+<li><strong>Windows</strong>: Supports React Native development on Windows systems.</li>
+<li><strong>Linux</strong>: Supports React Native development on x86_64 Linux systems.</li>
+</ul>
+<h2>🌟 Meet the Creator</h2>
+<p>In the ever-evolving world of mobile app development, <strong>Aayush Chouhan</strong> has crafted a seamless tool to get you started with React Native quickly and easily.</p>
+<h3>🎮 Aayush Chouhan - <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">@aayushchouhan24</a></h3>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234"><img src="https://camo.githubusercontent.com/5d95f637d528bd673b6a37e764b0bb43c1209f2f327fb2fa6fce4b6f3a8faaca/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d31303234" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=1024" style="max-width: 100%;"></a></p>
+<p>Aayush Chouhan is a passionate developer, specializing in mobile and web development. With a strong background in programming, he continuously strives to simplify the developer experience, ensuring that developers can focus more on building and less on setting up their environment.</p>
+<p><a href="https://www.instagram.com/aayushchouhan_24/" target="_blank" rel="noopener" rel="nofollow"><img src="https://camo.githubusercontent.com/99d1a886956c873008c53ebe676528e8f29c010ac4a868b8102eb9e8e1c537e9/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f496e7374616772616d2d2532334534343035462e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d496e7374616772616d266c6f676f436f6c6f723d7768697465" alt="Instagram" data-canonical-src="https://img.shields.io/badge/Instagram-%23E4405F.svg?style=for-the-badge&amp;logo=Instagram&amp;logoColor=white" style="max-width: 100%;"></a> <a href="https://www.linkedin.com/in/aayushchouhan24/" target="_blank" rel="noopener" rel="nofollow"><img src="https://camo.githubusercontent.com/e132907502e12789197d74cbab384a51ec844d12b36c40dd7064fca6734aff40/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c696e6b6564696e2d2532333030373742352e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" alt="LinkedIn" data-canonical-src="https://img.shields.io/badge/linkedin-%230077B5.svg?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a> <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener"><img src="https://camo.githubusercontent.com/78a17300efe0b584c04603dfcfaf185bbf2a300b48a6ba34e7940ef6cd3b43af/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6769746875622d2532333132313031312e7376673f7374796c653d666f722d7468652d6261646765266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" alt="GitHub" data-canonical-src="https://img.shields.io/badge/github-%23121011.svg?style=for-the-badge&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a></p>
+<h2>💖 Support</h2>
+<p>If this tool saved you time, <a href="https://github.com/sponsors/aayushchouhan24" target="_blank" rel="noopener">sponsor me on GitHub</a> or star the <a href="https://github.com/aayushchouhan24/react-native-auto" target="_blank" rel="noopener">repository</a>.</p>
+<h2>🤝 Contributing</h2>
+<p>We welcome contributions to enhance this tool! If you have ideas for new features or improvements, please feel free to open an issue or submit a pull request on our <a href="https://github.com/aayushchouhan24/react-native-auto" target="_blank" rel="noopener">GitHub repository</a>.</p>
+<h2>📄 License</h2>
+<p><code class="notranslate">react-native-auto</code> is licensed under the ISC License. For more information, refer to the <a href="LICENSE">LICENSE</a> file.</p>
+<h2>🙌 Acknowledgements</h2>
+<ul>
+<li><strong><a href="https://reactnative.dev/" target="_blank" rel="noopener" rel="nofollow">React Native</a>:</strong> The framework for building native mobile apps using React.</li>
+<li><strong><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" rel="nofollow">macOS</a>:</strong> The operating system for Apple devices.</li>
+<li><strong><a href="https://www.microsoft.com/windows/" target="_blank" rel="noopener" rel="nofollow">Windows</a>:</strong> The operating system for Microsoft devices.</li>
+</ul></article><aside><h3>Install</h3><div class="box">&gt; npm i react-native-auto</div><h3>Repository</h3><div class="item"><a href="https://github.com/aayushchouhan24/react-native-auto" target="_blank" rel="noopener">github.com/aayushchouhan24/react-native-auto</a></div><h3>Version</h3><div class="item">1.0.1</div><h3>License</h3><div class="item">ISC</div></aside></div></body></html>

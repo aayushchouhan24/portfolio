@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AudioSplitX · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / AudioSplitX</span><a href="https://github.com/Aayushchouhan24/AudioSplitX" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">AudioSplitX</h1><a id="user-content-audiosplitx" class="anchor" aria-label="Permalink: AudioSplitX" href="#audiosplitx"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">AudioSplitX is a Windows WASAPI app that routes one source playback endpoint to multiple output endpoints with low-latency synchronization.</p>
+<p dir="auto">This project is now software-only.
+It does not include a custom driver or installer flow.</p>
+<p dir="auto">Use a virtual cable endpoint (for example, VB-Cable <code>CABLE Input</code>) as the source, then route that audio to one or more physical output devices.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Requirements</h2><a id="user-content-requirements" class="anchor" aria-label="Permalink: Requirements" href="#requirements"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Windows 10/11</li>
+<li>Visual Studio 2022 with Desktop development for C++</li>
+<li>CMake 3.24+</li>
+<li>A virtual cable device for MVP testing (VB-Cable or Virtual Audio Cable)</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Quick Build (Recommended)</h2><a id="user-content-quick-build-recommended" class="anchor" aria-label="Permalink: Quick Build (Recommended)" href="#quick-build-recommended"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="tools\build-software.ps1"><pre><span class="pl-c1">tools\build-software.ps1</span></pre></div>
+<p dir="auto">Output:</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="dist\Audio Split-X.exe"><pre lang="text" class="notranslate"><code>dist\Audio Split-X.exe
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Manual Build</h2><a id="user-content-manual-build" class="anchor" aria-label="Permalink: Manual Build" href="#manual-build"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="cmake -S . -B build -G &quot;Visual Studio 17 2022&quot; -A x64
+cmake --build build --config Release"><pre>cmake <span class="pl-k">-</span>S <span class="pl-k">.</span> <span class="pl-k">-</span>B build <span class="pl-k">-</span>G <span class="pl-s"><span class="pl-pds">"</span>Visual Studio 17 2022<span class="pl-pds">"</span></span> <span class="pl-k">-</span>A x64
+cmake <span class="pl-k">--</span>build build <span class="pl-k">--</span>config Release</pre></div>
+<p dir="auto">Key outputs:</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="build\Release\Audio Split-X.exe
+build\Release\audiosplitx.exe"><pre lang="text" class="notranslate"><code>build\Release\Audio Split-X.exe
+build\Release\audiosplitx.exe
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Run The UI</h2><a id="user-content-run-the-ui" class="anchor" aria-label="Permalink: Run The UI" href="#run-the-ui"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=".\dist\Audio Split-X.exe"><pre>.\dist\Audio <span class="pl-c1">Split-X.exe</span></pre></div>
+<p dir="auto">The UI includes:</p>
+<ul dir="auto">
+<li>source device selection</li>
+<li>output device toggles</li>
+<li>start and stop routing</li>
+<li>sync scope and per-output meters</li>
+</ul>
+<p dir="auto">Design reference:</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="design\audiosplitx-main-ui.svg"><pre lang="text" class="notranslate"><code>design\audiosplitx-main-ui.svg
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Run The CLI</h2><a id="user-content-run-the-cli" class="anchor" aria-label="Permalink: Run The CLI" href="#run-the-cli"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">List active playback endpoints:</p>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=".\build\Release\audiosplitx.exe --list"><pre>.\build\Release\<span class="pl-c1">audiosplitx.exe</span> <span class="pl-k">--</span>list</pre></div>
+<p dir="auto">Route virtual cable to two devices:</p>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=".\build\Release\audiosplitx.exe --source &quot;CABLE Input&quot; --out &quot;Speakers&quot; --out &quot;Headphones&quot;"><pre>.\build\Release\<span class="pl-c1">audiosplitx.exe</span> <span class="pl-k">--</span>source <span class="pl-s"><span class="pl-pds">"</span>CABLE Input<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Speakers<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Headphones<span class="pl-pds">"</span></span></pre></div>
+<p dir="auto">Use shared mode only:</p>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=".\build\Release\audiosplitx.exe --source &quot;CABLE Input&quot; --out &quot;Speakers&quot; --out &quot;Headphones&quot; --shared"><pre>.\build\Release\<span class="pl-c1">audiosplitx.exe</span> <span class="pl-k">--</span>source <span class="pl-s"><span class="pl-pds">"</span>CABLE Input<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Speakers<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Headphones<span class="pl-pds">"</span></span> <span class="pl-k">--</span>shared</pre></div>
+<p dir="auto">Write telemetry CSV:</p>
+<div class="highlight highlight-source-powershell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=".\build\Release\audiosplitx.exe --source &quot;CABLE Input&quot; --out &quot;Speakers&quot; --out &quot;Headphones&quot; --debug-csv .\latency.csv"><pre>.\build\Release\<span class="pl-c1">audiosplitx.exe</span> <span class="pl-k">--</span>source <span class="pl-s"><span class="pl-pds">"</span>CABLE Input<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Speakers<span class="pl-pds">"</span></span> <span class="pl-k">--</span>out <span class="pl-s"><span class="pl-pds">"</span>Headphones<span class="pl-pds">"</span></span> <span class="pl-k">--</span><span class="pl-c1">debug-csv</span> .\latency.csv</pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Current Behavior</h2><a id="user-content-current-behavior" class="anchor" aria-label="Permalink: Current Behavior" href="#current-behavior"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Captures from the selected render endpoint using WASAPI loopback.</li>
+<li>Normalizes audio to interleaved float32 PCM internally.</li>
+<li>Fans out the source stream to one SPSC ring per output.</li>
+<li>Runs one event-driven WASAPI render thread per output device.</li>
+<li>Attempts exclusive mode first, then falls back to shared mode.</li>
+<li>Uses MMCSS <code>Pro Audio</code> scheduling for capture, master, and render threads.</li>
+<li>Aligns startup buffering to the slowest endpoint latency.</li>
+<li>Applies per-device ppm correction through adaptive resampling.</li>
+<li>Exposes live telemetry and optional CSV logging.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Known Limitations</h2><a id="user-content-known-limitations" class="anchor" aria-label="Permalink: Known Limitations" href="#known-limitations"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Depends on virtual cable behavior for source loopback path.</li>
+<li>Resampler is MVP-grade; replace <code>AdaptiveResampler</code> with a higher-quality library for production.</li>
+<li>Automatic full graph rebuild after endpoint invalidation is not yet implemented.</li>
+<li>Bit-perfect output is only possible when exclusive mode accepts the exact source format.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Usage Notes</h2><a id="user-content-usage-notes" class="anchor" aria-label="Permalink: Usage Notes" href="#usage-notes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>Do not use the same endpoint as both source and output.</li>
+<li>Prefer full endpoint IDs from <code>--list</code> when names are similar.</li>
+</ul>
+</article></div></main></body></html>

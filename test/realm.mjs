@@ -1,0 +1,180 @@
+// node test/realm.mjs: the shared world without a page. Two honest players, and one who cheats.
+import assert from 'node:assert/strict'
+import { curse } from '../src/world/repair.js'
+import * as L from '../src/world/land.js'
+import { ITEMS } from '../src/world/items.js'
+import { SEA, SPAWN, PORTAL } from '../src/world/spot.js'
+import { SECRETS } from '../src/world/tale.js'
+import { landing } from '../src/world/landing.js'
+import { createRealm, DAY_HALF, HOUR } from '../src/world/realm.js'
+
+let now = 5 * DAY_HALF + 1000
+const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
+const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); return p }
+const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
+const last = (p, what) => p.mail.findLast(m => m[0] === what), set = (...c) => realm.game.world.set([c]), get = (...c) => realm.game.world.get(...c)
+const a = come(null, 'Ada'), b = come(null, 'Bo')
+const { add } = realm.game.mobs; realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({})   // quiet
+run(1)
+assert.equal(a.slots[8].id, 'guide'); assert.equal(a.slots[7].id, 'enderchest')
+assert(last(a, 'hello')[1].cells.length > 1000, 'ore that can be seen is told'); assert(b.told.has(`p${a.id}`))
+// ore nobody can see is never told
+{
+  const told = new Set(); const { cells } = last(a, 'hello')[1]; for (let i = 0; i < cells.length; i += 4) told.add(L.at(...cells.slice(i, i + 3)))
+  let hidden = 0
+  for (let y = 2; y < 40; y++) for (let z = 1; z < 255; z++) for (let x = 1; x < 255; x++) if (L.ORES.has(get(x, y, z))) { const seen = L.SIDES.some(({ n }) => L.BLOCKS[get(x + n[0], y + n[1], z + n[2])].see); assert.equal(told.has(L.at(x, y, z)), seen); if (!seen) hidden++ }
+  assert(hidden > 5000)
+}
+// legs: walking is fine, flying, hanging and walking through walls are not
+const step = (p, dx, dy, dz, ms = 100, flags = 0) => { now += ms; const { x, y, z } = p.me.pos; realm.hear(p, ['go', x + dx, y + dy, z + dz, 0, 0, 0, flags]); const ok = !p.pin; if (p.pin) realm.hear(p, ['ok', p.pin]); return ok }
+a.me.pos.set(128.5, L.H - 1, 206.5); let y = 40; while (!realm.game.world.get(128, y - 1, 206)) y--; a.me.pos.y = y; a.base = y
+for (let i = 0; i < 10; i++) assert(step(a, 0.4, 0, 0), `honest step ${i}`)
+assert(!step(a, 12, 0, 0), 'too far'); let fast = 0; for (let i = 0; i < 20; i++) fast += step(a, 0, 0, 1.5); assert(fast < 12, `too fast ${fast}`)
+a.me.pos.set(128.5, y, 206.5); run(1); assert(!step(a, 0, 3, 0), 'too high')
+a.base = y; a.air = 0; assert(step(a, 0, 1.2, 0), 'a jump'); for (let i = 0; i < 12; i++) step(a, 0, 0, 0); assert(a.me.pos.y < y + 0.2, 'nobody hangs in the air')
+a.me.pos.set(128.5, y, 206.5); a.high = y; a.air = 0; run(1); set(129, y, 206, ID.stone); set(129, y + 1, 206, ID.stone); assert(!step(a, 0.6, 0, 0), 'into a wall'); assert(!step(a, 1.6, 0, 0, 400), 'through a wall')
+realm.hear(a, ['go', NaN, 0, 0, 0, 0, 0, 0]); realm.hear(a, ['go', '1', {}, null]); assert(Number.isFinite(a.me.pos.x))
+// a page that stutters (4 frames a second, a tenth lived in each) may jump; one that hops on tells us of every landing; a late bunch of steps is fine
+{
+  const hop = ms => { let up = 0, v = 9, ok = true; while (up >= 0) { const was = up; for (let i = 0; i < 12; i++) { v -= 29 / 120; up += v / 120 } ok = step(a, 0, Math.max(0, up) - was, 0, ms) && ok } return ok }
+  a.me.pos.set(128.5, y, 206.5); a.base = a.high = y; a.air = 0; run(1); for (let i = 0; i < 5; i++) assert(hop(250), 'a jump in a stutter'); for (let i = 0; i < 5; i++) assert(hop(100), 'hop on')
+  now += 1400; for (let i = 0; i < 14; i++) assert(step(a, 0, 0, i < 7 ? 0.5 : -0.5, 0), 'a late bunch')
+  // the trip that we missed because they were in the air: the ship still lets them down where their page says
+  const at = landing(get, SECRETS[5]).at; a.gone = false; a.calm = 99; a.air = 0.5; realm.hear(a, ['back', ...at]); assert.deepEqual(a.me.pos.toArray(), at); realm.hear(a, ['ok', a.pin])
+  a.air = 0.5; realm.hear(a, ['gate', 1]); assert(a.gone, 'gone, though in the air'); realm.hear(a, ['back']); assert(!a.gone); realm.hear(a, ['ok', a.pin])
+  a.calm = 99; a.me.pos.set(128.5, y, 206.5); a.base = a.high = y; a.air = 0; assert(step(a, 0, 0, 0))
+}
+// digging takes its time, and only what is near
+const dig = (p, c, wait) => { realm.hear(p, ['mine', ...c]); run(wait); realm.hear(p, ['dig', ...c, 1]); return get(...c) === ID.air }
+a.aim.set(1, 0, 0); a.firm = true
+assert(!dig(a, [129, y, 206], 0.5), 'too quick'); assert(!dig(a, [100, 0 + 9, 206], 5), 'too far')
+assert(dig(a, [129, y + 1, 206], 7.6), 'by hand, in 7.5 seconds')
+realm.hear(a, ['dig', 129, y, 206, 1]); assert.equal(get(129, y, 206), ID.stone, 'never begun')
+// building needs the thing, and nobody in the way
+a.slots[0] = { id: 'dirt', n: 2 }; a.slot = 0; run(0.2)
+realm.hear(a, ['use', [129, y, 206, 2], true, false, 2]); assert.equal(get(129, y + 1, 206), ID.dirt); assert.equal(a.slots[0].n, 1)
+a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, false, 3]); assert.equal(get(129, y + 2, 206), ID.air, 'from nothing')
+// moving things about never makes more of them
+{
+  const sum = p => [...p.slots, ...p.ender, p.bag.carried, ...p.bag.grid, ...realm.game.drops.items.filter(o => !o.dead).map(o => o.stack)].reduce((n, s) => n + (s ? s.n : 0), 0)
+  b.slots[0] = { id: 'dirt', n: 64 }; b.slots[1] = { id: 'dirt', n: 10 }; realm.hear(b, ['bag', 1])
+  const before = sum(b), cells = [...Array(43).keys()].map(i => `s${i}`).concat('g0', 'g1', 'g3', 'g9', 'b0', 'out', 'x', '', null, 's-1', 's1e1', '__proto__')
+  for (let i = 0; i < 4000; i++) { const c = cells[Math.floor(Math.random() * cells.length)]; realm.hear(b, ['move', [['click', c, i % 3], ['key', c, i % 11], ['click', c, 0], ['out', 0], ['lay', i % 300, 1], ['any', 'diamond', 1], ['deal', i % 9, 1], ['nothing']][i % 8], i]) }
+  realm.hear(b, ['shut', 1]); assert.equal(sum(b), before); assert(!b.slots.some(s => s?.id === 'diamond'))
+}
+// the ender chest: each sees their own
+{
+  const [x, z] = [132, 206]; let h = 40; while (!get(x, h - 1, z)) h--
+  set(x, h, z, ID.enderchest)
+  for (const p of [a, b]) { p.me.pos.set(x - 1.5, h, z + 0.5); p.head.set(x - 1.5, h + 1.62, z + 0.5); run(0.2); realm.hear(p, ['use', [x, h, z, 1], true, false, 4]); assert.equal(p.bag.kind, 'ender', p.name) }
+  a.slots[3] = { id: 'diamond', n: 5 }; realm.hear(a, ['move', ['click', 's3', 2], 5]); assert.equal(a.ender[0].id, 'diamond'); assert(b.ender.every(s => !s))
+  realm.hear(a, ['shut', 6]); realm.hear(b, ['shut', 6])
+  a.slot = 0; a.slots[0] = null; a.firm = true; assert(dig(a, [x, h, z], 4.2), 'taken back by hand'); run(1)
+}
+// players can fight: near, in sight, not in the first seconds, and a shield helps
+{
+  let h = 40; while (!get(140, h - 1, 206)) h--
+  const stand = (p, x, dx) => { p.me.pos.set(x, h, 206.5); p.head.set(x, h + 1.62, 206.5); p.aim.set(dx, 0, 0); p.life.hp = 20 }, blow = () => { run(1); stand(a, 140.5, 1); const was = b.life.hp; realm.hear(a, ['hit', b.id, 'p', 1]); return was - b.life.hp }
+  for (const y of [h, h + 1]) for (const x of [140, 141, 142, 143, 144, 145, 146, 147, 148]) set(x, y, 206, ID.air)
+  a.slot = b.slot = 1; a.slots[1] = b.slots[1] = null; b.slots[36] = b.slots[37] = b.slots[38] = b.slots[39] = null
+  stand(b, 142.5, -1); b.safe = realm.game.time + 3; assert.equal(blow(), 0, 'spared at first'); run(3)
+  stand(b, 142.5, -1); assert(blow() > 0, 'a blow'); run(1); b.calm = 99; realm.hear(b, ['menu', 1]); stand(b, 142.5, -1); assert(blow() > 0, 'a menu is no shelter'); realm.hear(b, ['menu', 2]); b.calm = 99; stand(b, 142.5, -1); assert.equal(blow(), 0, 'in the film nobody can be hit'); realm.hear(b, ['menu', 0]); b.safe = 0; stand(b, 148.5, -1); assert.equal(blow(), 0, 'too far'); stand(b, 142.5, -1); set(141, h, 206, ID.stone); set(141, h + 1, 206, ID.stone); assert.equal(blow(), 0, 'through a wall'); set(141, h, 206, ID.air); set(141, h + 1, 206, ID.air)
+  realm.hear(a, ['hit', a.id, 'p', 1]); assert.equal(a.life.hp, 20, 'nobody hits themself')
+  b.life.hp = 1; run(1); stand(a, 140.5, 1); stand(b, 142.5, -1); b.life.hp = 1; realm.hear(a, ['hit', b.id, 'p', 1]); run(0.1); assert(b.life.dead); assert(last(a, 'say')?.[1].includes('Bo was killed by Ada')); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin]); assert(b.safe > realm.game.time)
+  a.slots[1] = null
+}
+// a boat floats, carries one, lets them out and is kept; a pearl takes its thrower along; an enderman minds only who stares
+{
+  const { mobs, drops } = realm.game; mobs.add = add
+  const water = [...Array(200 * 200).keys()].map(i => [20 + i % 200, 20 + Math.floor(i / 200)]).find(([x, z]) => [-3, 0, 3].every(i => [-3, 0, 3].every(k => get(x + i, SEA, z + k) === ID.water && get(x + i, SEA - 2, z + k) === ID.water))), [x, z] = water
+  const put = (p, x, y, z, dx, dy, dz) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.aim.set(dx, dy, dz).normalize(); p.life.hp = 20 }
+  put(a, x + 0.5, SEA + 2, z + 0.5, 0.3, -1, 0); a.slot = 0; a.slots[0] = { id: 'boat', n: 1 }; run(1)
+  put(a, x + 0.5, SEA + 2, z + 0.5, 0.3, -1, 0); realm.hear(a, ['use', null, 1, 0, 1]); assert(!a.slots[0], 'the boat is used up')
+  const boat = mobs.list.find(m => m.kind.boat); assert(boat, 'a boat'); run(3); assert(boat.pos.y > SEA + 0.4 && boat.pos.y < SEA + 1, `it floats: ${boat.pos.y}`)
+  put(a, x + 1.5, SEA + 1, z + 0.5, -1, -1, 0); realm.hear(a, ['touch', boat.uid, 2]); assert.equal(a.boat, boat); realm.hear(a, ['ok', a.pin])
+  realm.hear(b, ['touch', boat.uid, 2]); assert.equal(boat.rider, a, 'one seat')
+  const { x: from, y } = a.me.pos; for (let i = 1; i <= 10; i++) { run(0.1); realm.hear(a, ['go', boat.pos.x + 0.1, y, boat.pos.z, 0, 0, 3, 0, 1]) }
+  assert(Math.abs(a.me.pos.x - from - 1) < 0.01 && boat.pos.x === a.me.pos.x && boat.yaw === 1, `they go together: ${a.me.pos.x - from}`)
+  assert.equal(realm.keep().boats.length, 1); realm.hear(a, ['alight', 3]); assert(!a.boat && !boat.rider); realm.hear(a, ['ok', a.pin])
+  for (let i = 0; i < 4; i++) mobs.hurt(boat, 1, null, 0, a); run(0.1); assert(!mobs.list.includes(boat)); assert(drops.items.some(o => o.stack.id === 'boat'), 'it can be taken along')
+  let h = 40; while (!get(140, h - 1, 206)) h--
+  for (let i = 134; i < 156; i++) for (const y of [h, h + 1, h + 2, h + 3]) set(i, y, 206, ID.air)
+  put(a, 136.5, h, 206.5, 1, 0.1, 0); a.life.sore = 0; a.slots[0] = { id: 'enderpearl', n: 2 }; run(1); put(a, 136.5, h, 206.5, 1, 0.1, 0); realm.hear(a, ['use', null, 1, 0, 4]); run(3)
+  assert.equal(a.slots[0].n, 1); assert(a.me.pos.distanceTo({ x: 136.5, y: h, z: 206.5 }) > 6, 'the pearl took them along'); assert(a.life.hp < 20, 'and it hurt'); realm.hear(a, ['ok', a.pin])
+  const e = mobs.add('enderman', 145.5, h, 206.5), look = on => { e.pos.set(145.5, h, 206.5); e.v.set(0, 0, 0); e.angry = false; put(a, 139.5, h, 206.5, 6, on ? 1.03 : -2, 0); a.calm = 0 }, sky = realm.game.sky; sky.rain = 0
+  put(b, 20, 60, 20, 0, 0, 1)
+  look(false); run(0.6); assert(!e.angry, 'it lets us be'); for (let i = 0; i < 12; i++) { const was = e.angry; if (!was) look(true); run(0.05); if (e.angry) break } assert(e.angry, 'not when we stare')
+  mobs.list.splice(mobs.list.indexOf(e), 1); mobs.add = () => ({}); a.slots[0] = null; a.life.hp = 20; run(1)
+}
+// everything can be broken; ten minutes later a copper golem comes, puts it back and swears at whoever did it
+{
+  let now = 0
+  const own = createRealm({ clock: () => 1e12 + now }), { world, mobs } = own.game, p = own.join(null, () => {}, 'Muskan'), cell = (x, y, z) => world.get(x, y, z), go = s => { for (let i = 0; i < s * 20; i++) { now += 50; p.life.hp = 20; own.update(0.05) } }
+  assert(p); const golem = () => mobs.list.find(m => m.name === 'copper')
+  const { x, y, z } = PORTAL, wall = []   // the frame of the gate and what is around it: built by people
+  for (let i = -1; i < 3; i++) for (let k = 2; k < 5; k++) for (let j = -2; j < 3; j++) { const id = cell(x + i, y + j, z + k); if (id && L.BLOCKS[id].name !== 'Bedrock') wall.push([x + i, y + j, z + k, id]) }
+  assert(wall.length > 10 && wall.some(c => L.built[L.at(...c)]))
+  p.me.pos.set(x + 0.5, y + 6, z + 14.5); own.game.ground.dig(wall.map(c => c.slice(0, 3)), null, false, p)
+  assert(wall.filter(c => cell(...c) !== c[3]).length > 10, 'by hand')
+  let ground = L.H - 1; while (!L.BLOCKS[cell(40, ground, 128)].name.match(/Grass|Dirt|Sand|Stone/) || cell(40, ground, 128) === ID.tallgrassa) ground--
+  const far = [40, ground, 128], was = cell(...far); own.game.blast([far.slice()], 'a creeper')
+  p.life.god = true; go(5); assert(!golem(), 'not at once'); const kept = own.keep(); assert(kept.broken.length > 10)
+  now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= golem().says } }
+  assert.deepEqual(wall.filter(c => cell(...c) !== c[3]), [], 'all is back'); assert(worked > 2, 'the golem did it'); assert.match(said || '', /Muskan/)
+  go(40); assert.equal(cell(...far), was); assert(!golem(), 'and off he goes'); assert.equal(own.keep().broken.length, 0)
+  // what they do not see, or what a server that was off has missed, is put back too; what people built there meanwhile stays
+  const late = createRealm({ clock: () => 1e12 + now, memory: kept }); late.join(null, () => {}, 'x').me.pos.set(20, 60, 20); for (let i = 0; i < 400; i++) late.update(0.05)
+  assert.deepEqual(wall.filter(c => late.game.world.get(...c) !== c[3]), [])
+  assert.match(curse('a creeper'), /creeper/); assert.match(curse(''), /vandal/)
+}
+// creative mode only where it is allowed
+realm.hear(a, ['cheat']); assert(!a.life.god)
+// a memory is found once, and counts
+{ const s = SECRETS[0]; a.me.pos.set(s.x + 1.5, s.y, s.z + 0.5); a.head.set(s.x + 1.5, s.y + 1.62, s.z + 0.5); run(0.2); const side = 0; realm.hear(a, ['use', [s.x, s.y, s.z, side], true, false, 7]); run(0.1); assert(last(a, 'memory')?.[2], 'found'); assert(a.found.has(s.id)) }
+// the map takes us to a chapter, but not out of a fight
+{ const s = SECRETS[5]; a.calm = 0; realm.hear(a, ['visit', 5]); assert(a.me.pos.distanceTo(s) > 20); a.calm = 99; realm.hear(a, ['visit', 5]); assert(a.me.pos.distanceTo(s) < 6); realm.hear(a, ['ok', a.pin]); a.firm = false; a.air = 0.5; realm.hear(a, ['visit', 2]); assert(a.me.pos.distanceTo(s) < 6, 'not in mid-air'); a.air = 0; realm.hear(a, ['visit', 2]); assert(a.me.pos.distanceTo(SECRETS[2]) < 6, 'out of the water too'); realm.hear(a, ['ok', a.pin]); a.calm = 99; realm.hear(a, ['visit', 5]); realm.hear(a, ['ok', a.pin]); realm.hear(a, ['visit', 99]); realm.hear(a, ['visit', 'x']); run(0.2) }
+// the gate lets in only who stands in it
+{
+  realm.hear(a, ['gate']); assert(!a.gone); a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); assert(a.gone, 'through the gate'); run(0.2)
+  assert(!b.told.has(`p${a.id}`)); realm.hear(a, ['back']); assert(!a.gone); realm.hear(a, ['ok', a.pin]); assert(!L.BLOCKS[get(...a.me.pos.toArray().map(Math.floor))].name.startsWith('Portal'))
+}
+// the ship lets them down beside a place of the story, on firm open ground, and nowhere else
+{
+  const through = () => { a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); assert(a.gone) }
+  for (const s of SECRETS) { through(); const { at } = landing(get, s); realm.hear(a, ['back', ...at]); assert.deepEqual(a.me.pos.toArray(), at, s.id); realm.hear(a, ['ok', a.pin]) }
+  for (const no of [[200, 60, 200], [NaN, 1, 1], ['1', {}, 0], [SECRETS[0].x, SECRETS[0].y + 4, SECRETS[0].z + 5]]) { through(); realm.hear(a, ['back', ...no]); assert(!a.gone); assert.deepEqual(a.me.pos.toArray(), a.gate); realm.hear(a, ['ok', a.pin]) }
+}
+// behind the gate they see who is in the same place, and only there
+{
+  for (const p of [a, b]) { p.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(p, ['gate']); assert(p.gone) }
+  const mates = p => last(p, 'mates'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2)
+  assert.deepEqual(mates(a), ['mates', 1000, [[b.id, 'Bo', 4, 0, 6, 0, 2]], []]); assert.deepEqual(mates(b)[2][0].slice(0, 5), [a.id, 'Ada', 1, 2, 3])
+  // a fight behind the gate: only near, only in the same place, and the fifth blow is the hard one
+  { const blows = [], tell = b.tell; b.tell = (...e) => { if (e[0] === 'blow') blows.push(e[2]); tell(...e) }
+    for (let i = 0; i < 5; i++) { run(0.3); realm.hear(a, ['blow', b.id]) } assert.deepEqual(blows, [false, false, false, false, true]); realm.hear(a, ['blow', b.id]); assert.equal(blows.length, 5, 'not that fast')
+    run(0.3); realm.hear(a, ['trip', 1, 0, 40, 2, 3, 0.5, 0]); realm.hear(a, ['blow', b.id]); realm.hear(a, ['blow', a.id]); assert.equal(blows.length, 5, 'not from afar'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); b.tell = tell; run(0.2) }
+  realm.hear(b, ['trip', 2, 3, 4, 0, 6, 0, 2]); run(0.2); assert.deepEqual(mates(a), ['mates', 1000, [], [b.id]], 'gone to another room')
+  for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
+  for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
+}
+// they talk only to whoever is near, in the same world, and wants to
+{
+  const said = p => last(p, 'near')?.[1], c = come(null, 'Cy'); a.me.pos.set(128, 40, 200); b.me.pos.set(140, 40, 200); c.me.pos.set(20, 40, 20); a.mail.length = b.mail.length = 0
+  realm.hear(a, ['voice', 1]); realm.hear(c, ['voice', 1]); run(1.2); assert(!said(a), 'nobody else talks here'); realm.hear(a, ['rtc', b.id, 'x']); run(0.2); assert(!last(b, 'rtc'))
+  realm.hear(b, ['voice', 1]); run(1.2); assert.deepEqual(said(a), [[b.id, 'Bo', 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0]], 'one of the two calls')
+  realm.hear(a, ['rtc', b.id, 'x']); realm.hear(a, ['rtc', c.id, 'x']); realm.hear(a, ['rtc', b.id, 'y'.repeat(9000)]); realm.hear(a, ['rtc', b.id, { x: 1 }]); run(0.2); assert.deepEqual(b.mail.filter(m => m[0] === 'rtc'), [['rtc', a.id, 'x']]); assert(!last(c, 'rtc'))
+  b.me.pos.set(200, 40, 200); run(1.2); assert.deepEqual(said(a), [], 'too far'); b.me.pos.set(140, 40, 200); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 0]); run(1.2); assert.deepEqual(said(a), []); realm.leave(c); realm.hear(a, ['voice', 0])
+}
+// fresh ore every hour, a fresh island every twelve; what people carry stays
+{
+  a.slots[5] = { id: 'gold', n: 7 }; a.ender[1] = { id: 'emerald', n: 3 }; set(100, 40, 100, ID.brick)
+  const before = [...L.ORES].length && [...Array(40).keys()].map(i => get(60 + i, 12, 80)).join()
+  now += HOUR; run(0.1); let differs = 0; for (let x = 20; x < 140; x++) for (let z = 20; z < 140; z++) differs += L.ORES.has(get(x, 12, z)); assert(differs > 50, 'there is ore'); assert.equal(get(100, 40, 100), ID.brick, 'the hour leaves buildings alone')
+  const kept = realm.keep(), again = createRealm({ clock: () => now, memory: kept }); assert.equal(again.game.world.get(100, 40, 100), ID.brick, 'a restart forgets nothing')
+  now += DAY_HALF; run(0.1); assert.equal(get(100, 40, 100), ID.air); assert.equal(a.slots[5].n, 7); assert.equal(a.ender[1].n, 3)
+  const known = JSON.parse(JSON.stringify(realm.profile(a))); realm.leave(a); const c = come(known, 'Ada'); assert.equal(c.slots[5].n, 7); assert.equal(c.ender[0].n, 5); assert(c.found.has('start'))
+}
+// it is fast enough for a small free machine
+{ realm.game.mobs.add = undefined; const fresh = make(), all = Array.from({ length: 20 }, () => fresh.join(null, () => {}, 'x')); for (const p of all) fresh.hear(p, ['ok', p.pin]); const t = performance.now(); for (let i = 0; i < 200; i++) { now += 50; fresh.update(0.05); if (i % 2) fresh.post() } const ms = (performance.now() - t) / 200; console.log(`20 players: ${ms.toFixed(1)} ms of every 50, ${fresh.game.mobs.list.length} creatures`); assert(ms < 25) }
+for (const it of ['guide', 'enderchest']) assert(ITEMS[it])
+console.log('realm ok', SPAWN.length)

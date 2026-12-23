@@ -1,0 +1,640 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MacroPad · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / MacroPad</span><a href="https://github.com/Aayushchouhan24/MacroPad" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">🎹 MacroPad - ESP32-C3 Wireless Macro Keyboard</h1><a id="user-content--macropad---esp32-c3-wireless-macro-keyboard" class="anchor" aria-label="Permalink: 🎹 MacroPad - ESP32-C3 Wireless Macro Keyboard" href="#-macropad---esp32-c3-wireless-macro-keyboard"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<blockquote>
+<p dir="auto">Transform your workflow with a custom 10-key programmable macro keyboard featuring <strong>dual connectivity</strong> (Bluetooth + USB), rotary encoder, and a sleek desktop configurator app.</p>
+</blockquote>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667"><img src="https://camo.githubusercontent.com/3f66e5c1e948d61ed1824c4de00ca0cfdf12d13a6e274045433807519130c96e/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c75652e737667" alt="License" data-canonical-src="https://img.shields.io/badge/license-MIT-blue.svg" style="max-width: 100%;"></a> <a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/cfb80e2e5208a5a30ede956009ee6fca28c98a63a1cebe2092e086f267dc8c67/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d2d57696e646f77732d626c75652e737667"><img src="https://camo.githubusercontent.com/cfb80e2e5208a5a30ede956009ee6fca28c98a63a1cebe2092e086f267dc8c67/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f706c6174666f726d2d57696e646f77732d626c75652e737667" alt="Platform" data-canonical-src="https://img.shields.io/badge/platform-Windows-blue.svg" style="max-width: 100%;"></a> <a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/3ce551217a476fd6647d74f00a886b1caadcf527ce841946d2330fd891caa189/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6669726d776172652d45535033322d2d43332d677265656e2e737667"><img src="https://camo.githubusercontent.com/3ce551217a476fd6647d74f00a886b1caadcf527ce841946d2330fd891caa189/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6669726d776172652d45535033322d2d43332d677265656e2e737667" alt="Firmware" data-canonical-src="https://img.shields.io/badge/firmware-ESP32--C3-green.svg" style="max-width: 100%;"></a> <a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/a5fcc2d5569a49697ca99ebeecbb63861f5fdbb43e14e58eccfa75e96cf2f042/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d6163746976652d737563636573732e737667"><img src="https://camo.githubusercontent.com/a5fcc2d5569a49697ca99ebeecbb63861f5fdbb43e14e58eccfa75e96cf2f042/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f7374617475732d6163746976652d737563636573732e737667" alt="Status" data-canonical-src="https://img.shields.io/badge/status-active-success.svg" style="max-width: 100%;"></a></p>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">✨ What Makes This Special?</h2><a id="user-content--what-makes-this-special" class="anchor" aria-label="Permalink: ✨ What Makes This Special?" href="#-what-makes-this-special"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">🚀 <strong>Dual Connectivity</strong> — Connect via <strong>Bluetooth OR USB-C</strong>, or both simultaneously! USB automatically takes priority when plugged in, seamlessly falling back to Bluetooth when disconnected.</p>
+<p dir="auto">⚡ <strong>Instant Setup</strong> — USB auto-detection means zero configuration. Just plug it in and start mapping keys.</p>
+<p dir="auto">🎨 <strong>Beautiful UI</strong> — Modern dark material design with <strong>fully responsive</strong> layout. Works perfectly on any screen size.</p>
+<p dir="auto">🔧 <strong>Real-Time Debug</strong> — Built-in <strong>serial monitor</strong> shows live firmware output — debug your macros without leaving the app.</p>
+<p dir="auto">🎯 <strong>Infinite Possibilities</strong> — 10 programmable keys + rotary encoder with 5 rotation modes and custom key mappings.</p>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🌟 Key Features</h2><a id="user-content--key-features" class="anchor" aria-label="Permalink: 🌟 Key Features" href="#-key-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🔌 Connectivity</h3><a id="user-content--connectivity" class="anchor" aria-label="Permalink: 🔌 Connectivity" href="#-connectivity"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>🔵 Bluetooth LE</strong> — Wireless freedom with auto-reconnect</li>
+<li><strong>🟦 USB Serial</strong> — Direct connection via USB-C (Web Serial API)</li>
+<li><strong>⚡ Dual Mode</strong> — Both connections work simultaneously, USB prioritized</li>
+<li><strong>🔄 Auto-Connect</strong> — Instantly detects and connects to USB devices</li>
+<li><strong>♻️ Smart Fallback</strong> — Seamlessly switches between transports</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎮 Hardware</h3><a id="user-content--hardware" class="anchor" aria-label="Permalink: 🎮 Hardware" href="#-hardware"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>⌨️ 10 Programmable Keys</strong> — 2×5 matrix layout with mechanical switches</li>
+<li><strong>🎚️ Rotary Encoder</strong> — Infinite rotation with tactile feedback + push button</li>
+<li><strong>🔋 Battery Monitor</strong> — Real-time battery level tracking (Bluetooth mode)</li>
+<li><strong>😴 Smart Sleep</strong> — Auto-sleep on inactivity (disabled when USB connected)</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🖥️ Desktop App</h3><a id="user-content-️-desktop-app" class="anchor" aria-label="Permalink: 🖥️ Desktop App" href="#️-desktop-app"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>🎨 Material Dark Theme</strong> — Eye-friendly interface with glass morphism</li>
+<li><strong>📱 Fully Responsive</strong> — Adapts beautifully to any window size</li>
+<li><strong>🔍 Serial Monitor</strong> — Live firmware debug console with pop-out window</li>
+<li><strong>👁️ Live Preview</strong> — Real-time visualization of key presses and encoder rotation</li>
+<li><strong>🎯 Visual Key Mapper</strong> — Click-to-configure with instant feedback</li>
+<li><strong>📂 Profile Manager</strong> — Save, load, import/export configurations</li>
+<li><strong>🔄 Device Sync</strong> — Push configs directly to device flash memory</li>
+<li><strong>🪟 System Integration</strong> — Tray icon, auto-startup, minimize to tray</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎹 Mapping Options</h3><a id="user-content--mapping-options" class="anchor" aria-label="Permalink: 🎹 Mapping Options" href="#-mapping-options"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>⌨️ Single Key</strong> — Any HID keyboard key (A-Z, F1-F12, modifiers)</li>
+<li><strong>🎛️ Key Combos</strong> — Multi-key shortcuts (Ctrl+C, Alt+Tab, Shift+Win+S)</li>
+<li><strong>🎵 Media Keys</strong> — Volume, playback, brightness controls</li>
+<li><strong>📝 Text Macros</strong> — Type entire phrases or commands</li>
+<li><strong>🚀 Launch Apps</strong> — Open programs, scripts, or shell commands</li>
+<li><strong>🔢 Multi-Step Macros</strong> — Complex keystroke sequences with delays</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎚️ Encoder Modes</h3><a id="user-content-️-encoder-modes" class="anchor" aria-label="Permalink: 🎚️ Encoder Modes" href="#️-encoder-modes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>🔊 Volume Control</strong> — System volume up/down</li>
+<li><strong>📜 Scroll</strong> — Mouse wheel simulation</li>
+<li><strong>🔍 Zoom</strong> — Ctrl+scroll for browser/app zoom</li>
+<li><strong>☀️ Brightness</strong> — Display brightness adjustment</li>
+<li><strong>🎯 Custom Keys</strong> — Assign any key combination (CW/CCW)</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📦 What You'll Need</h2><a id="user-content--what-youll-need" class="anchor" aria-label="Permalink: 📦 What You'll Need" href="#-what-youll-need"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Qty</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🧠 <strong>ESP32-C3 Mini</strong></td>
+<td>1</td>
+<td>The brain — handles Bluetooth and USB</td>
+</tr>
+<tr>
+<td>🎚️ <strong>Rotary Encoder</strong></td>
+<td>1</td>
+<td>Infinite rotation, push button (KY-040 or similar)</td>
+</tr>
+<tr>
+<td>⌨️ <strong>Cherry MX Switches</strong></td>
+<td>10</td>
+<td>Your choice of tactile, clicky, or linear</td>
+</tr>
+<tr>
+<td>🎩 <strong>Keycaps</strong></td>
+<td>10</td>
+<td>1U standard size</td>
+</tr>
+<tr>
+<td>⚡ <strong>1N4148 Diodes</strong></td>
+<td>10</td>
+<td>For anti-ghosting (optional for 10-key)</td>
+</tr>
+<tr>
+<td>🔌 <strong>Wire</strong></td>
+<td>~1m</td>
+<td>22-24 AWG solid core recommended</td>
+</tr>
+<tr>
+<td>🛠️ <strong>PCB/Perfboard</strong></td>
+<td>1</td>
+<td>For clean assembly (or breadboard for testing)</td>
+</tr>
+<tr>
+<td>🏠 <strong>3D Printed Case</strong></td>
+<td>1</td>
+<td>Optional but makes it look pro ✨</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🖨️ Get the Case</h3><a id="user-content-️-get-the-case" class="anchor" aria-label="Permalink: 🖨️ Get the Case" href="#️-get-the-case"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Download STL</strong>: <a target="_blank" rel="noopener" href="https://makerworld.com/en/models/739432-macro-keyboard-9keys-1knob?from=search#profileId-671721" rel="nofollow">9-Key + Encoder Case on MakerWorld</a></p>
+<blockquote>
+<p dir="auto">💡 <strong>Tip</strong>: The linked model is for 9 keys but easily adapts to our 2×5 layout!</p>
+</blockquote>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🔌 Pin Configuration</h2><a id="user-content--pin-configuration" class="anchor" aria-label="Permalink: 🔌 Pin Configuration" href="#-pin-configuration"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">ESP32-C3 Mini Connections</h3><a id="user-content-esp32-c3-mini-connections" class="anchor" aria-label="Permalink: ESP32-C3 Mini Connections" href="#esp32-c3-mini-connections"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Pin</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Matrix Rows</strong></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Row 1</td>
+<td>GPIO 21</td>
+<td>First row of key matrix</td>
+</tr>
+<tr>
+<td>Row 2</td>
+<td>GPIO 20</td>
+<td>Second row of key matrix</td>
+</tr>
+<tr>
+<td><strong>Matrix Columns</strong></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Col 1</td>
+<td>GPIO 0</td>
+<td>Column 1</td>
+</tr>
+<tr>
+<td>Col 2</td>
+<td>GPIO 1</td>
+<td>Column 2</td>
+</tr>
+<tr>
+<td>Col 3</td>
+<td>GPIO 2</td>
+<td>Column 3</td>
+</tr>
+<tr>
+<td>Col 4</td>
+<td>GPIO 3</td>
+<td>Column 4</td>
+</tr>
+<tr>
+<td>Col 5</td>
+<td>GPIO 4</td>
+<td>Column 5</td>
+</tr>
+<tr>
+<td><strong>Rotary Encoder</strong></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Encoder A</td>
+<td>GPIO 5</td>
+<td>Quadrature signal A</td>
+</tr>
+<tr>
+<td>Encoder B</td>
+<td>GPIO 6</td>
+<td>Quadrature signal B</td>
+</tr>
+<tr>
+<td>Encoder GND</td>
+<td>GND</td>
+<td>Ground</td>
+</tr>
+<tr>
+<td>Encoder Button</td>
+<td>R1×C5</td>
+<td>Connected to matrix position</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Key Matrix Layout</h3><a id="user-content-key-matrix-layout" class="anchor" aria-label="Permalink: Key Matrix Layout" href="#key-matrix-layout"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="     C1   C2   C3   C4   C5
+R1   K1   K2   K3   K4   K5/ENC_BTN
+R2   K6   K7   K8   K9   K10"><pre class="notranslate"><code>     C1   C2   C3   C4   C5
+R1   K1   K2   K3   K4   K5/ENC_BTN
+R2   K6   K7   K8   K9   K10
+</code></pre></div>
+<p dir="auto"><strong>Note</strong>: The encoder button is wired to Row 1, Column 5 position (same as Key 5)</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🔧 Circuit Diagram</h2><a id="user-content--circuit-diagram" class="anchor" aria-label="Permalink: 🔧 Circuit Diagram" href="#-circuit-diagram"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/d6122b28651e29fdb0e54b9606a6d15efc20aa50badb9ec62d9906fed3f224dd/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f4369726375742532304469616772616d5f5f49783557457171652e706e67"><img src="https://camo.githubusercontent.com/d6122b28651e29fdb0e54b9606a6d15efc20aa50badb9ec62d9906fed3f224dd/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f4369726375742532304469616772616d5f5f49783557457171652e706e67" alt="shader-mouse banner" data-canonical-src="https://ik.imagekit.io/technoaayush/Circut%20Diagram__Ix5WEqqe.png" style="max-width: 100%;"></a>
+</p>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🚀 Quick Start Guide</h2><a id="user-content--quick-start-guide" class="anchor" aria-label="Permalink: 🚀 Quick Start Guide" href="#-quick-start-guide"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 1️⃣: Flash the Firmware</h3><a id="user-content-step-1️⃣-flash-the-firmware" class="anchor" aria-label="Permalink: Step 1️⃣: Flash the Firmware" href="#step-1️⃣-flash-the-firmware"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>
+<p dir="auto"><strong>Grab the code</strong>:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="git clone https://github.com/yourusername/macropad.git
+cd macropad/MacroPadSketch"><pre>git clone https://github.com/yourusername/macropad.git
+<span class="pl-c1">cd</span> macropad/MacroPadSketch</pre></div>
+</li>
+<li>
+<p dir="auto"><strong>Open in Arduino IDE</strong> (or PlatformIO):</p>
+<ul dir="auto">
+<li>Load <code>MacroPadSketch.ino</code></li>
+<li>Install <strong>ESP32 board support</strong> (Espressif Systems)</li>
+<li>Install <strong>NimBLE-Arduino</strong> library (v1.4+)</li>
+</ul>
+</li>
+<li>
+<p dir="auto"><strong>Select your board</strong>:</p>
+<ul dir="auto">
+<li>Board: <code>ESP32C3 Dev Module</code></li>
+<li>Upload Speed: <code>921600</code></li>
+<li>USB CDC On Boot: <code>Enabled</code></li>
+<li>Flash Mode: <code>QIO</code></li>
+<li>Flash Size: <code>4MB</code></li>
+<li>Partition Scheme: <code>Default 4MB with spiffs</code></li>
+</ul>
+</li>
+<li>
+<p dir="auto"><strong>Hit Upload</strong> 🚀</p>
+</li>
+</ol>
+<blockquote>
+<p dir="auto">💡 <strong>First-time tip</strong>: Hold the BOOT button while connecting USB if upload fails!</p>
+</blockquote>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 2️⃣: Install the Desktop App</h3><a id="user-content-step-2️⃣-install-the-desktop-app" class="anchor" aria-label="Permalink: Step 2️⃣: Install the Desktop App" href="#step-2️⃣-install-the-desktop-app"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto">Option A: Download Installer (Easiest)</h4><a id="user-content-option-a-download-installer-easiest" class="anchor" aria-label="Permalink: Option A: Download Installer (Easiest)" href="#option-a-download-installer-easiest"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Go to <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/releases">Releases</a></li>
+<li>Download <code>MacroPad-Setup-1.0.0.exe</code></li>
+<li>Run installer — done! 🎉</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto">Option B: Build from Source</h4><a id="user-content-option-b-build-from-source" class="anchor" aria-label="Permalink: Option B: Build from Source" href="#option-b-build-from-source"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="cd MacroPadApp
+pnpm install           # or npm install
+pnpm run dev           # Development mode
+# --- OR ---
+pnpm run build         # Build production
+pnpm run dist          # Create installer"><pre><span class="pl-c1">cd</span> MacroPadApp
+pnpm install           <span class="pl-c"><span class="pl-c">#</span> or npm install</span>
+pnpm run dev           <span class="pl-c"><span class="pl-c">#</span> Development mode</span>
+<span class="pl-c"><span class="pl-c">#</span> --- OR ---</span>
+pnpm run build         <span class="pl-c"><span class="pl-c">#</span> Build production</span>
+pnpm run dist          <span class="pl-c"><span class="pl-c">#</span> Create installer</span></pre></div>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 3️⃣: Connect &amp; Configure</h3><a id="user-content-step-3️⃣-connect--configure" class="anchor" aria-label="Permalink: Step 3️⃣: Connect &amp; Configure" href="#step-3️⃣-connect--configure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto">🔵 Bluetooth Mode</h4><a id="user-content--bluetooth-mode" class="anchor" aria-label="Permalink: 🔵 Bluetooth Mode" href="#-bluetooth-mode"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Power on your MacroPad</li>
+<li>Open the desktop app</li>
+<li>Click <strong>"BT"</strong> button in top-right</li>
+<li>Select your device from the list</li>
+<li>✨ You're connected!</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto">🟦 USB Mode (Recommended)</h4><a id="user-content--usb-mode-recommended" class="anchor" aria-label="Permalink: 🟦 USB Mode (Recommended)" href="#-usb-mode-recommended"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Plug in USB-C cable</li>
+<li>Open the desktop app</li>
+<li><strong>That's it!</strong> — Auto-detects and connects automatically</li>
+<li>No drivers, no pairing, no hassle 🎯</li>
+</ol>
+<blockquote>
+<p dir="auto">🔥 <strong>Pro tip</strong>: Keep both Bluetooth paired AND USB plugged in. The app uses whichever is available, prioritizing USB for lower latency!</p>
+</blockquote>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Step 4️⃣: Map Your Keys</h3><a id="user-content-step-4️⃣-map-your-keys" class="anchor" aria-label="Permalink: Step 4️⃣: Map Your Keys" href="#step-4️⃣-map-your-keys"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Click <strong>⌨️ Key Mapper</strong> in the sidebar</li>
+<li>Click any key in the grid</li>
+<li>Choose mapping type (Single Key, Combo, Macro, etc.)</li>
+<li>Configure the action</li>
+<li>Click <strong>📤 Apply</strong> to sync</li>
+<li>Your key is live! Test it immediately 🎮</li>
+</ol>
+<p dir="auto"><strong>Bonus</strong>: Try the <strong>🎚️ Encoder</strong> section to customize rotation modes!</p>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">� Desktop App Features</h2><a id="user-content--desktop-app-features" class="anchor" aria-label="Permalink: � Desktop App Features" href="#-desktop-app-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎨 Modern UI</h3><a id="user-content--modern-ui" class="anchor" aria-label="Permalink: 🎨 Modern UI" href="#-modern-ui"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>📱 Fully Responsive</strong> — Works beautifully from small laptop screens to ultrawide monitors</li>
+<li><strong>🌙 Dark Mode</strong> — Easy on the eyes during late-night coding sessions</li>
+<li><strong>⚡ Real-time Updates</strong> — See key presses and encoder rotation instantly</li>
+<li><strong>📊 Live Dashboard</strong> — Monitor battery, connection status, and input activity at a glance</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">⌨️ Key Mapping Powerhouse</h3><a id="user-content-️-key-mapping-powerhouse" class="anchor" aria-label="Permalink: ⌨️ Key Mapping Powerhouse" href="#️-key-mapping-powerhouse"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Configure each of the 10 keys with:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Mapping Type</th>
+<th>Description</th>
+<th>Example Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>🔤 Single Key</strong></td>
+<td>Any keyboard key</td>
+<td><code>F13</code>, <code>Escape</code>, <code>Space</code></td>
+</tr>
+<tr>
+<td><strong>🔀 Key Combo</strong></td>
+<td>Modifiers + key</td>
+<td><code>Ctrl+Shift+T</code>, <code>Alt+F4</code></td>
+</tr>
+<tr>
+<td><strong>🎵 Media Keys</strong></td>
+<td>Playback controls</td>
+<td>Play/Pause, Next Track, Volume</td>
+</tr>
+<tr>
+<td><strong>📝 Text Macro</strong></td>
+<td>Type entire phrases</td>
+<td>Email signature, code snippets</td>
+</tr>
+<tr>
+<td><strong>🚀 Launch App</strong></td>
+<td>Open applications</td>
+<td><code>notepad.exe</code>, <code>C:\Scripts\backup.bat</code></td>
+</tr>
+<tr>
+<td><strong>🎮 Advanced</strong></td>
+<td>Custom sequences</td>
+<td>Multi-step automation</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎚️ Smart Encoder Modes</h3><a id="user-content-️-smart-encoder-modes" class="anchor" aria-label="Permalink: 🎚️ Smart Encoder Modes" href="#️-smart-encoder-modes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The rotary encoder is incredibly versatile:</p>
+<ul dir="auto">
+<li><strong>🔊 Volume Control</strong> — Smooth system volume adjustment (default)</li>
+<li><strong>🖱️ Scroll Wheel</strong> — Vertical scrolling anywhere</li>
+<li><strong>🔍 Zoom</strong> — <code>Ctrl</code> + scroll for precise zoom control</li>
+<li><strong>☀️ Brightness</strong> — Display brightness control (where supported)</li>
+<li><strong>⚙️ Custom Keys</strong> — Map rotation to any key combo (arrow keys, undo/redo, etc.)</li>
+<li><strong>♾️ Infinite Rotation</strong> — No limit! Encoder tracks steps indefinitely</li>
+</ul>
+<p dir="auto"><strong>Encoder Button</strong>: Click for separate action (mute, play/pause, etc.)</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">📡 Connectivity Options</h3><a id="user-content--connectivity-options" class="anchor" aria-label="Permalink: 📡 Connectivity Options" href="#-connectivity-options"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Choose your connection style:</p>
+<ul dir="auto">
+<li>
+<p dir="auto"><strong>🟦 USB Mode</strong>:</p>
+<ul dir="auto">
+<li>Zero-config auto-connect</li>
+<li>Lowest latency</li>
+<li>Plug-and-play</li>
+<li>Works while charging</li>
+</ul>
+</li>
+<li>
+<p dir="auto"><strong>🔵 Bluetooth Mode</strong>:</p>
+<ul dir="auto">
+<li>Wireless freedom</li>
+<li>Multi-device support</li>
+<li>Background operation</li>
+<li>Lower power consumption</li>
+</ul>
+</li>
+<li>
+<p dir="auto"><strong>🔥 Dual Mode</strong>:</p>
+<ul dir="auto">
+<li>Keep <strong>both</strong> connected!</li>
+<li>USB takes priority when plugged</li>
+<li>Seamless fallback to BT</li>
+<li>Best of both worlds</li>
+</ul>
+</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🔍 Serial Monitor</h3><a id="user-content--serial-monitor" class="anchor" aria-label="Permalink: 🔍 Serial Monitor" href="#-serial-monitor"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Built-in debug console for troubleshooting:</p>
+<ul dir="auto">
+<li>Real-time firmware output</li>
+<li>Packet inspector</li>
+<li>Connection diagnostics</li>
+<li>Pop-out window support</li>
+<li>Always visible at bottom of Dashboard</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">⚙️ System Integration</h3><a id="user-content-️-system-integration" class="anchor" aria-label="Permalink: ⚙️ System Integration" href="#️-system-integration"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>📌 System Tray</strong> — Runs in background, accessible via tray icon</li>
+<li><strong>🚀 Auto-startup</strong> — Launch with Windows (optional)</li>
+<li><strong>💾 Profile Sync</strong> — Settings saved to device flash memory</li>
+<li><strong>🔔 Notifications</strong> — Connection events and updates</li>
+<li><strong>🎯 Auto-reconnect</strong> — Seamlessly reconnects on wake/unlock</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">�🛠️ Troubleshooting</h2><a id="user-content-️-troubleshooting" class="anchor" aria-label="Permalink: �🛠️ Troubleshooting" href="#️-troubleshooting"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🔌 USB Connection Issues</h3><a id="user-content--usb-connection-issues" class="anchor" aria-label="Permalink: 🔌 USB Connection Issues" href="#-usb-connection-issues"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Problem</strong>: App doesn't see my MacroPad via USB</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Check if another app (Arduino IDE, Putty, etc.) is using the serial port — close them!</li>
+<li>Try a different USB cable (data cable, not just power)</li>
+<li>Restart the MacroPad (unplug &amp; replug)</li>
+<li>Check <strong>Device Manager</strong> (Windows) — should see "USB Serial Device (COMx)"</li>
+<li>Click the <strong>📡 Serial Monitor</strong> at bottom — are you seeing data?</li>
+</ul>
+<p dir="auto"><strong>Still stuck?</strong></p>
+<ul dir="auto">
+<li>Open <strong>Serial Monitor</strong> in the app</li>
+<li>If you see scrambled text → wrong baud rate (should be 115200)</li>
+<li>If you see <code>[SERIAL] Bridge started</code> → firmware is working!</li>
+<li>If you see nothing → try reuploading firmware with <code>USB CDC On Boot: Enabled</code></li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🔵 Bluetooth Connection Issues</h3><a id="user-content--bluetooth-connection-issues" class="anchor" aria-label="Permalink: 🔵 Bluetooth Connection Issues" href="#-bluetooth-connection-issues"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Problem</strong>: Device not found in Bluetooth scan</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Make sure Bluetooth is enabled on your PC</li>
+<li>Keep MacroPad close (&lt; 3 feet) during first pairing</li>
+<li>Restart the MacroPad — LED should blink (advertising mode)</li>
+<li>Windows: Go to Settings → Bluetooth → "Add device"</li>
+<li>Try connecting via USB first, then switch to BT</li>
+</ul>
+<p dir="auto"><strong>Problem</strong>: Connected but keys don't work</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Look at <strong>Event Log</strong> in Dashboard — seeing key events?</li>
+<li>Check <strong>Live Input</strong> panel — encoder/keys lighting up?</li>
+<li>Open <strong>Serial Monitor</strong> (if USB connected) — look for debug output</li>
+<li>Re-sync config: Go to Key Mapper → click <strong>📤 Apply</strong></li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">⚙️ Firmware Upload Issues</h3><a id="user-content-️-firmware-upload-issues" class="anchor" aria-label="Permalink: ⚙️ Firmware Upload Issues" href="#️-firmware-upload-issues"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Problem</strong>: Upload fails or "Device not found"</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li><strong>Hold BOOT button</strong> while plugging USB</li>
+<li>Select correct board: <code>ESP32C3 Dev Module</code></li>
+<li>Enable <code>USB CDC On Boot: Enabled</code> in Arduino IDE</li>
+<li>Try slower upload speed: <code>115200</code> instead of <code>921600</code></li>
+<li>Check cable (some cheap cables are power-only!)</li>
+</ul>
+<p dir="auto"><strong>Problem</strong>: Code compiles but doesn't upload</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Close Serial Monitor if it's open</li>
+<li>Press and hold BOOT, then press RESET, then release BOOT</li>
+<li>Try different USB port (direct to motherboard, not hub)</li>
+<li>Install CH340/CP2102 drivers if needed</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎚️ Encoder Not Working</h3><a id="user-content-️-encoder-not-working" class="anchor" aria-label="Permalink: 🎚️ Encoder Not Working" href="#️-encoder-not-working"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Problem</strong>: Encoder spins but nothing happens in app</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Check wiring: CLK → GPIO2, DT → GPIO3, SW → GPIO6</li>
+<li>Verify in <strong>Live Input</strong> — rotation counter changing?</li>
+<li>Try different encoder mode in <strong>Key Mapper → Encoder</strong> section</li>
+<li>Check Serial Monitor for <code>[ENC] Steps: X</code> messages</li>
+</ul>
+<p dir="auto"><strong>Problem</strong>: Encoder is jittery or skips</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Add 0.1µF capacitors between each encoder pin and GND</li>
+<li>Change encoder type in code (if mechanical → try different detent count)</li>
+<li>Check for loose connections</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🖥️ Desktop App Issues</h3><a id="user-content-️-desktop-app-issues" class="anchor" aria-label="Permalink: 🖥️ Desktop App Issues" href="#️-desktop-app-issues"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Problem</strong>: App won't start / crashes on launch</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li>Delete <code>%APPDATA%\macropad-app</code> folder (resets settings)</li>
+<li>Run as Administrator (right-click → "Run as administrator")</li>
+<li>Check antivirus — sometimes blocks serial port access</li>
+<li>Reinstall from latest release</li>
+</ul>
+<p dir="auto"><strong>Problem</strong>: Auto-connect keeps disconnecting</p>
+<p dir="auto">✅ <strong>Solutions</strong>:</p>
+<ul dir="auto">
+<li><strong>USB mode</strong>: Check cable quality — auto-reconnect should be instant</li>
+<li><strong>Bluetooth mode</strong>: Increase connection interval in firmware</li>
+<li><strong>Dual mode</strong>: If both connected, app prefers USB — disconnecting BT is normal</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">📊 Still Having Issues?</h3><a id="user-content--still-having-issues" class="anchor" aria-label="Permalink: 📊 Still Having Issues?" href="#-still-having-issues"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><strong>Check Serial Monitor</strong> — most issues show debug messages!</li>
+<li><strong>Look at Event Log</strong> on Dashboard — see what the device is sending</li>
+<li><strong>Open an Issue</strong> on GitHub with:
+<ul dir="auto">
+<li>Serial Monitor output</li>
+<li>Event Log screenshot</li>
+<li>Connection mode (USB/BT)</li>
+<li>OS version</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p dir="auto">💡 <strong>Pro debugging tip</strong>: Keep Serial Monitor open while testing. It shows every packet, key press, and connection event in real-time!</p>
+</blockquote>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🤝 Contributing</h2><a id="user-content--contributing" class="anchor" aria-label="Permalink: 🤝 Contributing" href="#-contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">We'd love your help making this MacroPad even better! Whether it's:</p>
+<ul dir="auto">
+<li>🐛 <strong>Bug fixes</strong> — Squash those pesky issues</li>
+<li>✨ <strong>New features</strong> — Add encoder modes, mapping types, or UI improvements</li>
+<li>📚 <strong>Documentation</strong> — Help others understand and build</li>
+<li>🎨 <strong>Design</strong> — Make it prettier, smoother, more intuitive</li>
+<li>🧪 <strong>Testing</strong> — Try exotic configurations and report findings</li>
+</ul>
+<p dir="auto"><strong>How to contribute:</strong></p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="# 1. Fork this repo (click Fork button on GitHub)
+
+# 2. Clone your fork
+git clone https://github.com/YOUR-USERNAME/macropad.git
+cd macropad
+
+# 3. Create a feature branch
+git checkout -b feature/my-awesome-feature
+
+# 4. Make your changes, test thoroughly
+
+# 5. Commit with a clear message
+git commit -m &quot;Add volume fine-tune mode to encoder&quot;
+
+# 6. Push to your fork
+git push origin feature/my-awesome-feature
+
+# 7. Open a Pull Request on GitHub"><pre><span class="pl-c"><span class="pl-c">#</span> 1. Fork this repo (click Fork button on GitHub)</span>
+
+<span class="pl-c"><span class="pl-c">#</span> 2. Clone your fork</span>
+git clone https://github.com/YOUR-USERNAME/macropad.git
+<span class="pl-c1">cd</span> macropad
+
+<span class="pl-c"><span class="pl-c">#</span> 3. Create a feature branch</span>
+git checkout -b feature/my-awesome-feature
+
+<span class="pl-c"><span class="pl-c">#</span> 4. Make your changes, test thoroughly</span>
+
+<span class="pl-c"><span class="pl-c">#</span> 5. Commit with a clear message</span>
+git commit -m <span class="pl-s"><span class="pl-pds">"</span>Add volume fine-tune mode to encoder<span class="pl-pds">"</span></span>
+
+<span class="pl-c"><span class="pl-c">#</span> 6. Push to your fork</span>
+git push origin feature/my-awesome-feature
+
+<span class="pl-c"><span class="pl-c">#</span> 7. Open a Pull Request on GitHub</span></pre></div>
+<p dir="auto"><strong>Code Style</strong>:</p>
+<ul dir="auto">
+<li>TypeScript for app code</li>
+<li>Arduino/C++ for firmware</li>
+<li>Follow existing patterns and formatting</li>
+<li>Comment complex logic</li>
+</ul>
+<p dir="auto"><strong>Found a bug?</strong> Open an issue with:</p>
+<ul dir="auto">
+<li>Steps to reproduce</li>
+<li>Expected vs actual behavior</li>
+<li>Serial Monitor output (if relevant)</li>
+<li>Screenshots/screen recordings help!</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📄 License</h2><a id="user-content--license" class="anchor" aria-label="Permalink: 📄 License" href="#-license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">This project is open source under the <strong>MIT License</strong> — you're free to:</p>
+<ul dir="auto">
+<li>✅ Use it for personal or commercial projects</li>
+<li>✅ Modify and customize to your heart's content</li>
+<li>✅ Share and distribute</li>
+<li>✅ Build upon it and make something amazing</li>
+</ul>
+<p dir="auto">See the <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/MacroPad/blob/HEAD/LICENSE">LICENSE</a> file for the legal details.</p>
+<p dir="auto"><strong>TL;DR</strong>: Build it, hack it, sell it, share it — just keep the license notice. 🎉</p>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🌟 Author</h2><a id="user-content--author" class="anchor" aria-label="Permalink: 🌟 Author" href="#-author"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+  <tbody><tr>
+    <td align="center">
+      <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">
+        <img src="https://camo.githubusercontent.com/db432448740f631bb1ac393dcec605a0141a5845912cacab54200da32e04f221/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d323536" width="100px;" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=256" style="max-width: 100%;">
+        <br>
+        <sub><b>Aayush Chouhan</b></sub>
+      </a>
+      <br>
+      <a target="_blank" rel="noopener" href="https://www.instagram.com/aayushchouhan_24/" title="Instagram" rel="nofollow"><img src="https://camo.githubusercontent.com/87a753dca7c1a196f32cb5889f885a5f214632ae04afffd91ad7ecfaaa9ea490/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d496e7374616772616d2d4534343035463f7374796c653d666c61742d737175617265266c6f676f3d696e7374616772616d266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-Instagram-E4405F?style=flat-square&amp;logo=instagram&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/aayushchouhan24/" title="LinkedIn" rel="nofollow"><img src="https://camo.githubusercontent.com/9f61fc172094927a3e7f2d1b5a35a80ffdb5504be88db26f0d095ce5c9f80241/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4c696e6b6564496e2d3030373742353f7374796c653d666c61742d737175617265266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-LinkedIn-0077B5?style=flat-square&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24" title="GitHub"><img src="https://camo.githubusercontent.com/1c6e96f6dc79b59b37db3e47e8b2a6a68b64f132b3536bf39c61304b96e80056/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4769744875622d3138313731373f7374796c653d666c61742d737175617265266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a>
+    </td>
+  </tr>
+</tbody></table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🙏 Acknowledgments</h2><a id="user-content--acknowledgments" class="anchor" aria-label="Permalink: 🙏 Acknowledgments" href="#-acknowledgments"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>💙 <strong>ESP32-Arduino</strong> community for excellent libraries and support</li>
+<li>⚡ <strong>Electron</strong> team for the incredible desktop framework</li>
+<li>⌨️ <strong>Mechanical keyboard</strong> enthusiasts for endless inspiration</li>
+<li>🖨️ <strong>MakerWorld</strong> community for 3D printing resources and case designs</li>
+<li>🎨 <strong>Tailwind CSS</strong> for making beautiful UIs actually enjoyable to build</li>
+</ul>
+<hr>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">💬 Support &amp; Community</h2><a id="user-content--support--community" class="anchor" aria-label="Permalink: 💬 Support &amp; Community" href="#-support--community"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li>🐛 <strong>Bug Reports</strong>: <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/issues">Create an Issue</a></li>
+<li>💡 <strong>Feature Requests</strong>: <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/discussions">Discussions</a></li>
+<li>📖 <strong>Documentation</strong>: <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/wiki">Wiki</a> (detailed guides &amp; assembly tips)</li>
+<li>💬 <strong>Questions</strong>: <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/discussions/categories/q-a">Discussions Q&amp;A</a></li>
+</ul>
+<hr>
+<div align="center" dir="auto">
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">⭐ Star this repo if you found it helpful!</h3><a id="user-content--star-this-repo-if-you-found-it-helpful" class="anchor" aria-label="Permalink: ⭐ Star this repo if you found it helpful!" href="#-star-this-repo-if-you-found-it-helpful"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><strong>Built something cool with this?</strong> Share it in <a target="_blank" rel="noopener" href="https://github.com/yourusername/macropad/discussions/categories/show-and-tell">Show &amp; Tell discussions</a>!</p>
+<hr>
+<p dir="auto"><strong>Happy macro-ing!</strong> 🎹✨</p>
+<p dir="auto"><em>Made with ❤️ and lots of ☕</em></p>
+</div>
+</article></div></main></body></html>

@@ -1,0 +1,103 @@
+// Everything that moves and is not us, as the world tells it ten times a second. In between it glides.
+import { wet } from '../world/body.js'
+import * as THREE from 'three'
+import { H } from '../world/land.js'
+import { KINDS } from '../world/mobs.js'
+import { modelOf } from './bodies.js'
+
+const on = (flags, i) => !!(flags >> i & 1), near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
+
+/** A name over a head. */
+export function label(text, color, back = '#0007') {
+  const c = document.createElement('canvas'), g = c.getContext('2d')
+  g.font = '32px Pixel, monospace'
+  c.width = Math.ceil(g.measureText(text).width) + 16; c.height = 44
+  g.fillStyle = back; g.fillRect(0, 0, c.width, c.height)
+  g.font = '32px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, 8, 23)
+  const map = new THREE.CanvasTexture(c)
+  map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.NearestFilter
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, toneMapped: false, transparent: true }))
+  s.scale.set(c.width / c.height * 0.24, 0.24, 1)
+  return s
+}
+/** game: { world, mobs, drops, eye }. people: other players, { id, name, pos, half, tall }. */
+export function createCrowd(game) {
+  const { world, mobs, drops } = game, all = new Map(), people = [], M = new THREE.Vector3()
+  let last = 0, gap = 100, rough = 10, glide = 0.13   // how often news comes on this line, and how unevenly: we glide just that long, so that nobody stops and starts
+  const LIST = { p: people, m: mobs.list, i: drops.items, o: drops.orbs, a: drops.arrows }
+  const unname = e => { if (e.sign) { world.group.remove(e.sign); e.sign.material.map.dispose(); e.sign.material.dispose() } }
+  function drop(key) { const e = all.get(key); if (!e) return; all.delete(key); unname(e); const list = LIST[key[0]], i = list.indexOf(e); if (i >= 0) list.splice(i, 1) }
+  function take(row) {
+    const [t, id] = row, key = t + id, at = { p: 3, m: 4, i: 4, o: 3, a: 2 }[t]
+    let e = all.get(key)
+    if (!e) {
+      const pos = new THREE.Vector3(row[at], row[at + 1], row[at + 2])
+      e = { uid: id, pos, from: pos.clone(), to: pos.clone(), t: 1, v: new THREE.Vector3(), age: 0, turn: Math.random() * 6, walk: 0, stride: 0, swing: 0, squash: 1, look: [0, 0], aim: [0, 0], yaw: 0 }
+      if (t === 'm') { const kind = KINDS[row[2]]; Object.assign(e, { name: row[2], kind, half: kind.half, tall: kind.tall, yaw: row[7], dying: 0, sore: 0 }) }
+      if (t === 'p') Object.assign(e, { half: 0.3, tall: 1.8, yaw: row[6] })
+      all.set(key, e)
+      LIST[t].push(e)
+    }
+    e.from.copy(e.pos); e.to.set(row[at], row[at + 1], row[at + 2]); e.t = 0
+    if (e.from.distanceTo(e.to) > 6) e.from.copy(e.to)
+    if (t === 'p') {
+      const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
+      if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), hand, off, worn: worn.map(id => id ? { id } : null) })
+    } else if (t === 'm') {
+      const [, , , skin, , , , yaw, a, b, flags, fuse, called] = row, teller = e.name === 'teller'
+      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), fuse, [teller ? 'skin' : 'job']: skin || undefined })
+      if (on(flags, 3) && !e.dying) e.dying = 0.001
+      if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
+      if (on(flags, 5) && e.swing < 0.3) e.swing = 1
+      if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
+    } else if (t === 'i') e.stack = { id: row[2], n: row[3] }
+    else if (t === 'o') e.n = row[2]
+    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8] }
+  }
+  return {
+    people,
+    now(rows, gone) {
+      const t = performance.now(), g = t - last; last = t
+      if (g < 400) { gap += (g - gap) * 0.05; rough += (Math.abs(g - gap) - rough) * 0.05; glide = Math.min(0.35, Math.max(0.11, (gap + 2 * rough) / 1000)) }
+      for (const k of gone) drop(k); rows.forEach(take)
+    },
+    clear() { for (const k of [...all.keys()]) drop(k) },
+    wave(id) { const e = all.get(`p${id}`); if (e) e.swing = 1 },
+    update(dt) {
+      for (const [key, e] of all) {
+        e.age += dt
+        if (e.t < 1) {
+          M.copy(e.pos)
+          e.t = Math.min(1, e.t + dt / glide)
+          e.pos.lerpVectors(e.from, e.to, e.t)
+        } else M.copy(e.pos)
+        if (key[0] !== 'm' && key[0] !== 'p') continue
+        const pace = dt ? Math.min(12, Math.hypot(e.pos.x - M.x, e.pos.z - M.z) / dt) : 0, k = Math.min(1, dt * 12)
+        e.walk += (e.kind?.swims ? 9 : pace * (e.kind?.boat ? 0.9 : e.tall < 1 ? 4.5 : 2.66)) * dt
+        e.stride += (Math.min(1, pace / 4.4) - e.stride) * Math.min(1, dt * 10)
+        e.swing = Math.max(0, e.swing - dt * (e.kind ? 3 : 3.3))
+        if (e.kind) {
+          e.yaw = near(e.yaw, e.turned, k)
+          e.look[0] += (e.aim[0] - e.look[0]) * k; e.look[1] += (e.aim[1] - e.look[1]) * k
+          e.sore -= dt
+          if (e.dying) e.dying = Math.min(0.99, e.dying + dt / 0.7)
+          e.squash += ((e.ground ? 1 : 1.18) - e.squash) * Math.min(1, dt * 9)
+        } else {   // the body follows the feet, then the head
+          const way = pace > 1 ? Math.atan2(M.x - e.pos.x, M.z - e.pos.z) : e.yaw, back = Math.cos(way - e.turned) < -0.1 ? Math.PI : 0
+          e.yaw = near(e.yaw, pace > 1 ? way + back : e.yaw, k)
+          const ahead = Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw))
+          if (Math.abs(ahead) > 0.85) e.yaw = e.turned - Math.sign(ahead) * 0.85
+          e.look = [Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)), -e.pitch]
+        }
+        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + e.tall + (e.pose === 1 ? 0.15 : e.kind?.works ? 0.85 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind ? 24 : 48) }
+      }
+    },
+    draw(time) {
+      for (const e of people) {
+        const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.sore ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.yaw, head: e.look, walk: e.walk, stride: e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
+      }
+    },
+  }
+}

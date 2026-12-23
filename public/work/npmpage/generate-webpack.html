@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>generate-webpack · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/generate-webpack" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>generate-webpack</h1><div class="meta">2.0.1 • <b>Public</b> • Published 2024-09-27</div></div>
+<article><h1>Generate Webpack - <em>Your Webpack Wizard!</em></h1>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/7201c18b132abc05818c07c587d6e5a708b501a95764dd870d26730e4e1d01d6/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f7765627061636b2d67656e657261746f72406d61737465722f6c6f676f2d62616e6e65722e706e67"><img src="https://camo.githubusercontent.com/7201c18b132abc05818c07c587d6e5a708b501a95764dd870d26730e4e1d01d6/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f7765627061636b2d67656e657261746f72406d61737465722f6c6f676f2d62616e6e65722e706e67" alt="Generate-Webpack Logo" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/webpack-generator@master/logo-banner.png" style="max-width: 100%;"></a></p>
+<h2>Installation</h2>
+<p>Global Install</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install -g generate-webpack</pre></div>
+<p>With npx</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx generate-webpack</pre></div>
+<p>OR</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx gwp</pre></div>
+<h2>Usage</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">generate-webpack projectname -options</pre></div>
+<p>OR</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">gwp projectname -options</pre></div>
+<h4>Options</h4>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Options</th>
+<th>Short</th>
+<th>templates</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">--core=</code></td>
+<td><code class="notranslate">-c</code></td>
+<td><p>webpack, three, three-basic, three-shader/three-shaders,</p>three-master. For info click <a href="#core-templates">here.</a></td>
+<td>Select Core Template.</td>
+</tr>
+<tr>
+<td><code class="notranslate">--nopkg</code></td>
+<td><code class="notranslate">-n</code></td>
+<td>none</td>
+<td>Stop npm package auto installation.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>What's Included</h2>
+<p>Generate-Webpack sets up a comprehensive webpack project template that includes:</p>
+<ul>
+<li>A basic project structure with directories for source code, assets, and build output.</li>
+<li>An initial <code class="notranslate">index.html</code> file along with associated assets.</li>
+<li>Webpack configuration files for development and production environments.</li>
+<li>Babel configuration for modern JavaScript support.</li>
+<li>Loaders and plugins for handling CSS, images, and other assets.</li>
+<li>Dev server setup for easy development and testing.</li>
+<li>Sample entry and module files to help you get started.</li>
+</ul>
+<h2>Core Templates</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Core</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">three</code></td>
+<td>Full three.js template via webpack with all needed things.</td>
+</tr>
+<tr>
+<td><code class="notranslate">three-basic</code></td>
+<td>Basic three.js template with only essential things.</td>
+</tr>
+<tr>
+<td><code class="notranslate">three-shader</code></td>
+<td>Basic three.js template with custom shaders {vertex and fragment}.</td>
+</tr>
+<tr>
+<td><code class="notranslate">three-master</code></td>
+<td>Master three.js template with custom shaders ,model,glass material,postprocessing ,etc.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>Customization</h2>
+<p>While Generate-Webpack provides a solid starting point for webpack projects, you're encouraged to customize it to fit your specific project requirements. You can modify the webpack configuration files, add or remove loaders and plugins, and organize your source code according to your preferences.</p>
+<h2>Contributing</h2>
+<p>If you encounter any issues, have suggestions for improvements, or would like to contribute to the development of Generate-Webpack, feel free to open issues and pull requests on the <a href="https://github.com/aayushchouhan24/generate-webpack" target="_blank" rel="noopener">GitHub repository</a>.</p>
+<h2>Creator</h2>
+<p>Generate-Webpack was created by <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">Aayush Chouhan</a>.</p>
+<h2>License</h2>
+<p>Generate-Webpack is open-source software licensed under the <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener" rel="nofollow">MIT License</a>.</p>
+<h2>Contact</h2>
+<p>For any questions or inquiries, you can reach us at <a href="mailto:aayushchouhan24@gmail.com">aayushchouhan24@gmail.com</a>.</p></article><aside><h3>Install</h3><div class="box">&gt; npm i generate-webpack</div><h3>Version</h3><div class="item">2.0.1</div><h3>License</h3><div class="item">MIT</div></aside></div></body></html>

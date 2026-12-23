@@ -1,0 +1,115 @@
+// Every sound of the block world: Minecraft's, by links to minecraft.wiki (wiki.js), or our own free recordings (SOUNDS.md), cut into one file by tools/sounds.py. The admin page says which. Silent until wake().
+import { BLOCKS } from '../world/land.js'
+import CLIPS from './sounds.json'
+import { S } from './settings.js'
+import { INSTEAD, WIKI } from './wiki.js'
+
+const { abs, random, floor, max, min } = Math, MARK = 0.05   // where the click at the start of the file belongs
+const madeOf = n => /glass|neon|lamp|lantern|^ice$/i.test(n) ? 'glass' : /^(raw)?(coal|gold|iron|diamond|emerald|copper|redstone|lapis)/i.test(n) ? 'ore' : /stone|deepslate|brick|obsidian|bedrock|furnace|lit/i.test(n) ? 'stone' : /log|planks|wall|post|table|chest|ladder|campfire|torch|door|fence|gate|stairs|slab|sign|bookshelf|^pumpkin|^melon/i.test(n) ? 'wood' : /sand/i.test(n) ? 'sand' : /snow/i.test(n) ? 'snow' : /wool|^(lilac|purple|red|orange|yellow|lime|blue|cyan|black|gray|skinny|brown|pink)$|^bed|cactus|cobweb|sponge/i.test(n) ? 'cloth' : /dirt|farmland|gravel|clay/i.test(n) ? 'dirt' : 'grass'
+const groupOf = n => /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
+
+let own, choice
+const ours = () => { own ??= fetch('/blocks.mp3').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
+/** Asks which sounds to play: the links to minecraft.wiki, or our own recordings. No answer means our own. */
+export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki === true, () => false).then(wiki => { if (!wiki) ours(); return wiki })
+
+export function createSound() {
+  let audio, out, loud, tape, wiki, on = false
+  const last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
+  const link = url => files[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => {
+    let peak = 0.05
+    for (const v of b.getChannelData(0)) peak = max(peak, abs(v))
+    return [b, 0, b.duration, min(4, 0.8 / peak)]
+  })
+  const cut = async name => {
+    tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
+    const [b, late] = await tape
+    return CLIPS[INSTEAD[name] || name].map(([from, long]) => [b, from + late, long, 1])
+  }
+  /** Gets the takes of one sound, when it is first heard. */
+  const fetchSet = name => sets[name] ??= (async () => {
+    const got = wiki && WIKI[name] ? (await Promise.allSettled(WIKI[name].map(link))).flatMap(r => r.value ? [r.value] : []) : []
+    ready[name] = got.length ? got : await cut(name)   // the wiki does not answer, or this browser cannot read .ogg
+  })().catch(() => {})   // quiet
+  const start = (name, volume, pan, pitch, group = groupOf(name)) => {
+    const takes = ready[name]
+    let i = floor(random() * takes.length)
+    if (i === last[name]) i = (i + 1) % takes.length   // never the same one twice
+    last[name] = i
+    const s = audio.createBufferSource(), g = audio.createGain(), p = audio.createStereoPanner(), [b, from, long, gain] = takes[i]
+    s.buffer = b
+    s.playbackRate.value = 1 + (random() * 2 - 1) * pitch
+    g.gain.value = volume * gain
+    p.pan.value = pan
+    s.connect(g).connect(p).connect(groups[group])
+    s.start(0, from, long)
+  }
+  const play = (name, volume, pan = 0, pitch = 0.08, group) => {
+    if (!on) return
+    if (ready[name]) return start(name, volume, pan, pitch, group)
+    const asked = audio.currentTime
+    fetchSet(name).then(() => { if (ready[name] && audio.currentTime - asked < 0.5) start(name, volume, pan, pitch, group) })   // later it would no longer fit what we see
+  }
+  /** Plays a sound. at, ear: where it is and where we are, if it is not our own. */
+  const sfx = (name, volume = 1, at, ear) => {
+    let pan = 0
+    if (at) {
+      const far = at.distanceTo(ear)
+      volume *= max(0, 1 - far / (name === 'boom' ? 60 : 20))
+      pan = ((at.x - ear.x) * sfx.right.x + (at.z - ear.z) * sfx.right.z) / max(far, 1.5) * 0.7
+    }
+    if (volume > 0.01) play(name, volume, pan, name === 'level' || name === 'xp' ? 0.02 : 0.08)
+  }
+  /** Which way our right ear points. */
+  sfx.right = { x: 1, z: 0 }
+  /** A block. how: 'step', 'dig' or 'break'. */
+  sfx.block = (id, volume, how, at, ear) => { const of = madeOf(BLOCKS[id].name); sfx(`${of === 'ore' && how === 'step' ? 'stone' : of}.${how}`, volume, at, ear) }
+  /** A sound that goes on: 'rain' or 'stream', and how loud it is now, 0 to 1. */
+  sfx.loop = (name, volume, group = groupOf(name)) => {
+    let g = loops[name + group]
+    if (!on || !g && !volume) return
+    if (!g) {
+      g = loops[name + group] = audio.createGain(); g.gain.value = 0
+      g.connect(groups[group])
+      const next = (at, i) => {   // one take after the other, each a little into the last
+        const [b, from, long, gain] = ready[name][i % ready[name].length], s = audio.createBufferSource(), f = audio.createGain(), soft = min(0.4, long / 4)
+        s.buffer = b
+        f.gain.setValueAtTime(0, at); f.gain.linearRampToValueAtTime(gain, at + soft); f.gain.setValueAtTime(gain, at + long - soft); f.gain.linearRampToValueAtTime(0, at + long)
+        s.connect(f).connect(g); s.start(at, from, long)
+        s.onended = () => next(max(audio.currentTime, at + 2 * (long - soft)), i + 2)
+      }
+      fetchSet(name).then(() => { if (!ready[name]) return; const [, , long] = ready[name][0], t = audio.currentTime; next(t, 0); next(t + long - min(0.4, long / 4), 1) })
+    }
+    g.gain.setTargetAtTime(volume, audio.currentTime, 0.5)
+  }
+  /** A soft bell of our own. n: step of a scale in which nothing sounds wrong. */
+  sfx.note = n => {
+    if (!on) return
+    const f = 261.63 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12 + floor(n / 5)), t = audio.currentTime
+    for (const [k, v] of [[1, 0.3], [2, 0.09], [3.01, 0.04]]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3 / k); o.connect(g).connect(groups.you); o.start(t); o.stop(t + 1.4) }
+  }
+  /** The speaker, for sounds that are made elsewhere, or null while all is silent. */
+  sfx.tap = () => on ? { audio, out: groups.you } : null
+  /** One of these sounds as our own: it is heard behind the gate too, where the island is hushed. */
+  sfx.mine = (name, volume) => play(name, volume, 0, 0.08, 'you')
+  /** Nothing of the world is heard, only what we do ourselves: for the worlds behind the gate. */
+  let hushed = false
+  sfx.hush = yes => { hushed = yes; sfx.levels() }
+  /** Takes over the volumes from the options. */
+  sfx.levels = () => { if (!audio) return; loud.gain.value = (S.master / 100) ** 2; for (const g in groups) groups[g].gain.value = hushed && g !== 'you' ? 0 : (S[g] / 100) ** 2 }
+  sfx.wake = async () => {
+    if (audio) return
+    audio = new AudioContext()
+    out = audio.createDynamicsCompressor()   // many at once must not crackle
+    out.threshold.value = -10; out.ratio.value = 8
+    loud = audio.createGain()
+    out.connect(loud).connect(audio.destination)
+    for (const g of ['blocks', 'creatures', 'weather', 'you']) { groups[g] = audio.createGain(); groups[g].connect(out) }
+    sfx.levels()
+    document.addEventListener('visibilitychange', () => document.hidden ? audio.suspend() : audio.resume())
+    wiki = await loadSounds()
+    on = true
+    for (const name of ['grass.step', 'click', 'pickup', 'grass.dig', 'grass.break', 'dirt.break', 'swing', 'hurt']) await fetchSet(name)   // what we hear first
+  }
+  return sfx
+}

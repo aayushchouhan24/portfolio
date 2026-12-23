@@ -1,0 +1,355 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>sheryjs · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/sheryjs" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>sheryjs</h1><div class="meta">1.0.0-beta.0.1.8 • <b>Public</b> • Published 2024-07-24</div></div>
+<article><h1>Shery.js - Add Life to Your Web Experience</h1>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/3dcba1fdb1db235ffcf2956b0956a8af4bef45ace1ebdbbfec83791e76eb2c2a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f62616e6e65722e706e67"><img src="https://camo.githubusercontent.com/3dcba1fdb1db235ffcf2956b0956a8af4bef45ace1ebdbbfec83791e76eb2c2a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f62616e6e65722e706e67" alt="Shery.js Logo" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/banner.png" style="max-width: 100%;"></a></p>
+<p>Shery.js is a fantastic JavaScript library designed to make your web projects pop with eye-catching effects and mesmerizing 3D features. Whether you're a developer looking to jazz up your website or a designer wanting to add that extra flair, Shery.js has got you covered. This GitHub readme will walk you through the key aspects of using Shery.js in your web development journey.</p>
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#installation">Installation</a></li>
+<li><a href="#getting-started">Getting Started</a>
+<ul>
+<li>Required Libraries</li>
+</ul>
+</li>
+<li><a href="#cool-effects">Cool Effects</a>
+<ul>
+<li>Mouse Follower</li>
+<li>Image Masker / Mask Zoomer</li>
+<li>Make Magnet</li>
+<li>Text Animate</li>
+<li>Hover With Media Circle</li>
+</ul>
+</li>
+<li><a href="#3d-image-effects">3D Image Effects</a>
+<ul>
+<li>Simple Liquid Distortion Effect</li>
+<li>Dynamic Distortion Effect</li>
+<li>Dynamic 3D Wave/Wobble Effect</li>
+<li>Dynamic 3D Wind Effect</li>
+<li>Dynamic Perlin Noise Effect</li>
+<li>Dynamin Cyber Squares Effect</li>
+</ul>
+</li>
+<li><a href="#dynamic-gooey-effect">Dynamic Gooey Effect</a></li>
+<li><a href="#dynamic-zoom-effect">Dynamic Zoom Effect</a></li>
+<li><a href="#shape-controls">Shape Controls</a></li>
+<li><a href="#multiple-image-scroll-effect">Multiple Image (Scroll Effect)</a>
+<ul>
+<li>Custom Scroll Trigger Callback</li>
+</ul>
+</li>
+<li><a href="#debug-usage">Debug Usage</a>
+<ul>
+<li>Preset Usage</li>
+</ul>
+</li>
+<li><a href="#callback-usage">Callback Usage</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#contributing">Contributing</a></li>
+<li><a href="#license">License</a></li>
+</ol>
+<h2>Introduction</h2>
+<p>Shery.js is designed to make it easy for developers to incorporate cool visual effects into their web applications without the need for complex and time-consuming coding. The library leverages the power of Three.js to create stunning 3D effects and animations, and also provides simpler 2D effects for added versatility.</p>
+<h2>Installation</h2>
+<p>To use Shery.js in your project, you can include it in your HTML file via a CDN or import it in js by using node.</p>
+<p>When using node or browserify install</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm install sheryjs</pre></div>
+<p>and require</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-v">Shery</span> <span class="pl-k">from</span> <span class="pl-s">"sheryjs"</span><span class="pl-kos">;</span></pre></div>
+<p>To understand clearly see this <a href="/examples/nodeExample/">Example</a>.</p>
+<p>Alternatively use the standalone version found in ./dist locally</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">Shery.css</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>" <span class="pl-c1">src</span>="<span class="pl-s">Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<p>or use CDN version any one <strong>only</strong> <code class="notranslate">CSS</code>.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">https://unpkg.com/sheryjs/dist/Shery.css</span>" <span class="pl-kos">/&gt;</span> <span class="pl-c">&lt;!-- Recommended --&gt;</span></pre></div>
+<p>OR</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.css</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<hr>
+<p>Use <strong>only</strong> one <code class="notranslate">JAVASCRIP CDN</code></p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span>  <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>"  <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/sheryjs/dist/Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span> <span class="pl-c">&lt;!-- Recommended --&gt;</span></pre></div>
+<p>OR</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span>  <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>"  <span class="pl-c1">src</span>="<span class="pl-s">https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<h2>Getting Started</h2>
+<p>Once you have included Shery.js in your project, you can start using its effects and Three.js functionalities. The library provides a straightforward API to make implementation easier.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-c">// Example code to initialize Shery.js and use a cool effect.</span>
+
+<span class="pl-k">import</span> <span class="pl-v">Shery</span> <span class="pl-k">from</span> <span class="pl-s">"sheryjs"</span><span class="pl-kos">;</span> <span class="pl-c">/*Don't use if using CDN*/</span>
+
+<span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">mouseFollower</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Required Libraries</h3>
+<p>To successfully run with CDN, you'll need some libraries.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-c">&lt;!--  Gsap is needed for Basic Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- Scroll Trigger is needed for Scroll Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- Three.js is needed for 3d Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- ControlKit is needed for Debug Panel --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdn.jsdelivr.net/gh/automat/controlkit.js@master/bin/controlKit.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<h2>Cool Effects</h2>
+<p>These are effects are implemented with the help of Gsap and Css to offer a unique experience with single function.</p>
+<h3>Mouse Follower</h3>
+<p>The feature creates smooth mouse follower, creating an engaging user experience.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">mouseFollower</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">skew</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Mask Zoomer</h3>
+<p>The mask zoomer effect enables zooming into an image on mouse hover with a smooth mask transition, directing the user's focus to the targeted content.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageMasker</span><span class="pl-kos">(</span><span class="pl-s">".mask-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">mouseFollower</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">text</span>: <span class="pl-s">"Shery"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Make Magnet</h3>
+<p>The magnet mouse attractor effect draws elements towards the cursor, as if they are magnetically attracted, offering a unique and interactive experience.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">makeMagnet</span><span class="pl-kos">(</span><span class="pl-s">".magnet-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Text Animate</h3>
+<p>The text animate effect animates text with cool animation , with many preset animation, offering a unique experience.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">textAnimate</span><span class="pl-kos">(</span><span class="pl-s">".text-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+  <span class="pl-c1">y</span>: <span class="pl-c1">10</span><span class="pl-kos">,</span>
+  <span class="pl-c1">delay</span>: <span class="pl-c1">0.1</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">multiplier</span>: <span class="pl-c1">0.1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Hover With Media Circle</h3>
+<p>The hover with media circle effect creates a circular media element (image or video) which follows the cursor's movement when hovering over specified elements with blending effect. This effect provides an engaging way to showcase media content associated with the hovered elements.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">hoverWithMediaCircle</span><span class="pl-kos">(</span><span class="pl-s">".hover-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">images</span>: <span class="pl-kos">[</span><span class="pl-s">"image1.jpg"</span><span class="pl-kos">,</span> <span class="pl-s">"image2.jpg"</span><span class="pl-kos">,</span> <span class="pl-s">"image3.jpg"</span><span class="pl-kos">]</span> <span class="pl-c">/*OR*/</span><span class="pl-kos">,</span>
+  <span class="pl-c">//videos: ["video1.mp4", "video2.mp4"],</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h2>3D Image Effects</h2>
+<p>These are effects are implemented with the help of Three.js to offer a unique experience with single function.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">class</span>="<span class="pl-s">img</span>" <span class="pl-c1">src</span>="<span class="pl-s">example.img</span>" <span class="pl-kos">/&gt;</span>//Must provide a class to image.</pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c">//Select Style</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c">// Debug Panel</span>
+  <span class="pl-c1">config</span>: <span class="pl-kos">{</span>
+    <span class="pl-c">/* Config made from debug panel */</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-c1">preset</span>: <span class="pl-s">"./presets/wigglewobble.json"</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Simple Liquid Distortion Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect1.gif"><img src="./media/effect1.gif" alt="Simple Liquid Distortion Effect" style="max-width: 100%;"></a></p>
+<p>The simple liquid distortion effect applies a mesmerizing distortion effect to image, giving the illusion of a liquid-like behavior.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">1</span> <span class="pl-c">/*OR 5 for different variant */</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Dynamic Distortion Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect2.gif"><img src="./media/effect2.gif" alt="Dynamic Distortion Effect" style="max-width: 100%;"></a></p>
+<p>The dynamic distortion effect creates a more advanced and reactive distortion animation, providing an engaging visual experience with a debug panel.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Dynamic 3D Wave/Wobble Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect3.gif"><img src="./media/effect3.gif" alt="Dynamic 3D Wave/Wobble Effect" style="max-width: 100%;"></a></p>
+<p>Bring your web application to life with the dynamic 3D wave/wobble effect, making elements appear to ripple like waves or wobble like gelatin.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Dynamic 3D Wind Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect4.gif"><img src="./media/effect4.gif" alt="Dynamic 3D Wind Effect" style="max-width: 100%;"></a></p>
+<p>The dynamic 3D wind effect adds a subtle and natural swaying motion to elements, simulating the movement caused by wind.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">4</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Dynamic Perlin Noise Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect6.gif"><img src="./media/effect6.gif" alt="Dynamic Perlin Noise Effect" style="max-width: 100%;"></a></p>
+<p>The dynamic perlin noise effect adds a perlin noise to your image, can be used to create many type of noise related effects.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Dynamic Cyber Squares Effect</h3>
+<p><a target="_blank" rel="noopener noreferrer" href="./media/effect7.gif"><img src="./media/effect7.gif" alt="Dynamic Cyber Squares Effect" style="max-width: 100%;"></a></p>
+<p>The dynamic cyber square effect adds a Cyber retro square patterns to your image, can be used to create many type of different square partern effects.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h2>Multiple Image Scroll Effect</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/42e9e799b679e5515e499010599867a06306bdce9872146baa58e6b20ee0da7a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f6d756c74692e676966"><img src="https://camo.githubusercontent.com/42e9e799b679e5515e499010599867a06306bdce9872146baa58e6b20ee0da7a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f6d756c74692e676966" alt="Multi" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/multi.gif" style="max-width: 100%;"></a></p>
+<p>All 3D effects in this library supports multi image with wave scroll effect which increases the productivity and usability of effect, offering a unique and interactive experience.</p>
+<p>To use this you just need to give a div with images you want.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image1</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image2</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image3</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c">/*optional parameters</span>
+<span class="pl-c">  these parameter dose not applies to custom scroll trigger callback */</span>
+  <span class="pl-c1">scrollSnapping</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">scrollSpeed</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">touchSpeed</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">damping</span>: <span class="pl-c1">7</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Custom Scroll Trigger Callback</h3>
+<p>To implement the GSAP ScrollTrigger or any other scroll library, as well as vanilla JavaScript and to achieve them full potential of Multiple Image Scroll Effect, you can define your custom scroll behavior using the callback parameter <code class="notranslate">slideStyle</code> within the <strong>Multiple Image Scroll Effect</strong>.</p>
+<p>To define your specific scroll behavior, utilize the <code class="notranslate">slideStyle</code> callback in the following manner: <code class="notranslate">slideStyle: (setScroll) =&gt; {}</code>. This empowers you to establish your own scrolling conditions using the <code class="notranslate">setScroll()</code> function within the callback. To successfully implement this approach, adhere to the following steps:</p>
+<ol>
+<li>Enable the <code class="notranslate">slideStyle</code> option for your chosen visual style effect.</li>
+<li>Invoke the callback, passing in the <code class="notranslate">setScroll</code> parameter.</li>
+<li>Within the callback function, you can dynamically update the scroll position, ranging from 0 to the position of the last image.</li>
+<li>Employ a scroll event listener within this context to keep track of changes in the scrolling behavior. You can select any suitable method, such as GSAP or other libraries.</li>
+<li>Inside the event listener, utilize the <code class="notranslate">setScroll</code> function and provide the parameter <code class="notranslate">window.scrollY / innerHeight</code> to obtain the current scroll position relative to the window height. You can customize this calculation as needed, possibly integrating the progress from GSAP or similar methods.</li>
+<li>By following these steps, you will successfully implement your own personalized scroll-triggering mechanism.</li>
+</ol>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-c">&lt;!-- Here is the code snippet demonstrating this process: --&gt;</span>
+
+<span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image1</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image2</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image3</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">5</span><span class="pl-kos">,</span>
+  <span class="pl-en">slideStyle</span>: <span class="pl-kos">(</span><span class="pl-s1">setScroll</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-en">addEventListener</span><span class="pl-kos">(</span><span class="pl-s">"scroll"</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+      <span class="pl-s1">setScroll</span><span class="pl-kos">(</span><span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-c1">scrollY</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">//Updating the scroll</span>
+    <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p>By adhering to these instructions, you can create and control your unique scroll-triggered effects in the <strong>Multiple Image Scroll Effect</strong> using the specified callback mechanism.</p>
+<h2>Dynamic Gooey Effect</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/84ebd2a5f5cd08994f21c9876dc07aaf0bc329a31a938ecb7d910b6a9ba564dc/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f676f6f65792e676966"><img src="https://camo.githubusercontent.com/84ebd2a5f5cd08994f21c9876dc07aaf0bc329a31a938ecb7d910b6a9ba564dc/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f676f6f65792e676966" alt="Gooey" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/gooey.gif" style="max-width: 100%;"></a></p>
+<p>This is very dynamic gooey effect can be applied to any of the above effect with a single param <code class="notranslate">gooey:true</code> and can be tweaked in debug mode.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">front_image</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">gooey_image</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">gooey</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h2>Dynamic Zoom Effect</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/4104b64ef31a49a5d90429e60280d40b568425c1562c6fa43c2312aab99a0bd7/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f7a6f6f6d65722e676966"><img src="https://camo.githubusercontent.com/4104b64ef31a49a5d90429e60280d40b568425c1562c6fa43c2312aab99a0bd7/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f7a6f6f6d65722e676966" alt="Zoomer" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/zoomer.gif" style="max-width: 100%;"></a></p>
+<p>This is very dynamic zoom effect can be applied to any of the above effect with a single tick in debug panel <code class="notranslate">image zoomer</code> and can be tweaked in debug mode.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".image"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h2>Shape Controls</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/670981b3878255bc56fc6940fd9c2c4bb01f1256a1661b71bbab73e4aaaf5697/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f73686170652d636f6e74726f6c732e676966"><img src="https://camo.githubusercontent.com/670981b3878255bc56fc6940fd9c2c4bb01f1256a1661b71bbab73e4aaaf5697/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f73686170652d636f6e74726f6c732e676966" alt="Shape Control" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/shape-controls.gif" style="max-width: 100%;"></a></p>
+<p>This feature empowers users with precise control over the shape of the desired effect, allowing for the seamless customization of elements such as round corners and smooth corners. Additionally, users can employ basic clipping functionalities to finely define the shape, ensuring a tailored and polished appearance. These versatile controls provide a nuanced and intuitive means of shaping the visual impact, offering a range of options for users to craft designs with precision and finesse.</p>
+<p>To use this feature just enable debug panel and you can find <code class="notranslate">Shape Control</code>.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".image"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h2>Debug Usage</h2>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/1f357e773b14c264bc8ef1b64c11ce8b09ef5cc12df134cf03ae072321a35f21/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f64656275672e706e67"><img src="https://camo.githubusercontent.com/1f357e773b14c264bc8ef1b64c11ce8b09ef5cc12df134cf03ae072321a35f21/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f64656275672e706e67" alt="Debug" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/debug.png" style="max-width: 100%;"></a></p>
+<p>To customize any of the 3d effects provided by Shery.js, simply enable debug mode with parameter <code class="notranslate">{debug:true}</code> for effects which supports it.</p>
+<p>To save/use the tweak from your debug you need to click on <code class="notranslate">SAVE TO CLIPBOARD</code> and the paste that config in config parameter.</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">class</span>="<span class="pl-s">img</span>" <span class="pl-c1">src</span>="<span class="pl-s">example.img</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">config</span>: <span class="pl-kos">{</span>
+    <span class="pl-c1">uFrequencyX</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">100</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uFrequencyY</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">44.86</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uFrequencyZ</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">100</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uTime</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">37.14299999999965</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Preset Usage</h3>
+<p>Create your own preset or use someone elses with the help of preset option <code class="notranslate">{preset:'./presets/wigglewobble.json'}</code> you can create your own preset with the help of debug panel like :-</p>
+<ol>
+<li>Enable <a href="#debug-usage">debug panel</a> for your chosen style effect.</li>
+<li>Do your customization's in debug panel.</li>
+<li>Now click on <strong>SAVE TO CLIPBOARD</strong> button in debug panel.</li>
+<li>Now create an new <strong><em>.json</em></strong> file.</li>
+<li>Paste the copied config there.</li>
+<li>And you created a new preset you can use it later or share it and help community.</li>
+</ol>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">"img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">preset</span>: <span class="pl-s">"./presets/wigglewobble.json"</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<h3>Callback Usage</h3>
+<p>Create your own animation or condition for change values of <code class="notranslate">uniforms</code>, <code class="notranslate">meshes</code>, <code class="notranslate">camera</code>, <code class="notranslate">etc</code> where uniform are variable which you change from debug panel you can use this by option <code class="notranslate">setUniforms: (uniforms) =&gt; {}</code> you can console log the uniforms to get list of uniforms and for other attributes you can use option <code class="notranslate">setAttribute: (attributes) =&gt; {}</code> the variable attributes is an object which  contains :-</p>
+<div class="highlight highlight-source-json"><pre class="notranslate"> {
+   <span class="pl-ii">// Geometry of effect</span>
+    <span class="pl-ii">geometry,</span>
+
+    <span class="pl-ii">// 3js Scene</span>
+    <span class="pl-ii">scene, </span>
+
+    <span class="pl-ii">// 3js Camera</span>
+    <span class="pl-ii">camera, </span>
+
+    <span class="pl-ii">// WebGL Renderer</span>
+    <span class="pl-ii">renderer, </span>
+
+    <span class="pl-ii">// Array of uniforms of all elements of given class</span>
+    <span class="pl-ii">uniforms: [],</span>
+     
+    <span class="pl-ii">// Array of meshes of all elements of given class</span>
+    <span class="pl-ii">meshes: []  </span>
+  }</pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">'img'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+    <span class="pl-en">setUniforms</span>: <span class="pl-kos">(</span><span class="pl-s1">uniforms</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+       <span class="pl-s1">uniforms</span><span class="pl-kos">.</span><span class="pl-c1">maskVal</span><span class="pl-kos">.</span><span class="pl-c1">value</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span> <span class="pl-c">// Syntax -&gt; uniforms.uniform_name.value = your</span>
+    <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">'img'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+    <span class="pl-en">setAttribute</span>: <span class="pl-kos">(</span><span class="pl-s1">attributes</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+       <span class="pl-s1">uniforms</span><span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">]</span><span class="pl-kos">.</span><span class="pl-c1">maskVal</span><span class="pl-kos">.</span><span class="pl-c1">value</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span> 
+    <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<h2>Examples</h2>
+<p>For detailed usage examples and demos of each effect, check out the <a href="/examples/">examples</a> directory in the Shery.js repository.</p>
+<h2>Meet the Visionaries Behind Shery.js 🌟</h2>
+<p>In the heart of the dynamic world of web development, the creators of Shery.js are making waves with their unique visions and unwavering determination.</p>
+<h3>🚀 Harsh Vandana Sharma - <a href="https://github.com/asynchronousJavascriptor" target="_blank" rel="noopener">@asynchronousJavascriptor</a></h3>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/18f95bd141c0602e5c6ccd10888812a8722186e5f592b7743e870e3dbc874c96/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f4334453033415146535f4130357871533939772f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313632373731323633373038343f653d3136393832373834303026763d6265746126743d4930476f5337782d5a65496d7859494f6c4e51486e6e44564f39706d724f784a7956797341347a36516745"><img src="https://camo.githubusercontent.com/18f95bd141c0602e5c6ccd10888812a8722186e5f592b7743e870e3dbc874c96/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f4334453033415146535f4130357871533939772f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313632373731323633373038343f653d3136393832373834303026763d6265746126743d4930476f5337782d5a65496d7859494f6c4e51486e6e44564f39706d724f784a7956797341347a36516745" alt="Harsh Sharma" data-canonical-src="https://media.licdn.com/dms/image/C4E03AQFS_A05xqS99w/profile-displayphoto-shrink_800_800/0/1627712637084?e=1698278400&amp;v=beta&amp;t=I0GoS7x-ZeImxYIOlNQHnnDVO9pmrOxJyVysA4z6QgE" style="max-width: 100%;"></a></p>
+<p>A Tech Enthusiast and full-time learner, Harsh Sharma is not just a developer but a trailblazer with a mission. Hailing from the city of Bhopal, he's the visionary behind the awe-inspiring startup, <strong>Sheryians Coding School</strong>. With Sheryians, Harsh is defying conventions and making the impossible possible. He's on a quest to empower non-graduates to achieve their dreams by helping them secure tech jobs in the most remarkable way.</p>
+<p>Connect with him: <a href="https://www.linkedin.com/in/harsh-sharma-924629147/" target="_blank" rel="noopener" rel="nofollow">Harsh's Linkedin Profile</a><br>
+Step into his world: <a href="https://github.com/asynchronousJavascriptor" target="_blank" rel="noopener">Harsh's GitHub Profile</a></p>
+<h3>🎮 Aayush Chouhan - <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">@aayushchouhan24</a></h3>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/4f3274f7095a13fb22c473dafe1248b37f1ea3d0843a52c549fedd029815262d/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f443444303341514572483766623854676258672f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313639323535373339383034303f653d3136393832373834303026763d6265746126743d68735143614e52374c656548527977797270446673314873556a30584c4846386c31705758446d46443567"><img src="https://camo.githubusercontent.com/4f3274f7095a13fb22c473dafe1248b37f1ea3d0843a52c549fedd029815262d/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f443444303341514572483766623854676258672f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313639323535373339383034303f653d3136393832373834303026763d6265746126743d68735143614e52374c656548527977797270446673314873556a30584c4846386c31705758446d46443567" alt="Aayush Chouhan" data-canonical-src="https://media.licdn.com/dms/image/D4D03AQErH7fb8TgbXg/profile-displayphoto-shrink_800_800/0/1692557398040?e=1698278400&amp;v=beta&amp;t=hsQCaNR7LeeHRywyrpDfs1HsUj0XLHF8l1pWXDmFD5g" style="max-width: 100%;"></a></p>
+<p>A lover of technology, computers, and the thrill of gaming, Aayush Chouhan is a true explorer in the realm of cyberspace. From his early days in game penetration testing to becoming a multifaceted developer, Aayush has always been drawn to the frontier of innovation. Starting with his foray into freelancing, he's honed his skills in programming languages and ventured into the intricate worlds of Web and Android development. His journey took an exciting turn as he embraced Three.js, diving into the captivating world of 3D graphics.</p>
+<p>Connect with him: <a href="https://www.linkedin.com/in/aayushchouhan24/" target="_blank" rel="noopener" rel="nofollow">Aayush's Linkedin Profile</a><br>
+Dive into his journey: <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">Aayush's GitHub Profile</a></p>
+<h2>Contributing</h2>
+<p>We welcome contributions from the community to enhance and expand <a href="https://github.com/your-repo-link" target="_blank" rel="noopener">Shery.js</a>. If you encounter bugs, have feature suggestions, or want to contribute code, please check out our <a href="contribution.md">contribution guidelines</a> for more information.</p>
+<h2>License</h2>
+<p>Shery.js is released under the <a href="license.md">MIT License</a>. Feel free to use it in both personal and commercial projects.</p></article><aside><h3>Install</h3><div class="box">&gt; npm i sheryjs</div><h3>Repository</h3><div class="item"><a href="https://bit.ly/sheryjs" target="_blank" rel="noopener">bit.ly/sheryjs</a></div><h3>Version</h3><div class="item">1.0.0-beta.0.1.8</div><h3>License</h3><div class="item">MIT</div></aside></div></body></html>

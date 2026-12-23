@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin: sounds</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark }
+    body { margin: 0; min-height: 100svh; display: grid; place-content: center; padding: 24px; background: #0c0b12; color: #f2f0f7; font: 17px/1.5 system-ui, sans-serif }
+    form { display: grid; gap: 20px; width: min(420px, 100vw - 48px) }
+    h1 { margin: 0; font-size: 28px }
+    p { margin: 0; color: #bdb8cc }
+    #now { min-height: 1.5em; color: #f2f0f7 }
+    label { display: grid; gap: 6px }
+    input, button { font: inherit; min-height: 48px; border-radius: 10px; box-sizing: border-box; width: 100% }
+    input { background: #191722; color: inherit; border: 1px solid #6d6780; padding: 0 14px }
+    button { border: 0; background: #ffd84a; color: #171204; font-weight: 700; cursor: pointer }
+    button:disabled { opacity: .5; cursor: default }
+    :focus-visible { outline: 2px solid #ffd84a; outline-offset: 3px }
+  </style>
+</head>
+<body>
+  <form>
+    <h1>Sounds</h1>
+    <p id="now" role="status">Loading…</p>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <button disabled>Switch</button>
+    <p>Visitors hear the change within a minute, the next time they open the site.</p>
+  </form>
+  <script type="module">
+    const form = document.querySelector('form'), button = form.querySelector('button'), now = document.getElementById('now')
+    let wiki
+    const show = is => {
+      wiki = is
+      now.textContent = wiki ? 'Now playing: Minecraft sounds, straight from minecraft.wiki.' : 'Now playing: our own free sounds.'
+      button.textContent = wiki ? 'Switch to our own sounds' : 'Switch to minecraft.wiki sounds'
+      button.disabled = false
+    }
+    const ask = async (url, more) => { const r = await fetch(url, more), d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `The server answered ${r.status}.`); return d }
+    ask(`/api/sounds?now=${Date.now()}`).then(d => show(d.wiki), e => { now.textContent = e.message })
+    form.onsubmit = async e => {
+      e.preventDefault()
+      button.disabled = true
+      try { show((await ask('/api/sounds', { method: 'POST', body: JSON.stringify({ password: form.password.value, wiki: !wiki }) })).wiki) } catch (e) { now.textContent = e.message; button.disabled = false }
+    }
+  </script>
+</body>
+</html>

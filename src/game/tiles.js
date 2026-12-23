@@ -1,0 +1,319 @@
+// Every picture of the block world, drawn in code: 16 x 16 pixels, one layer each. Blocks first, then things to carry, then skins.
+import { DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, SRGBColorSpace } from 'three'
+import { BLOCKS, TILE, TILES } from '../world/land.js'
+import { ITEMS, MATTER } from '../world/items.js'
+
+const SKINS = 'none golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb ironSkin leatherSkin diamondSkin villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard'.split(' ')
+/** The layer of every picture, by name. */
+export const ART = { ...TILE }
+for (const name of [...Object.values(ITEMS).map(it => it.art).filter(Boolean), ...SKINS]) ART[name] ??= Object.keys(ART).length
+const N = 16, COUNT = Object.keys(ART).length, data = new Uint8Array(N * N * 4 * COUNT)
+let seed = 7
+const rnd = () => { seed = Math.imul(seed ^ (seed >>> 15), 1 | seed) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 14)) >>> 0) / 4294967296 }
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))
+const any = list => list[Math.floor(rnd() * list.length)]
+const byte = (tile, x, y) => ((N - 1 - y) * N + x + ART[tile] * N * N) * 4   // y runs down from the top
+const put = (tile, x, y, color, a = 255) => { if (x >= 0 && y >= 0 && x < N && y < N) data.set([...hex(color), a], byte(tile, x, y)) }
+const fill = (tile, pick) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = pick(x, y); if (c) put(tile, x, y, ...[c].flat()) } }
+const copy = (from, to) => data.copyWithin(ART[to] * N * N * 4, ART[from] * N * N * 4, (ART[from] + 1) * N * N * 4)
+const spots = (tile, colors, count, w = 2, h = 1) => { while (count--) { const x = Math.floor(rnd() * N), y = Math.floor(rnd() * N), c = any(colors); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (rnd() < 0.85) put(tile, (x + i) % N, (y + j) % N, c) } }
+
+const STONE = ['#84868b', '#7c7e83', '#8c8e93']
+fill('stone', () => any(STONE)); spots('stone', ['#707277', '#94969b'], 18, 4)
+const GRASS = ['#5f9f3a', '#6bab41', '#569234', '#74b54a', '#639f3c'], DIRT = ['#855c3d', '#7a5236', '#8f6646', '#6f4a30'], SNOW = ['#f2f6fb', '#e8eef6', '#fafcff']
+fill('grassTop', () => any(GRASS)); spots('grassTop', ['#4d862e', '#7fc054'], 16)
+fill('dirt', () => any(DIRT)); spots('dirt', ['#5f3f29', '#9d7450'], 12)
+for (const [tile, top] of [['grassSide', GRASS], ['snowSide', SNOW]]) {
+  copy(tile === 'snowSide' ? 'stone' : 'dirt', tile)
+  for (let x = 0; x < N; x++) for (let y = 0, deep = 3 + Math.floor(rnd() * 3); y < deep; y++) put(tile, x, y, y === deep - 1 && tile === 'grassSide' ? '#4a7f2d' : any(top))
+}
+fill('sand', () => any(['#e2d2a0', '#dccb96', '#e8d9aa'])); spots('sand', ['#cfbd86', '#efe3b8'], 14)
+fill('snow', () => any(SNOW)); spots('snow', ['#dbe5f1'], 8, 3)
+fill('bedrock', () => any(['#3a3a3f', '#55565c', '#26262a', '#6a6b72']))
+{ // rounded stones in dark joints
+  const at = Array.from({ length: 11 }, () => [rnd() * N, rnd() * N, any(['#8b8d92', '#777a80', '#9a9ca1', '#6d7076'])])
+  fill('cobble', (x, y) => {
+    const near = at.map(([a, b, c]) => { const dx = Math.min(Math.abs(x - a), N - Math.abs(x - a)), dy = Math.min(Math.abs(y - b), N - Math.abs(y - b)); return [Math.hypot(dx, dy), c, y - b] }).sort((p, q) => p[0] - q[0])
+    return near[1][0] - near[0][0] < 0.9 ? '#4c4e53' : near[0][2] < -1.5 ? '#adafb4' : near[0][1]
+  })
+}
+{ const bark = Array.from({ length: N }, () => any(['#5d4327', '#6b4e2e', '#4c361f', '#745534'])); fill('logSide', x => rnd() < 0.16 ? '#3f2c19' : bark[x]) }
+fill('logTop', (x, y) => { const r = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return r > 7 ? '#5d4327' : Math.floor(r) % 2 ? '#b58d57' : '#9f7a48' })
+fill('leaves', (x, y) => [any(['#3f7d2c', '#357026', '#4a8c34', '#2c5f20']), rnd() < 0.2 ? 0 : 255])
+fill('planks', (x, y) => { const row = y >> 2, end = [3, 11, 6, 14][row]; return y % 4 === 3 || (x === end && y % 4 < 3) ? '#7d5c33' : any(row % 2 ? ['#b98f58', '#b2884f'] : ['#c19861', '#bb9159']) })
+fill('brick', (x, y) => y % 4 === 3 || (x + (y >> 2) % 2 * 4) % 8 === 7 ? '#b9ada3' : any(['#a34b3c', '#97432f', '#ae5645', '#9c4a3a']))
+fill('glass', (x, y) => x % 15 === 0 || y % 15 === 0 ? '#d5eef5' : (x + y === 7 || x + y === 8 || x + y === 21) && x > 1 && y > 1 && x < 14 && y < 14 ? '#ffffff' : ['#cfeaf2', 0])
+fill('lamp', (x, y) => x % 15 === 0 || y % 15 === 0 ? '#8a5a24' : x % 5 === 0 || y % 5 === 0 ? '#e09a3a' : any(['#ffe39a', '#fff1c4', '#ffd675']))
+fill('water', (x, y) => any(['#1f6f9e', '#1c6794', '#2378a8'])); spots('water', ['#3f94c0', '#175a85'], 12, 4)
+for (const [tile, c] of [['coal', ['#26272b', '#34363b']], ['iron', ['#d8a988', '#e9c3a8', '#b98a6c']], ['gold', ['#f6cf4e', '#ffe58a', '#d9a32b']], ['diamond', ['#5fe8e0', '#a8fbf5', '#35b8c0']], ['emerald', ['#2fd060', '#86f2a4', '#179a44']], ['copper', ['#d8764a', '#4fae8a', '#e89468']], ['redstone', ['#d81e14', '#ff4a3a', '#9a120c']], ['lapis', ['#2450c0', '#4a78e0', '#183a92']]]) { copy('stone', tile); for (let n = 0; n < 6; n++) { const x = 1 + Math.floor(rnd() * 12), y = 1 + Math.floor(rnd() * 12); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]]) if (rnd() < 0.85) put(tile, x + i, y + j, any(c)) } }
+fill('weed', () => ['#4d862e', 0])
+for (let n = 0; n < 9; n++) { let x = 1 + Math.floor(rnd() * 14); const tall = 5 + Math.floor(rnd() * 8); for (let y = 0; y < tall; y++) { put('weed', x, N - 1 - y, any(GRASS)); if (rnd() < 0.22) x += rnd() < 0.5 ? 1 : -1 } }
+for (const [tile, petal, heart] of [['poppy', '#d8342b', '#3a1512'], ['dandelion', '#ffd93b', '#f0a818']]) {
+  fill(tile, () => ['#4d862e', 0])
+  for (let y = 7; y < N; y++) put(tile, 7, y, '#4a8130')
+  put(tile, 8, 12, '#5b9a3c'); put(tile, 9, 11, '#5b9a3c'); put(tile, 6, 13, '#5b9a3c')
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i) + Math.abs(j) < 4) put(tile, 7 + i, 5 + j, i || j ? petal : heart)
+}
+{ // cracks: the same ones, growing
+  const path = []
+  for (let n = 0; n < 7; n++) { let x = 7.5, y = 7.5; const a = n / 7 * 6.28 + rnd(); for (let k = 0; k < 9; k++) { path.push([k, Math.round(x), Math.round(y)]); x += Math.cos(a) + rnd() - 0.5; y += Math.sin(a) + rnd() - 0.5 } }
+  for (let s = 0; s < 4; s++) { fill(`crack${s}`, () => ['#000000', 0]); for (const [k, x, y] of path) if (k < 2 + s * 2.4) put(`crack${s}`, x, y, '#000000', 170) }
+}
+
+// ---- things built from the blocks above
+fill('tableTop', (x, y) => x % 15 === 0 || y % 15 === 0 ? '#6b4a26' : x === 5 || x === 10 || y === 5 || y === 10 ? '#8a6435' : any(['#c19861', '#b98f58']))
+copy('planks', 'tableSide')
+for (let x = 0; x < N; x++) { put('tableSide', x, 0, '#6b4a26'); put('tableSide', x, 1, '#8a6435') }
+for (let y = 4; y < 13; y++) { put('tableSide', 4, y, '#5d4327'); put('tableSide', 11, y, '#5d4327') }
+for (const [x, y] of [[2, 4], [3, 4], [5, 4], [3, 5], [5, 5], [10, 5], [12, 4], [12, 5], [12, 6], [10, 4]]) put('tableSide', x, y, '#9a9ca1')
+copy('cobble', 'furnaceTop'); copy('stone', 'furnaceSide'); spots('furnaceSide', ['#5d5f64', '#9a9ca1'], 10, 3)
+for (let x = 0; x < N; x++) { put('furnaceSide', x, 0, '#5d5f64'); put('furnaceSide', x, 15, '#4c4e53') }
+for (const lit of [0, 1]) {
+  const t = lit ? 'furnaceLit' : 'furnaceFront'
+  copy('furnaceSide', t)
+  for (let y = 7; y < 14; y++) for (let x = 3; x < 13; x++) put(t, x, y, y === 7 || x === 3 || x === 12 ? '#4c4e53' : lit ? (y > 11 ? any(['#ff8a1e', '#ffb52e']) : rnd() < (y - 6) / 6 ? any(['#ff8a1e', '#ffd75a', '#e8591a']) : '#2a1812') : '#1c1c20')
+  for (let x = 4; x < 12; x++) put(t, x, 3, '#3a3a3f')
+}
+for (const t of ['chestTop', 'chestSide', 'chestFront']) fill(t, (x, y) => x % 15 === 0 || y % 15 === 0 || (t !== 'chestTop' && y === 5) ? '#4f3517' : any(['#a5732f', '#9a6a2a', '#ad7b36']))
+for (const [x, y] of [[7, 4], [8, 4], [7, 5], [8, 5], [7, 6], [8, 6]]) put('chestFront', x, y, y === 6 ? '#8b8d92' : '#d5d7db')
+fill('ladder', (x, y) => x === 2 || x === 3 || x === 12 || x === 13 ? any(['#8a6435', '#9c7340']) : y % 4 === 1 ? any(['#b98f58', '#a87f4a']) : y % 4 === 2 && x > 3 && x < 12 ? '#6b4a26' : ['#000000', 0])
+fill('farmland', (x, y) => y % 4 === 0 ? '#4a2f1c' : any(['#6a4428', '#5e3b23', '#734c2e']))
+fill('lava', () => any(['#e8641a', '#f07c1f', '#d94f12'])); spots('lava', ['#ffc23d', '#ffdf73'], 12, 3); spots('lava', ['#a8300c'], 8, 3)
+for (const [t, c] of Object.entries({ lilac: '#b9a4e4', purple: '#7a3ebe', red: '#be2c28', orange: '#e88028', yellow: '#f4cc3e', lime: '#70be32', blue: '#3a54b0', cyan: '#28a0aa', black: '#1e1e24', gray: '#5c6068', skinny: '#d6a27c', brown: '#4a3022', pink: '#ee8cb2' })) {
+  const shade = k => '#' + hex(c).map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join('')
+  fill(t, () => any([shade(1), shade(0.97), shade(1.04)])); spots(t, [shade(0.9)], 9, 2)
+}
+fill('cherry', () => [any(['#f6b4d2', '#f09cc2', '#fbd0e4', '#e688b2']), rnd() < 0.17 ? 0 : 255])
+fill('needles', () => [any(['#24492f', '#1d3d28', '#2f5a3b', '#3a6a48']), rnd() < 0.16 ? 0 : 255])
+fill('stonebricks', (x, y) => { const row = y >> 2 >> 1, a = (x + row * 8) & 15; return y % 8 === 7 || a % 8 === 7 && y % 8 < 7 && a === 7 ? '#5e5e60' : y % 8 === 0 || a === 0 ? '#a2a2a4' : any(['#868688', '#7e7e80', '#8e8e90']) })
+for (const [t, a, b] of [['neon', '#e8feff', '#5cecff'], ['neonpink', '#fff0fc', '#ff66d8']]) fill(t, (x, y) => Math.min(x, y, 15 - x, 15 - y) < 2 ? b : a)
+fill('wool', (x, y) => any(['#f1f1f1', '#e6e6e6', '#fafafa'])); spots('wool', ['#d6d6d6'], 10, 2)
+
+fill('obsidian', () => any(['#17101f', '#1f1530', '#120c1a'])); spots('obsidian', ['#3b2a5c', '#4d3a78', '#2a1d42'], 16, 2)
+fill('gravel', () => any(['#8d8783', '#7b7571', '#9d9793', '#6b6663'])); spots('gravel', ['#a9a29c', '#5b5653', '#8a7468'], 22, 2, 2)
+for (const t of ['tntSide', 'tntTop']) fill(t, x => x % 4 === 3 ? '#8f2418' : any(['#d8402c', '#c93824', '#e04a34']))
+for (let y = 5; y < 11; y++) for (let x = 0; x < N; x++) put('tntSide', x, y, '#ece6dc')
+for (const [x0, ...rows] of [[1, '###', '.#.', '.#.', '.#.'], [6, '#..#', '##.#', '#.##', '#..#'], [12, '###', '.#.', '.#.', '.#.']]) rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') put('tntSide', x0 + i, 6 + j, '#2a2420') })
+for (let y = 0; y < N; y += 4) for (let x = 0; x < N; x++) put('tntTop', x, y, '#8f2418')
+for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) put('tntTop', x, y, '#2a2420')
+for (const t of ['doorLow', 'doorHigh']) {
+  copy('planks', t)
+  for (let i = 0; i < N; i++) for (const [x, y] of [[0, i], [1, i], [14, i], [15, i], [7, i], [8, i], ...(t === 'doorHigh' ? [[i, 0], [i, 1]] : [[i, 14], [i, 15]])]) put(t, x, y, any(['#7d5c33', '#8a6435']))
+}
+for (const x0 of [2, 9]) for (let x = x0; x < x0 + 5; x++) for (let y = 3; y < 10; y++) if (x === x0 + 2 || y === 6) put('doorHigh', x, y, '#7d5c33'); else put('doorHigh', x, y, '#000000', 0)
+for (const y of [1, 2]) put('doorLow', 13, y, '#3a3a3f')
+fill('fire', () => ['#ff9a2c', 0])
+for (let x = 0; x < N; x++) { const tall = 5 + Math.floor(rnd() * 10); for (let y = 0; y < tall; y++) if (y < tall - 3 || rnd() < 0.7) put('fire', x, 15 - y, y < tall * 0.35 ? any(['#fff0a0', '#ffe066']) : y < tall * 0.7 ? any(['#ffb52e', '#ff9a2c']) : any(['#f0701c', '#e8591a'])) }
+copy('planks', 'bookshelf')
+for (const y0 of [2, 9]) for (let x = 1; x < 15; x++) { const c = any(['#a3342a', '#2f6fa8', '#3f8a3a', '#c9a23a', '#7a4a9a', '#e6dcc4']), short = rnd() < 0.3; for (let y = 0; y < 6; y++) put('bookshelf', x, y0 + y, short && !y ? '#3a2815' : c) }
+
+fill('clay', () => any(['#a0a6b2', '#9aa0ac', '#a7adb8'])); spots('clay', ['#8f95a2', '#b0b6c0'], 10, 4)
+for (const t of ['sandstone', 'sandstoneTop']) { fill(t, () => any(['#ddd0a0', '#d8ca98', '#e3d7aa'])); spots(t, ['#cbbb84'], 6, 3) }
+for (let x = 0; x < N; x++) for (const [y, c] of [[0, '#e9deb4'], [4, '#c4b27a'], [10, '#c9b880'], [15, '#b5a26a']]) if (rnd() < 0.9) put('sandstone', x, y, c)
+fill('ice', () => any(['#8fb8f2', '#98c0f6', '#a3c8f8'])); for (const [x, y, l] of [[2, 11, 5], [8, 6, 5], [4, 5, 3], [11, 13, 3]]) for (let i = 0; i < l; i++) put('ice', x + i, y - i, '#d4e6fd')
+fill('deepslate', (x, y) => any(y % 5 === 2 ? ['#3a3a40', '#424248'] : ['#4c4c52', '#525258', '#47474d'])); spots('deepslate', ['#5e5e66', '#38383d'], 14, 4)
+{ copy('cobble', 'cobbledDeep'); const at = ART.cobbledDeep * N * N * 4; for (let i = 0; i < N * N * 4; i++) if (i % 4 < 3) data[at + i] *= i % 4 < 2 ? 0.56 : 0.6 }
+fill('cactusSide', (x, y) => x % 4 === 1 ? (y % 4 === 1 ? '#e8e8c8' : '#3f7a24') : any(x % 4 === 3 ? ['#6aa63c', '#72ae44'] : ['#58942f', '#528c2b']))
+fill('cactusTop', (x, y) => { const r = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return r > 6 ? '#3f7a24' : any(r > 4 ? ['#6aa63c', '#72ae44'] : ['#a4c86a', '#98be5e']) })
+for (const [t, a, b] of [['sponge', ['#cfc94e', '#c4be44', '#d8d35c'], '#8f8a2a'], ['wetsponge', ['#a9a93c', '#9e9f36', '#b2b246'], '#5f6a24']]) { fill(t, () => any(a)); spots(t, [b], 15, 2, 2) }
+fill('pumpkinSide', (x, y) => x % 5 === 0 ? any(['#b8600f', '#c06814']) : any(['#e0862a', '#d97c1e', '#e69034'])); for (let x = 0; x < N; x++) put('pumpkinSide', x, 15, '#a8560c')
+fill('pumpkinTop', (x, y) => Math.round(Math.atan2(y - 7.5, x - 7.5) * 2.5) % 2 ? any(['#c86e16', '#d07418']) : any(['#e0862a', '#d97c1e'])); for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8], [8, 6]]) put('pumpkinTop', x, y, '#5f7a2a')
+fill('melonSide', (x, y) => x % 4 === (y % 5 ? 0 : 1) ? any(['#a8b83c', '#98ac34']) : any(['#6a8f28', '#5f8424', '#749a30'])); fill('melonTop', (x, y) => any((x + y) % 5 < 2 ? ['#98ac34', '#a8b83c'] : ['#6a8f28', '#749a30']))
+fill('lantern', (x, y) => y < 8 ? '#3f4450' : y === 8 || y === 15 || x < 6 || x > 9 ? any(['#4a505e', '#3a3f4a']) : any(['#ffd36a', '#ffe9a0', '#ffb63e']))
+fill('blanket', () => any(['#b02a24', '#a82620', '#ba302a'])); spots('blanket', ['#982019'], 8, 3)
+
+// ---- small pictures on nothing: strokes and blobs, then a dark rim
+const clear = t => fill(t, () => ['#000000', 0])
+const line = (t, x0, y0, x1, y1, c, w = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) for (let k = 0; k < w; k++) put(t, Math.round(x0 + (x1 - x0) * i / (n || 1)) + k, Math.round(y0 + (y1 - y0) * i / (n || 1)), Array.isArray(c) ? any(c) : c) }
+const blob = (t, cx, cy, rx, ry, c, lean = 0) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = x - cx, b = y - cy + a * lean; if ((a / rx) ** 2 + (b / ry) ** 2 <= 1) put(t, x, y, Array.isArray(c) ? any(c) : c) } }
+const solid = (t, x, y) => x >= 0 && y >= 0 && x < N && y < N && data[byte(t, x, y) + 3] > 0
+const rim = (t, c) => { const edge = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!solid(t, x, y) && (solid(t, x - 1, y) || solid(t, x + 1, y) || solid(t, x, y - 1) || solid(t, x, y + 1))) edge.push([x, y]); for (const [x, y] of edge) put(t, x, y, c) }
+const draw = (t, edge, paint) => { clear(t); paint(t); if (edge) rim(t, edge) }
+
+draw('sprout', 0, t => { for (const x of [2, 6, 10, 14]) { line(t, x, 15, x, 12, '#4a8a2c'); put(t, x - 1, 12, '#6bb03f'); put(t, x + 1, 11, '#6bb03f') } })
+for (const [i, tall, c] of [[1, 8, ['#5a9a36', '#6bab41']], [2, 11, ['#8aa93c', '#a3b04a']], [3, 13, ['#d9b04a', '#c99a35', '#e8c76a']]]) draw(`wheat${i}`, 0, t => { for (const x of [1, 4, 7, 10, 13]) { line(t, x, 15, x + (x % 2), 16 - tall, c); if (i === 3) blob(t, x, 5, 1.2, 3, ['#e8c76a', '#c99a35']) } })
+for (const [t, c] of [['carrots3', '#f0862a'], ['potatoes3', '#c9a05a']]) draw(t, 0, () => { for (const x of [2, 7, 12]) { line(t, x, 13, x - 1, 7, ['#4a8a2c', '#6bb03f']); line(t, x, 13, x + 2, 8, ['#4a8a2c', '#5a9a36']); blob(t, x, 14, 1.2, 1.4, c) } })
+for (const [i, tall] of [[1, 6], [2, 9]]) draw(`stem${i}`, 0, t => { line(t, 7, 15, 8, 16 - tall, ['#6a9a34', '#82a83c'], 2); line(t, 8, 13, 12, 10, '#6a9a34'); line(t, 7, 12, 3, 17 - tall, '#82a83c'); blob(t, 12, 9, 1.6, 1.4, ['#5a9a36', '#6bab41']); blob(t, 3, 16 - tall, 1.6, 1.4, ['#5a9a36', '#6bab41']) })
+draw('beets3', 0, t => { for (const x of [2, 7, 12]) { line(t, x, 13, x - 1, 7, ['#3f8a34', '#a8303a']); line(t, x, 13, x + 2, 8, ['#4a9a3a', '#a8303a']); blob(t, x, 14, 1.4, 1.4, '#a02a34') } })
+for (const [t, low] of [['grassLow', 0], ['grassHigh', 1]]) draw(t, 0, () => { for (const [x, lean, tall] of [[2, -1, 6], [4, 1, 12], [6, -1, 9], [8, 0, 14], [10, 1, 11], [12, -1, 13], [14, 1, 7]]) if (low) line(t, x, 15, x + lean, 16 - tall, GRASS); else line(t, x, 15, x, 0, GRASS) })
+draw('sapling', 0, t => { line(t, 7, 15, 7, 8, ['#6b4e2e', '#7a5a36']); for (const [x, y, r] of [[7, 4, 3], [4, 7, 2.3], [11, 7, 2.3], [8, 9, 2]]) blob(t, x, y, r, r * 0.8, ['#3f7d2c', '#4a8c34', '#57a03e']) })
+// solid blocks: [bright edge, dark edge, inside]. Iron and copper lie in sheets, the rest are cut like a gem
+for (const [t, light, dark, inner] of [['ironBlock', '#f4f4f4', '#a8a8a8', ['#dedede', '#d6d6d6']], ['goldBlock', '#fff6a8', '#c8871e', ['#fbdc52', '#f6d040', '#fde878']], ['diamondBlock', '#d2fffa', '#2fa39c', ['#6ff0e6', '#5fe2da', '#8ff8f0']], ['emeraldBlock', '#a4f8bc', '#12802f', ['#3fdc6c', '#30c95c', '#5cea86']], ['redstoneBlock', '#f04a30', '#6e0a04', ['#b81c0c', '#a81408', '#cc2a16']], ['lapisBlock', '#4a78dc', '#122a6e', ['#2450b4', '#1e46a4', '#2c5cc4']], ['copperBlock', '#f0a07c', '#9a4a30', ['#c96e4e', '#c06546', '#d47c5a']], ['coalBlock', '#34353a', '#08080a', ['#17181b', '#1d1e22', '#121316']]])
+  fill(t, (x, y) => x === 0 || y === 0 ? light : x === 15 || y === 15 ? dark : /iron|copper/.test(t) ? (y % 4 === 0 ? dark : y % 4 === 1 ? light : any(inner)) : /diamond|emerald|gold/.test(t) && (x === 3 || y === 3) && x > 2 && y > 2 && x < 13 && y < 13 ? light : /diamond|emerald|gold/.test(t) && (x === 12 || y === 12) && x > 2 && y > 2 && x < 13 && y < 13 ? dark : any(inner))
+for (const [t, base, bits] of [['rawIronBlock', ['#b8937a', '#a9846c', '#c6a28a'], ['#e2c8b4', '#8c6a54']], ['rawCopperBlock', ['#b4603f', '#a65537', '#c26e4a'], ['#e08a64', '#5a9c7c']], ['rawGoldBlock', ['#e0a82e', '#d29a24', '#ecb83e'], ['#ffe070', '#a87018']]]) { fill(t, () => any(base)); spots(t, bits, 26, 2, 2) }
+fill('portal', (x, y) => { const k = 0.5 + 0.5 * Math.sin((Math.hypot(x - 7.5, y - 7.5) - Math.atan2(y - 7.5, x - 7.5) * 1.3) * 1.35) * (0.6 + 0.4 * rnd()), h = v => Math.round(v).toString(16).padStart(2, '0'); return `#${h(70 + 130 * k)}${h(20 + 170 * k * k)}${h(140 + 110 * k)}` })
+for (const t of ['enderTop', 'enderSide', 'enderFront']) fill(t, (x, y) => x % 15 === 0 || y % 15 === 0 || (t !== 'enderTop' && y === 5) ? '#0a1416' : any(['#16282c', '#1b3136', '#122226']))
+for (const [x, y] of [[7, 4], [8, 4], [7, 5], [8, 5], [7, 6], [8, 6]]) put('enderFront', x, y, y === 6 ? '#1f8f6a' : '#4ff0b8')
+for (const [x, y] of [[4, 4], [11, 4], [4, 11], [11, 11], [7, 7], [8, 8], [7, 8], [8, 7]]) put('enderTop', x, y, '#2fae86')
+{ // the wooden stand of a memory: a plinth, a carved panel and a slab, with a thin line of gold at the top and at the bottom
+  const oak = ['#4b2f1b', '#543621', '#442a17', '#5a3a23'], gold = '#c9973f', light = '#e8c26a', cut = '#241307', glow = '#b58bff'
+  const grain = Array.from({ length: N }, () => any(oak))
+  fill('memory', (x, y) => y === 2 || y === 13 ? (x % 4 ? gold : light) : y === 1 || y > 13 ? any(['#5f3e26', '#684529']) : y === 3 || y === 12 ? '#35200f' : grain[x])
+  for (let x = 4; x < 12; x++) { put('memory', x, 4, cut); put('memory', x, 11, '#6d4a2d') }
+  for (let y = 4; y < 12; y++) { put('memory', 4, y, cut); put('memory', 11, y, '#6d4a2d') }
+  for (const [x, y] of [[7, 5], [8, 5], [6, 6], [9, 6], [5, 7], [10, 7], [5, 8], [10, 8], [6, 9], [9, 9], [7, 10], [8, 10]]) put('memory', x, y, cut)   // the carving
+  for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) put('memory', x, y, glow)
+  fill('memoryTop', (x, y) => { const e = Math.min(x, y, 15 - x, 15 - y), d = Math.hypot(x - 7.5, y - 7.5); return e < 2 ? any(['#5f3e26', '#684529']) : e === 2 ? ((x + y) % 4 ? gold : light) : d > 3.6 && d < 4.7 ? cut : d < 1.2 ? '#e3d0ff' : d < 2.2 ? glow : e === 3 && (x === y || x === 15 - y) ? cut : any(oak) })
+}
+draw('guide', '#1a0f2a', t => { for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) put(t, x, y, y > 10 ? '#f4ecff' : x < 5 ? '#4a2a86' : any(['#7a4ad0', '#8556dd'])); for (const [x, y] of [[8, 5], [7, 6], [8, 6], [9, 6], [8, 7], [8, 8]]) put(t, x, y, '#ffd86a') })
+draw('cane', 0, t => { for (const x of [2, 7, 12]) for (let y = 0; y < 16; y++) for (let i = 0; i < 2; i++) put(t, x + i, y, (y + x) % 5 === 0 ? '#5f8f3a' : any(['#9acb6a', '#8abf5c'])); for (const [x, y] of [[4, 5], [5, 4], [9, 10], [10, 9], [1, 12], [11, 2]]) put(t, x, y, '#6aa844') })
+draw('vine', 0, t => { for (const x of [1, 4, 8, 11, 14]) { const tall = 9 + Math.floor(rnd() * 7); for (let y = 0; y < tall; y++) { put(t, x, y, any(['#2f6a22', '#3a7a2a'])); if (y % 3 === 1) { put(t, x + 1, y, '#4a8c34'); put(t, x - 1, y + 1, '#3f7d2c') } } } })
+draw('deadbush', 0, t => { const c = ['#8a5f2c', '#7a5226', '#9a6c36']; line(t, 7, 15, 7, 9, c); line(t, 7, 11, 2, 5, c); line(t, 7, 10, 12, 4, c); line(t, 7, 9, 6, 2, c); line(t, 4, 8, 1, 9, c); line(t, 10, 7, 14, 8, c); line(t, 9, 7, 9, 3, c) })
+draw('cobweb', 0, t => { const c = ['#f0f0f0', '#dcdcdc']; line(t, 0, 0, 15, 15, c); line(t, 15, 0, 0, 15, c); line(t, 7, 0, 7, 15, c); line(t, 0, 8, 15, 8, c); for (const r of [3, 6]) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { line(t, 7 + a * r, 8 + b * r, 7, 8 + b * (r + 1), c); line(t, 7 + a * r, 8 + b * r, 7 + a * (r + 1), 8, c) } })
+draw('torch', 0, t => { line(t, 7, 15, 7, 7, '#8a6435'); line(t, 8, 15, 8, 7, '#6b4a26'); for (const [x, y, c] of [[7, 6, '#ffd75a'], [8, 6, '#ffb52e'], [7, 5, '#fff3b8'], [8, 5, '#ffe28a']]) put(t, x, y, c) })
+draw('campfire', 0, t => { for (let y = 13; y < 16; y++) line(t, 1, y, 14, y, ['#5d4327', '#6b4e2e', '#4c361f']); for (let x = 3; x < 13; x++) { const top = 12 - Math.round((4.5 - Math.abs(x - 7.5)) * 1.7 * (0.7 + rnd() * 0.5)); for (let y = top; y < 13; y++) put(t, x, y, y > 10 ? '#fff0a0' : y > top + 2 ? '#ffb52e' : '#f0701c') } })
+
+const HANDLE = ['#8a6435', '#7a5629'], HEAD = { wooden: ['#b98f58', '#a87f4a', '#c9a26a'], stone: ['#8b8d92', '#777a80', '#9a9ca1'], iron: ['#e4e6ea', '#cfd2d8', '#f6f7f9'], diamond: ['#4fe0d8', '#36c4c4', '#9df6f0'] }
+for (const m of Object.keys(MATTER)) {
+  const c = HEAD[m]
+  draw(`${m}_pickaxe`, '#2b2118', t => { line(t, 3, 13, 11, 5, HANDLE); line(t, 5, 2, 10, 3, c); line(t, 5, 3, 11, 4, c); line(t, 11, 4, 13, 10, c); line(t, 12, 4, 13, 9, c) })
+  draw(`${m}_axe`, '#2b2118', t => { line(t, 3, 13, 11, 4, HANDLE); blob(t, 8, 4, 3.4, 2.6, c, 0.6); blob(t, 11, 6, 2, 2.4, c) })
+  draw(`${m}_shovel`, '#2b2118', t => { line(t, 3, 13, 10, 6, HANDLE); blob(t, 11, 4, 2.6, 2.6, c) })
+  draw(`${m}_sword`, '#2b2118', t => { line(t, 2, 13, 4, 11, HANDLE); line(t, 3, 8, 7, 12, c[1]); line(t, 5, 10, 12, 3, c[0], 2); line(t, 6, 10, 13, 2, c[2]) })
+  draw(`${m}_hoe`, '#2b2118', t => { line(t, 3, 13, 11, 5, HANDLE); line(t, 6, 3, 11, 3, c); line(t, 7, 4, 12, 4, c) })
+}
+for (const [m, c] of [['leather', ['#a5623a', '#96572f', '#b06c42']], ['iron', HEAD.iron], ['diamond', HEAD.diamond]]) {
+  draw(`${m}_helmet`, '#2b2118', t => { for (let y = 4; y < 11; y++) for (let x = 3; x < 13; x++) if (y < 8 || x < 6 || x > 9) put(t, x, y, any(c)) })
+  draw(`${m}_chestplate`, '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) if ((y > 4 || x < 6 || x > 9) && (y < 7 || (x > 3 && x < 12))) put(t, x, y, any(c)) })
+  draw(`${m}_leggings`, '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 4; x < 12; x++) if (y < 6 || x < 7 || x > 8) put(t, x, y, any(c)) })
+  draw(`${m}_boots`, '#2b2118', t => { for (let y = 5; y < 13; y++) for (let x = 2; x < 14; x++) if (x < 7 || x > 8) if (y > 9 || (x > 3 && x < 12)) put(t, x, y, any(c)) })
+  fill(`${m}Skin`, () => any(c))
+}
+const plump = { apple: '#d8342b', goldenapple: '#f6cf4e' }
+for (const [t, c] of Object.entries(plump)) draw(t, '#3a1512', () => { blob(t, 7.5, 9, 5, 4.6, c); put(t, 5, 7, '#ffffff'); put(t, 6, 6, '#ffd9d0'); line(t, 8, 4, 9, 2, '#6b4a26'); line(t, 10, 3, 11, 2, '#5a9a36') })
+const cut = (t, meat, fat, edge) => draw(t, edge, () => { blob(t, 7.5, 8, 6.2, 4, fat, 0.35); blob(t, 7.5, 8, 5, 2.9, meat, 0.35); put(t, 6, 8, fat); put(t, 7, 8, fat) })
+cut('beef', ['#c8322c', '#b82822'], '#f0b5a6', '#4a1512'); cut('steak', ['#7a4526', '#6a3a1f'], '#a5683c', '#2b170c')
+cut('porkchop', ['#f08a8a', '#e87a7c'], '#fbd0c8', '#6e2e30'); cut('cookedporkchop', ['#c98a50', '#b87a42'], '#e8c08a', '#4a2c14')
+cut('mutton', ['#d85048', '#c4403a'], '#f5d5c5', '#4a1512'); cut('cookedmutton', ['#8a5530', '#7a4826'], '#c08a58', '#2b170c')
+for (const [t, c, edge] of [['chicken', ['#f3c3b0', '#eab09c'], '#7a4538'], ['cookedchicken', ['#c98440', '#b8742f'], '#4a2c14']]) draw(t, edge, () => { blob(t, 6, 6, 4.5, 4, c, -0.3); line(t, 9, 9, 12, 12, '#f2ead8', 2); put(t, 13, 12, '#f2ead8'); put(t, 12, 13, '#f2ead8') })
+for (const [t, c, belly] of [['cod', '#b0946a', '#e2d2b0'], ['cookedcod', '#c8a060', '#ecd6a0'], ['salmon', '#c0483e', '#e8a090'], ['cookedsalmon', '#d8804a', '#f0b080']]) draw(t, '#3a2a20', () => { blob(t, 7, 8, 5.5, 2.8, c, 0.4); blob(t, 7, 9.5, 4, 1.2, belly, 0.4); line(t, 12, 3, 14, 5, c); line(t, 13, 6, 14, 7, c); line(t, 12, 5, 13, 6, c); put(t, 4, 9, '#111111') })
+draw('rottenflesh', '#3a2012', t => { blob(t, 7.5, 8, 5.5, 4.4, ['#9a5a38', '#8a6a3a', '#7a4a2a'], 0.3); put(t, 6, 7, '#6a8a3a'); put(t, 9, 9, '#6a8a3a'); put(t, 10, 6, '#6a8a3a') })
+draw('bread', '#4a2c14', t => { blob(t, 7.5, 8, 6.2, 3.6, ['#c08a42', '#b57f38'], 0.4); for (const x of [4, 7, 10]) line(t, x, 9 - (x - 7) * 0.4, x + 1, 6 - (x - 7) * 0.4, '#e8c07a') })
+draw('carrot', '#5a2a0c', t => { for (let i = 0; i < 8; i++) blob(t, 4 + i, 12 - i, 0.6 + i * 0.22, 0.6 + i * 0.22, '#f0862a'); line(t, 12, 4, 14, 1, '#5a9a36'); line(t, 12, 4, 14, 4, '#4a8a2c'); line(t, 11, 3, 11, 1, '#5a9a36') })
+draw('potato', '#5a3a1c', t => { blob(t, 7.5, 8, 5, 3.8, ['#c9a05a', '#bf9550'], 0.3); put(t, 5, 8, '#8a6435'); put(t, 9, 6, '#8a6435'); put(t, 10, 9, '#8a6435') })
+draw('bakedpotato', '#3a200c', t => { blob(t, 7.5, 8, 5, 3.8, ['#a8702e', '#9a6426'], 0.3); blob(t, 7.5, 7, 2.6, 1.4, '#f2dc90', 0.3) })
+draw('wheat', '#6a4a14', t => { for (const x of [0, 2, 4]) { line(t, 3 + x, 13, 8 + x, 4, ['#d9b04a', '#c99a35']); blob(t, 9 + x, 4, 1, 2.4, '#e8c76a') } })
+draw('seeds', '#2a4a14', t => { for (const [x, y] of [[4, 6], [8, 4], [11, 7], [6, 10], [10, 11]]) blob(t, x, y, 1.1, 1.1, ['#7ab04a', '#9ac05a']) })
+draw('stick', '#3a2812', t => line(t, 4, 13, 11, 4, HANDLE))
+draw('coalLump', '#101012', t => { blob(t, 7.5, 8.5, 4.8, 4.2, ['#2c2d32', '#3a3c42', '#232428']); put(t, 6, 6, '#6a6c74') })
+for (const [t, c, edge] of [['ironIngot', HEAD.iron, '#5a5c62'], ['goldIngot', ['#f6cf4e', '#ffe58a', '#eebf38'], '#7a5510']]) draw(t, edge, () => { blob(t, 7.5, 8, 6, 2.8, c, 0.4); line(t, 3, 9, 12, 5, c[2 % c.length]) })
+for (const [t, c, edge] of [['gem', HEAD.diamond, '#125a60'], ['greenGem', ['#2fd060', '#1fb04c', '#86f2a4'], '#0c4a20']]) draw(t, edge, () => { blob(t, 7.5, 7.5, 5, 5, c); line(t, 5, 5, 7, 4, '#ffffff'); put(t, 4, 7, '#ffffff'); line(t, 6, 11, 10, 10, c[1]) })
+draw('flint', '#101012', t => { blob(t, 7, 9, 4, 4, ['#3a3b42', '#2c2d33', '#4a4c55'], 0.5); line(t, 9, 5, 11, 3, '#5a5c66'); put(t, 6, 7, '#7a7c86') })
+draw('flint_and_steel', '#1a1a1e', t => { line(t, 3, 3, 8, 3, HEAD.iron); line(t, 3, 3, 3, 8, HEAD.iron); line(t, 3, 8, 7, 8, HEAD.iron); put(t, 8, 4, '#cfd2d8'); blob(t, 11, 11, 2.6, 2.6, ['#3a3b42', '#4a4c55'], 0.4) })
+for (const [t, c] of [['bucket', 0], ['waterbucket', ['#2f7fc0', '#4a9ad8']], ['lavabucket', ['#f07c1f', '#ffc23d']], ['milk', ['#ffffff', '#ecebe6']]]) draw(t, '#3a3b40', () => { for (let y = 5; y < 14; y++) { const w = 5 - Math.floor((y - 5) / 3); for (let x = 8 - w; x < 8 + w; x++) put(t, x, y, x < 7 ? '#d8dade' : any(['#b0b3ba', '#9ea1a8'])) } blob(t, 7.5, 5, 4.4, 1.5, c || '#55575e') })
+draw('doorItem', '#4a3218', t => { for (let y = 1; y < 15; y++) for (let x = 4; x < 12; x++) if (!(y > 2 && y < 6 && x > 4 && x < 11 && x !== 7 && x !== 8)) put(t, x, y, x === 7 ? '#7d5c33' : any(['#c19861', '#b2884f'])); put(t, 10, 8, '#3a3a3f') })
+draw('leather', '#3a200c', t => { blob(t, 7.5, 8, 5, 5, ['#a5623a', '#96572f']); for (const [x, y] of [[3, 3], [12, 3], [3, 13], [12, 13]]) blob(t, x, y, 1.6, 1.6, '#a5623a') })
+draw('feather', '#8a8a92', t => { line(t, 3, 13, 12, 3, '#c8c8d0'); blob(t, 9, 6, 3.6, 2, '#ffffff', 1); line(t, 5, 11, 12, 3, '#d8d8e0') })
+draw('bone', '#6a6a5a', t => { line(t, 4, 12, 11, 5, '#f0eee0', 2); for (const [x, y] of [[3, 11], [5, 13], [11, 3], [13, 5]]) blob(t, x, y, 1.1, 1.1, '#f8f6ea') })
+draw('string', 0, t => { line(t, 3, 13, 6, 8, '#f0f0f0'); line(t, 6, 8, 9, 9, '#dcdcdc'); line(t, 9, 9, 12, 3, '#f0f0f0'); line(t, 3, 5, 7, 4, '#dcdcdc') })
+draw('gunpowder', '#3a3a3f', t => { blob(t, 7.5, 11, 5, 2.6, ['#6a6b72', '#55565c', '#808288']); blob(t, 7.5, 9, 2.6, 2, ['#808288', '#6a6b72']) })
+draw('enderpearl', '#0c2a26', t => { blob(t, 7.5, 8, 5, 5, ['#1f6b5e', '#18584d', '#2a8272']); blob(t, 7.5, 8, 2.4, 2.4, ['#0f3b34', '#134a41']); for (const [x, y] of [[5, 5], [6, 5], [5, 6]]) put(t, x, y, '#b8f5e0') })
+draw('boat', '#2b1c0e', t => { for (let y = 6; y < 12; y++) { const w = 7 - Math.max(0, y - 8); for (let x = 8 - w; x < 8 + w; x++) if (y > 7 || x < 3 || x > 12) put(t, x, y, y === 8 ? '#6b4e2c' : any(['#b08a50', '#9c7340', '#a57e48'])) } line(t, 11, 2, 5, 13, '#8a6435') })
+draw('slimeball', '#2a5a1c', t => { blob(t, 7.5, 8.5, 4.6, 4.4, ['#7ac85a', '#6ab84c']); put(t, 6, 6, '#c8f0b0'); put(t, 5, 7, '#c8f0b0') })
+draw('arrow', '#2b2118', t => { line(t, 4, 12, 11, 5, HANDLE); blob(t, 12, 4, 1.3, 1.3, '#c8cace'); line(t, 2, 12, 4, 14, '#f0f0f0'); line(t, 3, 11, 5, 13, '#d8d8d8') })
+draw('bow', '#2b2118', t => { line(t, 12, 3, 5, 3, HANDLE); line(t, 5, 3, 2, 6, HANDLE); line(t, 2, 6, 2, 13, HANDLE); line(t, 12, 3, 2, 13, '#e8e8e8') })
+draw('shield', '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 3; x < 13; x++) if (y < 9 || Math.abs(x - 7.5) < 14 - y) put(t, x, y, x === 7 || x === 8 || y === 6 ? '#c8cace' : any(['#9a7340', '#8c6636'])) })
+draw('map', '#5a4426', t => { for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) put(t, x, y, '#e8d4a6'); blob(t, 7.5, 8, 4.4, 4, '#7aa0a4'); blob(t, 7, 8, 3, 2.8, ['#76a04a', '#6a9440']); put(t, 8, 9, '#c0281c'); put(t, 9, 8, '#c0281c') })
+
+for (const [t, c, edge] of [['copperIngot', ['#d8764a', '#f0a07a', '#c2643a'], '#6a2e14']]) draw(t, edge, () => { blob(t, 7.5, 8, 6, 2.8, c, 0.4); line(t, 3, 9, 12, 5, c[1]) })
+for (const [t, c, edge] of [['rawiron', ['#d8b098', '#c89a80', '#e8c8b4'], '#5a4030'], ['rawcopper', ['#d8764a', '#c2643a', '#4fae8a'], '#5a2a14'], ['rawgold', ['#f6cf4e', '#e0ac30', '#ffe58a'], '#7a5510']]) draw(t, edge, () => { blob(t, 6, 9, 4, 3.6, c); blob(t, 10, 7, 3.6, 3.2, c); put(t, 9, 5, c[2]) })
+for (const [t, c, edge] of [['ironnugget', HEAD.iron, '#5a5c62'], ['goldnugget', ['#f6cf4e', '#ffe58a'], '#7a5510']]) draw(t, edge, () => blob(t, 7.5, 8, 2.8, 2.2, c, 0.4))
+for (const [t, c, edge] of [['clayball', ['#a0a6b2', '#b0b6c0'], '#4e535e'], ['snowball', ['#ffffff', '#e8f0fa'], '#8a9ab0'], ['egg', ['#e8d8b8', '#f2e6cc'], '#7a6a4a']]) draw(t, edge, () => { blob(t, 7.5, 8.5, t === 'egg' ? 3.6 : 4.4, 4.6, c); put(t, 6, 6, '#ffffff') })
+for (const [t, c, edge] of [['redstoneDust', ['#d81e14', '#a8120c', '#ff4a3a'], '#4a0806'], ['bonemeal', ['#f4f4ee', '#dcdcd4', '#ffffff'], '#7a7a70'], ['sugar', ['#ffffff', '#f0f0f4'], '#9a9aa6']]) draw(t, edge, () => { blob(t, 7.5, 11, 5, 2.6, c); blob(t, 7.5, 9, 2.8, 2, c) })
+draw('lapisGem', '#101f52', t => { blob(t, 7.5, 8, 4.4, 4, ['#2450c0', '#3462d4', '#183a92'], 0.3); put(t, 6, 6, '#8aa8f4') })
+draw('claybrick', '#4a1a12', t => blob(t, 7.5, 8, 6, 2.6, ['#a34b3c', '#b45c4a', '#97432f'], 0.4))
+draw('paper', '#8a8a8a', t => { for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) if (Math.abs(x - y) < 7) put(t, x, y, y % 3 === 1 && x > 4 && x < 11 ? '#d8d8d4' : '#f6f6f2') })
+draw('book', '#2a1a10', t => { for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) put(t, x, y, y > 10 ? '#f0ead8' : x < 5 ? '#6a3a20' : any(['#8a4a28', '#96532f'])) })
+draw('bowl', '#2b1c0e', t => { for (let y = 7; y < 13; y++) { const w = 6 - Math.max(0, y - 9); for (let x = 8 - w; x < 8 + w; x++) put(t, x, y, y === 7 ? '#5d4327' : any(['#9c7340', '#8a6435'])) } })
+draw('beetrootsoup', '#2b1c0e', t => { for (let y = 7; y < 13; y++) { const w = 6 - Math.max(0, y - 9); for (let x = 8 - w; x < 8 + w; x++) put(t, x, y, y < 9 && x > 3 && x < 12 ? '#a02a34' : any(['#9c7340', '#8a6435'])) } })
+draw('beetroot', '#3a0c14', t => { blob(t, 7, 10, 3.8, 3.4, ['#a02a34', '#b43642']); line(t, 8, 7, 10, 2, ['#4a9a3a', '#a8303a']); line(t, 7, 7, 5, 2, ['#4a9a3a', '#a8303a']); put(t, 5, 9, '#d8606a') })
+draw('goldencarrot', '#7a5510', t => { for (let i = 0; i < 8; i++) blob(t, 4 + i, 12 - i, 0.6 + i * 0.22, 0.6 + i * 0.22, ['#f6cf4e', '#ffe58a']); line(t, 12, 4, 14, 1, '#5a9a36'); line(t, 12, 4, 14, 4, '#4a8a2c') })
+draw('poisonouspotato', '#3a4a1c', t => { blob(t, 7.5, 8, 5, 3.8, ['#b0b050', '#a2a848'], 0.3); for (const [x, y] of [[5, 8], [9, 6], [10, 9], [7, 10]]) put(t, x, y, '#5a7a2a') })
+draw('melonslice', '#2a3a10', t => { for (let y = 5; y < 13; y++) for (let x = 2; x < 14; x++) { const d = Math.hypot(x - 7.5, y - 5); if (d < 7) put(t, x, y, d > 5.8 ? '#5f8424' : d > 4.9 ? '#d8e0a0' : (x * 3 + y * 5) % 11 ? any(['#e04a3a', '#d84234']) : '#2a1812') } })
+draw('spidereye', '#2a0a10', t => { blob(t, 7.5, 8, 4.4, 4, ['#a8202a', '#8a1822']); blob(t, 6, 7, 1.6, 1.4, '#e89098'); put(t, 6, 7, '#1a0508'); line(t, 10, 11, 13, 13, '#8a1822') })
+for (const [t, c] of [['beetrootseeds', ['#b89a6a', '#a88858']], ['pumpkinseeds', ['#f0e6c0', '#e0d4a8']], ['melonseeds', ['#4a4038', '#5a5046']]]) draw(t, '#2a2014', () => { for (const [x, y] of [[4, 6], [8, 4], [11, 7], [6, 10], [10, 11]]) blob(t, x, y, 1.1, 1.3, c) })
+draw('shears', '#2b2b30', t => { line(t, 3, 3, 9, 9, HEAD.iron); line(t, 8, 2, 10, 8, HEAD.iron); blob(t, 11, 11, 2, 2, ['#8a8d96', '#7a7d86']); put(t, 11, 11, '#000000', 0); blob(t, 8, 12, 1.8, 1.8, ['#8a8d96', '#7a7d86']); put(t, 8, 12, '#000000', 0) })
+for (const [t, ring, plate] of [['compass', ['#8a8d96', '#a8acb6'], '#4a4c55'], ['clock', ['#f6cf4e', '#e0ac30'], '#3a5fa8']]) draw(t, '#1c1c20', () => { blob(t, 7.5, 7.5, 6, 6, ring); blob(t, 7.5, 7.5, 4, 4, plate); if (t === 'compass') { line(t, 7, 7, 10, 4, '#e0281c'); line(t, 7, 8, 5, 10, '#e8e8ec') } else { for (let x = 4; x < 12; x++) for (let y = 8; y < 12; y++) if (Math.hypot(x - 7.5, y - 7.5) < 4) put(t, x, y, '#1a2348'); blob(t, 7.5, 5.5, 1.3, 1.3, '#ffe58a') } })
+draw('bedItem', '#2b1c14', t => { for (let i = 0; i < 11; i++) for (let j = 0; j < 5; j++) put(t, 2 + i, 11 - Math.floor(i / 2) - j + 1, j < 1 ? '#9c7340' : i > 7 ? '#f0f0f0' : any(['#b02a24', '#ba302a'])); put(t, 3, 13, '#8a6435'); put(t, 12, 8, '#8a6435') })
+
+// ---- skins. Faces fill their side of the head; the rest repeats like cloth.
+const cloth = (t, colors, marks) => { fill(t, () => any(colors)); if (marks) spots(t, marks, 9, 2, 2) }
+const face = (t, base, dots) => { copy(base, t); for (const [x, y, w, h, c] of dots) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put(t, x + i, y + j, c) }
+clear('none')
+cloth('hoodie', ['#b9a7dc', '#b19fd6', '#c0afe2']); cloth('sleeve', ['#a492cb', '#9d8bc5', '#ab9ad0']); cloth('jeans', ['#33415e', '#2e3b56', '#394867']); cloth('shoe', ['#2f9a52', '#2a8d4a', '#35a55b']); cloth('skin', ['#c98f68', '#c58a63', '#cd946d']); cloth('hair', ['#241a16', '#2c201a', '#1d1512'])
+face('face', 'skin', [[0, 0, 16, 4, '#241a16'], [0, 4, 3, 2, '#2c201a'], [12, 4, 4, 1, '#2c201a'], [2, 6, 5, 1, '#d5d8de'], [9, 6, 5, 1, '#d5d8de'], [2, 10, 5, 1, '#d5d8de'], [9, 10, 5, 1, '#d5d8de'], [2, 7, 1, 3, '#d5d8de'], [6, 7, 1, 3, '#d5d8de'], [9, 7, 1, 3, '#d5d8de'], [13, 7, 1, 3, '#d5d8de'], [7, 7, 2, 1, '#d5d8de'], [3, 7, 3, 3, '#f3f0ea'], [10, 7, 3, 3, '#f3f0ea'], [4, 8, 2, 2, '#3a2418'], [10, 8, 2, 2, '#3a2418'], [7, 9, 2, 3, '#b87d58'], [5, 13, 6, 1, '#8f4f42'], [3, 12, 1, 1, '#a87452'], [12, 12, 1, 1, '#a87452']])
+face('haired', 'skin', [[0, 0, 16, 7, '#241a16'], [0, 7, 5, 3, '#2c201a'], [7, 7, 9, 1, '#d5d8de']])
+cloth('zombie', ['#5f9a4e', '#578f47', '#68a556'], ['#4a7a3c']); cloth('rag', ['#3a8f96', '#33838a', '#4199a0'], ['#2a6a70'])
+face('zombieFace', 'zombie', [[2, 7, 4, 2, '#16240f'], [10, 7, 4, 2, '#16240f'], [6, 10, 4, 2, '#477a38'], [4, 13, 8, 1, '#2f5226']])
+cloth('boneSkin', ['#d3d3cc', '#c8c8c0', '#dcdcd5'], ['#a8a8a0']); face('skull', 'boneSkin', [[2, 7, 4, 3, '#2a2a2a'], [10, 7, 4, 3, '#2a2a2a'], [7, 10, 2, 2, '#4a4a4a'], [3, 13, 10, 1, '#4a4a4a']])
+cloth('creeper', ['#5fbf50', '#4fa943', '#74d165', '#8ade7c', '#3f8f36']); face('creeperFace', 'creeper', [[2, 4, 4, 4, '#0f1a0c'], [10, 4, 4, 4, '#0f1a0c'], [6, 8, 4, 5, '#0f1a0c'], [4, 10, 2, 5, '#0f1a0c'], [10, 10, 2, 5, '#0f1a0c']])
+cloth('spider', ['#3a322c', '#322a26', '#443a33'], ['#26201c']); face('spiderFace', 'spider', [[2, 6, 3, 3, '#d02020'], [11, 6, 3, 3, '#d02020'], [6, 4, 2, 2, '#a01818'], [9, 4, 2, 2, '#a01818'], [5, 12, 2, 3, '#8a7a6a'], [9, 12, 2, 3, '#8a7a6a']])
+cloth('slime', ['#76c85c', '#6abc50', '#82d468']); face('slimeFace', 'slime', [[2, 5, 4, 4, '#1c3a14'], [10, 5, 4, 4, '#1c3a14'], [8, 11, 3, 2, '#1c3a14']])
+cloth('ender', ['#17131c', '#120f16', '#1d1824'], ['#0a080d']); cloth('enderEye', ['#e58cff', '#d873f7'])
+cloth('copper', ['#d9794f', '#cf6f47', '#e58a5e'], ['#b85c38']); cloth('copperDark', ['#a8512f', '#9c4929', '#b45a36'], ['#7d3a20'])
+for (const t of ['copper', 'copperDark']) for (let i = 0; i < 16; i++) for (const [x, y] of [[i, 0], [i, 15], [0, i], [15, i]]) put(t, x, y, '#5c2a18')
+face('copperFace', 'copper', [[2, 5, 4, 5, '#5c2a18'], [10, 5, 4, 5, '#5c2a18'], [3, 6, 2, 3, '#1c0f0a'], [11, 6, 2, 3, '#1c0f0a'], [3, 6, 1, 1, '#8ff0d0'], [11, 6, 1, 1, '#8ff0d0'], [4, 12, 8, 1, '#5c2a18']])
+cloth('blank', ['#ffffff', '#f3f3f3', '#eaeaea'])   // cloth of any colour: bodies.js dyes it
+clear('eyes'); for (const [x, y, w, h, c] of [[2, 6, 4, 1, '#2a1f1b'], [10, 6, 4, 1, '#2a1f1b'], [2, 7, 4, 2, '#f6f2ee'], [10, 7, 4, 2, '#f6f2ee'], [4, 7, 2, 2, '#2b1d16'], [10, 7, 2, 2, '#2b1d16'], [6, 12, 4, 1, '#8f4a40']]) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put('eyes', x + i, y + j, c)
+clear('beard'); for (const [x, y, w, h] of [[0, 9, 2, 7], [14, 9, 2, 7], [2, 13, 12, 3], [4, 10, 8, 1], [4, 11, 1, 2], [11, 11, 1, 2]]) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put('beard', x + i, y + j, any(['#ffffff', '#e8e8e8']))
+cloth('villager', ['#b98468', '#b27d61', '#c08b6f']); cloth('nose', ['#a86f55', '#a0684f'])
+face('villagerFace', 'villager', [[2, 5, 12, 1, '#4a3020'], [2, 6, 4, 2, '#ffffff'], [10, 6, 4, 2, '#ffffff'], [4, 6, 2, 2, '#2c8a3a'], [10, 6, 2, 2, '#2c8a3a'], [5, 13, 6, 1, '#7a4a3a']])
+for (const [t, a, b] of [['robeFarmer', '#8a6a3c', '#c9a94e'], ['robeSmith', '#4a4038', '#2a2622'], ['robeMason', '#5a4a40', '#a8a49c'], ['robeFletcher', '#5a4630', '#3f7a3a'], ['robeButcher', '#7a4a38', '#e8e4dc']]) { fill(t, () => a); spots(t, [b], 5, 2, 3); for (let x = 6; x < 10; x++) for (let y = 0; y < N; y++) put(t, x, y, b) }
+cloth('golem', ['#d8d0c6', '#cfc7bc', '#e0d9d0'], ['#bdb3a6']); copy('golem', 'golemRust'); spots('golemRust', ['#a8683e', '#8f9b86'], 5, 2, 1); for (const [x, y] of [[3, 0], [3, 1], [4, 2], [4, 3], [5, 4], [5, 5], [4, 6], [12, 9], [12, 10], [11, 11], [11, 12], [12, 13]]) { put('golemRust', x, y, '#5f8f3a'); if (y % 2) put('golemRust', x + 1, y, '#74a84a') }
+face('golemFace', 'golem', [[2, 4, 12, 2, '#8d8276'], [2, 6, 4, 2, '#4a2a22'], [10, 6, 4, 2, '#4a2a22'], [3, 6, 2, 2, '#b02a20'], [11, 6, 2, 2, '#b02a20'], [4, 13, 8, 1, '#a59a8d']])
+cloth('cow', ['#4a3324', '#432d1f', '#523a2a']); for (const [x, y, rx, ry] of [[3, 4, 3, 2.4], [12, 9, 3.4, 3], [5, 13, 2.4, 2]]) blob('cow', x, y, rx, ry, ['#e8e4dc', '#f2efe8'])
+face('cowFace', 'cow', [[0, 0, 16, 16, '#4a3324'], [6, 0, 4, 9, '#f0ede6'], [1, 5, 4, 2, '#ffffff'], [11, 5, 4, 2, '#ffffff'], [3, 5, 2, 2, '#141414'], [11, 5, 2, 2, '#141414'], [3, 10, 10, 6, '#d8b0a0'], [4, 12, 2, 2, '#5a3a32'], [10, 12, 2, 2, '#5a3a32']])
+cloth('pig', ['#f0a5a2', '#ea9a98', '#f5b0ac']); face('pigFace', 'pig', [[1, 5, 4, 2, '#ffffff'], [11, 5, 4, 2, '#ffffff'], [1, 5, 2, 2, '#1a1a1a'], [13, 5, 2, 2, '#1a1a1a']]); face('snout', 'pig', [[0, 0, 16, 16, '#e08886'], [2, 5, 3, 5, '#8a4644'], [11, 5, 3, 5, '#8a4644']])
+face('sheepFace', 'wool', [[2, 3, 12, 13, '#d8b59c'], [2, 6, 4, 3, '#ffffff'], [10, 6, 4, 3, '#ffffff'], [4, 6, 2, 3, '#1a1a1a'], [10, 6, 2, 3, '#1a1a1a'], [6, 12, 4, 2, '#b88a78']])
+cloth('pelt', ['#e2c4ae', '#dabaa2', '#e8ccb8']); cloth('hen', ['#fafafa', '#f0f0f0', '#e6e6ea']); face('henFace', 'hen', [[1, 4, 3, 3, '#1a1a1a'], [12, 4, 3, 3, '#1a1a1a']]); cloth('beak', ['#f0a830', '#e89c22']); cloth('horn', ['#d8d4c8', '#c8c4b6'])
+cloth('codSkin', ['#a88c62', '#9c8058', '#b4986e'], ['#d8c8a4']); cloth('salmonSkin', ['#b8443c', '#a83a34', '#c44e44'], ['#5a6a50'])
+draw('orb', 0, t => { blob(t, 7.5, 7.5, 6.5, 6.5, ['#8ae83a', '#a8f050']); blob(t, 7.5, 7.5, 3.5, 3.5, '#f0ffb0') })
+
+/** A few dots of colour from a thing, for crumbs. */
+export function crumb(art) {
+  for (;;) { const c = ART[art] * N * N * 4 + Math.floor(Math.random() * N * N) * 4; if (data[c + 3]) return [data[c] / 255, data[c + 1] / 255, data[c + 2] / 255] }
+}
+
+export function tileTexture(anisotropy) {
+  const t = new DataArrayTexture(data, N, N, COUNT)
+  Object.assign(t, { colorSpace: SRGBColorSpace, magFilter: NearestFilter, minFilter: LinearMipmapLinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping, generateMipmaps: true, anisotropy, needsUpdate: true })
+  return t
+}
+
+/** A random colour of a block, 0..1, as on screen. For chips and dust. */
+export function chip(id) {
+  const [top, side = top] = BLOCKS[id].tiles
+  for (;;) { const c = byte(side, Math.floor(Math.random() * N), Math.floor(Math.random() * N)); if (data[c + 3]) return [data[c] / 255, data[c + 1] / 255, data[c + 2] / 255] }
+}
+
+/** One picture, as a canvas. */
+export const picture = (layer, shade = 0) => {
+  const c = Object.assign(document.createElement('canvas'), { width: N, height: N }), f = c.getContext('2d'), image = f.createImageData(N, N)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const from = ((N - 1 - y) * N + x + layer * N * N) * 4, to = (y * N + x) * 4; for (let i = 0; i < 3; i++) image.data[to + i] = data[from + i] * (1 - shade); image.data[to + 3] = data[from + 3] }
+  f.putImageData(image, 0, 0)
+  return c
+}
+const icons = {}
+/** Draws boxes seen from a corner. */
+function drawBoxes(g, id) {
+  const X = [1.75, 0.875], Z = [-1.75, 0.875], at = (x, y, z) => [32 + 1.75 * (x - z), 4 + 0.875 * (x + z) + 1.9 * (16 - y)]
+  const side = (tile, shade, u, v, [x, y], a, b, w, h) => { g.setTransform(...u, ...v, x, y); g.drawImage(picture(tile, shade), a, b, w, h, 0, 0, w, h) }
+  for (const [a, b, c, d, e, f, own] of [...BLOCKS[id].show || BLOCKS[id].boxes].sort((p, q) => p[1] - q[1] || p[0] + p[2] - q[0] - q[2])) {
+    const t = own ? Array(6).fill(TILE[own]) : TILES[id]
+    side(t[2], 0, X, Z, at(a, e, c), a, c, d - a, f - c); side(t[4], 0.2, X, [0, 1.9], at(a, e, f), a, 16 - e, d - a, e - b); side(t[0], 0.42, [1.75, -0.875], [0, 1.9], at(d, e, f), 16 - f, 16 - e, f - c, e - b)
+  }
+}
+/** The address of a little picture of a thing, for a slot. Blocks are seen from a corner. */
+export function icon(id) {
+  if (icons[id]) return icons[id]
+  const it = ITEMS[id]
+  if (it?.art || !it) return icons[id] = picture(ART[it?.art ?? id]).toDataURL()
+  const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = canvas.getContext('2d'), t = TILES[it.block]
+  g.imageSmoothingEnabled = false
+  if (BLOCKS[it.block].boxes) drawBoxes(g, it.block)
+  else for (const [tile, shade, ...m] of [[t[2], 0, 1.75, 0.875, -1.75, 0.875, 32, 4], [t[0], 0.2, 1.75, 0.875, 0, 1.9, 4, 18], [t[4], 0.42, 1.75, -0.875, 0, 1.9, 32, 32]]) {
+    g.setTransform(...m)
+    g.drawImage(picture(tile, shade), 0, 0)
+  }
+  return icons[id] = canvas.toDataURL()
+}

@@ -1,0 +1,899 @@
+// Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
+import * as THREE from 'three'
+import { BLOCKS, H, HEAT, ID, LEVEL, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
+import { ITEMS, breakTime } from '../world/items.js'
+import { createBag } from '../world/bag.js'
+import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
+import { lookOf } from '../world/looks.js'
+import { lying, point } from './lying.js'
+import { blocked, cellOf, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
+import { createRelics } from './relics.js'
+import { createCrowd } from './crowd.js'
+import { createDrops } from '../world/drops.js'
+import { plan } from '../world/ground.js'
+import { createHud } from './hud.js'
+import { createLife } from '../world/life.js'
+import { BACK, createMenu } from './menu.js'
+import { bigMap, createMinimap } from './minimap.js'
+import { createMobs } from '../world/mobs.js'
+import { createLink } from './net.js'
+import { createScreens, paint } from './screens.js'
+import { S, watch } from './settings.js'
+import { createSky } from '../world/sky.js'
+import { createSound } from './sound.js'
+import { createTalk } from './talk.js'
+import { PORTAL, SIGN, SPAWN } from '../world/spot.js'
+import { createGate } from './gate.js'
+import { NOTES } from '../world/landmarks.js'
+import { landing } from '../world/landing.js'
+import { SECRETS } from '../world/tale.js'
+import { crumb } from './tiles.js'
+import { pixelFont } from './letters.js'
+
+const $ = id => document.getElementById(id), { lerp } = THREE.MathUtils
+const REACH = 5, ARM = 3.4, STEP = 1 / 120, SECOND = 40   // SECOND: the slot of the other hand
+const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05 }
+const MOVES = { KeyW: 'ahead', ArrowUp: 'ahead', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sneak', ShiftRight: 'sneak', ControlLeft: 'run', ControlRight: 'run' }
+new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))   // here, not in the style sheet: the start screen does not need it
+const STROKE = Math.PI / 2.66 / 0.55, FILM = 'film', ALONE = 'The shared world is asleep. This one is just for you'
+const POSES = ['stand', 'sneak', 'flat', 'sit'], VIEWS = ['first', 'back', 'front']
+
+/** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
+export function createPlayer(world, canvas, camera, from) {
+  let withSound = false, given = null, met; const live = new Promise(r => { met = r })   // given: where the world has us standing; live: it has told us how it looks
+  const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
+  const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
+  const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
+  const DOOR = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + 2, PORTAL.z + 0.5)
+  const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
+  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, hopped = 0, typed = '', typedAt = 0, tapped = 0, clock = 0
+  const lag = { x: yaw, y: pitch }   // the hands come a little after the head
+  let shown, changed = 0, equip = 0, up1 = 0   // what our hand shows, and how far it is up
+  let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
+  let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
+  let thrown = -9, debug = false, frames = 0, counted = 0, fps = 0
+  let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
+  const MORNING = 3.4   // seconds in bed until the sun is up
+  const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0, far: 0 }, look = { id: null }
+  const touch = matchMedia('(pointer: coarse)').matches
+  const sfx = createSound(), wake = () => { if (withSound) { sfx.wake(); withSound = false } }   // browsers allow sound only after a click
+
+  const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
+  const life = createLife(slots, {})   // only holds the numbers: they come from the world
+  const known = new Set(), game = {
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], creative: false, found: new Set(), name: '', who: 1, resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    hand: () => slots[slot],
+    paper: () => ({ canvas: world.paper, links: world.links }),
+    /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
+    move(op) { const done = bag.move(op); act('move', op); return done },
+    closed(kind, more) {
+      if (bag.kind) { bag.close(); if (!shut) act('shut') }
+      if (kind === 'chest' || kind === 'ender') sfx('shut')
+      if (!more && !touch && !life.dead) grab()
+    },
+  }
+  const bag = game.bag = createBag({ slots, known, stats: { crafted: 0 }, life: { get god() { return life.god }, gain() {} }, sfx, drop() { sfx('swing') } })
+  const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), screens = createScreens(game), hud = createHud(life), minimap = createMinimap(world)
+  world.changed = cells => sky.changed(cells)
+
+  // ---- the line to the world
+  let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
+  let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
+  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where) {
+    if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else say(ALONE) }
+    if (where === 'lost') say('The line is broken. Trying again')
+    if (where === 'elsewhere') say('You are playing in another window')
+    if (where !== 'shared') { away = null; game.talk?.near([]) }
+  } })
+  /** Tells the world what we do. The number at the end comes back with the answer. */
+  const act = (...wish) => { if (link.where === 'shared' || link.where === 'alone') link.send([...wish, ++seq]) }
+  const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells) }
+  const spot = (x, y, z) => new THREE.Vector3(x, y, z)
+  $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Your things stay in this browser only. Tap II, then Account, to keep them everywhere.' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
+  document.addEventListener('visibilitychange', () => { if (document.hidden) link.save() })
+  addEventListener('pagehide', () => link.save())
+  const HEAR = {
+    hello(h) {
+      crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
+      ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
+      Object.assign(game, { creative: h.creative, name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
+      if (life.dead) back2life()
+      if (asleep) { asleep = 0; canvas.style.opacity = '' }
+      const { blocks } = world.land, want = plain.slice(), cells = []
+      for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
+      for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
+      if (cells.length) world.set(cells)
+      link.send(['slot', slot])
+      if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
+      met()
+    },
+    named(name) { game.name = name },
+    account(text) { game.refused?.(text) },
+    back(x, y, z, pin, soft) {
+      if (player.away === FILM) given = [x, y, z]
+      else if (!soft || Math.hypot(pos.x - x, pos.z - z) > 6 || Math.abs(pos.y - y) > 4) { pos.set(x, y, z); v.set(0, 0, 0); high = y }
+      link.send(['ok', pin]); told = ''
+    },
+    set: put,
+    hang() { if (world.paper) world.hang() },
+    sfx(name, vol, x, y, z) { if (x === undefined) sfx(name, vol); else sfx(name, vol, spot(x, y, z), eye) },
+    block(id, vol, how, x, y, z) { sfx.block(id, vol, how, spot(x, y, z), eye) },
+    burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
+    now: (rows, gone) => crowd.now(rows, gone),
+    mates: (place, rows, gone) => player.away?.mates?.take(place, rows, gone),
+    blow: (id, hard) => player.away?.struck?.(id, hard),
+    news: text => player.away?.news?.(text),
+    near: people => game.talk.near(people),
+    rtc: (id, text) => game.talk.hear(id, text),
+    wave: id => crowd.wave(id),
+    you: adopt,
+    say: text => say(text),
+    hurt(push) { sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { v.x += push[0]; v.z += push[2]; v.y = Math.max(v.y, push[1]) } },
+    ride(id, course) {
+      if (id) { ride = { id, yaw: course, turn: 0, beat: 0 }; me.half = 0.6; me.tall = TALL.sit; pose = 'sit'; crawl = crawling = running = false; keys.sneak = false; say(touch ? 'Tap Sneak to get out' : 'Press Shift to get out') } else if (ride) { ride = null; me.half = 0.3; pose = 'stand'; high = pos.y }
+    },
+    push(x, y, z) { v.x += x; v.y += y; v.z += z },
+    die, born: back2life,
+    open(kind, box) { bag.open(kind, box); show(kind, box) },
+    shut() { if (bag.kind) { shut = true; screens.close(); shut = false } },
+    write(k, text) { show('sign', { text, done(text) { act('write', text) } }) },
+    sign(k, text) { signs.set(k, text); sign = '' },
+    talk(id) { game.tale = id; go('talk') },
+    memory(id, first) { game.found.add(id); game.tale = id; game.first = first; go('memory') },
+    sleep: lieDown,
+    rise() { if (bed && asleep) { asleep = MORNING; bed.was = [bed.yaw, 0]; bed.stood = null } },
+    gate() { game.gate?.() },
+  }
+  function hear([what, ...a]) { if (!player.away || what !== 'sfx' && what !== 'block') HEAR[what]?.(...a) }   // the film and the worlds behind the gate have their own sound
+  /** Our own state, as the world has it. What we moved about ourselves counts until it has seen all of that. */
+  function adopt(you) {
+    Object.assign(truth, you)
+    if (you.known) for (const id of you.known) known.add(id)
+    if (you.stats) Object.assign(game.stats, you.stats)
+    if (you.who) game.who = you.who
+    if (you.sky) { const [time, days, raining] = you.sky, off = Math.abs(sky.time - time); if (off > 0.008 && off < 0.992) sky.time = time; sky.days = days; sky.next = raining === sky.raining ? Infinity : -1 }
+    if (you.life) {
+      const [hp, food, sat, air, fire, xp, level, god, , effects] = you.life, was = life.god
+      Object.assign(life, { hp, food, sat, air, fire, xp, level, god })
+      life.effects.clear()
+      for (const [name, left, strength] of effects) life.effects.set(name, { left, strength })
+      if (god !== was) { flying = false; high = pos.y; $('hud').classList.toggle('creative', god); sfx('level'); bars(); say(god ? 'Creative mode' : 'Survival mode') }   // bars names what is in slot 6 first, so that it does not talk over this
+    }
+    if (truth.seq !== seq || !(you.slots || you.more || 'seq' in you)) return
+    truth.slots?.forEach((s, i) => { slots[i] = s && { ...s } })
+    const [carried, grid, box] = truth.more || []
+    if (!bag.kind || !truth.more) return
+    bag.carried = carried && { ...carried }
+    bag.grid.forEach((_, i) => { bag.grid[i] = grid[i] ? { ...grid[i] } : null })
+    if (Array.isArray(box) && Array.isArray(bag.box)) box.forEach((s, i) => { bag.box[i] = s && { ...s } }); else if (box?.slots && bag.box) Object.assign(bag.box, box, { slots: box.slots.map(s => s && { ...s }) })
+  }
+  /** Where we are and how we look, about twelve times a second. */
+  function report(dt) {
+    const idle = player.away === FILM ? 2 : +!game.awake   // 2: still in the film, nobody can touch us
+    if (idle !== away) { away = idle; link.send(['menu', idle]) }
+    if (player.away && player.away !== FILM) { if (!returning && (toldAt += dt) > 2) { toldAt = 0; act('gate', 1) } return }   // nobody of us stays behind on the island, not even after the line broke
+    if ((toldAt += dt) >= 0.08) tellSpot()
+  }
+  function tellSpot() {
+    if (life.dead || asleep || player.away) return
+    const n = k => Math.round(k * 1000) / 1000, row = ['go', n(pos.x), n(pos.y), n(pos.z), n(yaw), n(pitch), POSES.indexOf(pose), +running, ride ? n(ride.yaw) : 0], text = row.join()
+    if (text === told && toldAt < 1) return
+    told = text; toldAt = 0
+    link.send(row)
+  }
+
+  // ---- moving
+  const pad = SECRETS.findIndex(s => s.id === 'north') * 3   // where the land says that board stands
+  let keyed = 0
+  const under = () => world.get(Math.floor(pos.x), Math.floor(pos.y - 0.1), Math.floor(pos.z)) || ID.dirt
+  const fits = tall => !blocked(world, pos, me.half, tall)
+  /** One step in the boat: ahead and back with the oars, left and right turn it. We look where it turns. */
+  function row() {
+    const on = k => +(!!keys[k] && !life.dead && !screens.kind), ahead = Math.max(-1, Math.min(1, on('ahead') - on('back') - (screens.kind ? 0 : stick.dy))), side = Math.max(-1, Math.min(1, on('left') - on('right') - (screens.kind ? 0 : stick.dx)))
+    if (on('sneak')) { keys.sneak = false; act('alight'); return }
+    let depth = 0
+    while (depth < 1 && wet(world, pos, depth + 0.02)) depth += 0.04
+    const k = 1 - Math.exp(-(depth ? 1.5 : 6) * STEP), pace = depth ? (ahead > 0 ? 8 : 2.6) * ahead : ahead * 1.2, s = depth ? stream(world, pos) : { x: 0, z: 0 }
+    ride.turn += (side * (depth ? 2 : 0.8) - ride.turn) * (1 - Math.exp(-5 * STEP))
+    ride.yaw += ride.turn * STEP; yaw += ride.turn * STEP
+    v.x += (-Math.sin(ride.yaw) * pace + s.x * 1.4 - v.x) * k
+    v.z += (-Math.cos(ride.yaw) * pace + s.z * 1.4 - v.z) * k
+    v.y = depth ? v.y + (Math.min(2.5, (depth - 0.12) * 6) - v.y) * (1 - Math.exp(-6 * STEP)) : Math.max(-50, v.y - 29 * STEP)
+    move(world, me, STEP, 0)
+    running = false; high = pos.y; sway += -sway * 8 * STEP; lift = lifting = 0
+    const pull = Math.max(Math.abs(ahead), Math.abs(side) * 0.6), before = Math.floor(ride.beat)
+    ride.beat += pull * STEP * 1.1
+    if (depth && Math.floor(ride.beat) !== before) { sfx('row', 0.5); for (const i of [-1, 1]) world.burst(pos.x - 0.5 + Math.cos(ride.yaw) * i * 1.3, pos.y, pos.z - 0.5 - Math.sin(ride.yaw) * i * 1.3, ID.water, 4, undefined, 0.4) }
+    ride.stride = (ride.stride || 0) + (pull - (ride.stride || 0)) * 6 * STEP
+  }
+  function step() {
+    if (ride) return row()
+    const on = k => +(!!keys[k] && !life.dead)
+    let x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy
+    if (life.dead || screens.kind) x = z = 0
+    const l = Math.hypot(x, z)
+    if (l > 1) { x /= l; z /= l }
+    const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
+    const low = on('sneak') && !screens.kind, sneak = low && !flying, jump = on('jump') && !screens.kind, busy = chew > 0 || pull > 0 || guard
+
+    // the auto-jump: only over what one jump clears
+    const over = p => !blocked(world, p, me.half, TALL.stand), hop = S.hop && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
+
+    // running: Ctrl, or W twice; not backwards, not when hungry
+    running = (running || on('run') || stick.far > 1.7) && z < -0.3 && !sneak && !busy && life.food > 6 && (hop || !(me.wall && me.ground))
+    if (l < 0.1) running = false
+
+    // swimming: flat in the water as soon as we go ahead where it is deep, until there is ground under us again
+    crawling = swim && l > 0.3 && z < 0.3 && !low && (crawling ? !blocked(world, { x: pos.x, y: pos.y - 0.7, z: pos.z }, me.half, 0.3) || wet(world, pos, 0.9) : wet(world, pos, 0.9))
+    let depth = 0; if (swim) while (depth < 2.6 && wet(world, pos, depth + 0.05)) depth += 0.05   // of our feet
+    // a rim one block above the water, as the well has: a stronger push, just enough to get over it
+    const rim = swim && me.wall && l > 0.1 && depth < 1.7, edge = up => blocked(world, { x: pos.x + wx * 0.35 / l, y: pos.y + depth + up, z: pos.z + wz * 0.35 / l }, me.half, up > 1 ? TALL.sneak : 0.3), brink = rim && edge(0.5) && !edge(1.2)
+    const ashore = S.hop && swim && me.wall && l > 0.5 && depth < 1.7 && (brink || over({ x: pos.x, y: pos.y + 1.3, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.3, z: pos.z + wz * 0.35 }))
+
+    // how tall we are: low when sneaking, flat under a low roof or swimming
+    if (sneak && me.wall && me.ground) { const p = { x: pos.x + wx * 0.35, y: pos.y, z: pos.z + wz * 0.35 }; if (!blocked(world, p, me.half, TALL.flat) && blocked(world, p, me.half, TALL.sneak)) crawl = true }
+    if (!sneak && fits(TALL.stand)) crawl = false
+    const want = crawl || crawling ? 'flat' : sneak && !swim ? 'sneak' : 'stand'
+    pose = want === 'stand' && fits(TALL.stand) ? 'stand' : want !== 'flat' && fits(TALL.sneak) ? 'sneak' : 'flat'
+    me.tall = TALL[pose]
+
+    let pace = lava ? 1.3 : swim ? (running ? 5.6 : crawling ? 3.6 : 2.2) : pose !== 'stand' ? 1.3 : running ? 5.8 : 4.4
+    pace *= Math.max(0, 1 + 0.2 * life.has('speed') - 0.15 * life.has('slowness')) * (busy ? 0.35 : 1)
+    const k = 1 - Math.exp(-(me.ground ? (under() === ID.ice ? 1.8 : 14) : swim || lava ? 5 : 3.5) * STEP)
+    if (flying) pace = running ? 21 : 11
+    else if (wade && !swim) pace *= 0.7
+    if (web) { pace *= 0.2; high = pos.y }
+    const run = wade ? stream(world, pos) : { x: 0, z: 0 }   // the current takes us along
+    v.x += (wx * pace + run.x * 1.4 - v.x) * k
+    v.z += (wz * pace + run.z * 1.4 - v.z) * k
+    if (flying) v.y += ((jump - low) * 7.5 - v.y) * (1 - Math.exp(-10 * STEP))
+    else if (swim || lava) {
+      const to = jump ? (lava ? 1.8 : 3.4) : sneak ? -3 : crawling ? (depth < 2.5 && aim.y > -0.4 ? Math.max(-2, Math.min(2.6, (depth - 0.26) * 6)) : aim.y * pace) : lava ? -1 : depth < 2.5 ? Math.max(-1.2, Math.min(2, (depth - 1.35) * 3)) : -0.9   // at the surface we stay there, unless we look down
+      v.y += (to - v.y) * (1 - Math.exp(-5 * STEP))
+      if (me.wall && jump || ashore) v.y = brink && depth < 0.7 ? Math.sqrt(58 * (depth + 1.25)) : 6   // climb out onto the shore
+    } else if (climb && !me.ground || climb && (jump || l > 0.1)) {
+      v.y = jump || (me.wall && l > 0.1) ? 2.6 : sneak ? 0 : Math.max(-2.8, v.y - 29 * STEP)
+    } else {
+      const slow = life.has('slowfalling') && v.y < 0
+      v.y = Math.max(slow ? -2.5 : -50, v.y - 29 * STEP)
+      if (me.ground && (jump || hop)) {
+        v.y = 9 + 1.1 * life.has('jumpboost')
+        if (running) { v.x += wx * 1.4; v.z += wz * 1.4 }
+        me.ground = false
+        sfx.block(under(), 0.25, 'step')
+      }
+      if (slow) high = pos.y
+    }
+    if (web) v.y = Math.max(-1, Math.min(v.y, 1.5))   // it holds us
+    const stood = me.ground, was = { x: pos.x, y: pos.y, z: pos.z }
+    if (v.y > 0) me.ground = false
+    move(world, me, STEP, me.ground ? 0.6 : 0, sneak && pose !== 'flat')
+    if (stood && me.ground && pos.y > was.y + 0.01) lift = Math.min(1, lift + pos.y - was.y)   // up a step: the eye comes after
+    if (!stood && me.ground) tellSpot()   // the world must hear of every landing: who hops on at once would seem to hang in the air
+    lifting += (-324 * lift - 36 * lifting) * STEP; lift = Math.max(0, lift + lifting * STEP); if (!lift) lifting = 0
+    if (flying) {
+      pos.x = Math.max(0.5, Math.min(W - 0.5, pos.x)); pos.z = Math.max(0.5, Math.min(W - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)   // there is nothing past the edge
+      high = pos.y
+      if (me.ground) flying = false
+    } else if (swim || lava || climb || wet(world, pos, 0.02)) high = pos.y
+    else if (me.ground) {
+      if (me.hit > 9) { if (me.hit > 13) sfx('land', 0.7); sfx.block(under(), 0.5, 'step') }
+      high = pos.y
+    } else high = Math.max(high, pos.y)
+
+    if (me.ground) {   // the giant macropad: every key has its note
+      const id = under(), n = stood && id === keyed || !(Math.hypot(pos.x - world.land.memories[pad], pos.z - world.land.memories[pad + 2]) < 18) ? -1 : NOTES.findIndex(k => ID[k] === id)
+      if (n >= 0) { sfx.note(n); world.burst(pos.x, pos.y + 0.1, pos.z, id, 14, undefined, 0.8) }
+      keyed = id
+    }
+    const far = Math.hypot(pos.x - was.x, pos.z - was.z), going = Math.hypot(v.x, v.z)
+    if (me.ground && going > 0.5 || swim && going > 1) {
+      const beat = swim ? STROKE : 1.67, before = Math.floor(walked / beat)
+      walked += far
+      if (Math.floor(walked / beat) !== before) { if (swim) { sfx('swim', running ? 0.8 : 0.55); if (depth < 1 && view) world.burst(pos.x - Math.sin(yaw) * 0.7, pos.y + depth, pos.z - Math.cos(yaw) * 0.7, ID.water, 5, undefined, 0.5) } else if (pose === 'stand') sfx.block(under(), 0.22, 'step') }
+    } else if (climb && Math.abs(v.y) > 1) walked += Math.abs(v.y) * STEP
+    sway += ((me.ground ? Math.min(1, going / 4.4) : 0) * S.bob - sway) * 8 * STEP
+  }
+
+  /** Water that runs and lava that boils near by, and us going in and out of the water. */
+  function nearby(dt) {
+    const now = wet(world, pos, 0.4)
+    if (soaked && !now && !wet(world, pos, 0.05)) { soaked = false; sfx('surface', 0.4) } else if (now) { if (!soaked) { sfx('splash', Math.min(0.9, 0.2 + Math.abs(v.y) * 0.07)); if (v.y < -4) world.burst(pos.x, pos.y + 0.6, pos.z, ID.water, 26, undefined, 1.2) } soaked = true }
+    if ((heardAt -= dt) > 0) return
+    heardAt = 0.3
+    const [x, y, z] = [head.x, head.y, head.z].map(Math.floor), R = 6
+    let runs = 0, near = R, lava = null, gate = R + 1
+    for (let i = -R; i <= R; i++) for (let j = -4; j <= 4; j++) for (let k = -R; k <= R; k++) {
+      const id = world.get(x + i, y + j, z + k)
+      if (LEVEL[id] > 0) { runs++; near = Math.min(near, Math.hypot(i, j, k)) } else if (id === ID.portalx || id === ID.portalz) { gate = Math.min(gate, Math.hypot(i, j, k)); if (Math.random() < 0.12) world.burst(x + i, y + j + 0.4, z + k, id, 1) } else if (HEAT[id] >= 0 && Math.random() < 0.02) lava = [i, j, k]
+    }
+    sfx.loop('stream', runs ? 0.4 * (1 - near / (R + 1)) * Math.min(1, 0.4 + runs / 20) : 0)
+    sfx.loop('portal', 0.35 * (1 - gate / (R + 1)))
+    if (lava && Math.random() < 0.25) sfx('lava', 0.6, new THREE.Vector3(x + lava[0], y + lava[1], z + lava[2]), eye)
+  }
+
+  /** A sign we look at is read. */
+  function feel(dt) {
+    const text = target && /^Sign/.test(BLOCKS[target.id].name) ? signs.get(target.x + target.z * W + target.y * W * W) || '' : ''
+    signAt -= dt
+    if (text && (text !== sign || signAt < 0)) { say(text); signAt = 1.2 } else if (!text && sign) say('')
+    sign = text
+  }
+
+  // ---- what we look at
+  function find() {
+    target = null
+    let far = REACH
+    walk(head.toArray(), aim.toArray(), REACH, (x, y, z, face) => {
+      const id = world.get(x, y, z)
+      if (!id || LEVEL[id] >= 0 || HEAT[id] >= 0 || y < 0 || x < 0 || z < 0 || x >= W || z >= W) return false
+      const hit = face && rayBlock(world, head, aim, x, y, z)
+      if (!hit || hit[0] > REACH) return false   // it goes past a post, over a slab
+      target = { x, y, z, id, face: hit[1] || face }
+      far = hit[0]
+      return true
+    })
+    const most = Math.min(ARM, target && !BLOCKS[target.id].soft ? far : ARM), mob = mobs.along(head, aim, most, ride && mobs.list.find(m => m.uid === ride.id))
+    let near = mob?.far ?? most
+    prey = mob?.mob || null
+    for (const o of crowd.people) { const d = rayBox(head, aim, o.pos, o.half + 0.1, o.tall); if (d <= near) { near = d; prey = o } }   // the others too
+  }
+
+  // ---- hands
+  /** What we look at, as the world wants to hear it: the block and the side. */
+  const spotOf = t => t && [t.x, t.y, t.z, Math.max(0, SIDES.findIndex(({ n }) => n.every((v, i) => v === t.face?.[i])))]
+  function attack() {
+    if (asleep) return
+    swing = 1; since = 0
+    if (!prey) { sfx('swing'); act('wave'); return }
+    act('hit', prey.uid, prey.kind ? 'm' : 'p')
+    running = false
+  }
+  function mine(dt) {
+    const mineIt = target && !prey, time = mineIt ? breakTime(target.id, slots[slot]) * (life.god && breakTime(target.id) < Infinity ? 0 : 1) * (wet(world, head) ? 5 : 1) * (me.ground || wet(world, pos, 0.4) || BLOCKS[cellOf(world, pos, 0.2)].climb ? 1 : 5) : Infinity
+    if (!mining || time === Infinity) { mined = 0; stage = -1; mineKey = ''; return }
+    const key = `${target.x},${target.y},${target.z},${slot}`
+    if (key !== mineKey) { mineKey = key; mined = knock = 0; stage = -1; if (time) link.send(['mine', target.x, target.y, target.z]) }
+    if (again > 0) return
+    mined += dt / Math.max(time, 1e-3)
+    if (swing <= 0.5) swing = 1
+    const now = Math.min(3, Math.floor(mined * 4))
+    if ((knock -= dt) <= 0) { knock = 0.23; sfx.block(target.id, 0.4, 'dig') }
+    if (now !== stage) { stage = now; if (now) world.burst(target.x, target.y, target.z, target.id, 3) }
+    if (mined < 1) return
+    const { id, x, y, z } = target
+    world.set([[x, y, z, ID.air]])   // at once; the world says so a blink later, or puts it back
+    world.burst(x, y, z, id, 26); sfx.block(id, 0.8, 'break')
+    act('dig', x, y, z)
+    if (time) again = 0.12; else if (life.god) again = 0.25
+    mined = 0; stage = -1; target = null; mineKey = ''
+  }
+  const OPENS = /^(Table|Chest|EnderChest|Furnace|Lit|Door|Gate|Trapdoor|Bed|Sign|Memory)(?!rock)/
+  /** Whether what we hold, or our bare hand, means something to a creature. */
+  const minds = (m, id) => !!(m.name === 'boat' || m.tale || m.job || id && m.kind?.food?.includes(id) || id === 'shears' && m.name === 'sheep' || id === 'bucket' && m.name === 'cow' || id === 'iron' && m.name === 'golem')
+  /** Right click. first: just pressed, not held on. */
+  /** Opens the station we point at. */
+  const read = () => { const at = !prey && relics.aimed(head, aim); if (at) { swing = 1; act('use', at, 1, 0) } return !!at }
+  function use(first) {
+    if (first && read()) return
+    if (first && prey && minds(prey, slots[slot]?.id)) { swing = 1; act('touch', prey.uid); return }
+    if (first && target && !keys.sneak && OPENS.test(BLOCKS[target.id].name)) { swing = 1; act('use', spotOf(target), 1, 0); return }
+    for (const i of [slot, SECOND]) if (slots[i] && useItem(i, first)) return
+  }
+  /** We lie down in a bed: the world has allowed it. */
+  function lieDown(x, y, z, id) {
+    const b = BLOCKS[id], [i, , k] = SIDES[b.face].n, foot = /^BedA/.test(b.name) ? 0 : -1   // from foot to head
+    home = [x, y, z]
+    bed = { x: x + 0.5 + i * (foot + 0.5), y: y + 9 / 16, z: z + 0.5 + k * (foot + 0.5), i, k, yaw: Math.atan2(i, k), was: [yaw, pitch], stood: head.clone() }
+    asleep = 0.001
+    still(); v.set(0, 0, 0)
+  }
+  /** One night: we lie down, it gets dark, the sun comes up, we get up. Moves the head. */
+  function sleep(dt) {
+    if (life.dead) { asleep = 0; canvas.style.opacity = ''; return }
+    asleep = bed.stood ? Math.min(MORNING, asleep + dt) : asleep + dt   // it stays dark until the world says that we are up
+    if (asleep > MORNING + 1.2) { asleep = 0; canvas.style.opacity = ''; return }
+    const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }, down = bed.stood ? ease(asleep / 1.1) : 1 - ease((asleep - MORNING - 0.2) / 1), out = VIEWS[view] !== 'first', [y0, p0] = bed.was, by = Math.atan2(Math.sin(bed.yaw - y0), Math.cos(bed.yaw - y0))
+    canvas.style.opacity = bed.stood ? 1 - ease((asleep - 1.2) / 1.8) : ease((asleep - MORNING) / 0.9)
+    yaw = y0 + by * down
+    pitch = p0 + ((out ? -0.5 : 0.5) - p0) * down   // from the pillow we look up, from outside down on us
+    head.copy(bed.stood || head).lerp(t1.set(bed.x + bed.i * 0.72, bed.y + (out ? 1.1 : 0.3), bed.z + bed.k * 0.72), down)
+  }
+  const WINDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
+  /** What a compass and a clock say. */
+  function tell(id) {
+    if (id === 'clock') { const m = Math.floor((sky.time * 24 + 6) % 24 * 60); return say(`Day ${sky.days + 1}, ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`) }
+    const [x, , z] = home || SPAWN, dx = x - pos.x, dz = z - pos.z, far = Math.round(Math.hypot(dx, dz))
+    say(far < 3 ? 'You are home' : `Home is ${far} blocks ${WINDS[(Math.round(Math.atan2(dx, -dz) / Math.PI * 4) + 8) % 8]}`)
+  }
+  function useItem(i, first) {
+    const { id } = slots[i], it = ITEMS[id], done = () => { swing = 1; act('use', spotOf(target), +first, +!!keys.sneak); return true }
+    if (it.shield) { guard = true; act('start', i); return true }
+    if (it.bow) { if (first && !life.god && !slots.slice(0, 36).some(s => s?.id === 'arrow') && slots[SECOND]?.id !== 'arrow') return false; if (!pull) { pull = 0.001; act('start', i) } return true }
+    if (it.eat && !(it.crop && target?.id === ID.farmland)) { if (life.food >= 20 && !it.cures && !it.effects?.some(e => e[0] === 'regeneration')) return false; if (!chew) { chew = 0.001; bite = i; act('start', i) } return true }
+    if (it.crop) return target?.id === ID.farmland && !world.get(target.x, target.y + 1, target.z) && done()
+    if (!first && !it.block) return false
+    if (id === 'compass' || id === 'clock') { swing = 1; tell(id); return true }
+    if (id === 'guide') { go('guide'); return true }
+    if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
+    if (id === 'boat') return done()
+    if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
+    if (it.armor) return !slots[36 + it.armor.slot] && done()
+    if (id === 'bucket') return done()
+    if (it.tool?.kind === 'hoe') return [ID.grass, ID.dirt].includes(target?.id) && done()
+    if (it.pours || it.lighter || id === 'bonemeal') return !!target && done()
+    if (!it.block || !target) return false
+    const cells = plan(world.get, id, target, aim, (x, y, z) => ![me, ...mobs.list, ...crowd.people].some(({ pos: p, half, tall }) => x + 1 > p.x - half && x < p.x + half && z + 1 > p.z - half && z < p.z + half && y + 1 > p.y + 1e-3 && y < p.y + tall))
+    if (!cells) return false
+    done()   // it counts from where we look now
+    world.set(cells)
+    sfx.block(cells[0][3], 0.7, 'break')
+    if (!life.god && !--slots[i].n) slots[i] = null
+    return true
+  }
+  function press() { if (asleep) return; using = true; again = 0.25; use(true) }
+  function release() {
+    if (chew || pull || guard) act('stop')
+    using = guard = false; chew = pull = 0
+  }
+  function hands(dt) {
+    since += dt; again -= dt
+    if (using && !chew && !pull && !guard && again < 0) { again = 0.22; use(false) }
+    const at = ITEMS[slots[slot]?.id], off = ITEMS[slots[SECOND]?.id]
+    if (guard && !at?.shield && !off?.shield) guard = false
+    if (pull) { if (!at?.bow && !off?.bow) pull = 0; else pull += dt }
+    if (chew) {
+      const it = ITEMS[slots[bite]?.id], before = chew
+      if (!it?.eat || bite !== slot && bite !== SECOND) chew = 0
+      else {
+        chew += dt
+        if (Math.floor(before / 0.2) !== Math.floor(chew / 0.2)) { sfx('eat'); t1.copy(head).addScaledVector(aim, 0.45); world.burst(t1.x - 0.5, t1.y - 0.72, t1.z - 0.5, 0, 4, () => crumb(it.art), 0.2) }
+        if (chew > 1.6) { act('stop'); chew = 0; again = 0.5 }
+      }
+    }
+    mine(dt)
+  }
+
+  // ---- the bar
+  const bar = $('bar'), boxes = Array.from({ length: 10 }, (_, i) => {
+    const b = document.createElement('button')
+    b.className = i === 9 ? 'slot off' : 'slot'
+    b.onclick = () => { if (i < 9) { choose(i); cheat(i + 1) } else swap(); b.blur() }
+    return b
+  })
+  bar.replaceChildren(...boxes)
+  let named = null
+  function choose(i) {
+    i = (i + 9) % 9
+    if (i !== slot) { slot = i; since = 0; link.send(['slot', i]) }
+    boxes.forEach((b, n) => { if (n < 9) b.setAttribute('aria-pressed', n === slot) })
+    chew = pull = 0; guard = false
+  }
+  const say = text => { const p = $('name'); p.textContent = text; p.getAnimations().forEach(a => a.cancel()); if (text) p.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 2000) }
+  /** The slots 1 2 3 4 5 6 one after the other, by key or by tap: creative mode, and back. */
+  function cheat(n) {
+    const now = performance.now()
+    typed = (now - typedAt < 1500 ? typed : '').slice(-5) + n
+    typedAt = now
+    if (typed !== '123456') return
+    typed = ''
+    if (game.creative) act('cheat')
+  }
+  /** Jump, pressed: twice in a row takes off or lands in creative mode. */
+  function hop() {
+    const now = performance.now()
+    if (life.god && now - hopped < 300) { flying = !flying; v.y = 0; high = pos.y; hopped = 0 } else hopped = now
+  }
+  const swap = () => { [slots[slot], slots[SECOND]] = [slots[SECOND], slots[slot]]; release(); act('swap'); sfx('click', 0.6) }
+  function bars() {
+    boxes.forEach((b, i) => paint(b, slots[i === 9 ? SECOND : i]))
+    boxes[9].hidden = !slots[SECOND]
+    const s = slots[slot], id = s ? `${slot}${s.id}` : ''
+    if (id !== named) { named = id; say(s ? ITEMS[s.id].name : '') }
+  }
+  function toss(whole) {
+    const s = slots[slot]
+    if (!s) return
+    if (!(s.n -= whole ? s.n : 1)) slots[slot] = null
+    act('toss', +!!whole)
+    sfx('swing')
+    swing = 1
+  }
+
+  // ---- windows and death
+  // Browsers refuse the mouse for a second or so after Esc has freed it, and while Esc is still down it would be lost again: so we keep asking.
+  let until = 0, wanted = false, esc = false, paused = 0
+  const grab = () => { if (touch) return; until = performance.now() + 2500; wanted = true; ask() }
+  function ask() {
+    if (held || !playing() || performance.now() > until) return
+    if (!esc) canvas.requestPointerLock()?.catch?.(() => {})
+    setTimeout(ask, esc ? 50 : 300)
+  }
+  const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
+  game.chart = pick => bigMap(world, { pos, yaw, people: crowd.people, marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
+  game.visit = i => { game.guide = SECRETS[i]?.id; act('visit', i) }
+  /** The gate takes us: seen from behind first, then the journey has the picture until it brings us back. */
+  const gate = createGate({
+    world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
+    async fetch() {
+      const { createJourney } = await import('../journey/journey.js')
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
+    },
+    go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; player.away = journey; journey.enter(from, v) },
+  })
+  game.gate = () => { if (!player.away) gate.open() }   // called through the menu, the opening comes to us
+  game.leave = () => act('gate', 1)
+  game.talk = createTalk({
+    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (screens.kind === 'sign' || screens.kind === 'account'),
+    far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
+  }, touch)
+  const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
+  const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; release() }
+  const openBag = () => { act('bag'); bag.open('bag'); show('bag') }
+  function show(kind, data) { still(); screens.open(kind, data); if (held) document.exitPointerLock() }
+  function die(cause) {
+    life.dead = cause; life.hp = 0
+    shut = true; screens.close(true); shut = false
+    still()
+    sfx('die')
+    fallen = 0.001
+    $('cause').textContent = `You ${/^was |^swam|^stood/.test(cause) ? cause.replace(/^was /, 'were ') : /^(fell|burned)/.test(cause) ? cause.replace(/^burned/, 'burned to death') : cause}.`
+    setTimeout(() => { if (!life.dead) return; $('dead').hidden = false; if (held) document.exitPointerLock(); $('again').focus() }, 900)
+  }
+  $('again').onclick = () => { $('dead').hidden = true; act('again'); if (!touch) grab() }
+  /** We stand again. The world says where. */
+  function back2life() { $('dead').hidden = true; life.dead = null; flying = false; fallen = tilt = 0; yaw = from.yaw; pitch = 0; v.set(0, 0, 0); high = pos.y }
+
+  // ---- the mouse: free, it clicks the links on the map; any other click takes hold of it to look around
+  const FORWARD = new THREE.Vector3(0, 0, 1)
+  const pointed = e => cursor.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).normalize().applyAxisAngle(FORWARD, lying() ? Math.PI / 2 : 0).applyQuaternion(turn)
+  const visit = (d, at = eye) => { const to = world.link(at, d); if (to) open(to, '_blank', 'noopener'); return !!to }
+  const playing = () => !life.dead && !screens.kind && !player.away
+  document.addEventListener('pointerlockchange', () => { const had = held
+    held = document.pointerLockElement === canvas
+    if (held) { until = 0; wanted = false; return }
+    still()
+    if (had && playing()) { if (performance.now() < until) ask(); else pause() }   // a window that was shut before the mouse was free wants it back
+  })
+  document.addEventListener('fullscreenchange', () => { if (/^(pause|options|video)$/.test(screens.kind)) go(screens.kind) })
+  addEventListener('blur', still)
+  addEventListener('beforeunload', e => { if (held) e.preventDefault() })   // Ctrl to run and W to walk is also how a browser closes a tab
+
+  addEventListener('keydown', e => {
+    wake()
+    if (e.code === 'Escape') {
+      esc = true
+      if (e.repeat || life.dead || performance.now() - paused < 200) return   // the same press that freed the mouse
+      e.preventDefault()
+      if (!screens.kind) pause(); else go(BACK[screens.kind])
+      return
+    }
+    if (life.dead || e.metaKey || e.altKey || player.away) return
+    if (asleep && e.code === 'Space') { act('rise'); return }
+    if (screens.kind === 'chart' && e.code === 'KeyM') { go(); return }
+    if (screens.kind === 'sign' || screens.kind in BACK) return   // we are writing, or in a menu
+    if (screens.kind) { if (screens.key(e)) e.preventDefault(); else if (e.code === 'KeyE') { screens.close(); e.preventDefault() } return }
+    if (e.ctrlKey && !held && !/^Control/.test(e.code)) return   // the browser's own
+    const to = MOVES[e.code]
+    if (to) {
+      if (to === 'ahead' && !e.repeat) { if (performance.now() - tapped < 300) running = true; tapped = performance.now() }
+      if (to === 'jump' && !e.repeat) hop()
+      if (S[to] === true) { if (!e.repeat) keys[to] = !keys[to] } else keys[to] = true   // held down, or one press on and one off
+    } else if (/^Digit[1-9]$/.test(e.code)) { if (!e.repeat) { choose(+e.code[5] - 1); cheat(+e.code[5]) } }
+    else if (e.repeat && e.code !== 'KeyQ') { if (!held) return }
+    else if (e.code === 'KeyE') openBag()
+    else if (e.code === 'KeyQ') toss(e.ctrlKey)
+    else if (e.code === 'KeyM') go('chart')
+    else if (e.code === 'KeyF') swap()
+    else if (e.code === 'F5') look3()
+    else if (e.code === 'F3') { debug = !debug; $('debug').hidden = !debug }
+    else if (e.code === 'F1') { bare = !bare; $('hud').classList.toggle('bare', bare) }
+    else if (!held) return
+    if (e.code !== 'Escape' && !/^F1[12]$/.test(e.code) && !(e.ctrlKey && e.code === 'KeyR')) e.preventDefault()
+  })
+  addEventListener('keyup', e => { if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
+  const look3 = () => { view = (view + 1) % 3 }
+  const steer = (x, y, k) => { if (life.dead || asleep) return; k *= Math.max(0.05, S.speed / 100); yaw -= x * k; pitch = Math.max(-1.55, Math.min(1.55, pitch - (S.invert ? -y : y) * k)) }
+  addEventListener('mousemove', e => {
+    if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
+    else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
+  })
+  addEventListener('mousedown', e => {
+    if (touch || !playing()) return
+    wake()
+    if (!held) { if (e.target === canvas && !visit(pointed(e))) grab(); return }
+    if (e.button === 0) strike()
+    if (e.button === 2) press()
+  })
+  let aimed = 0   // a short click on a link opens it; holding on breaks the wall it hangs on
+  const strike = () => { if (read()) return; if (prey) return attack(); aimed = performance.now(); mining = true; if (!target) attack() }
+  addEventListener('mouseup', e => { if (e.button === 0) { if (mining && held && performance.now() - aimed < 250) visit(aim, head); mining = false } if (e.button === 2) release() })
+  addEventListener('contextmenu', e => e.preventDefault())
+  addEventListener('wheel', e => { if (e.deltaY && playing()) choose(slot + Math.sign(e.deltaY)) }, { passive: true })
+
+  // ---- fingers: left half walks, right half looks; a tap hits, builds or uses, holding still mines, eats or draws
+  canvas.style.touchAction = 'none'
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !playing()) return
+    wake()
+    const [x, y] = point(e.clientX, e.clientY)
+    if (x < (lying() ? innerHeight : innerWidth) * 0.42 && stick.id === null) Object.assign(stick, { id: e.pointerId, x, y })
+    else if (look.id === null) Object.assign(look, { id: e.pointerId, x, y, far: 0, timer: setTimeout(() => { if (look.far > 10) return; const it = ITEMS[slots[slot]?.id]; if (it?.eat && life.food < 20 || it?.bow || it?.shield) press(); else mining = true; look.long = true }, 260), long: false })
+  })
+  addEventListener('pointermove', e => {
+    const [px, py] = point(e.clientX, e.clientY)
+    if (e.pointerId === stick.id) {
+      const x = (px - stick.x) / 46, y = (py - stick.y) / 46, l = Math.hypot(x, y), k = Math.max(1, l)
+      stick.dx = x / k; stick.dy = y / k; stick.far = l
+    } else if (e.pointerId === look.id) {
+      const x = px - look.x, y = py - look.y
+      look.far += Math.hypot(x, y); look.x = px; look.y = py
+      steer(x, y, 0.006)
+    }
+  })
+  const up = e => {
+    if (e.pointerId === stick.id) { if (e.type === 'pointerup' && stick.far * 46 < 10) visit(pointed(e)); stick.id = null; stick.dx = stick.dy = stick.far = 0 }
+    if (e.pointerId === look.id) {
+      clearTimeout(look.timer)
+      look.id = null
+      if (!look.long && look.far < 10 && e.type === 'pointerup' && playing() && !visit(pointed(e))) { if (prey && !minds(prey, slots[slot]?.id)) attack(); else use(true); release() }
+      mining = false; release()
+    }
+  }
+  addEventListener('pointerup', up)
+  addEventListener('pointercancel', up)
+  for (const k of ['jump', 'sneak']) { $(k).onpointerdown = e => { if (k === 'jump') hop(); keys[k] = true; $(k).setPointerCapture(e.pointerId) }; $(k).onpointerup = $(k).onpointercancel = () => { keys[k] = false } }
+  $('map').onclick = () => { if (playing()) go('chart') }
+  $('open').onclick = () => { if (playing()) openBag() }
+  $('view').onclick = look3
+  $('pause').onclick = pause
+
+  watch(key => {
+    world.uniforms.uBright.value = S.bright / 100
+    sfx.levels()
+    if (S.gui) $('hud').style.setProperty('--g', `${S.gui}px`); else $('hud').style.removeProperty('--g')
+    if (key === 'difficulty') link.send(['hard', S.difficulty])
+    if (key === 'fine') dispatchEvent(new Event('resize'))   // intro.js picks the resolution
+  })
+  document.body.classList.toggle('touch', touch)
+  choose(0)
+
+  // ---- drawing ourselves
+  const lightAt = p => world.light(Math.floor(p.x), Math.min(H - 1, Math.floor(p.y)), Math.floor(p.z))
+  function drawMe(bob) {
+    const look = lightAt(head), it = slots[slot], off = slots[SECOND], { bodies } = world, burn = life.fire > 0 ? [1.1, 0.75, 0.45] : look
+    world.sheet.visible = false
+    if (player.watch && !player.shown || player.chase) return   // a camera of its own looks; or we are through the gate already
+    if (VIEWS[view] !== 'first' && head.distanceTo(eye) > 0.7 || life.dead) {
+      if (asleep && (!bed.stood || asleep > 0.5) && asleep < MORNING + 0.4) { bodies.figure(modelOf(game.name), bed, burn, { yaw: bed.yaw, lie: true, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]) }); return }
+      if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]), flash: tilt > 0.3 ? -0.45 : 0 }); return }
+      const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
+      bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
+        yaw: body, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: wet(world, pos, 0.8) ? pitch : 0,
+        hold: it?.id, off: off?.id, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
+      })
+      return
+    }
+    if (asleep) return   // under the blanket
+    // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
+    const wide = lying() ? 1 / camera.aspect : camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) * (lying() ? camera.aspect : 1) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
+    const p = swing ? 1 - swing : 0, q = Math.sqrt(p), sin = a => Math.sin(a * Math.PI), step = 0.1 * sway
+    const hang = side => {   // where a hand hangs, with the swing of our steps and a little behind our turns
+      root.compose(eye, turn, ONE).multiply(M.makeScale(lens, lens, HAND))
+      const arm = crawling ? walked * 2.66 * 0.55 + (side > 0 ? 0 : Math.PI) : 0
+      return chain(root).t(0, crawling ? Math.sin(arm) * 0.16 : 0, crawling ? Math.cos(arm) * 0.18 : 0).x((lag.y - pitch) * 5.7).y((lag.x - yaw) * 5.7).t(Math.sin(bob) * step * 0.5, -Math.abs(Math.cos(bob)) * step, 0).z(Math.sin(bob) * step * 3).x(Math.abs(Math.cos(bob - 0.2)) * step * 5).t(-side * narrow, 0, 0)
+    }
+    const arm = (at, side) => {   // the box of an arm, from the shoulder down
+      const dress = lookOf(game.name), piece = (y, l, wide, art, color) => bodies.own(M.copy(at.m).multiply(M2.makeTranslation(-side * 6 / 16, y / 16, 0)).scale(t1.set(wide / 16, l / 16, wide / 16)), art, look, dress.own ? null : color)
+      piece(4.6, 9.2, 4.1, 'sleeve', dress.sleeve); piece(9.8, 1.2, 4.5, 'hoodie', dress.sleeve); piece(11.2, 1.8, 3.8, 'skin', dress.skin)
+    }
+    const show = (id, side, main) => {
+      const s = main ? p : 0, r = main ? q : 0, down = main ? equip - 1 : 0, busy = main === (bite === slot)
+      if (id === 'map') {   // held up in both hands; it rises as we look down
+        const w = Math.min(1.25, half * 1.75), up = 0.5 - Math.cos(Math.PI * Math.max(0, Math.min(1, 1.1 + pitch * 1.27))) * 0.5
+        const paper = () => hang(0).t(0, 0.1 * sin(s), -0.4 * sin(r)).t(0, 0.06 + down * 1.2 - up * 0.1, -0.72).x(up * -34)
+        for (const hand of [-1, 1]) arm(paper().t(hand * (w / 2 - 0.36), 0.1, 0).y(90).y(92).x(45).z(hand * -41).t(hand * 0.3, -1.1, 0.45), hand)
+        const m = world.sheet
+        m.matrixAutoUpdate = false
+        m.matrix.copy(paper().x(sin(r) * 20).s(w / SIGN.w).m)
+        m.matrixWorldNeedsUpdate = true
+        m.material.uniforms.uLook.value.set(...look.map(c => Math.min(1, c + 0.12)))
+        m.visible = true
+        return
+      }
+      const at = hang(side)
+      if (!id) {
+        if (!main) return
+        at.t(0.64 - 0.3 * sin(r), 0.4 * sin(r * 2) - 0.6 + down * 0.6, -0.72 - 0.4 * sin(s)).y(45).y(sin(r) * 70).z(sin(s * s) * -20)
+        arm(at.t(-1, 3.6, 3.5).z(120).x(200).y(-135).t(5.6, 0, 0), 1)
+        return
+      }
+      if (id === 'shield') { up1 += ((guard ? 1 : 0) - up1) * 0.25; at.t(side * lerp(0.62, 0.3, up1), lerp(-0.5, -0.26, up1) + down * 0.6, -0.8).y(side * lerp(-28, -6, up1)).z(side * lerp(-8, 0, up1)).s(0.62); bodies.thing(at.m, id, look); return }
+      if (chew && busy) {   // to the mouth, and chewing
+        const done = Math.min(1, chew / 1.6), k = 1 - (1 - done) ** 27
+        if (done > 0.2) at.t(0, Math.abs(Math.cos(chew * 20 / 4 * Math.PI)) * 0.1, 0)
+        at.t(side * k * (0.6 + narrow), k * -0.42, 0).y(side * k * 90).x(k * 10).z(side * k * 30)
+      } else at.t(-side * 0.4 * sin(r), 0.2 * sin(r * 2), -0.2 * sin(s))
+      at.t(side * 0.56, -0.52 + down * 0.6, -0.72)
+      if (pull && id === 'bow') {
+        const k = Math.min(1, (pull * pull + 2 * pull) / 3)
+        at.t(side * -0.28, 0.18, 0.157).x(-13.9).y(side * 35.3).z(side * -9.8)
+        if (k > 0.1) at.t(0, Math.sin((pull * 20 - 0.1) * 1.3) * (k - 0.1) * 0.004, 0)
+        at.t(0, 0, k * 0.04).s(1, 1, 1 + k * 0.2).y(side * -45)
+      } else at.y(side * (45 - 20 * sin(s * s))).z(side * sin(r) * -20).x(sin(r) * -80).y(side * -45)
+      bodies.thing(lay(at.m, id, 'eye'), id, look)
+    }
+    show(shown, 1, true)
+    if (shown !== 'map') show(off?.id, -1, false)
+  }
+
+  /** Where the camera stands: in the head, or as far behind or before it as there is room. */
+  function film(dt) {
+    if (player.chase) { eye.copy(player.chase.position); turn.copy(player.chase.quaternion); return }
+    turn.copy(headTurn)
+    eye.copy(head)
+    const kind = VIEWS[view]
+    if (kind === 'first' && !life.dead) return
+    if (kind === 'front') turn.multiply(new THREE.Quaternion(0, 1, 0, 0))
+    const d = t1.set(0, 0, 1).applyQuaternion(turn).clone()
+    let far = life.dead ? 3 : 4
+    for (const [i, j] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {   // four corners of the lens
+      const o = [i, j, 0], from = new THREE.Vector3(...o).applyQuaternion(turn).add(head)
+      walk(from.toArray(), d.toArray(), far, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; far = Math.min(far, Math.max(0.1, rayBox(from, d, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) - 0.1)); return true })
+    }
+    eye.addScaledVector(d, far)
+    if (!wet(world, head)) for (let i = 0; i < 30 && wet(world, eye, -0.15); i++) eye.y += 0.1   // we swim at the surface: the camera stays above it too
+  }
+
+  /** What F3 shows, twice a second. */
+  function debugText() {
+    const f = v => v.toFixed(3), [x, y, z] = [pos.x, pos.y, pos.z].map(Math.floor), c = x + z * W + Math.max(0, Math.min(H - 1, Math.floor(head.y))) * W * W, { sky: open, lamp } = world.land, turned = ((-yaw * 180 / Math.PI + 180) % 360 + 540) % 360 - 180
+    const dir = [['south', '+Z'], ['west', '-X'], ['north', '-Z'], ['east', '+X']][((Math.round(turned / 90) % 4) + 4) % 4], minutes = Math.floor((sky.time * 24 + 6) % 24 * 60), heap = performance.memory?.usedJSHeapSize, count = f => mobs.list.filter(f).length
+    $('debug').innerText = [
+      `${fps} fps`,
+      heap && `Memory: ${Math.round(heap / 1048576)} MB`,
+      `World: ${link.where === 'shared' ? `shared, ${game.who} online` : 'alone'}`,
+      `Creatures: ${count(m => !m.kind.boat)}, boats: ${count(m => m.kind.boat)}, things: ${drops.items.length}`,
+      '',
+      `XYZ: ${f(pos.x)} / ${f(pos.y)} / ${f(pos.z)}`,
+      `Block: ${x} ${y} ${z}`,
+      `Facing: ${dir[0]} (towards ${dir[1]}) (${turned.toFixed(1)} / ${(-pitch * 180 / Math.PI).toFixed(1)})`,
+      `Speed: ${Math.hypot(v.x, v.z).toFixed(2)} blocks a second`,
+      `Light: ${Math.max(open[c] - Math.round(sky.dark), lamp[c], 0) || 0} (${open[c] ?? 15} sky, ${lamp[c] ?? 0} block)`,
+      `Day ${sky.days + 1}, ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}${sky.raining ? ', rain' : ''}`,
+      target && `Looking at: ${BLOCKS[target.id].name} (${target.x} ${target.y} ${target.z})`,
+      prey && `Looking at: ${prey.name}`,
+    ].filter(l => l !== null && l !== undefined && l !== false).join('\n')
+  }
+
+  let doll = null
+  /** Our picture in the bag. It is drawn in a corner of the big canvas and copied from there before the world is drawn over it. */
+  function portrait(renderer) {
+    const to = screens.doll
+    if (!to) return
+    if (!doll) {
+      const bodies = createBodies(world.make), { material } = bodies.mesh
+      material.uniforms = { ...world.uniforms, uSunk: { value: 0 } }
+      material.fragmentShader = material.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.0 / 2.2)); }')   // here no later step does it
+      doll = { bodies, scene: new THREE.Scene().add(bodies.mesh), camera: new THREE.OrthographicCamera(-0.82, 0.82, 1.17, -1.17, 0.1, 10) }
+    }
+    const k = renderer.getPixelRatio(), w = 147, h = 210, at = to.getBoundingClientRect(), [mx, my] = point(at.x + at.width / 2, at.y + at.height / 2), x = Math.atan((screens.mouse.x - mx) / 120), y = Math.atan((screens.mouse.y - my + to.offsetHeight * 0.25) / 120), feet = t1.copy(head).setY(head.y - 1)
+    if (to.width !== Math.round(w * k)) { to.width = Math.round(w * k); to.height = Math.round(h * k) }
+    doll.camera.position.set(feet.x, feet.y + 1.02, feet.z + 4)
+    doll.bodies.begin()
+    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, worn: [36, 37, 38, 39].map(i => slots[i]) })
+    doll.bodies.end()
+    renderer.setViewport(0, 0, w, h)
+    renderer.render(doll.scene, doll.camera)
+    renderer.setViewport(0, 0, innerWidth, innerHeight)
+    to.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - to.height, to.width, to.height, 0, 0, to.width, to.height)
+  }
+
+  const player = {
+    portrait, say,
+    eye, turn, game, gate, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
+    /** Where our own eye is, whoever watches. */
+    own(out) { const e = eye.clone(), q = turn.clone(); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head; out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); return out },
+    shown: false,   // the island draws us although the journey has the camera
+    chase: null,   // { position, quaternion }: we went through the gate and the camera follows on its own, see gate.js
+    /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
+    comeBack() { returning = true; if (view === 2) view = 1; 
+      const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
+      while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
+      if (stop) { pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
+      link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
+    get spot() { return given },
+    away: FILM,   // where we are instead: still in the film, or on the journey through the gate
+    live,
+    /** One frame of the film. from: where it looks from, in blocks, if it sees the world: then draw() between begin and end of the bodies. */
+    wait(dt, from) { clock += dt; report(dt); crowd.update(dt); if (from) eye.copy(from); sky.update(dt, eye); sky.next = Infinity },
+    draw(dt) { mobs.draw(clock); drops.draw(clock); crowd.draw(clock); relics(clock, dt) },
+    /** The film is over: from here on it is us. at: { eye, yaw, pitch }, exactly where it ended. */
+    arrive(at, sound) {
+      Object.assign(from, at)
+      withSound = sound
+      player.away = null
+      if (given) pos.fromArray(given); else pos.copy(at.eye).setY(at.eye.y - EYE.stand)   // where we left; the film lands there, see intro.js
+      v.set(0, 0, 0); head.copy(at.eye); eye.copy(at.eye); high = pos.y; told = ''
+      yaw = body = lag.x = at.yaw; pitch = lag.y = at.pitch
+      $('hud').hidden = false
+      if (link.where === 'alone') say(ALONE)
+    },
+    get zoom() { return zoom * S.fov / 70 },
+    /** Lives dt seconds. Afterwards eye and turn say where we look from, in blocks. */
+    update(dt) {
+      const real = Math.min(dt, 0.1), stop = screens.kind in BACK   // a menu stops the world
+      dt = stop ? 0 : Math.min(dt, 0.1)
+      clock += dt
+      game.awake = !stop && (held || touch || !!screens.kind || !!life.dead)   // the mouse let go: the world waits for us
+      left = Math.min(left + dt, 0.1)
+      while (left >= STEP) { if (!asleep && !player.chase) step(); left -= STEP }
+      const bob = walked / 2.1 * Math.PI
+      eyeUp += (EYE[pose] - eyeUp) * Math.min(1, dt * 14)
+      head.set(pos.x, pos.y - lift + eyeUp + Math.abs(Math.sin(bob)) * 0.05 * sway, pos.z)
+      if (asleep) sleep(dt)
+      tilt = Math.max(0, tilt - dt * 3)
+      if (life.dead) fallen = Math.min(1, fallen + dt)
+      headTurn.setFromEuler(euler.set(pitch, yaw, Math.sin(bob) * 0.003 * sway + Math.sin(tilt * Math.PI) * 0.09))
+      aim.set(0, 0, -1).applyQuaternion(headTurn)
+      const going = Math.hypot(v.x, v.z), way = going > 1 ? Math.atan2(-v.x, -v.z) : body, back = Math.cos(way - yaw) < -0.1 ? Math.PI : 0, turnTo = going > 1 ? way + back : body   // the body follows the feet, then the head
+      body += Math.atan2(Math.sin(turnTo - body), Math.cos(turnTo - body)) * Math.min(1, dt * 9)
+      const ahead = Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body))
+      if (Math.abs(ahead) > 0.85) body = yaw - Math.sign(ahead) * 0.85
+
+      // the world and what is in it
+      film(dt)
+      if (player.watch) { eye.copy(player.watch.position); turn.copy(player.watch.quaternion) }
+      const flow = stop && link.where === 'alone' ? 0 : real   // the shared world goes on without us
+      report(real)
+      sky.update(flow, eye)
+      if (sky.next !== Infinity) sky.next = Infinity   // the weather is the world's
+      if (game.awake) {
+        sfx.right.x = Math.cos(yaw); sfx.right.z = -Math.sin(yaw)
+        nearby(dt)
+        sfx.loop('rain', sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
+      } else { sfx.loop('rain', 0); sfx.loop('stream', 0); sfx.loop('portal', 0) }
+      crowd.update(flow)
+      const boat = ride && mobs.list.find(m => m.uid === ride.id)
+      if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it
+      if (life.dead || screens.kind || asleep) { target = prey = null; mining = false; stage = -1 } else { find(); hands(dt); feel(dt) }
+      if (screens.kind) screens.refresh()
+
+      // and how it looks
+      const wetEye = cellOf(world, eye)
+      world.uniforms.uSunk.value = HEAT[wetEye] >= 0 ? 2 : +wet(world, eye)
+      const on = !!target && !prey && breakTime(target.id, null) < Infinity && (held || touch) && !bare
+      world.outline.visible = on
+      world.cracks.visible = on && stage >= 0 && mined > 0
+      if (on) {
+        const all = boxesAt(world.get, target.x, target.y, target.z), low = [0, 1, 2].map(i => Math.min(...all.map(b => b[i])) / 16), top = [3, 4, 5].map(i => Math.max(...all.map(b => b[i])) / 16)
+        world.outline.position.set(target.x + (low[0] + top[0]) / 2, target.y + (low[1] + top[1]) / 2, target.z + (low[2] + top[2]) / 2)
+        world.outline.scale.set(top[0] - low[0], top[1] - low[1], top[2] - low[2])
+        world.cracks.scale.copy(world.outline.scale)
+        world.cracks.position.copy(world.outline.position)
+        world.cracks.material.uniforms.uStage.value = TILE.crack0 + Math.max(0, stage)
+      }
+      swing = Math.max(0, swing - dt / 0.3)
+      const inHand = slots[slot]?.id, tool = ITEMS[inHand]?.tool, up = shown !== inHand || changed !== slot ? 0 : 0.8 + 0.2 * Math.min(1, since * (tool?.pace || 4)) ** 3
+      equip += Math.max(-dt * 8, Math.min(dt * 8, up - equip))
+      if (equip < 0.05 && !up) { shown = inHand; changed = slot }
+      const late = 1 - Math.exp(-dt * 14)
+      lag.x += (yaw - lag.x) * late; lag.y += (pitch - lag.y) * late
+      zoom += ((pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * 9)
+      world.bodies.begin()
+      mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
+      world.bodies.end()
+      minimap(pos, yaw, crowd.people, relics.marks)
+      bars(); hud(dt)
+      frames++
+      if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
+      $('free').hidden = !(wanted && !held && playing() && performance.now() > until - 1900)
+      $('aim').hidden = !(held || touch) || !playing() || VIEWS[view] === 'front'
+      $('aim').style.setProperty('--ready', Math.min(1, since * (ITEMS[slots[slot]?.id]?.tool?.pace || 4)))
+      const as = link.me.as || link.where !== 'shared' && link.where !== 'alone' || !!screens.kind
+      if ($('guest').hidden !== !!as) $('guest').hidden = !!as
+      $('fire').hidden = !(life.fire > 0) || view > 0
+    },
+  }
+  return player
+}

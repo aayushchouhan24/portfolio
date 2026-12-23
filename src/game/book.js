@@ -1,0 +1,74 @@
+// The pages that tell the story: the book, what people say, and the memories.
+import { LINKS, SECRETS, TELLERS, pages } from '../world/tale.js'
+import { project } from './relics.js'
+
+const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
+
+/** game: { sfx, found, tale, first }. go: as in menu.js. Returns the windows by name, each a function that builds one. */
+export function createBook(go, game, touch) {
+  const button = (text, act) => { const b = make('button', '', text); b.onclick = () => { game.sfx('click', 0.6); act() }; return b }
+  let open = 0
+  function guide() {
+    const found = SECRETS.filter(s => game.found.has(s.id)).length, half = SECRETS.length / 2
+    const list = (from, to) => make('ul', '', ...SECRETS.slice(from, to).map(s => {
+      const has = game.found.has(s.id), li = make('li', has ? 'has' : '', make('b', '', s.area), make('span', '', has ? s.title : `${s.hint}.`))
+      if (has) { const b = make('button', '', ...li.childNodes); b.onclick = () => { game.tale = s.id; game.first = false; game.sfx('click', 0.6); go('memory') }; li.append(b) }
+      return li
+    }))
+    const all = [...pages(touch).map(([title, ...text]) => [title, ...text.map(t => make('p', '', t))]),
+      [`My story, ${found} of ${SECRETS.length}`, list(0, half)], ['More of my story', list(half), ...(found === SECRETS.length ? [make('p', '', 'You found them all. Thank you for looking so closely.')] : [])],
+      ['Find me', ...LINKS.map(([text, href]) => { const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a })]]
+    const page = make('section'), back = button('Back', () => turn(-1)), next = button('Next', () => turn(1)), count = make('span', 'count'), box = make('div', 'tome', page, make('div', 'leaf', back, count, next))
+    const turn = by => {
+      open = Math.max(0, Math.min(all.length - 1, open + by))
+      const [title, ...rest] = all[open]
+      page.replaceChildren(make('h2', '', title), ...rest)
+      page.scrollTop = 0
+      count.textContent = `${open + 1} of ${all.length}`
+      back.disabled = !open; next.disabled = open === all.length - 1
+    }
+    turn(0)
+    box.addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.code]; if (by) turn(by) })
+    return box
+  }
+  function talk() {
+    const who = TELLERS.find(t => t.id === game.tale) || TELLERS[0], text = make('p'), next = button('Next', () => step()), name = make('h2', '', who.name)
+    let at = -1, typing = 0
+    const step = () => {
+      const all = who.says[at]
+      if (typing) { clearInterval(typing); typing = 0; text.textContent = all; return }   // impatient: the whole line at once
+      if (++at >= who.says.length) return go()
+      const line = who.says[at]
+      let n = 0
+      next.textContent = at === who.says.length - 1 ? 'Goodbye' : 'Next'
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { text.textContent = line; return }
+      text.textContent = ''
+      typing = setInterval(() => { text.textContent = line.slice(0, n += 2); if (n >= line.length) { clearInterval(typing); typing = 0 } }, 24)
+    }
+    step()
+    return make('div', 'talk', name, text, next)
+  }
+  /** A station of the story: pictures on one side, what it is on the other, and the way to the next. */
+  function memory() {
+    const s = SECRETS.find(s => s.id === game.tale) || SECRETS[0], left = SECRETS.filter(o => !game.found.has(o.id)), next = left.find(o => SECRETS.indexOf(o) > SECRETS.indexOf(s)) || left[0], some = make('div', 'thumbs')
+    let big = new Image()
+    big.alt = ''
+    const label = make('figcaption')
+    const show = (id, b) => { for (const o of some.children) o.ariaPressed = o === b; project(id).then(p => { if (b.ariaPressed !== 'true') return; const film = /\.mp4/.test(p.anim), now = film ? Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true, poster: p.shot, src: p.anim }) : new Image(); if (!film) { now.alt = ''; now.style.background = `url(${p.shot}) center/contain no-repeat #0b0614`; now.src = p.anim || p.shot; now.onerror = () => { now.onerror = null; now.src = p.shot } } big.replaceWith(now); big = now; const to = p.open || p.code, a = make(to ? 'a' : 'span', '', p.title); if (to) { a.href = to; a.target = '_blank'; a.rel = 'noopener' } label.replaceChildren(a, make('span', '', p.kind || '')) }) }
+    for (const id of s.pics) { const t = new Image(), b = make('button', '', t); project(id).then(p => { t.src = p.shot; t.alt = p.title }); b.onclick = () => show(id, b); some.append(b) }
+    show(s.pics[0], some.firstElementChild)
+    const out = ([text, href]) => { const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
+    const dots = make('div', 'dots', ...SECRETS.map(o => make('i', game.found.has(o.id) ? 'has' : ''))); dots.role = 'img'; dots.ariaLabel = `${game.found.size} of ${SECRETS.length} stations found`
+    const on = button(next ? `Next: ${next.area}` : 'To my projects', () => { game.guide = next?.id; go() }), stay = button('Close', () => go())
+    on.className = 'main'
+    return make('div', 'station',
+      make('figure', '', big, label, some),
+      make('section', '', make('small', '', s.area), make('h2', '', s.title), make('p', '', s.text),
+        ...(s.facts ? [make('div', 'facts', ...s.facts.map(([n, what]) => make('div', '', make('b', '', n), make('span', '', what))))] : []),
+        ...(s.rows ? [make('ol', '', ...s.rows.map(([when, what, where]) => make('li', '', make('time', '', when), make('b', '', what), ...(where ? [make('span', '', where)] : []))))] : []),
+        ...(s.chips ? [make('div', 'chips', ...s.chips.map(c => make('span', '', c)))] : []),
+        make('nav', '', ...s.links.map(out))),
+      make('footer', '', make('div', '', dots, make('span', '', next ? `${next.hint}.` : 'You found every station. The purple gate is next.')), stay, on))
+  }
+  return { guide, talk, memory }
+}

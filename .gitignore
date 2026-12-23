@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.vercel
+.claude
+*.pem
+*.log
+
+# the scan of my body: 21 MB and mine. public/intro.bin holds what the site needs of it
+tools/me.glb

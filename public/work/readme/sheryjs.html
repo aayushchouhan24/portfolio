@@ -1,0 +1,493 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>sheryjs · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / sheryjs</span><a href="https://github.com/Aayushchouhan24/sheryjs" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="readme.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">Shery.js - Add Life to Your Web Experience</h1><a id="user-content-sheryjs---add-life-to-your-web-experience" class="anchor" aria-label="Permalink: Shery.js - Add Life to Your Web Experience" href="#sheryjs---add-life-to-your-web-experience"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/3dcba1fdb1db235ffcf2956b0956a8af4bef45ace1ebdbbfec83791e76eb2c2a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f62616e6e65722e706e67"><img src="https://camo.githubusercontent.com/3dcba1fdb1db235ffcf2956b0956a8af4bef45ace1ebdbbfec83791e76eb2c2a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f62616e6e65722e706e67" alt="Shery.js Logo" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/banner.png" style="max-width: 100%;"></a></p>
+<p dir="auto">Shery.js is a fantastic JavaScript library designed to make your web projects pop with eye-catching effects and mesmerizing 3D features. Whether you're a developer looking to jazz up your website or a designer wanting to add that extra flair, Shery.js has got you covered. This GitHub readme will walk you through the key aspects of using Shery.js in your web development journey.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Table of Contents</h2><a id="user-content-table-of-contents" class="anchor" aria-label="Permalink: Table of Contents" href="#table-of-contents"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><a href="#introduction">Introduction</a></li>
+<li><a href="#installation">Installation</a></li>
+<li><a href="#getting-started">Getting Started</a>
+<ul dir="auto">
+<li>Required Libraries</li>
+</ul>
+</li>
+<li><a href="#cool-effects">Cool Effects</a>
+<ul dir="auto">
+<li>Mouse Follower</li>
+<li>Image Masker / Mask Zoomer</li>
+<li>Make Magnet</li>
+<li>Text Animate</li>
+<li>Hover With Media Circle</li>
+</ul>
+</li>
+<li><a href="#3d-image-effects">3D Image Effects</a>
+<ul dir="auto">
+<li>Simple Liquid Distortion Effect</li>
+<li>Dynamic Distortion Effect</li>
+<li>Dynamic 3D Wave/Wobble Effect</li>
+<li>Dynamic 3D Wind Effect</li>
+<li>Dynamic Perlin Noise Effect</li>
+<li>Dynamin Cyber Squares Effect</li>
+</ul>
+</li>
+<li><a href="#dynamic-gooey-effect">Dynamic Gooey Effect</a></li>
+<li><a href="#dynamic-zoom-effect">Dynamic Zoom Effect</a></li>
+<li><a href="#shape-controls">Shape Controls</a></li>
+<li><a href="#multiple-image-scroll-effect">Multiple Image (Scroll Effect)</a>
+<ul dir="auto">
+<li>Custom Scroll Trigger Callback</li>
+</ul>
+</li>
+<li><a href="#debug-usage">Debug Usage</a>
+<ul dir="auto">
+<li>Preset Usage</li>
+</ul>
+</li>
+<li><a href="#callback-usage">Callback Usage</a></li>
+<li><a href="#examples">Examples</a></li>
+<li><a href="#contributing">Contributing</a></li>
+<li><a href="#license">License</a></li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Introduction</h2><a id="user-content-introduction" class="anchor" aria-label="Permalink: Introduction" href="#introduction"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Shery.js is designed to make it easy for developers to incorporate cool visual effects into their web applications without the need for complex and time-consuming coding. The library leverages the power of Three.js to create stunning 3D effects and animations, and also provides simpler 2D effects for added versatility.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Installation</h2><a id="user-content-installation" class="anchor" aria-label="Permalink: Installation" href="#installation"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">To use Shery.js in your project, you can include it in your HTML file via a CDN or import it in js by using node.</p>
+<p dir="auto">When using node or browserify install</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="npm install sheryjs"><pre>npm install sheryjs</pre></div>
+<p dir="auto">and require</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import Shery from &quot;sheryjs&quot;;"><pre><span class="pl-k">import</span> <span class="pl-v">Shery</span> <span class="pl-k">from</span> <span class="pl-s">"sheryjs"</span><span class="pl-kos">;</span></pre></div>
+<p dir="auto">To understand clearly see this <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/examples/nodeExample/">Example</a>.</p>
+<p dir="auto">Alternatively use the standalone version found in ./dist locally</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;link rel=&quot;stylesheet&quot; href=&quot;Shery.css&quot; /&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">Shery.css</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;script type=&quot;text/javascript&quot; src=&quot;Shery.js&quot;&gt;&lt;/script&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>" <span class="pl-c1">src</span>="<span class="pl-s">Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<p dir="auto">or use CDN version any one <strong>only</strong> <code>CSS</code>.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;link rel=&quot;stylesheet&quot; href=&quot;https://unpkg.com/sheryjs/dist/Shery.css&quot; /&gt; &lt;!-- Recommended --&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">https://unpkg.com/sheryjs/dist/Shery.css</span>" <span class="pl-kos">/&gt;</span> <span class="pl-c">&lt;!-- Recommended --&gt;</span></pre></div>
+<p dir="auto">OR</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.css&quot; /&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">link</span> <span class="pl-c1">rel</span>="<span class="pl-s">stylesheet</span>" <span class="pl-c1">href</span>="<span class="pl-s">https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.css</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<hr>
+<p dir="auto">Use <strong>only</strong> one <code>JAVASCRIP CDN</code></p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;script  type=&quot;text/javascript&quot;  src=&quot;https://unpkg.com/sheryjs/dist/Shery.js&quot;&gt;&lt;/script&gt; &lt;!-- Recommended --&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">script</span>  <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>"  <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/sheryjs/dist/Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span> <span class="pl-c">&lt;!-- Recommended --&gt;</span></pre></div>
+<p dir="auto">OR</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;script  type=&quot;text/javascript&quot;  src=&quot;https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.js&quot;&gt;&lt;/script&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">script</span>  <span class="pl-c1">type</span>="<span class="pl-s">text/javascript</span>"  <span class="pl-c1">src</span>="<span class="pl-s">https://cdn.jsdelivr.net/npm/sheryjs/dist/Shery.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Getting Started</h2><a id="user-content-getting-started" class="anchor" aria-label="Permalink: Getting Started" href="#getting-started"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Once you have included Shery.js in your project, you can start using its effects and Three.js functionalities. The library provides a straightforward API to make implementation easier.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="// Example code to initialize Shery.js and use a cool effect.
+
+import Shery from &quot;sheryjs&quot;; /*Don't use if using CDN*/
+
+Shery.mouseFollower();"><pre><span class="pl-c">// Example code to initialize Shery.js and use a cool effect.</span>
+
+<span class="pl-k">import</span> <span class="pl-v">Shery</span> <span class="pl-k">from</span> <span class="pl-s">"sheryjs"</span><span class="pl-kos">;</span> <span class="pl-c">/*Don't use if using CDN*/</span>
+
+<span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">mouseFollower</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Required Libraries</h3><a id="user-content-required-libraries" class="anchor" aria-label="Permalink: Required Libraries" href="#required-libraries"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">To successfully run with CDN, you'll need some libraries.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;!--  Gsap is needed for Basic Effects --&gt;
+&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js&quot;&gt;&lt;/script&gt;
+
+&lt;!-- Scroll Trigger is needed for Scroll Effects --&gt;
+&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js&quot;&gt;&lt;/script&gt;
+
+&lt;!-- Three.js is needed for 3d Effects --&gt;
+&lt;script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js&quot;&gt;&lt;/script&gt;
+
+&lt;!-- ControlKit is needed for Debug Panel --&gt;
+&lt;script src=&quot;https://cdn.jsdelivr.net/gh/automat/controlkit.js@master/bin/controlKit.min.js&quot;&gt;&lt;/script&gt;"><pre><span class="pl-c">&lt;!--  Gsap is needed for Basic Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- Scroll Trigger is needed for Scroll Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- Three.js is needed for 3d Effects --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdnjs.cloudflare.com/ajax/libs/three.js/0.155.0/three.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-c">&lt;!-- ControlKit is needed for Debug Panel --&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://cdn.jsdelivr.net/gh/automat/controlkit.js@master/bin/controlKit.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Cool Effects</h2><a id="user-content-cool-effects" class="anchor" aria-label="Permalink: Cool Effects" href="#cool-effects"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">These are effects are implemented with the help of Gsap and Css to offer a unique experience with single function.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Mouse Follower</h3><a id="user-content-mouse-follower" class="anchor" aria-label="Permalink: Mouse Follower" href="#mouse-follower"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The feature creates smooth mouse follower, creating an engaging user experience.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.mouseFollower({
+  //Parameters are optional.
+  skew: true,
+  ease: &quot;cubic-bezier(0.23, 1, 0.320, 1)&quot;,
+  duration: 1,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">mouseFollower</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">skew</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Mask Zoomer</h3><a id="user-content-mask-zoomer" class="anchor" aria-label="Permalink: Mask Zoomer" href="#mask-zoomer"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The mask zoomer effect enables zooming into an image on mouse hover with a smooth mask transition, directing the user's focus to the targeted content.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageMasker(&quot;.mask-target&quot; /* Element to target.*/, {
+  //Parameters are optional.
+  mouseFollower: true,
+  text: &quot;Shery&quot;,
+  ease: &quot;cubic-bezier(0.23, 1, 0.320, 1)&quot;,
+  duration: 1,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageMasker</span><span class="pl-kos">(</span><span class="pl-s">".mask-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">mouseFollower</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">text</span>: <span class="pl-s">"Shery"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Make Magnet</h3><a id="user-content-make-magnet" class="anchor" aria-label="Permalink: Make Magnet" href="#make-magnet"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The magnet mouse attractor effect draws elements towards the cursor, as if they are magnetically attracted, offering a unique and interactive experience.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.makeMagnet(&quot;.magnet-target&quot; /* Element to target.*/, {
+  //Parameters are optional.
+  ease: &quot;cubic-bezier(0.23, 1, 0.320, 1)&quot;,
+  duration: 1,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">makeMagnet</span><span class="pl-kos">(</span><span class="pl-s">".magnet-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Text Animate</h3><a id="user-content-text-animate" class="anchor" aria-label="Permalink: Text Animate" href="#text-animate"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The text animate effect animates text with cool animation , with many preset animation, offering a unique experience.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.textAnimate(&quot;.text-target&quot; /* Element to target.*/, {
+  //Parameters are optional.
+  style: 1,
+  y: 10,
+  delay: 0.1,
+  duration: 2,
+  ease: &quot;cubic-bezier(0.23, 1, 0.320, 1)&quot;,
+  multiplier: 0.1,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">textAnimate</span><span class="pl-kos">(</span><span class="pl-s">".text-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c">//Parameters are optional.</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">1</span><span class="pl-kos">,</span>
+  <span class="pl-c1">y</span>: <span class="pl-c1">10</span><span class="pl-kos">,</span>
+  <span class="pl-c1">delay</span>: <span class="pl-c1">0.1</span><span class="pl-kos">,</span>
+  <span class="pl-c1">duration</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">ease</span>: <span class="pl-s">"cubic-bezier(0.23, 1, 0.320, 1)"</span><span class="pl-kos">,</span>
+  <span class="pl-c1">multiplier</span>: <span class="pl-c1">0.1</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Hover With Media Circle</h3><a id="user-content-hover-with-media-circle" class="anchor" aria-label="Permalink: Hover With Media Circle" href="#hover-with-media-circle"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The hover with media circle effect creates a circular media element (image or video) which follows the cursor's movement when hovering over specified elements with blending effect. This effect provides an engaging way to showcase media content associated with the hovered elements.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.hoverWithMediaCircle(&quot;.hover-target&quot; /* Element to target.*/, {
+  images: [&quot;image1.jpg&quot;, &quot;image2.jpg&quot;, &quot;image3.jpg&quot;] /*OR*/,
+  //videos: [&quot;video1.mp4&quot;, &quot;video2.mp4&quot;],
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">hoverWithMediaCircle</span><span class="pl-kos">(</span><span class="pl-s">".hover-target"</span> <span class="pl-c">/* Element to target.*/</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">images</span>: <span class="pl-kos">[</span><span class="pl-s">"image1.jpg"</span><span class="pl-kos">,</span> <span class="pl-s">"image2.jpg"</span><span class="pl-kos">,</span> <span class="pl-s">"image3.jpg"</span><span class="pl-kos">]</span> <span class="pl-c">/*OR*/</span><span class="pl-kos">,</span>
+  <span class="pl-c">//videos: ["video1.mp4", "video2.mp4"],</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">3D Image Effects</h2><a id="user-content-3d-image-effects" class="anchor" aria-label="Permalink: 3D Image Effects" href="#3d-image-effects"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">These are effects are implemented with the help of Three.js to offer a unique experience with single function.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;img class=&quot;img&quot; src=&quot;example.img&quot; /&gt;//Must provide a class to image."><pre><span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">class</span>="<span class="pl-s">img</span>" <span class="pl-c1">src</span>="<span class="pl-s">example.img</span>" <span class="pl-kos">/&gt;</span>//Must provide a class to image.</pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 2, //Select Style
+  debug: true, // Debug Panel
+  config: {
+    /* Config made from debug panel */
+  },
+  preset: &quot;./presets/wigglewobble.json&quot;,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c">//Select Style</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span> <span class="pl-c">// Debug Panel</span>
+  <span class="pl-c1">config</span>: <span class="pl-kos">{</span>
+    <span class="pl-c">/* Config made from debug panel */</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-c1">preset</span>: <span class="pl-s">"./presets/wigglewobble.json"</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Simple Liquid Distortion Effect</h3><a id="user-content-simple-liquid-distortion-effect" class="anchor" aria-label="Permalink: Simple Liquid Distortion Effect" href="#simple-liquid-distortion-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect1.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect1.gif" alt="Simple Liquid Distortion Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">The simple liquid distortion effect applies a mesmerizing distortion effect to image, giving the illusion of a liquid-like behavior.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 1 /*OR 5 for different variant */,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">1</span> <span class="pl-c">/*OR 5 for different variant */</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Dynamic Distortion Effect</h3><a id="user-content-dynamic-distortion-effect" class="anchor" aria-label="Permalink: Dynamic Distortion Effect" href="#dynamic-distortion-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect2.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect2.gif" alt="Dynamic Distortion Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">The dynamic distortion effect creates a more advanced and reactive distortion animation, providing an engaging visual experience with a debug panel.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 2,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Dynamic 3D Wave/Wobble Effect</h3><a id="user-content-dynamic-3d-wavewobble-effect" class="anchor" aria-label="Permalink: Dynamic 3D Wave/Wobble Effect" href="#dynamic-3d-wavewobble-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect3.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect3.gif" alt="Dynamic 3D Wave/Wobble Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">Bring your web application to life with the dynamic 3D wave/wobble effect, making elements appear to ripple like waves or wobble like gelatin.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 3,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Dynamic 3D Wind Effect</h3><a id="user-content-dynamic-3d-wind-effect" class="anchor" aria-label="Permalink: Dynamic 3D Wind Effect" href="#dynamic-3d-wind-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect4.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect4.gif" alt="Dynamic 3D Wind Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">The dynamic 3D wind effect adds a subtle and natural swaying motion to elements, simulating the movement caused by wind.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 4,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">4</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Dynamic Perlin Noise Effect</h3><a id="user-content-dynamic-perlin-noise-effect" class="anchor" aria-label="Permalink: Dynamic Perlin Noise Effect" href="#dynamic-perlin-noise-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect6.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect6.gif" alt="Dynamic Perlin Noise Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">The dynamic perlin noise effect adds a perlin noise to your image, can be used to create many type of noise related effects.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 6,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Dynamic Cyber Squares Effect</h3><a id="user-content-dynamic-cyber-squares-effect" class="anchor" aria-label="Permalink: Dynamic Cyber Squares Effect" href="#dynamic-cyber-squares-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/media/effect7.gif"><img src="https://github.com/Aayushchouhan24/sheryjs/raw/HEAD/media/effect7.gif" alt="Dynamic Cyber Squares Effect" data-animated-image="" style="max-width: 100%;"></a></p>
+<p dir="auto">The dynamic cyber square effect adds a Cyber retro square patterns to your image, can be used to create many type of different square partern effects.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 6,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Multiple Image Scroll Effect</h2><a id="user-content-multiple-image-scroll-effect" class="anchor" aria-label="Permalink: Multiple Image Scroll Effect" href="#multiple-image-scroll-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/42e9e799b679e5515e499010599867a06306bdce9872146baa58e6b20ee0da7a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f6d756c74692e676966"><img src="https://camo.githubusercontent.com/42e9e799b679e5515e499010599867a06306bdce9872146baa58e6b20ee0da7a/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f6d756c74692e676966" alt="Multi" data-animated-image="" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/multi.gif" style="max-width: 100%;"></a></p>
+<p dir="auto">All 3D effects in this library supports multi image with wave scroll effect which increases the productivity and usability of effect, offering a unique and interactive experience.</p>
+<p dir="auto">To use this you just need to give a div with images you want.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;div class=&quot;images&quot;&gt;
+  &lt;img src=&quot;image1&quot; /&gt;
+  &lt;img src=&quot;image2&quot; /&gt;
+  &lt;img src=&quot;image3&quot; /&gt;
+&lt;/div&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image1</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image2</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image3</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.images&quot;, {
+  style: 3,
+  /*optional parameters
+  these parameter dose not applies to custom scroll trigger callback */
+  scrollSnapping: true,
+  scrollSpeed: 6,
+  touchSpeed: 6,
+  damping: 7,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c">/*optional parameters</span>
+<span class="pl-c">  these parameter dose not applies to custom scroll trigger callback */</span>
+  <span class="pl-c1">scrollSnapping</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">scrollSpeed</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">touchSpeed</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">damping</span>: <span class="pl-c1">7</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Custom Scroll Trigger Callback</h3><a id="user-content-custom-scroll-trigger-callback" class="anchor" aria-label="Permalink: Custom Scroll Trigger Callback" href="#custom-scroll-trigger-callback"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">To implement the GSAP ScrollTrigger or any other scroll library, as well as vanilla JavaScript and to achieve them full potential of Multiple Image Scroll Effect, you can define your custom scroll behavior using the callback parameter <code>slideStyle</code> within the <strong>Multiple Image Scroll Effect</strong>.</p>
+<p dir="auto">To define your specific scroll behavior, utilize the <code>slideStyle</code> callback in the following manner: <code>slideStyle: (setScroll) =&gt; {}</code>. This empowers you to establish your own scrolling conditions using the <code>setScroll()</code> function within the callback. To successfully implement this approach, adhere to the following steps:</p>
+<ol dir="auto">
+<li>Enable the <code>slideStyle</code> option for your chosen visual style effect.</li>
+<li>Invoke the callback, passing in the <code>setScroll</code> parameter.</li>
+<li>Within the callback function, you can dynamically update the scroll position, ranging from 0 to the position of the last image.</li>
+<li>Employ a scroll event listener within this context to keep track of changes in the scrolling behavior. You can select any suitable method, such as GSAP or other libraries.</li>
+<li>Inside the event listener, utilize the <code>setScroll</code> function and provide the parameter <code>window.scrollY / innerHeight</code> to obtain the current scroll position relative to the window height. You can customize this calculation as needed, possibly integrating the progress from GSAP or similar methods.</li>
+<li>By following these steps, you will successfully implement your own personalized scroll-triggering mechanism.</li>
+</ol>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;!-- Here is the code snippet demonstrating this process: --&gt;
+
+&lt;div class=&quot;images&quot;&gt;
+  &lt;img src=&quot;image1&quot; /&gt;
+  &lt;img src=&quot;image2&quot; /&gt;
+  &lt;img src=&quot;image3&quot; /&gt;
+&lt;/div&gt;"><pre><span class="pl-c">&lt;!-- Here is the code snippet demonstrating this process: --&gt;</span>
+
+<span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image1</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image2</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">image3</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.images&quot;, {
+  style: 5,
+  slideStyle: (setScroll) =&gt; {
+    window.addEventListener(&quot;scroll&quot;, () =&gt; {
+      setScroll(window.scrollY / innerHeight); //Updating the scroll
+    });
+  },
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">5</span><span class="pl-kos">,</span>
+  <span class="pl-en">slideStyle</span>: <span class="pl-kos">(</span><span class="pl-s1">setScroll</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-en">addEventListener</span><span class="pl-kos">(</span><span class="pl-s">"scroll"</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+      <span class="pl-s1">setScroll</span><span class="pl-kos">(</span><span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-c1">scrollY</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span><span class="pl-kos">;</span> <span class="pl-c">//Updating the scroll</span>
+    <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<p dir="auto">By adhering to these instructions, you can create and control your unique scroll-triggered effects in the <strong>Multiple Image Scroll Effect</strong> using the specified callback mechanism.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Dynamic Gooey Effect</h2><a id="user-content-dynamic-gooey-effect" class="anchor" aria-label="Permalink: Dynamic Gooey Effect" href="#dynamic-gooey-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/84ebd2a5f5cd08994f21c9876dc07aaf0bc329a31a938ecb7d910b6a9ba564dc/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f676f6f65792e676966"><img src="https://camo.githubusercontent.com/84ebd2a5f5cd08994f21c9876dc07aaf0bc329a31a938ecb7d910b6a9ba564dc/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f676f6f65792e676966" alt="Gooey" data-animated-image="" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/gooey.gif" style="max-width: 100%;"></a></p>
+<p dir="auto">This is very dynamic gooey effect can be applied to any of the above effect with a single param <code>gooey:true</code> and can be tweaked in debug mode.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;div class=&quot;images&quot;&gt;
+  &lt;img src=&quot;front_image&quot; /&gt;
+  &lt;img src=&quot;gooey_image&quot; /&gt;
+&lt;/div&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">div</span> <span class="pl-c1">class</span>="<span class="pl-s">images</span>"<span class="pl-kos">&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">front_image</span>" <span class="pl-kos">/&gt;</span>
+  <span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">src</span>="<span class="pl-s">gooey_image</span>" <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">div</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.images&quot;, {
+  style: 6,
+  debug: true,
+  gooey: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".images"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">gooey</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Dynamic Zoom Effect</h2><a id="user-content-dynamic-zoom-effect" class="anchor" aria-label="Permalink: Dynamic Zoom Effect" href="#dynamic-zoom-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/4104b64ef31a49a5d90429e60280d40b568425c1562c6fa43c2312aab99a0bd7/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f7a6f6f6d65722e676966"><img src="https://camo.githubusercontent.com/4104b64ef31a49a5d90429e60280d40b568425c1562c6fa43c2312aab99a0bd7/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f7a6f6f6d65722e676966" alt="Zoomer" data-animated-image="" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/zoomer.gif" style="max-width: 100%;"></a></p>
+<p dir="auto">This is very dynamic zoom effect can be applied to any of the above effect with a single tick in debug panel <code>image zoomer</code> and can be tweaked in debug mode.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.image&quot;, {
+  style: 6,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".image"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Shape Controls</h2><a id="user-content-shape-controls" class="anchor" aria-label="Permalink: Shape Controls" href="#shape-controls"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/670981b3878255bc56fc6940fd9c2c4bb01f1256a1661b71bbab73e4aaaf5697/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f73686170652d636f6e74726f6c732e676966"><img src="https://camo.githubusercontent.com/670981b3878255bc56fc6940fd9c2c4bb01f1256a1661b71bbab73e4aaaf5697/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f73686170652d636f6e74726f6c732e676966" alt="Shape Control" data-animated-image="" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/shape-controls.gif" style="max-width: 100%;"></a></p>
+<p dir="auto">This feature empowers users with precise control over the shape of the desired effect, allowing for the seamless customization of elements such as round corners and smooth corners. Additionally, users can employ basic clipping functionalities to finely define the shape, ensuring a tailored and polished appearance. These versatile controls provide a nuanced and intuitive means of shaping the visual impact, offering a range of options for users to craft designs with precision and finesse.</p>
+<p dir="auto">To use this feature just enable debug panel and you can find <code>Shape Control</code>.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.image&quot;, {
+  style: 6,
+  debug: true,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".image"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">6</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Debug Usage</h2><a id="user-content-debug-usage" class="anchor" aria-label="Permalink: Debug Usage" href="#debug-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/1f357e773b14c264bc8ef1b64c11ce8b09ef5cc12df134cf03ae072321a35f21/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f64656275672e706e67"><img src="https://camo.githubusercontent.com/1f357e773b14c264bc8ef1b64c11ce8b09ef5cc12df134cf03ae072321a35f21/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f61617975736863686f7568616e32342f73686572796a73406d61696e2f6d656469612f64656275672e706e67" alt="Debug" data-canonical-src="https://cdn.jsdelivr.net/gh/aayushchouhan24/sheryjs@main/media/debug.png" style="max-width: 100%;"></a></p>
+<p dir="auto">To customize any of the 3d effects provided by Shery.js, simply enable debug mode with parameter <code>{debug:true}</code> for effects which supports it.</p>
+<p dir="auto">To save/use the tweak from your debug you need to click on <code>SAVE TO CLIPBOARD</code> and the paste that config in config parameter.</p>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;img class=&quot;img&quot; src=&quot;example.img&quot; /&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">img</span> <span class="pl-c1">class</span>="<span class="pl-s">img</span>" <span class="pl-c1">src</span>="<span class="pl-s">example.img</span>" <span class="pl-kos">/&gt;</span></pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;.img&quot;, {
+  style: 3,
+  debug: true,
+  config: {
+    uFrequencyX: { value: 100, range: [0, 100] },
+    uFrequencyY: { value: 44.86, range: [0, 100] },
+    uFrequencyZ: { value: 100, range: [0, 100] },
+    uTime: { value: 37.14299999999965 },
+  },
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">".img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">3</span><span class="pl-kos">,</span>
+  <span class="pl-c1">debug</span>: <span class="pl-c1">true</span><span class="pl-kos">,</span>
+  <span class="pl-c1">config</span>: <span class="pl-kos">{</span>
+    <span class="pl-c1">uFrequencyX</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">100</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uFrequencyY</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">44.86</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uFrequencyZ</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">100</span><span class="pl-kos">,</span> <span class="pl-c1">range</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+    <span class="pl-c1">uTime</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-c1">37.14299999999965</span> <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Preset Usage</h3><a id="user-content-preset-usage" class="anchor" aria-label="Permalink: Preset Usage" href="#preset-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Create your own preset or use someone elses with the help of preset option <code>{preset:'./presets/wigglewobble.json'}</code> you can create your own preset with the help of debug panel like :-</p>
+<ol dir="auto">
+<li>Enable <a href="#debug-usage">debug panel</a> for your chosen style effect.</li>
+<li>Do your customization's in debug panel.</li>
+<li>Now click on <strong>SAVE TO CLIPBOARD</strong> button in debug panel.</li>
+<li>Now create an new <strong><em>.json</em></strong> file.</li>
+<li>Paste the copied config there.</li>
+<li>And you created a new preset you can use it later or share it and help community.</li>
+</ol>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect(&quot;img&quot;, {
+  style: 2,
+  preset: &quot;./presets/wigglewobble.json&quot;,
+});"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">"img"</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+  <span class="pl-c1">preset</span>: <span class="pl-s">"./presets/wigglewobble.json"</span><span class="pl-kos">,</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Callback Usage</h3><a id="user-content-callback-usage" class="anchor" aria-label="Permalink: Callback Usage" href="#callback-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Create your own animation or condition for change values of <code>uniforms</code>, <code>meshes</code>, <code>camera</code>, <code>etc</code> where uniform are variable which you change from debug panel you can use this by option <code>setUniforms: (uniforms) =&gt; {}</code> you can console log the uniforms to get list of uniforms and for other attributes you can use option <code>setAttribute: (attributes) =&gt; {}</code> the variable attributes is an object which  contains :-</p>
+<div class="highlight highlight-source-json notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content=" {
+   // Geometry of effect
+    geometry,
+
+    // 3js Scene
+    scene, 
+
+    // 3js Camera
+    camera, 
+
+    // WebGL Renderer
+    renderer, 
+
+    // Array of uniforms of all elements of given class
+    uniforms: [],
+     
+    // Array of meshes of all elements of given class
+    meshes: []  
+  }"><pre> {
+   <span class="pl-ii">// Geometry of effect</span>
+    <span class="pl-ii">geometry,</span>
+
+    <span class="pl-ii">// 3js Scene</span>
+    <span class="pl-ii">scene, </span>
+
+    <span class="pl-ii">// 3js Camera</span>
+    <span class="pl-ii">camera, </span>
+
+    <span class="pl-ii">// WebGL Renderer</span>
+    <span class="pl-ii">renderer, </span>
+
+    <span class="pl-ii">// Array of uniforms of all elements of given class</span>
+    <span class="pl-ii">uniforms: [],</span>
+     
+    <span class="pl-ii">// Array of meshes of all elements of given class</span>
+    <span class="pl-ii">meshes: []  </span>
+  }</pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect('img', {
+    style: 2,
+    setUniforms: (uniforms) =&gt; {
+       uniforms.maskVal.value = 3 // Syntax -&gt; uniforms.uniform_name.value = your
+    }
+})"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">'img'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+    <span class="pl-en">setUniforms</span>: <span class="pl-kos">(</span><span class="pl-s1">uniforms</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+       <span class="pl-s1">uniforms</span><span class="pl-kos">.</span><span class="pl-c1">maskVal</span><span class="pl-kos">.</span><span class="pl-c1">value</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span> <span class="pl-c">// Syntax -&gt; uniforms.uniform_name.value = your</span>
+    <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="Shery.imageEffect('img', {
+    style: 2,
+    setAttribute: (attributes) =&gt; {
+       uniforms[0].maskVal.value = 3 
+    }
+})"><pre><span class="pl-v">Shery</span><span class="pl-kos">.</span><span class="pl-en">imageEffect</span><span class="pl-kos">(</span><span class="pl-s">'img'</span><span class="pl-kos">,</span> <span class="pl-kos">{</span>
+    <span class="pl-c1">style</span>: <span class="pl-c1">2</span><span class="pl-kos">,</span>
+    <span class="pl-en">setAttribute</span>: <span class="pl-kos">(</span><span class="pl-s1">attributes</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+       <span class="pl-s1">uniforms</span><span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">]</span><span class="pl-kos">.</span><span class="pl-c1">maskVal</span><span class="pl-kos">.</span><span class="pl-c1">value</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span> 
+    <span class="pl-kos">}</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Examples</h2><a id="user-content-examples" class="anchor" aria-label="Permalink: Examples" href="#examples"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">For detailed usage examples and demos of each effect, check out the <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/examples/">examples</a> directory in the Shery.js repository.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Meet the Visionaries Behind Shery.js 🌟</h2><a id="user-content-meet-the-visionaries-behind-sheryjs-" class="anchor" aria-label="Permalink: Meet the Visionaries Behind Shery.js 🌟" href="#meet-the-visionaries-behind-sheryjs-"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">In the heart of the dynamic world of web development, the creators of Shery.js are making waves with their unique visions and unwavering determination.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🚀 Harsh Vandana Sharma - <a target="_blank" rel="noopener" href="https://github.com/asynchronousJavascriptor">@asynchronousJavascriptor</a></h3><a id="user-content--harsh-vandana-sharma---asynchronousjavascriptor" class="anchor" aria-label="Permalink: 🚀 Harsh Vandana Sharma - @asynchronousJavascriptor" href="#-harsh-vandana-sharma---asynchronousjavascriptor"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/18f95bd141c0602e5c6ccd10888812a8722186e5f592b7743e870e3dbc874c96/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f4334453033415146535f4130357871533939772f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313632373731323633373038343f653d3136393832373834303026763d6265746126743d4930476f5337782d5a65496d7859494f6c4e51486e6e44564f39706d724f784a7956797341347a36516745"><img src="https://camo.githubusercontent.com/18f95bd141c0602e5c6ccd10888812a8722186e5f592b7743e870e3dbc874c96/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f4334453033415146535f4130357871533939772f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313632373731323633373038343f653d3136393832373834303026763d6265746126743d4930476f5337782d5a65496d7859494f6c4e51486e6e44564f39706d724f784a7956797341347a36516745" alt="Harsh Sharma" data-canonical-src="https://media.licdn.com/dms/image/C4E03AQFS_A05xqS99w/profile-displayphoto-shrink_800_800/0/1627712637084?e=1698278400&amp;v=beta&amp;t=I0GoS7x-ZeImxYIOlNQHnnDVO9pmrOxJyVysA4z6QgE" style="max-width: 100%;"></a></p>
+<p dir="auto">A Tech Enthusiast and full-time learner, Harsh Sharma is not just a developer but a trailblazer with a mission. Hailing from the city of Bhopal, he's the visionary behind the awe-inspiring startup, <strong>Sheryians Coding School</strong>. With Sheryians, Harsh is defying conventions and making the impossible possible. He's on a quest to empower non-graduates to achieve their dreams by helping them secure tech jobs in the most remarkable way.</p>
+<p dir="auto">Connect with him: <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/harsh-sharma-924629147/" rel="nofollow">Harsh's Linkedin Profile</a>
+Step into his world: <a target="_blank" rel="noopener" href="https://github.com/asynchronousJavascriptor">Harsh's GitHub Profile</a></p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">🎮 Aayush Chouhan - <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">@aayushchouhan24</a></h3><a id="user-content--aayush-chouhan---aayushchouhan24" class="anchor" aria-label="Permalink: 🎮 Aayush Chouhan - @aayushchouhan24" href="#-aayush-chouhan---aayushchouhan24"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/4f3274f7095a13fb22c473dafe1248b37f1ea3d0843a52c549fedd029815262d/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f443444303341514572483766623854676258672f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313639323535373339383034303f653d3136393832373834303026763d6265746126743d68735143614e52374c656548527977797270446673314873556a30584c4846386c31705758446d46443567"><img src="https://camo.githubusercontent.com/4f3274f7095a13fb22c473dafe1248b37f1ea3d0843a52c549fedd029815262d/68747470733a2f2f6d656469612e6c6963646e2e636f6d2f646d732f696d6167652f443444303341514572483766623854676258672f70726f66696c652d646973706c617970686f746f2d736872696e6b5f3830305f3830302f302f313639323535373339383034303f653d3136393832373834303026763d6265746126743d68735143614e52374c656548527977797270446673314873556a30584c4846386c31705758446d46443567" alt="Aayush Chouhan" data-canonical-src="https://media.licdn.com/dms/image/D4D03AQErH7fb8TgbXg/profile-displayphoto-shrink_800_800/0/1692557398040?e=1698278400&amp;v=beta&amp;t=hsQCaNR7LeeHRywyrpDfs1HsUj0XLHF8l1pWXDmFD5g" style="max-width: 100%;"></a></p>
+<p dir="auto">A lover of technology, computers, and the thrill of gaming, Aayush Chouhan is a true explorer in the realm of cyberspace. From his early days in game penetration testing to becoming a multifaceted developer, Aayush has always been drawn to the frontier of innovation. Starting with his foray into freelancing, he's honed his skills in programming languages and ventured into the intricate worlds of Web and Android development. His journey took an exciting turn as he embraced Three.js, diving into the captivating world of 3D graphics.</p>
+<p dir="auto">Connect with him: <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/aayushchouhan24/" rel="nofollow">Aayush's Linkedin Profile</a>
+Dive into his journey: <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">Aayush's GitHub Profile</a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Contributing</h2><a id="user-content-contributing" class="anchor" aria-label="Permalink: Contributing" href="#contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">We welcome contributions from the community to enhance and expand <a target="_blank" rel="noopener" href="https://github.com/your-repo-link">Shery.js</a>. If you encounter bugs, have feature suggestions, or want to contribute code, please check out our <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/contribution.md">contribution guidelines</a> for more information.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">License</h2><a id="user-content-license" class="anchor" aria-label="Permalink: License" href="#license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Shery.js is released under the <a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/sheryjs/blob/HEAD/license.md">MIT License</a>. Feel free to use it in both personal and commercial projects.</p>
+</article></div></main></body></html>

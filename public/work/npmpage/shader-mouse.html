@@ -1,0 +1,381 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>shader-mouse · npm</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:16px/1.6 'Source Sans 3',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+.top{height:6px;background:linear-gradient(90deg,#fb8817,#ff4b01,#c12127,#e02aff)}
+header{border-bottom:1px solid #e5e5e5;padding:14px 32px;display:flex;align-items:center;gap:18px}
+header svg{height:22px}header a.go{margin-left:auto;font:600 14px ui-monospace,monospace;color:#111;text-decoration:none;border:1px solid #ccc;padding:7px 14px;border-radius:4px}header a.go:hover{background:#f4f4f4}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 32px 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.name{grid-column:1/-1}.name h1{margin:0;font-size:28px;font-weight:600}.name .meta{font:14px ui-monospace,monospace;color:#555}.name .meta b{color:#0a7d3e;font-weight:400}
+aside h3{margin:0 0 6px;font-size:15px;color:#555;font-weight:600}aside .box{border:1px solid #ddd;border-radius:4px;padding:10px 14px;font:14px ui-monospace,monospace;margin-bottom:22px}
+aside a{color:#111;word-break:break-all}aside .item{margin-bottom:22px;font-size:15px}
+article h1,article h2{border-bottom:1px solid #eaecef;padding-bottom:.3em}article img{max-width:100%}article a{color:#cb3837}
+article code{background:#f6f8fa;padding:.2em .4em;border-radius:4px;font-size:85%}article pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}article pre code{background:none;padding:0}
+article table{border-collapse:collapse;display:block;overflow:auto}article td,article th{border:1px solid #ddd;padding:6px 12px}
+.markdown-heading .anchor{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{order:-1}}
+</style></head><body>
+<div class="top"></div><header><svg viewBox="0 0 780 250"><path fill="#231F20" d="M240,250h100v-50h100V0H240V250z M340,50h50v100h-50V50z M480,0v200h100V50h50v150h50V50h50v150h50V0H480z M0,200h100V50h50v150h50V0H0V200z"/></svg><a class="go" href="https://www.npmjs.com/package/shader-mouse" target="_blank" rel="noopener">View on npm ↗</a></header>
+<div class="wrap"><div class="name"><h1>shader-mouse</h1><div class="meta">1.0.0 • <b>Public</b> • Published 2026-02-04</div></div>
+<article><h1>shader-mouse</h1>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/c4e69ef534c8b7292b553dce44016cf9c00193be468b47ef421ba10ddb52a041/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f7368616465722d6d6f7573652f62616e6e6572"><img src="https://camo.githubusercontent.com/c4e69ef534c8b7292b553dce44016cf9c00193be468b47ef421ba10ddb52a041/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f7368616465722d6d6f7573652f62616e6e6572" alt="shader-mouse banner" data-canonical-src="https://ik.imagekit.io/technoaayush/shader-mouse/banner" style="max-width: 100%;"></a>
+</p>
+<p align="center">
+  <strong>🖱️ Mouse UV tracking for Three.js &amp; React Three Fiber</strong>
+</p>
+<p align="center">
+  <a href="https://www.npmjs.com/package/shader-mouse" target="_blank" rel="noopener" rel="nofollow"><img src="https://camo.githubusercontent.com/34232faceff70d831bbc5b3e66c78ab63a53ec7bf5bf9af99cee88226be306e0/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d73717561726526636f6c6f723d626c7565" alt="npm version" data-canonical-src="https://img.shields.io/npm/v/shader-mouse.svg?style=flat-square&amp;color=blue" style="max-width: 100%;"></a>
+  <a href="https://www.npmjs.com/package/shader-mouse" target="_blank" rel="noopener" rel="nofollow"><img src="https://camo.githubusercontent.com/b259731a71d6117f9d089fb93d1ddd40e9d5856ed75935449949d1cb4b651c43/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f646d2f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d73717561726526636f6c6f723d677265656e" alt="npm downloads" data-canonical-src="https://img.shields.io/npm/dm/shader-mouse.svg?style=flat-square&amp;color=green" style="max-width: 100%;"></a>
+  <a href="https://github.com/aayushchouhan24/shader-mouse/blob/main/LICENSE" target="_blank" rel="noopener"><img src="https://camo.githubusercontent.com/3a7229a5edd9b805a3a90e8f2792dc59e69883b00f76e4164a71ab7545a749ba/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f6c2f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d737175617265" alt="license" data-canonical-src="https://img.shields.io/npm/l/shader-mouse.svg?style=flat-square" style="max-width: 100%;"></a>
+</p>
+<hr>
+<p><code class="notranslate">shader-mouse</code> tracks pointer position as UV coordinates on 3D meshes and updates shader uniforms automatically. Create interactive GLSL effects, hover states, and click-driven visuals with <strong>accurate UV coordinates</strong> that work seamlessly across any geometry.</p>
+<h2>✨ Features</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Feature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🎯 <strong>Universal geometry support</strong></td>
+<td>Works with PlaneGeometry, SphereGeometry, BoxGeometry, TorusGeometry, and custom shapes</td>
+</tr>
+<tr>
+<td>🎨 <strong>Accurate UV mapping</strong></td>
+<td>Uses raycast intersection UV for perfect coordinate tracking on any mesh</td>
+</tr>
+<tr>
+<td>🌊 <strong>Seamless plane projection</strong></td>
+<td>Fallback system for continuous effects across multiple flat surfaces</td>
+</tr>
+<tr>
+<td>⚡ <strong>Optimized performance</strong></td>
+<td>Pointer events, cached DOMRect, pre-bound handlers, minimal recomputation</td>
+</tr>
+<tr>
+<td>🔧 <strong>Flexible uniforms</strong></td>
+<td>Auto-detects and updates <code class="notranslate">vec2</code>, <code class="notranslate">vec3</code>, <code class="notranslate">vec4</code> uniforms</td>
+</tr>
+<tr>
+<td>📱 <strong>Touch &amp; mobile ready</strong></td>
+<td>Full touch/pointer event support with passive listeners</td>
+</tr>
+<tr>
+<td>🎭 <strong>Hover &amp; click states</strong></td>
+<td>Built-in interaction detection (hover/click only when over mesh)</td>
+</tr>
+<tr>
+<td>🎨 <strong>Framework agnostic</strong></td>
+<td>Works with vanilla Three.js and React Three Fiber</td>
+</tr>
+<tr>
+<td>📦 <strong>Multi-format builds</strong></td>
+<td>ESM, CommonJS, UMD bundles + TypeScript declarations</td>
+</tr>
+<tr>
+<td>🌐 <strong>CDN ready</strong></td>
+<td>Direct browser usage via UNPKG/JSDelivr</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>📦 Installation</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> npm</span>
+npm install shader-mouse three
+
+<span class="pl-c"><span class="pl-c">#</span> yarn</span>
+yarn add shader-mouse three
+
+<span class="pl-c"><span class="pl-c">#</span> pnpm</span>
+pnpm add shader-mouse three</pre></div>
+<h3>CDN Usage (UMD)</h3>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/three@0.165.0/build/three.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/shader-mouse/dist/shader-mouse.umd.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+  <span class="pl-c">// ShaderMouse available as global</span>
+  <span class="pl-k">const</span> <span class="pl-kos">{</span> ShaderMouse <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-c1">ShaderMouse</span><span class="pl-kos">;</span>
+  <span class="pl-c">// ... use as in examples</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<h2>🚀 Quick Start (Three.js)</h2>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">scene</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Scene</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">camera</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PerspectiveCamera</span><span class="pl-kos">(</span><span class="pl-c1">75</span><span class="pl-kos">,</span> <span class="pl-s1">innerWidth</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">,</span> <span class="pl-c1">0.1</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">)</span>
+<span class="pl-s1">camera</span><span class="pl-kos">.</span><span class="pl-c1">position</span><span class="pl-kos">.</span><span class="pl-c1">z</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">renderer</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">WebGLRenderer</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">antialias</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">setSize</span><span class="pl-kos">(</span><span class="pl-s1">innerWidth</span><span class="pl-kos">,</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span>
+<span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">.</span><span class="pl-en">appendChild</span><span class="pl-kos">(</span><span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">material</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">ShaderMaterial</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">uniforms</span>: <span class="pl-kos">{</span> 
+    <span class="pl-c1">uMouse</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Vector4</span><span class="pl-kos">(</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">)</span> <span class="pl-kos">}</span> <span class="pl-c">// xy=uv, z=hover, w=click</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-c1">vertexShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    varying vec2 vUv;</span>
+<span class="pl-s">    void main() {</span>
+<span class="pl-s">      vUv = uv;</span>
+<span class="pl-s">      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span><span class="pl-kos">,</span>
+  <span class="pl-c1">fragmentShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    uniform vec4 uMouse;</span>
+<span class="pl-s">    varying vec2 vUv;</span>
+<span class="pl-s">    void main() {</span>
+<span class="pl-s">      float dist = distance(vUv, uMouse.xy);</span>
+<span class="pl-s">      float spot = smoothstep(0.3, 0.0, dist);</span>
+<span class="pl-s">      vec3 color = vec3(0.2) + vec3(spot) + vec3(0.3) * uMouse.z * spot;</span>
+<span class="pl-s">      gl_FragColor = vec4(color, 1.0);</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">mesh</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Mesh</span><span class="pl-kos">(</span><span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PlaneGeometry</span><span class="pl-kos">(</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-s1">material</span><span class="pl-kos">)</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> camera<span class="pl-kos">,</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-en">animate</span> <span class="pl-c1">=</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-en">requestAnimationFrame</span><span class="pl-kos">(</span><span class="pl-en">animate</span><span class="pl-kos">)</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">render</span><span class="pl-kos">(</span><span class="pl-s1">scene</span><span class="pl-kos">,</span> <span class="pl-s1">camera</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span>
+<span class="pl-en">animate</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<h2>⚛️ React Three Fiber</h2>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">useRef</span><span class="pl-kos">,</span> <span class="pl-s1">useEffect</span><span class="pl-kos">,</span> <span class="pl-s1">useMemo</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'react'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">Canvas</span><span class="pl-kos">,</span> <span class="pl-s1">useThree</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'@react-three/fiber'</span>
+<span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">function</span> <span class="pl-v">Plane</span><span class="pl-kos">(</span><span class="pl-kos">{</span> shaderMouse <span class="pl-kos">}</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">meshRef</span> <span class="pl-c1">=</span> <span class="pl-en">useRef</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  
+  <span class="pl-k">const</span> <span class="pl-s1">uniforms</span> <span class="pl-c1">=</span> <span class="pl-en">useMemo</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">(</span><span class="pl-kos">{</span>
+    <span class="pl-c1">uMouse</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Vector4</span><span class="pl-kos">(</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">)</span> <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-en">useEffect</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span> <span class="pl-c1">&amp;&amp;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+      <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">)</span>
+      <span class="pl-k">return</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">remove</span><span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">)</span>
+    <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-s1">shaderMouse</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-k">return</span> <span class="pl-kos">(</span>
+    <span class="pl-c1">&lt;</span><span class="pl-s1">mesh</span> <span class="pl-c1">ref</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">meshRef</span><span class="pl-kos">}</span><span class="pl-c1">&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-s1">planeGeometry</span> <span class="pl-c1">args</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-kos">[</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">]</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-s1">shaderMaterial</span> <span class="pl-c1">uniforms</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">uniforms</span><span class="pl-kos">}</span> <span class="pl-c1">vertexShader</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s">'...'</span><span class="pl-kos">}</span> <span class="pl-c1">fragmentShader</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s">'...'</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+    <span class="pl-kos">&lt;/</span><span class="pl-s1">mesh</span><span class="pl-c1">&gt;</span>
+  <span class="pl-kos">)</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">function</span> <span class="pl-v">Scene</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-kos">{</span> camera<span class="pl-kos">,</span> gl <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-en">useThree</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-k">const</span> <span class="pl-s1">shaderMouseRef</span> <span class="pl-c1">=</span> <span class="pl-en">useRef</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+
+  <span class="pl-en">useEffect</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">gl</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span><span class="pl-kos">,</span> camera <span class="pl-kos">}</span><span class="pl-kos">)</span>
+    <span class="pl-k">return</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">?.</span><span class="pl-en">dispose</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-s1">camera</span><span class="pl-kos">,</span> <span class="pl-s1">gl</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-k">return</span> <span class="pl-c1">&lt;</span><span class="pl-v">Plane</span> <span class="pl-c1">shaderMouse</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">export</span> <span class="pl-k">default</span> <span class="pl-k">function</span> <span class="pl-v">App</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">return</span> <span class="pl-kos">(</span>
+    <span class="pl-c1">&lt;</span><span class="pl-v">Canvas</span> <span class="pl-c1">camera</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-kos">{</span> <span class="pl-c1">position</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">3</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">}</span><span class="pl-c1">&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-v">Scene</span> <span class="pl-kos">/&gt;</span>
+    <span class="pl-kos">&lt;/</span><span class="pl-v">Canvas</span><span class="pl-c1">&gt;</span>
+  <span class="pl-kos">)</span>
+<span class="pl-kos">}</span></pre></div>
+<h2>📖 API Reference</h2>
+<h3>Constructor Options</h3>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">interface</span> <span class="pl-smi">ShaderMouseOptions</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">domElement</span>?: <span class="pl-smi">HTMLElement</span>  <span class="pl-c">// Target element (default: document.body)</span>
+  <span class="pl-c1">camera</span>: <span class="pl-smi">Camera</span>           <span class="pl-c">// Three.js camera (required)</span>
+  <span class="pl-c1">autoUpdate</span>?: <span class="pl-smi">boolean</span>     <span class="pl-c">// Auto-update on RAF (default: true)</span>
+<span class="pl-kos">}</span></pre></div>
+<h3>ShaderMouse Methods</h3>
+<h4><code class="notranslate">add(object: Object3D, uniformName?: string): this</code></h4>
+<p>Adds a mesh to mouse tracking.</p>
+<ul>
+<li><code class="notranslate">object</code>: Three.js Object3D (mesh)</li>
+<li><code class="notranslate">uniformName</code>: Shader uniform name (default: "uMouse")</li>
+</ul>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s">'uMousePosition'</span><span class="pl-kos">)</span></pre></div>
+<h4><code class="notranslate">remove(object: Object3D): this</code></h4>
+<p>Removes a mesh from mouse tracking.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">remove</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span></pre></div>
+<h4><code class="notranslate">update(): void</code></h4>
+<p>Manually update all tracked objects (only needed if <code class="notranslate">autoUpdate: false</code>).</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">update</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<h4><code class="notranslate">getState(object: Object3D): MouseState | null</code></h4>
+<p>Get current mouse state for specific object.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">const</span> <span class="pl-s1">state</span> <span class="pl-c1">=</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">getState</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+<span class="pl-c">// { uv: Vector2, isHover: boolean, isPressed: boolean }</span></pre></div>
+<h4><code class="notranslate">resize(): void</code></h4>
+<p>Update cached DOM element bounds (call on window resize).</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-en">addEventListener</span><span class="pl-kos">(</span><span class="pl-s">'resize'</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">resize</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span></pre></div>
+<h4><code class="notranslate">dispose(): void</code></h4>
+<p>Clean up resources and remove event listeners.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">dispose</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<h3>Properties</h3>
+<h4><code class="notranslate">enabled: boolean</code></h4>
+<p>Enable/disable mouse tracking.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-c1">enabled</span> <span class="pl-c1">=</span> <span class="pl-c1">false</span> <span class="pl-c">// Pause tracking</span></pre></div>
+<h4><code class="notranslate">camera: Camera</code></h4>
+<p>Get/set active camera.</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-c1">camera</span> <span class="pl-c1">=</span> <span class="pl-s1">newCamera</span></pre></div>
+<h2>🎨 Uniform Types</h2>
+<p>The library automatically detects and updates different uniform types:</p>
+<h3><code class="notranslate">vec2</code> - UV Only</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-k">uniform</span> <span class="pl-k">vec2</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v</span></pre></div>
+<h3><code class="notranslate">vec3</code> - UV + State</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-k">uniform</span> <span class="pl-k">vec3</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v, z=state (0=none, 0.5=hover, 1=click)</span></pre></div>
+<h3><code class="notranslate">vec4</code> - UV + Hover + Click</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v, z=hover, w=click</span></pre></div>
+<h2>🎮 Interactive Examples</h2>
+<h3>Spotlight Effect</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(vUv, uMouse.xy);
+  <span class="pl-k">float</span> spotlight <span class="pl-k">=</span> <span class="pl-c1">smoothstep</span>(<span class="pl-c1">0.3</span>, <span class="pl-c1">0.0</span>, dist);
+  
+  <span class="pl-k">vec3</span> color <span class="pl-k">=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.1</span>);
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.5</span>) <span class="pl-k">*</span> spotlight;
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.3</span>) <span class="pl-k">*</span> uMouse.z <span class="pl-k">*</span> spotlight; <span class="pl-c"><span class="pl-c">//</span> Hover glow</span>
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">1.0</span>) <span class="pl-k">*</span> uMouse.w <span class="pl-k">*</span> spotlight; <span class="pl-c"><span class="pl-c">//</span> Click flash</span>
+  
+  <span class="pl-c1">gl_FragColor</span> <span class="pl-k">=</span> <span class="pl-k">vec4</span>(color, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<h3>Ripple Effect</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">uniform</span> <span class="pl-k">float</span> uTime;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(vUv, uMouse.xy);
+  <span class="pl-k">float</span> ripple <span class="pl-k">=</span> <span class="pl-c1">sin</span>(dist <span class="pl-k">*</span> <span class="pl-c1">20.0</span> <span class="pl-k">-</span> uTime <span class="pl-k">*</span> <span class="pl-c1">5.0</span>) <span class="pl-k">*</span> <span class="pl-c1">0.5</span> <span class="pl-k">+</span> <span class="pl-c1">0.5</span>;
+  
+  <span class="pl-k">vec3</span> color <span class="pl-k">=</span> <span class="pl-k">vec3</span>(ripple <span class="pl-k">*</span> uMouse.z); <span class="pl-c"><span class="pl-c">//</span> Only show on hover</span>
+  <span class="pl-c1">gl_FragColor</span> <span class="pl-k">=</span> <span class="pl-k">vec4</span>(color, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<h3>Displacement Effect</h3>
+<div class="highlight highlight-source-glsl"><pre class="notranslate"><span class="pl-c"><span class="pl-c">//</span> Vertex Shader</span>
+<span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  vUv <span class="pl-k">=</span> uv;
+  
+  <span class="pl-k">vec3</span> pos <span class="pl-k">=</span> position;
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(uv, uMouse.xy);
+  <span class="pl-k">float</span> displacement <span class="pl-k">=</span> <span class="pl-c1">smoothstep</span>(<span class="pl-c1">0.3</span>, <span class="pl-c1">0.0</span>, dist) <span class="pl-k">*</span> uMouse.w; <span class="pl-c"><span class="pl-c">//</span> On click</span>
+  pos.z <span class="pl-k">+=</span> displacement <span class="pl-k">*</span> <span class="pl-c1">0.5</span>;
+  
+  <span class="pl-c1">gl_Position</span> <span class="pl-k">=</span> projectionMatrix <span class="pl-k">*</span> modelViewMatrix <span class="pl-k">*</span> <span class="pl-k">vec4</span>(pos, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<h2>🏗️ Advanced Usage</h2>
+<h3>Multiple Meshes</h3>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> camera<span class="pl-kos">,</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-c">// Different uniform names</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh1</span><span class="pl-kos">,</span> <span class="pl-s">'uMouse'</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh2</span><span class="pl-kos">,</span> <span class="pl-s">'uPointer'</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh3</span><span class="pl-kos">,</span> <span class="pl-s">'uCursor'</span><span class="pl-kos">)</span></pre></div>
+<h3>Manual Updates</h3>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> 
+  camera<span class="pl-kos">,</span> 
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span><span class="pl-kos">,</span>
+  <span class="pl-c1">autoUpdate</span>: <span class="pl-c1">false</span> <span class="pl-c">// Disable auto-update</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-c">// Manual control in render loop</span>
+<span class="pl-k">function</span> <span class="pl-en">animate</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">update</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">render</span><span class="pl-kos">(</span><span class="pl-s1">scene</span><span class="pl-kos">,</span> <span class="pl-s1">camera</span><span class="pl-kos">)</span>
+  <span class="pl-en">requestAnimationFrame</span><span class="pl-kos">(</span><span class="pl-s1">animate</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span></pre></div>
+<h3>Custom DOM Element</h3>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-k">const</span> <span class="pl-s1">canvas</span> <span class="pl-c1">=</span> <span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-en">getElementById</span><span class="pl-kos">(</span><span class="pl-s">'my-canvas'</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> 
+  camera<span class="pl-kos">,</span> 
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span> <span class="pl-c">// Custom target</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<h3>Geometry Support</h3>
+<p>Works with any Three.js geometry:</p>
+<div class="highlight highlight-source-js"><pre class="notranslate"><span class="pl-c">// All supported</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PlaneGeometry</span><span class="pl-kos">(</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">)</span>      <span class="pl-c">// ✅ Any size</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">SphereGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">32</span><span class="pl-kos">,</span> <span class="pl-c1">16</span><span class="pl-kos">)</span> <span class="pl-c">// ✅ Curved surfaces  </span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">BoxGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">)</span>      <span class="pl-c">// ✅ Multiple faces</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">TorusGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">0.3</span><span class="pl-kos">)</span>     <span class="pl-c">// ✅ Complex shapes</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">CylinderGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">)</span> <span class="pl-c">// ✅ Custom geo</span></pre></div>
+<h2>🔧 TypeScript Support</h2>
+<p>Full TypeScript support with exported types:</p>
+<div class="highlight highlight-source-ts"><pre class="notranslate"><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">ShaderMouseOptions</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">MouseState</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">TrackedObject</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">options</span>: <span class="pl-smi">ShaderMouseOptions</span> <span class="pl-c1">=</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">camera</span>: <span class="pl-s1">myCamera</span><span class="pl-kos">,</span>
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">myCanvas</span><span class="pl-kos">,</span>
+  <span class="pl-c1">autoUpdate</span>: <span class="pl-c1">true</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-s1">options</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">state</span>: <span class="pl-smi">MouseState</span> <span class="pl-c1">=</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">getState</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span><span class="pl-c1">!</span></pre></div>
+<h2>⚡ Performance Tips</h2>
+<ol>
+<li><strong>Use pointer events</strong>: Built-in for better mobile performance</li>
+<li><strong>Cached DOM rect</strong>: Automatically cached, manually update with <code class="notranslate">resize()</code></li>
+<li><strong>Disable auto-update</strong>: Use <code class="notranslate">autoUpdate: false</code> for manual control</li>
+<li><strong>Limit tracked objects</strong>: Only add meshes that need mouse interaction</li>
+<li><strong>Passive listeners</strong>: All events use <code class="notranslate">{ passive: true }</code></li>
+</ol>
+<h2>📁 Example Projects</h2>
+<p>Check the <code class="notranslate">examples/</code> folder:</p>
+<ul>
+<li><a href="examples/vanilla"><code class="notranslate">examples/vanilla/</code></a> - Three.js + Vite</li>
+<li><a href="examples/react"><code class="notranslate">examples/react/</code></a> - React Three Fiber + Vite</li>
+</ul>
+<p>To run examples:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c1">cd</span> examples/vanilla <span class="pl-k">&amp;&amp;</span> npm install <span class="pl-k">&amp;&amp;</span> npm run dev
+<span class="pl-c"><span class="pl-c">#</span> or</span>
+<span class="pl-c1">cd</span> examples/react <span class="pl-k">&amp;&amp;</span> npm install <span class="pl-k">&amp;&amp;</span> npm run dev</pre></div>
+<h2>🤝 Contributing</h2>
+<p>Contributions are welcome! Feel free to:</p>
+<ol>
+<li>Fork the repository</li>
+<li>Create a feature branch (<code class="notranslate">git checkout -b feature/amazing-feature</code>)</li>
+<li>Commit your changes (<code class="notranslate">git commit -m 'Add amazing feature'</code>)</li>
+<li>Push to the branch (<code class="notranslate">git push origin feature/amazing-feature</code>)</li>
+<li>Open a Pull Request</li>
+</ol>
+<h2>📄 License</h2>
+<p>MIT © <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">Aayush Chouhan</a></p>
+<h2>🌟 Author</h2>
+<markdown-accessiblity-table><table role="table">
+  <tbody><tr>
+    <td align="center">
+      <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener">
+        <img src="https://camo.githubusercontent.com/db432448740f631bb1ac393dcec605a0141a5845912cacab54200da32e04f221/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d323536" width="100px;" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=256" style="max-width: 100%;">
+        <br>
+        <sub><b>Aayush Chouhan</b></sub>
+      </a>
+      <br>
+      <a href="https://www.instagram.com/aayushchouhan_24/" target="_blank" rel="noopener" title="Instagram" rel="nofollow"><img src="https://camo.githubusercontent.com/87a753dca7c1a196f32cb5889f885a5f214632ae04afffd91ad7ecfaaa9ea490/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d496e7374616772616d2d4534343035463f7374796c653d666c61742d737175617265266c6f676f3d696e7374616772616d266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-Instagram-E4405F?style=flat-square&amp;logo=instagram&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a href="https://www.linkedin.com/in/aayushchouhan24/" target="_blank" rel="noopener" title="LinkedIn" rel="nofollow"><img src="https://camo.githubusercontent.com/9f61fc172094927a3e7f2d1b5a35a80ffdb5504be88db26f0d095ce5c9f80241/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4c696e6b6564496e2d3030373742353f7374796c653d666c61742d737175617265266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-LinkedIn-0077B5?style=flat-square&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a href="https://github.com/aayushchouhan24" target="_blank" rel="noopener" title="GitHub"><img src="https://camo.githubusercontent.com/1c6e96f6dc79b59b37db3e47e8b2a6a68b64f132b3536bf39c61304b96e80056/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4769744875622d3138313731373f7374796c653d666c61742d737175617265266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a>
+    </td>
+  </tr>
+</tbody></table></markdown-accessiblity-table>
+<hr>
+<p align="center">
+  Built with ❤️ using
+  <a href="https://vite.dev/" target="_blank" rel="noopener" rel="nofollow">Vite</a> •
+  <a href="https://threejs.org/" target="_blank" rel="noopener" rel="nofollow">Three.js</a> •
+  <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener" rel="nofollow">TypeScript</a>
+</p></article><aside><h3>Install</h3><div class="box">&gt; npm i shader-mouse</div><h3>Repository</h3><div class="item"><a href="https://github.com/aayushchouhan24/shader-mouse" target="_blank" rel="noopener">github.com/aayushchouhan24/shader-mouse</a></div><h3>Version</h3><div class="item">1.0.0</div><h3>License</h3><div class="item">MIT</div></aside></div></body></html>

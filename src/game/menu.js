@@ -1,0 +1,98 @@
+// The menus that stop the game: pause, options and statistics, laid out like Minecraft's.
+import { lying, point } from './lying.js'
+import { createBook } from './book.js'
+import { S, reset, set } from './settings.js'
+
+const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
+/** Which menu Esc leads back to. */
+export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
+
+export async function fullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen()
+  await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+  await navigator.keyboard?.lock?.(['Escape'])   // so Esc opens our menu instead of leaving the full screen
+}
+
+/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. */
+export function createMenu(go, game, touch) {
+  const button = (text, act, wide) => { const b = make('button', wide ? 'wide' : '', text); b.onclick = () => { game.sfx('click', 0.6); act(b) }; return b }
+  const slider = (key, text, min, max, wide) => {
+    const input = Object.assign(make('input'), { type: 'range', min, max, value: S[key] }), label = make('span'), say = () => { label.textContent = text(S[key]); input.ariaLabel = label.textContent }
+    input.oninput = () => { set(key, +input.value); say() }
+    input.onchange = () => game.sfx('click', 0.6)
+    // on a picture that lies on its side browsers read a finger along the wrong edge
+    const drag = e => {
+      if (!lying() || e.type === 'pointermove' && !input.hasPointerCapture(e.pointerId)) return
+      e.preventDefault(); input.setPointerCapture(e.pointerId)
+      const r = input.getBoundingClientRect(), [a] = point(r.right, r.top), [x] = point(e.clientX, e.clientY)
+      input.value = min + (max - min) * (x - a) / r.height
+      input.oninput()
+    }
+    input.onpointerdown = input.onpointermove = drag
+    say()
+    return make('label', wide ? 'slide wide' : 'slide', input, label)
+  }
+  const cycle = (key, text, choices) => {   // choices: [value, name]
+    const at = () => Math.max(0, choices.findIndex(([v]) => v === S[key])), say = b => { b.textContent = `${text}: ${choices[at()][1]}` }
+    const b = button('', b => { set(key, choices[(at() + 1) % choices.length][0]); say(b) })
+    say(b)
+    return b
+  }
+  const ON = [[true, 'ON'], [false, 'OFF']], percent = name => v => `${name}: ${v ? `${v}%` : 'OFF'}`
+  const full = () => document.fullscreenEnabled ? [button(`Fullscreen: ${document.fullscreenElement ? 'ON' : 'OFF'}`, () => fullscreen().catch(() => {}))] : []
+  const table = rows => make('dl', 'wide', ...rows.flatMap(([a, b]) => [make('dt', '', a), make('dd', '', b)]))
+  const time = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(n => String(n).padStart(2, '0')).join(':')
+  const shared = () => game.link.where === 'shared', left = () => { const m = Math.max(0, Math.ceil((game.resetAt - performance.now()) / 60e3)); return `${Math.floor(m / 60)}h ${m % 60}m` }
+  const book = createBook(go, game, touch)
+  /** Who we are: with an ID and a password or with Google our things are ours on every device. */
+  const account = () => {
+    const { as, google, nonce } = game.link.me, note = make('p', 'wide note'), field = (name, more) => Object.assign(make('input'), { placeholder: name, ariaLabel: name, required: true, ...more })
+    note.role = 'status'
+    if (!shared()) return [make('p', 'wide', 'The shared world is asleep. You can log in when it is awake.')]
+    if (as) {
+      const text = field('Your name', { value: game.name, maxLength: 16, pattern: '[A-Za-z0-9_ ]{2,16}', title: 'Two to sixteen letters or numbers' }), form = make('form', 'write wide', text)
+      form.onsubmit = e => { e.preventDefault(); game.link.name(text.value.trim()); go('pause') }
+      return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}`), form, button('Save Name', () => form.requestSubmit()), button('Log Out', () => { go(); game.link.send(['account', 'out']) })]
+    }
+    const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', minLength: 8, maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
+    let kind = 'in'
+    const ask = (...what) => { note.textContent = 'One moment...'; game.link.send(['account', ...what]) }, enter = as => () => { kind = as; pass.autocomplete = as === 'new' ? 'new-password' : 'current-password'; form.requestSubmit() }
+    game.refused = text => { note.textContent = text }
+    form.onsubmit = e => { e.preventDefault(); ask(kind, id.value.trim(), pass.value) }
+    form.append(Object.assign(make('button'), { hidden: true }))   // Enter logs in
+    const list = [make('p', 'wide', 'Without an account your things are kept only in this browser. With one you have them on every device. A new one takes along what you carry now.'), form, button('Log In', enter('in')), button('Create Account', enter('new')), note]
+    if (google) {
+      const box = make('div', 'wide google'), draw = () => { window.google.accounts.id.initialize({ client_id: google, nonce, callback: r => ask('google', r.credential) }); window.google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', text: 'continue_with' }) }
+      if (window.google?.accounts) setTimeout(draw); else document.head.append(Object.assign(make('script'), { src: 'https://accounts.google.com/gsi/client', async: true, onload: draw, onerror() { box.textContent = 'Google cannot be reached' } }))
+      list.push(box)
+    }
+    if (!touch) setTimeout(() => id.focus(), 20)
+    return list
+  }
+  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', 'Choose a place to go there, or follow the yellow road.'), button('Close', () => go()))) }
+  const PAGES = {
+    pause: ['Game Menu', () => [
+      make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : 'Your own world. This browser keeps it'),
+      button('Back to Game', () => go(), true), ...(game.link.ready && !shared() ? [button('Join the Shared World', () => { go(); game.link.join() }, true)] : []),
+      ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
+      button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
+      button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true),
+    ]],
+    account: ['Account', account],
+    options: ['Options', () => [
+      slider('fov', v => `FOV: ${v === 70 ? 'Normal' : v === 110 ? 'Quake Pro' : v}`, 30, 110), shared() ? Object.assign(button('Difficulty: Normal', () => {}), { disabled: true, title: 'The shared world has one for everybody' }) : cycle('difficulty', 'Difficulty', [[0, 'Peaceful'], [1, 'Easy'], [2, 'Normal'], [3, 'Hard']]),
+      button('Sounds...', () => go('sounds')), button('Video Settings...', () => go('video')), button('Controls...', () => go('controls')), button('Statistics', () => go('stats')), ...full(),
+    ]],
+    sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Voice Chat: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
+    video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
+    controls: ['Controls', () => [
+      slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), cycle('hop', 'Auto-Jump', ON),
+      ...(touch ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(touch ? THUMBS : KEYS),
+      button('Reset All Options', () => { reset(); go('controls') }, true),
+    ]],
+    stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],
+  }
+  return what => { if (what === 'chart') return chart(); if (book[what]) return book[what](); const [title, parts] = PAGES[what]; return make('div', 'menu', make('h2', '', title), ...parts(), ...(BACK[what] ? [button('Done', () => go(BACK[what]), true)] : [])) }
+}

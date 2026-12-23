@@ -1,0 +1,556 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>shader-mouse · README</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#010409;border-bottom:1px solid #30363d;font:600 14px ui-monospace,monospace;z-index:1}
+.bar a{color:#e6edf3;text-decoration:none;border:1px solid #30363d;padding:6px 12px;border-radius:6px}.bar a:hover{background:#21262d}
+main{max-width:900px;margin:0 auto;padding:32px 24px 80px}
+a{color:#4493f8}img{max-width:100%}h1,h2{border-bottom:1px solid #30363d;padding-bottom:.3em}
+code{background:#6e768166;padding:.2em .4em;border-radius:6px;font-size:85%}pre{background:#161b22;padding:16px;border-radius:6px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid #30363d;padding:6px 13px}tr:nth-child(2n){background:#161b22}
+blockquote{margin:0;padding:0 1em;color:#9198a1;border-left:.25em solid #30363d}hr{border:0;height:1px;background:#30363d}
+.markdown-heading .anchor{display:none}
+</style></head><body><div class="bar"><span>Aayushchouhan24 / shader-mouse</span><a href="https://github.com/Aayushchouhan24/shader-mouse" target="_blank" rel="noopener">View on GitHub ↗</a></div><main><div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">shader-mouse</h1><a id="user-content-shader-mouse" class="anchor" aria-label="Permalink: shader-mouse" href="#shader-mouse"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener" target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/c4e69ef534c8b7292b553dce44016cf9c00193be468b47ef421ba10ddb52a041/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f7368616465722d6d6f7573652f62616e6e6572"><img src="https://camo.githubusercontent.com/c4e69ef534c8b7292b553dce44016cf9c00193be468b47ef421ba10ddb52a041/68747470733a2f2f696b2e696d6167656b69742e696f2f746563686e6f6161797573682f7368616465722d6d6f7573652f62616e6e6572" alt="shader-mouse banner" data-canonical-src="https://ik.imagekit.io/technoaayush/shader-mouse/banner" style="max-width: 100%;"></a>
+</p>
+<p align="center" dir="auto">
+  <strong>🖱️ Mouse UV tracking for Three.js &amp; React Three Fiber</strong>
+</p>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener" href="https://www.npmjs.com/package/shader-mouse" rel="nofollow"><img src="https://camo.githubusercontent.com/34232faceff70d831bbc5b3e66c78ab63a53ec7bf5bf9af99cee88226be306e0/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f762f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d73717561726526636f6c6f723d626c7565" alt="npm version" data-canonical-src="https://img.shields.io/npm/v/shader-mouse.svg?style=flat-square&amp;color=blue" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener" href="https://www.npmjs.com/package/shader-mouse" rel="nofollow"><img src="https://camo.githubusercontent.com/b259731a71d6117f9d089fb93d1ddd40e9d5856ed75935449949d1cb4b651c43/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f646d2f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d73717561726526636f6c6f723d677265656e" alt="npm downloads" data-canonical-src="https://img.shields.io/npm/dm/shader-mouse.svg?style=flat-square&amp;color=green" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24/shader-mouse/blob/main/LICENSE"><img src="https://camo.githubusercontent.com/3a7229a5edd9b805a3a90e8f2792dc59e69883b00f76e4164a71ab7545a749ba/68747470733a2f2f696d672e736869656c64732e696f2f6e706d2f6c2f7368616465722d6d6f7573652e7376673f7374796c653d666c61742d737175617265" alt="license" data-canonical-src="https://img.shields.io/npm/l/shader-mouse.svg?style=flat-square" style="max-width: 100%;"></a>
+</p>
+<hr>
+<p dir="auto"><code>shader-mouse</code> tracks pointer position as UV coordinates on 3D meshes and updates shader uniforms automatically. Create interactive GLSL effects, hover states, and click-driven visuals with <strong>accurate UV coordinates</strong> that work seamlessly across any geometry.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">✨ Features</h2><a id="user-content--features" class="anchor" aria-label="Permalink: ✨ Features" href="#-features"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🎯 <strong>Universal geometry support</strong></td>
+<td>Works with PlaneGeometry, SphereGeometry, BoxGeometry, TorusGeometry, and custom shapes</td>
+</tr>
+<tr>
+<td>🎨 <strong>Accurate UV mapping</strong></td>
+<td>Uses raycast intersection UV for perfect coordinate tracking on any mesh</td>
+</tr>
+<tr>
+<td>🌊 <strong>Seamless plane projection</strong></td>
+<td>Fallback system for continuous effects across multiple flat surfaces</td>
+</tr>
+<tr>
+<td>⚡ <strong>Optimized performance</strong></td>
+<td>Pointer events, cached DOMRect, pre-bound handlers, minimal recomputation</td>
+</tr>
+<tr>
+<td>🔧 <strong>Flexible uniforms</strong></td>
+<td>Auto-detects and updates <code>vec2</code>, <code>vec3</code>, <code>vec4</code> uniforms</td>
+</tr>
+<tr>
+<td>📱 <strong>Touch &amp; mobile ready</strong></td>
+<td>Full touch/pointer event support with passive listeners</td>
+</tr>
+<tr>
+<td>🎭 <strong>Hover &amp; click states</strong></td>
+<td>Built-in interaction detection (hover/click only when over mesh)</td>
+</tr>
+<tr>
+<td>🎨 <strong>Framework agnostic</strong></td>
+<td>Works with vanilla Three.js and React Three Fiber</td>
+</tr>
+<tr>
+<td>📦 <strong>Multi-format builds</strong></td>
+<td>ESM, CommonJS, UMD bundles + TypeScript declarations</td>
+</tr>
+<tr>
+<td>🌐 <strong>CDN ready</strong></td>
+<td>Direct browser usage via UNPKG/JSDelivr</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📦 Installation</h2><a id="user-content--installation" class="anchor" aria-label="Permalink: 📦 Installation" href="#-installation"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="# npm
+npm install shader-mouse three
+
+# yarn
+yarn add shader-mouse three
+
+# pnpm
+pnpm add shader-mouse three"><pre><span class="pl-c"><span class="pl-c">#</span> npm</span>
+npm install shader-mouse three
+
+<span class="pl-c"><span class="pl-c">#</span> yarn</span>
+yarn add shader-mouse three
+
+<span class="pl-c"><span class="pl-c">#</span> pnpm</span>
+pnpm add shader-mouse three</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">CDN Usage (UMD)</h3><a id="user-content-cdn-usage-umd" class="anchor" aria-label="Permalink: CDN Usage (UMD)" href="#cdn-usage-umd"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-text-html-basic notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="&lt;script src=&quot;https://unpkg.com/three@0.165.0/build/three.min.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;https://unpkg.com/shader-mouse/dist/shader-mouse.umd.js&quot;&gt;&lt;/script&gt;
+
+&lt;script&gt;
+  // ShaderMouse available as global
+  const { ShaderMouse } = window.ShaderMouse;
+  // ... use as in examples
+&lt;/script&gt;"><pre><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/three@0.165.0/build/three.min.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">src</span>="<span class="pl-s">https://unpkg.com/shader-mouse/dist/shader-mouse.umd.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+
+<span class="pl-kos">&lt;</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span>
+  <span class="pl-c">// ShaderMouse available as global</span>
+  <span class="pl-k">const</span> <span class="pl-kos">{</span> ShaderMouse <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-c1">ShaderMouse</span><span class="pl-kos">;</span>
+  <span class="pl-c">// ... use as in examples</span>
+<span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🚀 Quick Start (Three.js)</h2><a id="user-content--quick-start-threejs" class="anchor" aria-label="Permalink: 🚀 Quick Start (Three.js)" href="#-quick-start-threejs"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import * as THREE from 'three'
+import { ShaderMouse } from 'shader-mouse'
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 100)
+camera.position.z = 3
+
+const renderer = new THREE.WebGLRenderer({ antialias: true })
+renderer.setSize(innerWidth, innerHeight)
+document.body.appendChild(renderer.domElement)
+
+const material = new THREE.ShaderMaterial({
+  uniforms: { 
+    uMouse: { value: new THREE.Vector4(0, 0, 0, 0) } // xy=uv, z=hover, w=click
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec4 uMouse;
+    varying vec2 vUv;
+    void main() {
+      float dist = distance(vUv, uMouse.xy);
+      float spot = smoothstep(0.3, 0.0, dist);
+      vec3 color = vec3(0.2) + vec3(spot) + vec3(0.3) * uMouse.z * spot;
+      gl_FragColor = vec4(color, 1.0);
+    }
+  `
+})
+
+const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+scene.add(mesh)
+
+const shaderMouse = new ShaderMouse({ camera, domElement: renderer.domElement })
+shaderMouse.add(mesh)
+
+const animate = () =&gt; {
+  requestAnimationFrame(animate)
+  renderer.render(scene, camera)
+}
+animate()"><pre><span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">scene</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Scene</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">camera</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PerspectiveCamera</span><span class="pl-kos">(</span><span class="pl-c1">75</span><span class="pl-kos">,</span> <span class="pl-s1">innerWidth</span> <span class="pl-c1">/</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">,</span> <span class="pl-c1">0.1</span><span class="pl-kos">,</span> <span class="pl-c1">100</span><span class="pl-kos">)</span>
+<span class="pl-s1">camera</span><span class="pl-kos">.</span><span class="pl-c1">position</span><span class="pl-kos">.</span><span class="pl-c1">z</span> <span class="pl-c1">=</span> <span class="pl-c1">3</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">renderer</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">WebGLRenderer</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">antialias</span>: <span class="pl-c1">true</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">setSize</span><span class="pl-kos">(</span><span class="pl-s1">innerWidth</span><span class="pl-kos">,</span> <span class="pl-s1">innerHeight</span><span class="pl-kos">)</span>
+<span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-c1">body</span><span class="pl-kos">.</span><span class="pl-en">appendChild</span><span class="pl-kos">(</span><span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">material</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">ShaderMaterial</span><span class="pl-kos">(</span><span class="pl-kos">{</span>
+  <span class="pl-c1">uniforms</span>: <span class="pl-kos">{</span> 
+    <span class="pl-c1">uMouse</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Vector4</span><span class="pl-kos">(</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">)</span> <span class="pl-kos">}</span> <span class="pl-c">// xy=uv, z=hover, w=click</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span>
+  <span class="pl-c1">vertexShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    varying vec2 vUv;</span>
+<span class="pl-s">    void main() {</span>
+<span class="pl-s">      vUv = uv;</span>
+<span class="pl-s">      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span><span class="pl-kos">,</span>
+  <span class="pl-c1">fragmentShader</span>: <span class="pl-s">`</span>
+<span class="pl-s">    uniform vec4 uMouse;</span>
+<span class="pl-s">    varying vec2 vUv;</span>
+<span class="pl-s">    void main() {</span>
+<span class="pl-s">      float dist = distance(vUv, uMouse.xy);</span>
+<span class="pl-s">      float spot = smoothstep(0.3, 0.0, dist);</span>
+<span class="pl-s">      vec3 color = vec3(0.2) + vec3(spot) + vec3(0.3) * uMouse.z * spot;</span>
+<span class="pl-s">      gl_FragColor = vec4(color, 1.0);</span>
+<span class="pl-s">    }</span>
+<span class="pl-s">  `</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">mesh</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Mesh</span><span class="pl-kos">(</span><span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PlaneGeometry</span><span class="pl-kos">(</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-s1">material</span><span class="pl-kos">)</span>
+<span class="pl-s1">scene</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> camera<span class="pl-kos">,</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+
+<span class="pl-k">const</span> <span class="pl-en">animate</span> <span class="pl-c1">=</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+  <span class="pl-en">requestAnimationFrame</span><span class="pl-kos">(</span><span class="pl-en">animate</span><span class="pl-kos">)</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">render</span><span class="pl-kos">(</span><span class="pl-s1">scene</span><span class="pl-kos">,</span> <span class="pl-s1">camera</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span>
+<span class="pl-en">animate</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">⚛️ React Three Fiber</h2><a id="user-content-️-react-three-fiber" class="anchor" aria-label="Permalink: ⚛️ React Three Fiber" href="#️-react-three-fiber"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import { useRef, useEffect, useMemo } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { ShaderMouse } from 'shader-mouse'
+
+function Plane({ shaderMouse }) {
+  const meshRef = useRef()
+  
+  const uniforms = useMemo(() =&gt; ({
+    uMouse: { value: new THREE.Vector4(0, 0, 0, 0) }
+  }), [])
+
+  useEffect(() =&gt; {
+    if (meshRef.current &amp;&amp; shaderMouse) {
+      shaderMouse.add(meshRef.current)
+      return () =&gt; shaderMouse.remove(meshRef.current)
+    }
+  }, [shaderMouse])
+
+  return (
+    &lt;mesh ref={meshRef}&gt;
+      &lt;planeGeometry args={[2, 2]} /&gt;
+      &lt;shaderMaterial uniforms={uniforms} vertexShader={'...'} fragmentShader={'...'} /&gt;
+    &lt;/mesh&gt;
+  )
+}
+
+function Scene() {
+  const { camera, gl } = useThree()
+  const shaderMouseRef = useRef()
+
+  useEffect(() =&gt; {
+    shaderMouseRef.current = new ShaderMouse({ domElement: gl.domElement, camera })
+    return () =&gt; shaderMouseRef.current?.dispose()
+  }, [camera, gl])
+
+  return &lt;Plane shaderMouse={shaderMouseRef.current} /&gt;
+}
+
+export default function App() {
+  return (
+    &lt;Canvas camera={{ position: [0, 0, 3] }}&gt;
+      &lt;Scene /&gt;
+    &lt;/Canvas&gt;
+  )
+}"><pre><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-s1">useRef</span><span class="pl-kos">,</span> <span class="pl-s1">useEffect</span><span class="pl-kos">,</span> <span class="pl-s1">useMemo</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'react'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">Canvas</span><span class="pl-kos">,</span> <span class="pl-s1">useThree</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'@react-three/fiber'</span>
+<span class="pl-k">import</span> <span class="pl-c1">*</span> <span class="pl-k">as</span> <span class="pl-c1">THREE</span> <span class="pl-k">from</span> <span class="pl-s">'three'</span>
+<span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">function</span> <span class="pl-v">Plane</span><span class="pl-kos">(</span><span class="pl-kos">{</span> shaderMouse <span class="pl-kos">}</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-s1">meshRef</span> <span class="pl-c1">=</span> <span class="pl-en">useRef</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  
+  <span class="pl-k">const</span> <span class="pl-s1">uniforms</span> <span class="pl-c1">=</span> <span class="pl-en">useMemo</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">(</span><span class="pl-kos">{</span>
+    <span class="pl-c1">uMouse</span>: <span class="pl-kos">{</span> <span class="pl-c1">value</span>: <span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">Vector4</span><span class="pl-kos">(</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">)</span> <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">)</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-en">useEffect</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-k">if</span> <span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span> <span class="pl-c1">&amp;&amp;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+      <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">)</span>
+      <span class="pl-k">return</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">remove</span><span class="pl-kos">(</span><span class="pl-s1">meshRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">)</span>
+    <span class="pl-kos">}</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-s1">shaderMouse</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-k">return</span> <span class="pl-kos">(</span>
+    <span class="pl-c1">&lt;</span><span class="pl-s1">mesh</span> <span class="pl-c1">ref</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">meshRef</span><span class="pl-kos">}</span><span class="pl-c1">&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-s1">planeGeometry</span> <span class="pl-c1">args</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-kos">[</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">]</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-s1">shaderMaterial</span> <span class="pl-c1">uniforms</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">uniforms</span><span class="pl-kos">}</span> <span class="pl-c1">vertexShader</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s">'...'</span><span class="pl-kos">}</span> <span class="pl-c1">fragmentShader</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s">'...'</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+    <span class="pl-kos">&lt;/</span><span class="pl-s1">mesh</span><span class="pl-c1">&gt;</span>
+  <span class="pl-kos">)</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">function</span> <span class="pl-v">Scene</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">const</span> <span class="pl-kos">{</span> camera<span class="pl-kos">,</span> gl <span class="pl-kos">}</span> <span class="pl-c1">=</span> <span class="pl-en">useThree</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-k">const</span> <span class="pl-s1">shaderMouseRef</span> <span class="pl-c1">=</span> <span class="pl-en">useRef</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+
+  <span class="pl-en">useEffect</span><span class="pl-kos">(</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-kos">{</span>
+    <span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">gl</span><span class="pl-kos">.</span><span class="pl-c1">domElement</span><span class="pl-kos">,</span> camera <span class="pl-kos">}</span><span class="pl-kos">)</span>
+    <span class="pl-k">return</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">?.</span><span class="pl-en">dispose</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-kos">}</span><span class="pl-kos">,</span> <span class="pl-kos">[</span><span class="pl-s1">camera</span><span class="pl-kos">,</span> <span class="pl-s1">gl</span><span class="pl-kos">]</span><span class="pl-kos">)</span>
+
+  <span class="pl-k">return</span> <span class="pl-c1">&lt;</span><span class="pl-v">Plane</span> <span class="pl-c1">shaderMouse</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-s1">shaderMouseRef</span><span class="pl-kos">.</span><span class="pl-c1">current</span><span class="pl-kos">}</span> <span class="pl-kos">/&gt;</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">export</span> <span class="pl-k">default</span> <span class="pl-k">function</span> <span class="pl-v">App</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-k">return</span> <span class="pl-kos">(</span>
+    <span class="pl-c1">&lt;</span><span class="pl-v">Canvas</span> <span class="pl-c1">camera</span><span class="pl-c1">=</span><span class="pl-kos">{</span><span class="pl-kos">{</span> <span class="pl-c1">position</span>: <span class="pl-kos">[</span><span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">0</span><span class="pl-kos">,</span> <span class="pl-c1">3</span><span class="pl-kos">]</span> <span class="pl-kos">}</span><span class="pl-kos">}</span><span class="pl-c1">&gt;</span>
+      <span class="pl-c1">&lt;</span><span class="pl-v">Scene</span> <span class="pl-kos">/&gt;</span>
+    <span class="pl-kos">&lt;/</span><span class="pl-v">Canvas</span><span class="pl-c1">&gt;</span>
+  <span class="pl-kos">)</span>
+<span class="pl-kos">}</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📖 API Reference</h2><a id="user-content--api-reference" class="anchor" aria-label="Permalink: 📖 API Reference" href="#-api-reference"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Constructor Options</h3><a id="user-content-constructor-options" class="anchor" aria-label="Permalink: Constructor Options" href="#constructor-options"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="interface ShaderMouseOptions {
+  domElement?: HTMLElement  // Target element (default: document.body)
+  camera: Camera           // Three.js camera (required)
+  autoUpdate?: boolean     // Auto-update on RAF (default: true)
+}"><pre><span class="pl-k">interface</span> <span class="pl-smi">ShaderMouseOptions</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">domElement</span>?: <span class="pl-smi">HTMLElement</span>  <span class="pl-c">// Target element (default: document.body)</span>
+  <span class="pl-c1">camera</span>: <span class="pl-smi">Camera</span>           <span class="pl-c">// Three.js camera (required)</span>
+  <span class="pl-c1">autoUpdate</span>?: <span class="pl-smi">boolean</span>     <span class="pl-c">// Auto-update on RAF (default: true)</span>
+<span class="pl-kos">}</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">ShaderMouse Methods</h3><a id="user-content-shadermouse-methods" class="anchor" aria-label="Permalink: ShaderMouse Methods" href="#shadermouse-methods"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>add(object: Object3D, uniformName?: string): this</code></h4><a id="user-content-addobject-object3d-uniformname-string-this" class="anchor" aria-label="Permalink: add(object: Object3D, uniformName?: string): this" href="#addobject-object3d-uniformname-string-this"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Adds a mesh to mouse tracking.</p>
+<ul dir="auto">
+<li><code>object</code>: Three.js Object3D (mesh)</li>
+<li><code>uniformName</code>: Shader uniform name (default: "uMouse")</li>
+</ul>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.add(mesh, 'uMousePosition')"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">,</span> <span class="pl-s">'uMousePosition'</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>remove(object: Object3D): this</code></h4><a id="user-content-removeobject-object3d-this" class="anchor" aria-label="Permalink: remove(object: Object3D): this" href="#removeobject-object3d-this"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Removes a mesh from mouse tracking.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.remove(mesh)"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">remove</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>update(): void</code></h4><a id="user-content-update-void" class="anchor" aria-label="Permalink: update(): void" href="#update-void"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Manually update all tracked objects (only needed if <code>autoUpdate: false</code>).</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.update()"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">update</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>getState(object: Object3D): MouseState | null</code></h4><a id="user-content-getstateobject-object3d-mousestate--null" class="anchor" aria-label="Permalink: getState(object: Object3D): MouseState | null" href="#getstateobject-object3d-mousestate--null"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Get current mouse state for specific object.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="const state = shaderMouse.getState(mesh)
+// { uv: Vector2, isHover: boolean, isPressed: boolean }"><pre><span class="pl-k">const</span> <span class="pl-s1">state</span> <span class="pl-c1">=</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">getState</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span>
+<span class="pl-c">// { uv: Vector2, isHover: boolean, isPressed: boolean }</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>resize(): void</code></h4><a id="user-content-resize-void" class="anchor" aria-label="Permalink: resize(): void" href="#resize-void"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Update cached DOM element bounds (call on window resize).</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="window.addEventListener('resize', () =&gt; shaderMouse.resize())"><pre><span class="pl-smi">window</span><span class="pl-kos">.</span><span class="pl-en">addEventListener</span><span class="pl-kos">(</span><span class="pl-s">'resize'</span><span class="pl-kos">,</span> <span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-c1">=&gt;</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">resize</span><span class="pl-kos">(</span><span class="pl-kos">)</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>dispose(): void</code></h4><a id="user-content-dispose-void" class="anchor" aria-label="Permalink: dispose(): void" href="#dispose-void"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Clean up resources and remove event listeners.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.dispose()"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">dispose</span><span class="pl-kos">(</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Properties</h3><a id="user-content-properties" class="anchor" aria-label="Permalink: Properties" href="#properties"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>enabled: boolean</code></h4><a id="user-content-enabled-boolean" class="anchor" aria-label="Permalink: enabled: boolean" href="#enabled-boolean"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Enable/disable mouse tracking.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.enabled = false // Pause tracking"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-c1">enabled</span> <span class="pl-c1">=</span> <span class="pl-c1">false</span> <span class="pl-c">// Pause tracking</span></pre></div>
+<div class="markdown-heading" dir="auto"><h4 class="heading-element" dir="auto"><code>camera: Camera</code></h4><a id="user-content-camera-camera" class="anchor" aria-label="Permalink: camera: Camera" href="#camera-camera"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Get/set active camera.</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="shaderMouse.camera = newCamera"><pre><span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-c1">camera</span> <span class="pl-c1">=</span> <span class="pl-s1">newCamera</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🎨 Uniform Types</h2><a id="user-content--uniform-types" class="anchor" aria-label="Permalink: 🎨 Uniform Types" href="#-uniform-types"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The library automatically detects and updates different uniform types:</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>vec2</code> - UV Only</h3><a id="user-content-vec2---uv-only" class="anchor" aria-label="Permalink: vec2 - UV Only" href="#vec2---uv-only"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="uniform vec2 uMouse; // x=u, y=v"><pre><span class="pl-k">uniform</span> <span class="pl-k">vec2</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>vec3</code> - UV + State</h3><a id="user-content-vec3---uv--state" class="anchor" aria-label="Permalink: vec3 - UV + State" href="#vec3---uv--state"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="uniform vec3 uMouse; // x=u, y=v, z=state (0=none, 0.5=hover, 1=click)"><pre><span class="pl-k">uniform</span> <span class="pl-k">vec3</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v, z=state (0=none, 0.5=hover, 1=click)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto"><code>vec4</code> - UV + Hover + Click</h3><a id="user-content-vec4---uv--hover--click" class="anchor" aria-label="Permalink: vec4 - UV + Hover + Click" href="#vec4---uv--hover--click"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="uniform vec4 uMouse; // x=u, y=v, z=hover, w=click"><pre><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse; <span class="pl-c"><span class="pl-c">//</span> x=u, y=v, z=hover, w=click</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🎮 Interactive Examples</h2><a id="user-content--interactive-examples" class="anchor" aria-label="Permalink: 🎮 Interactive Examples" href="#-interactive-examples"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Spotlight Effect</h3><a id="user-content-spotlight-effect" class="anchor" aria-label="Permalink: Spotlight Effect" href="#spotlight-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="uniform vec4 uMouse;
+varying vec2 vUv;
+
+void main() {
+  float dist = distance(vUv, uMouse.xy);
+  float spotlight = smoothstep(0.3, 0.0, dist);
+  
+  vec3 color = vec3(0.1);
+  color += vec3(0.5) * spotlight;
+  color += vec3(0.3) * uMouse.z * spotlight; // Hover glow
+  color += vec3(1.0) * uMouse.w * spotlight; // Click flash
+  
+  gl_FragColor = vec4(color, 1.0);
+}"><pre><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(vUv, uMouse.xy);
+  <span class="pl-k">float</span> spotlight <span class="pl-k">=</span> <span class="pl-c1">smoothstep</span>(<span class="pl-c1">0.3</span>, <span class="pl-c1">0.0</span>, dist);
+  
+  <span class="pl-k">vec3</span> color <span class="pl-k">=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.1</span>);
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.5</span>) <span class="pl-k">*</span> spotlight;
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">0.3</span>) <span class="pl-k">*</span> uMouse.z <span class="pl-k">*</span> spotlight; <span class="pl-c"><span class="pl-c">//</span> Hover glow</span>
+  color <span class="pl-k">+=</span> <span class="pl-k">vec3</span>(<span class="pl-c1">1.0</span>) <span class="pl-k">*</span> uMouse.w <span class="pl-k">*</span> spotlight; <span class="pl-c"><span class="pl-c">//</span> Click flash</span>
+  
+  <span class="pl-c1">gl_FragColor</span> <span class="pl-k">=</span> <span class="pl-k">vec4</span>(color, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Ripple Effect</h3><a id="user-content-ripple-effect" class="anchor" aria-label="Permalink: Ripple Effect" href="#ripple-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="uniform vec4 uMouse;
+uniform float uTime;
+varying vec2 vUv;
+
+void main() {
+  float dist = distance(vUv, uMouse.xy);
+  float ripple = sin(dist * 20.0 - uTime * 5.0) * 0.5 + 0.5;
+  
+  vec3 color = vec3(ripple * uMouse.z); // Only show on hover
+  gl_FragColor = vec4(color, 1.0);
+}"><pre><span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">uniform</span> <span class="pl-k">float</span> uTime;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(vUv, uMouse.xy);
+  <span class="pl-k">float</span> ripple <span class="pl-k">=</span> <span class="pl-c1">sin</span>(dist <span class="pl-k">*</span> <span class="pl-c1">20.0</span> <span class="pl-k">-</span> uTime <span class="pl-k">*</span> <span class="pl-c1">5.0</span>) <span class="pl-k">*</span> <span class="pl-c1">0.5</span> <span class="pl-k">+</span> <span class="pl-c1">0.5</span>;
+  
+  <span class="pl-k">vec3</span> color <span class="pl-k">=</span> <span class="pl-k">vec3</span>(ripple <span class="pl-k">*</span> uMouse.z); <span class="pl-c"><span class="pl-c">//</span> Only show on hover</span>
+  <span class="pl-c1">gl_FragColor</span> <span class="pl-k">=</span> <span class="pl-k">vec4</span>(color, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Displacement Effect</h3><a id="user-content-displacement-effect" class="anchor" aria-label="Permalink: Displacement Effect" href="#displacement-effect"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-glsl notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="// Vertex Shader
+uniform vec4 uMouse;
+varying vec2 vUv;
+
+void main() {
+  vUv = uv;
+  
+  vec3 pos = position;
+  float dist = distance(uv, uMouse.xy);
+  float displacement = smoothstep(0.3, 0.0, dist) * uMouse.w; // On click
+  pos.z += displacement * 0.5;
+  
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+}"><pre><span class="pl-c"><span class="pl-c">//</span> Vertex Shader</span>
+<span class="pl-k">uniform</span> <span class="pl-k">vec4</span> uMouse;
+<span class="pl-k">varying</span> <span class="pl-k">vec2</span> vUv;
+
+<span class="pl-k">void</span> main() {
+  vUv <span class="pl-k">=</span> uv;
+  
+  <span class="pl-k">vec3</span> pos <span class="pl-k">=</span> position;
+  <span class="pl-k">float</span> dist <span class="pl-k">=</span> <span class="pl-c1">distance</span>(uv, uMouse.xy);
+  <span class="pl-k">float</span> displacement <span class="pl-k">=</span> <span class="pl-c1">smoothstep</span>(<span class="pl-c1">0.3</span>, <span class="pl-c1">0.0</span>, dist) <span class="pl-k">*</span> uMouse.w; <span class="pl-c"><span class="pl-c">//</span> On click</span>
+  pos.z <span class="pl-k">+=</span> displacement <span class="pl-k">*</span> <span class="pl-c1">0.5</span>;
+  
+  <span class="pl-c1">gl_Position</span> <span class="pl-k">=</span> projectionMatrix <span class="pl-k">*</span> modelViewMatrix <span class="pl-k">*</span> <span class="pl-k">vec4</span>(pos, <span class="pl-c1">1.0</span>);
+}</pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🏗️ Advanced Usage</h2><a id="user-content-️-advanced-usage" class="anchor" aria-label="Permalink: 🏗️ Advanced Usage" href="#️-advanced-usage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Multiple Meshes</h3><a id="user-content-multiple-meshes" class="anchor" aria-label="Permalink: Multiple Meshes" href="#multiple-meshes"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="const shaderMouse = new ShaderMouse({ camera, domElement: canvas })
+
+// Different uniform names
+shaderMouse.add(mesh1, 'uMouse')
+shaderMouse.add(mesh2, 'uPointer')
+shaderMouse.add(mesh3, 'uCursor')"><pre><span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> camera<span class="pl-kos">,</span> <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span> <span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-c">// Different uniform names</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh1</span><span class="pl-kos">,</span> <span class="pl-s">'uMouse'</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh2</span><span class="pl-kos">,</span> <span class="pl-s">'uPointer'</span><span class="pl-kos">)</span>
+<span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">add</span><span class="pl-kos">(</span><span class="pl-s1">mesh3</span><span class="pl-kos">,</span> <span class="pl-s">'uCursor'</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Manual Updates</h3><a id="user-content-manual-updates" class="anchor" aria-label="Permalink: Manual Updates" href="#manual-updates"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="const shaderMouse = new ShaderMouse({ 
+  camera, 
+  domElement: canvas,
+  autoUpdate: false // Disable auto-update
+})
+
+// Manual control in render loop
+function animate() {
+  shaderMouse.update()
+  renderer.render(scene, camera)
+  requestAnimationFrame(animate)
+}"><pre><span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> 
+  camera<span class="pl-kos">,</span> 
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span><span class="pl-kos">,</span>
+  <span class="pl-c1">autoUpdate</span>: <span class="pl-c1">false</span> <span class="pl-c">// Disable auto-update</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span>
+
+<span class="pl-c">// Manual control in render loop</span>
+<span class="pl-k">function</span> <span class="pl-en">animate</span><span class="pl-kos">(</span><span class="pl-kos">)</span> <span class="pl-kos">{</span>
+  <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">update</span><span class="pl-kos">(</span><span class="pl-kos">)</span>
+  <span class="pl-s1">renderer</span><span class="pl-kos">.</span><span class="pl-en">render</span><span class="pl-kos">(</span><span class="pl-s1">scene</span><span class="pl-kos">,</span> <span class="pl-s1">camera</span><span class="pl-kos">)</span>
+  <span class="pl-en">requestAnimationFrame</span><span class="pl-kos">(</span><span class="pl-s1">animate</span><span class="pl-kos">)</span>
+<span class="pl-kos">}</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Custom DOM Element</h3><a id="user-content-custom-dom-element" class="anchor" aria-label="Permalink: Custom DOM Element" href="#custom-dom-element"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="const canvas = document.getElementById('my-canvas')
+const shaderMouse = new ShaderMouse({ 
+  camera, 
+  domElement: canvas // Custom target
+})"><pre><span class="pl-k">const</span> <span class="pl-s1">canvas</span> <span class="pl-c1">=</span> <span class="pl-smi">document</span><span class="pl-kos">.</span><span class="pl-en">getElementById</span><span class="pl-kos">(</span><span class="pl-s">'my-canvas'</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-kos">{</span> 
+  camera<span class="pl-kos">,</span> 
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">canvas</span> <span class="pl-c">// Custom target</span>
+<span class="pl-kos">}</span><span class="pl-kos">)</span></pre></div>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Geometry Support</h3><a id="user-content-geometry-support" class="anchor" aria-label="Permalink: Geometry Support" href="#geometry-support"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Works with any Three.js geometry:</p>
+<div class="highlight highlight-source-js notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="// All supported
+new THREE.PlaneGeometry(2, 1)      // ✅ Any size
+new THREE.SphereGeometry(1, 32, 16) // ✅ Curved surfaces  
+new THREE.BoxGeometry(1, 1, 1)      // ✅ Multiple faces
+new THREE.TorusGeometry(1, 0.3)     // ✅ Complex shapes
+new THREE.CylinderGeometry(1, 1, 2) // ✅ Custom geo"><pre><span class="pl-c">// All supported</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">PlaneGeometry</span><span class="pl-kos">(</span><span class="pl-c1">2</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">)</span>      <span class="pl-c">// ✅ Any size</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">SphereGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">32</span><span class="pl-kos">,</span> <span class="pl-c1">16</span><span class="pl-kos">)</span> <span class="pl-c">// ✅ Curved surfaces  </span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">BoxGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">)</span>      <span class="pl-c">// ✅ Multiple faces</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">TorusGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">0.3</span><span class="pl-kos">)</span>     <span class="pl-c">// ✅ Complex shapes</span>
+<span class="pl-k">new</span> <span class="pl-c1">THREE</span><span class="pl-kos">.</span><span class="pl-c1">CylinderGeometry</span><span class="pl-kos">(</span><span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">1</span><span class="pl-kos">,</span> <span class="pl-c1">2</span><span class="pl-kos">)</span> <span class="pl-c">// ✅ Custom geo</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🔧 TypeScript Support</h2><a id="user-content--typescript-support" class="anchor" aria-label="Permalink: 🔧 TypeScript Support" href="#-typescript-support"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Full TypeScript support with exported types:</p>
+<div class="highlight highlight-source-ts notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="import { ShaderMouse, type ShaderMouseOptions, type MouseState, type TrackedObject } from 'shader-mouse'
+
+const options: ShaderMouseOptions = {
+  camera: myCamera,
+  domElement: myCanvas,
+  autoUpdate: true
+}
+
+const shaderMouse = new ShaderMouse(options)
+const state: MouseState = shaderMouse.getState(mesh)!"><pre><span class="pl-k">import</span> <span class="pl-kos">{</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">ShaderMouseOptions</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">MouseState</span><span class="pl-kos">,</span> <span class="pl-k">type</span> <span class="pl-v">TrackedObject</span> <span class="pl-kos">}</span> <span class="pl-k">from</span> <span class="pl-s">'shader-mouse'</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">options</span>: <span class="pl-smi">ShaderMouseOptions</span> <span class="pl-c1">=</span> <span class="pl-kos">{</span>
+  <span class="pl-c1">camera</span>: <span class="pl-s1">myCamera</span><span class="pl-kos">,</span>
+  <span class="pl-c1">domElement</span>: <span class="pl-s1">myCanvas</span><span class="pl-kos">,</span>
+  <span class="pl-c1">autoUpdate</span>: <span class="pl-c1">true</span>
+<span class="pl-kos">}</span>
+
+<span class="pl-k">const</span> <span class="pl-s1">shaderMouse</span> <span class="pl-c1">=</span> <span class="pl-k">new</span> <span class="pl-v">ShaderMouse</span><span class="pl-kos">(</span><span class="pl-s1">options</span><span class="pl-kos">)</span>
+<span class="pl-k">const</span> <span class="pl-s1">state</span>: <span class="pl-smi">MouseState</span> <span class="pl-c1">=</span> <span class="pl-s1">shaderMouse</span><span class="pl-kos">.</span><span class="pl-en">getState</span><span class="pl-kos">(</span><span class="pl-s1">mesh</span><span class="pl-kos">)</span><span class="pl-c1">!</span></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">⚡ Performance Tips</h2><a id="user-content--performance-tips" class="anchor" aria-label="Permalink: ⚡ Performance Tips" href="#-performance-tips"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li><strong>Use pointer events</strong>: Built-in for better mobile performance</li>
+<li><strong>Cached DOM rect</strong>: Automatically cached, manually update with <code>resize()</code></li>
+<li><strong>Disable auto-update</strong>: Use <code>autoUpdate: false</code> for manual control</li>
+<li><strong>Limit tracked objects</strong>: Only add meshes that need mouse interaction</li>
+<li><strong>Passive listeners</strong>: All events use <code>{ passive: true }</code></li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📁 Example Projects</h2><a id="user-content--example-projects" class="anchor" aria-label="Permalink: 📁 Example Projects" href="#-example-projects"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Check the <code>examples/</code> folder:</p>
+<ul dir="auto">
+<li><a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/shader-mouse/blob/HEAD/examples/vanilla"><code>examples/vanilla/</code></a> - Three.js + Vite</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/Aayushchouhan24/shader-mouse/blob/HEAD/examples/react"><code>examples/react/</code></a> - React Three Fiber + Vite</li>
+</ul>
+<p dir="auto">To run examples:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="cd examples/vanilla &amp;&amp; npm install &amp;&amp; npm run dev
+# or
+cd examples/react &amp;&amp; npm install &amp;&amp; npm run dev"><pre><span class="pl-c1">cd</span> examples/vanilla <span class="pl-k">&amp;&amp;</span> npm install <span class="pl-k">&amp;&amp;</span> npm run dev
+<span class="pl-c"><span class="pl-c">#</span> or</span>
+<span class="pl-c1">cd</span> examples/react <span class="pl-k">&amp;&amp;</span> npm install <span class="pl-k">&amp;&amp;</span> npm run dev</pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🤝 Contributing</h2><a id="user-content--contributing" class="anchor" aria-label="Permalink: 🤝 Contributing" href="#-contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Contributions are welcome! Feel free to:</p>
+<ol dir="auto">
+<li>Fork the repository</li>
+<li>Create a feature branch (<code>git checkout -b feature/amazing-feature</code>)</li>
+<li>Commit your changes (<code>git commit -m 'Add amazing feature'</code>)</li>
+<li>Push to the branch (<code>git push origin feature/amazing-feature</code>)</li>
+<li>Open a Pull Request</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">📄 License</h2><a id="user-content--license" class="anchor" aria-label="Permalink: 📄 License" href="#-license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">MIT © <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">Aayush Chouhan</a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">🌟 Author</h2><a id="user-content--author" class="anchor" aria-label="Permalink: 🌟 Author" href="#-author"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+  <tbody><tr>
+    <td align="center">
+      <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24">
+        <img src="https://camo.githubusercontent.com/db432448740f631bb1ac393dcec605a0141a5845912cacab54200da32e04f221/68747470733a2f2f67726176617461722e636f6d2f75736572696d6167652f3232363236303938382f66353432396164396230396335333334343964616239383465623035636462662e6a7065673f73697a653d323536" width="100px;" alt="Aayush Chouhan" data-canonical-src="https://gravatar.com/userimage/226260988/f5429ad9b09c533449dab984eb05cdbf.jpeg?size=256" style="max-width: 100%;">
+        <br>
+        <sub><b>Aayush Chouhan</b></sub>
+      </a>
+      <br>
+      <a target="_blank" rel="noopener" href="https://www.instagram.com/aayushchouhan_24/" title="Instagram" rel="nofollow"><img src="https://camo.githubusercontent.com/87a753dca7c1a196f32cb5889f885a5f214632ae04afffd91ad7ecfaaa9ea490/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d496e7374616772616d2d4534343035463f7374796c653d666c61742d737175617265266c6f676f3d696e7374616772616d266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-Instagram-E4405F?style=flat-square&amp;logo=instagram&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/aayushchouhan24/" title="LinkedIn" rel="nofollow"><img src="https://camo.githubusercontent.com/9f61fc172094927a3e7f2d1b5a35a80ffdb5504be88db26f0d095ce5c9f80241/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4c696e6b6564496e2d3030373742353f7374796c653d666c61742d737175617265266c6f676f3d6c696e6b6564696e266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-LinkedIn-0077B5?style=flat-square&amp;logo=linkedin&amp;logoColor=white" style="max-width: 100%;"></a>
+      <a target="_blank" rel="noopener" href="https://github.com/aayushchouhan24" title="GitHub"><img src="https://camo.githubusercontent.com/1c6e96f6dc79b59b37db3e47e8b2a6a68b64f132b3536bf39c61304b96e80056/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f2d4769744875622d3138313731373f7374796c653d666c61742d737175617265266c6f676f3d676974687562266c6f676f436f6c6f723d7768697465" data-canonical-src="https://img.shields.io/badge/-GitHub-181717?style=flat-square&amp;logo=github&amp;logoColor=white" style="max-width: 100%;"></a>
+    </td>
+  </tr>
+</tbody></table></markdown-accessiblity-table>
+<hr>
+<p align="center" dir="auto">
+  Built with ❤️ using
+  <a target="_blank" rel="noopener" href="https://vite.dev/" rel="nofollow">Vite</a> •
+  <a target="_blank" rel="noopener" href="https://threejs.org/" rel="nofollow">Three.js</a> •
+  <a target="_blank" rel="noopener" href="https://www.typescriptlang.org/" rel="nofollow">TypeScript</a>
+</p>
+</article></div></main></body></html>

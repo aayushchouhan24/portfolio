@@ -1,0 +1,512 @@
+// The world as it really is, with everybody in it. Runs on the server, and in the page when no server answers. Players only send wishes; what happens is decided here.
+import * as THREE from 'three'
+import { BLOCKS, H, HEAT, ID, ORES, SIDES, W, at, built, generate, inside, relight, scatter } from './land.js'
+import { ITEMS, breakTime, stow, wear } from './items.js'
+import { PORTAL, SEA, SIGN, SPAWN } from './spot.js'
+import { SECRETS, TELLERS } from './tale.js'
+import { blocked, burns, cellOf, sees, wet } from './body.js'
+import { createBag } from './bag.js'
+import { createDrops } from './drops.js'
+import { createGround } from './ground.js'
+import { createRepair } from './repair.js'
+import { createHands } from './hands.js'
+import { createLife } from './life.js'
+import { createMobs } from './mobs.js'
+import { createSky } from './sky.js'
+
+export const DAY_HALF = 12 * 3600e3, HOUR = 3600e3
+const SPARED = 5   // seconds no other player can hurt somebody who just came
+const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05 }, POSES = ['stand', 'sneak', 'flat', 'sit'], SECOND = 40, SEEN = 72, NIGHT = 3.2
+const { abs, floor, hypot, max, min } = Math, r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), whole = Number.isInteger
+const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(1))[0] | 0)
+
+const TALKERS = 7   // how many voices one hears at once: each is a line of its own from browser to browser
+/**
+ * options: { hard() -> 0..3, creative: may the cheat code be used, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, wait: ms until what is broken is put back }
+ * What comes back: join, leave, hear, update, keep.
+ */
+export function createRealm({ hard = () => 2, creative = false, lights, clock = Date.now, memory, wait } = {}) {
+  /** Which island this is: its number, and the shape it was given. Count up when the land is made differently. */
+  const stamp = () => `${epoch}.4`
+  let plain = generate(), epoch = floor(clock() / DAY_HALF), hour = floor(clock() / HOUR), ores = new Map(), shown = new Set(), warned = 0
+  const blocks = plain.slice(), changed = new Set(), players = [], light = lights ? null : { blocks, sky: new Uint8Array(blocks.length), lamp: new Uint8Array(blocks.length) }, dirty = []
+  let uid = 1
+  const stone = c => plain[c]   // what a hidden ore looks like from outside
+  const send = (type, ...what) => { for (const p of players) p.tell(type, ...what) }
+  const near = (pos, far, f) => { for (const p of players) if (p !== game.quiet && p.me.pos.distanceTo(pos) < far) f(p) }
+
+  const world = {
+    get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : y < 0 || (y < H && !(x >= 0 && z >= 0 && x < W && z < W)) ? ID.bedrock : ID.air,
+    culprit: '',   // who is breaking something just now
+    /** Part of what was built on the island: water washes none of it away. */
+    built: (x, y, z) => inside(x, y, z) && !!built[at(x, y, z)],
+    get land() { const l = light || lights(); return { blocks, sky: l.sky, lamp: l.lamp } },
+    sign: { visible: true },
+    hang() { world.sign.visible = true; send('hang', true) },
+    burst(x, y, z, id, count, paint, wide) { near(t1.set(x, y, z), 40, p => p.tell('burst', r2(x), r2(y), r2(z), id, count, paint ? paint().map(r2) : 0, wide ?? 1)) },
+    set(cells) {
+      const news = []
+      for (const [x, y, z, id] of cells) {
+        const c = at(x, y, z)
+        if (!inside(x, y, z) || blocks[c] === id) continue
+        blocks[c] = id
+        ores.delete(c); shown.delete(c)
+        if (id === plain[c]) changed.delete(c); else changed.add(c)
+        repair?.note(c, id)
+        news.push(x, y, z, id)
+      }
+      if (!news.length) return
+      for (let i = 0; i < news.length; i += 4) if (BLOCKS[news[i + 3]].see) for (const { n } of SIDES) {   // what comes to light
+        const x = news[i] + n[0], y = news[i + 1] + n[1], z = news[i + 2] + n[2], c = at(x, y, z)
+        if (inside(x, y, z) && ores.has(c) && !shown.has(c)) { shown.add(c); news.push(x, y, z, blocks[c]) }
+      }
+      if (light) for (let i = 0; i < news.length; i += 4) {
+        const x = news[i], z = news[i + 2], box = dirty.find(d => x > d[0] - 9 && x < d[2] + 9 && z > d[1] - 9 && z < d[3] + 9)
+        if (box) { box[0] = min(box[0], x); box[1] = min(box[1], z); box[2] = max(box[2], x); box[3] = max(box[3], z) } else dirty.push([x, z, x, z])
+      }
+      if (world.sign.visible && cells.some(([x, y, z]) => z === SIGN.z - 1 && x >= SIGN.x && x < SIGN.x + SIGN.w && y >= floor(SIGN.y) && y < SIGN.y + SIGN.h)) world.sign.visible = false
+      send('set', news)
+      ground?.wake(cells)
+    },
+  }
+  const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), mid = (x, y, z) => new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5)
+  const sfx = (name, vol = 1, pos) => { if (pos) near(pos, name === 'boom' ? 70 : 24, p => p.tell('sfx', name, r2(vol), r2(pos.x), r2(pos.y), r2(pos.z))) }
+  sfx.block = (id, vol, how, pos) => { if (pos) near(pos, 24, p => p.tell('block', id, r2(vol), how, r2(pos.x), r2(pos.y), r2(pos.z))) }
+  const NOBODY = { me: { pos: new THREE.Vector3(0, -999, 0) }, head: new THREE.Vector3(0, -999, 0), life: { dead: 'away' }, hand: () => null, trading: () => null, awake: false }
+  const game = {
+    world, sfx, players, quiet: null, time: 0, hard, uid: () => uid++,
+    near(pos) { let best = NOBODY, far = Infinity; for (const p of players) { const d = p.me.pos.distanceTo(pos); if (p.awake && !p.life.dead && d < far) { best = p; far = d } } return best === NOBODY && players[0] || best },
+    blast: (cells, who) => ground.blast(cells, who),
+    write(k, p) { if (p) { p.signs = k; p.tell('write', k, '') } },
+  }
+  let ground = null, repair = null
+  const sky = game.sky = createSky(null), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game)
+  ground = createGround(game)
+  repair = createRepair(game, { plain, built, clock, wait })
+  const hands = createHands(Object.assign(game, { ground }))
+
+  // ---- ore: only what can be seen is ever told to anybody
+  const open = c => { const x = c % W, z = floor(c / W) % W, y = floor(c / W / W); return SIDES.some(({ n }) => BLOCKS[world.get(x + n[0], y + n[1], z + n[2])].see) }
+  /** New ore in new places. Holes that people dug stay holes. */
+  function grow() {
+    const before = shown
+    for (const c of ores.keys()) blocks[c] = stone(c)
+    ores = new Map(); shown = new Set()
+    for (const [c, id] of scatter(plain, secret())) if (blocks[c] === plain[c]) { ores.set(c, id); blocks[c] = id }
+    for (const c of ores.keys()) if (open(c)) shown.add(c)
+    const news = []
+    for (const c of new Set([...before, ...shown])) news.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c] === ores.get(c) && !shown.has(c) ? stone(c) : blocks[c])
+    if (players.length && news.length) send('set', news)
+  }
+  /** Everything that is not as it was made, for somebody who comes in: [x, y, z, id, ...]. */
+  const difference = () => { const out = []; for (const c of [...changed, ...shown]) out.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c]); return out }
+
+  /** The island as it was made, with everybody still on it. */
+  function renew() {
+    const back = []
+    for (const c of changed) { blocks[c] = plain[c]; back.push(c % W, floor(c / W / W), floor(c / W) % W, plain[c]) }
+    changed.clear(); shown.clear(); repair.clear()
+    for (const c of ores.keys()) blocks[c] = plain[c]
+    ores.clear()
+    for (const list of [ground.chests, ground.ovens, ground.crops, ground.signs]) list.clear()
+    for (const p of players) p.alight()
+    drops.clear(); mobs.list.length = 0
+    world.sign.visible = true
+    for (const p of players) if (p.box) p.shut()
+    send('set', back); send('hang', true)
+    grow(); settle()
+    if (light) relight(light)
+    for (const p of players) { keepsakes(p); if (blocked(world, p.me.pos, 0.3, 1.8)) place(p, SPAWN) }
+  }
+  function settle() {
+    mobs.settle()
+    for (const t of TELLERS) {
+      const [x, z] = t.at
+      let y = H - 2
+      while (y > 1 && (BLOCKS[world.get(floor(x), y - 1, floor(z))].soft || BLOCKS[world.get(floor(x), y - 1, floor(z))].see)) y--
+      mobs.add('teller', x, y, z, { tale: t.id, called: t.name, skin: t.skin, home: [x, y, z] })
+    }
+  }
+
+  // ---- what is kept while nobody runs the server
+  /** Everything about the world, as plain data. */
+  const keep = () => ({ epoch: stamp(), cells: Uint32Array.from([...changed].filter(c => !ores.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
+  if (memory && memory.epoch === stamp()) {
+    for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id]) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
+    for (const [c, when, who] of memory.broken || []) if (changed.has(c)) repair.broken.set(c, [when, who])
+    for (const k of ['chests', 'ovens', 'signs']) for (const [a, b] of memory[k] || []) ground[k].set(a, b)
+    sky.time = memory.time; sky.days = memory.days
+  }
+  if (light) relight(light)
+  grow(); settle()
+  if (memory?.epoch === stamp()) for (const [x, y, z, yaw] of memory.boats || []) mobs.add('boat', x, y, z, { yaw })
+
+  // ---- players
+  /** Everybody has the book and a chest of their own, always. */
+  function keepsakes(p) {
+    const has = id => [...p.slots, p.bag.carried, ...p.bag.grid].some(s => s?.id === id)
+    for (const [id, i] of [['guide', 8], ['enderchest', 7]]) if (!has(id)) { if (!p.slots[i]) p.slots[i] = { id, n: 1 }; else p.take({ id, n: 1 }) }
+  }
+  /** Puts somebody somewhere. Until the page says it heard so, nothing it says about its place counts. */
+  function place(p, pos, refused) {
+    const [x, y, z] = Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z]
+    if (!refused) p.unseat?.()
+    p.me.pos.set(x, y, z); p.pin = ++p.pins
+    if (!refused) { p.high = p.base = y; p.air = 0 }   // being sent back is no landing
+    p.head.set(x, y + EYE.stand, z)
+    p.tell('back', r2(x), y, r2(z), p.pin)
+  }
+  const slotsOf = list => Array.from({ length: 41 }, (_, i) => stackOf(list?.[i]))
+  const stackOf = s => s && typeof s.id === 'string' && Object.hasOwn(ITEMS, s.id) && s.n > 0 ? { id: s.id, n: min(ITEMS[s.id].max, floor(s.n)), ...(s.wear > 0 ? { wear: s.wear } : {}) } : null
+  /** Where they wake up: beside their bed if it still stands. */
+  function bedside(p) {
+    const h = p.home
+    if (h && /^Bed/.test(BLOCKS[world.get(...h)].name)) for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]]) { const to = { x: h[0] + 0.5 + i, y: h[1] + (i || k ? 0 : 0.6), z: h[2] + 0.5 + k }; if (!blocked(world, to, 0.3, 1.8) && HEAT[cellOf(world, to)] < 0) return [to.x, to.y, to.z] }
+    const top = [...SPAWN]
+    while (blocked(world, { x: top[0], y: top[1], z: top[2] }, 0.3, 1.8) && top[1] < H) top[1]++
+    return top
+  }
+
+  /** known: what was kept about them, or nothing. post(list of news): how to reach them. at: where their page has them standing already. */
+  function join(known, post, name, at) {
+    const slots = slotsOf(known?.slots), when = new Map()
+    const p = {
+      id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), found: new Set(known?.found || []), home: known?.home || null,
+      stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
+      me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: game.time + SPARED, menu: 0, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), voice: false, ears: new Map(),
+      get awake() { return !p.gone && !(p.menu && p.calm > 8) },
+      tell: (...e) => { p.news.push(e) }, sfx: (n, vol = 1) => p.tell('sfx', n, vol), hand: () => slots[p.slot], trading: () => p.bag.kind === 'trade' ? p.bag.box : null,
+      /** Not more often than every `gap` seconds. */
+      once(what, gap) { if (game.time - (when.get(what) ?? -99) < gap) return false; when.set(what, game.time); return true },
+      take(s) { const n = stow(slots, s, Array(36).keys()); if (n < s.n) p.known.add(s.id); return n },
+      drop(s) { drops.item(s, t1.copy(p.head).setY(p.head.y - 0.35), p.aim.clone().multiplyScalar(6).add(new THREE.Vector3(0, 1.5, 0)), 1.6); sfx('swing', 1, p.head) },
+      /** by: the player it came from. Returns whether it hurt. */
+      struck(hit, who, from, push = 1, mob, by) {
+        if (by ? p.gone || p.menu === 2 || game.time < p.safe : !p.awake) return false   // a menu does not save anybody from another player
+        if (p.life.dead) return false
+        const h = hard()
+        if (h < 2) hit = min(hit / 2 + 1, hit); else if (h > 2) hit *= 1.5
+        t1.copy(from).sub(p.me.pos).setY(0).normalize()
+        if (p.busy?.kind === 'shield' && slots[p.busy.i]?.id === 'shield' && t1.x * p.aim.x + t1.z * p.aim.z > 0) {
+          sfx('shield', 1, p.head)
+          if (wear(slots, p.busy.i, Math.ceil(hit))) p.sfx('broke')
+          if (mob) mobs.hurt(mob, 0.01, t1.clone().negate(), 0.5)
+          return false
+        }
+        if (!p.life.hurt(hit, `was killed by ${who}`, from)) return false
+        if (push > 1) p.tell('push', 0, 4, 0)
+        if (by && p.life.dead) { by.stats.killed++; send('say', `${p.name} was killed by ${who}`) }
+        return true
+      },
+      open(kind, box, where) { p.bag.open(kind, box); p.box = { kind, where }; p.tell('open', kind, look(p), where || 0) },
+      shut() { p.bag.close(); p.box = null; p.tell('shut') },
+      rest(t) { rest(p, t) },
+      boat: null,
+      /** Into a boat, if nobody sits in it. */
+      board(m) {
+        if (m.rider || p.boat || p.asleep) return false
+        place(p, m.pos)
+        p.boat = m; m.rider = p; p.busy = p.mine = null
+        p.tell('ride', m.uid, r2(m.yaw))
+        return true
+      },
+      /** The seat is empty again; where they stand is somebody else's business. */
+      unseat() { if (!p.boat) return; p.boat.rider = null; p.boat.v.set(0, 0, 0); p.boat = null; p.tell('ride', 0, 0) },
+      /** Out of the boat, onto land if there is some beside it. */
+      alight() {
+        const m = p.boat
+        if (!m) return
+        let best = null
+        for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) for (const up of [0, 1, 2]) {
+          const to = { x: floor(m.pos.x) + 0.5 + i, y: floor(m.pos.y) + up, z: floor(m.pos.z) + 0.5 + k }, far = hypot(to.x - m.pos.x, to.z - m.pos.z)
+          if (far > 0.9 && far < (best?.far ?? 2.4) && !blocked(world, to, 0.3, 1.8) && blocked(world, { ...to, y: to.y - 0.1 }, 0.3, 0.1) && !burns(world, to, 0.1)) best = { ...to, far }
+        }
+        const top = [1, -1].map(i => ({ x: m.pos.x + Math.cos(m.yaw) * 1.2 * i, y: m.pos.y, z: m.pos.z - Math.sin(m.yaw) * 1.2 * i })).find(to => !blocked(world, to, 0.3, 1.8)) || { x: m.pos.x, y: m.pos.y + 0.6, z: m.pos.z }
+        place(p, best || (blocked(world, top, 0.3, 1.8) ? m.pos.clone() : top))
+      },
+      /** Where a pearl of theirs landed. */
+      warp(pos) {
+        if (!players.includes(p) || p.gone || p.asleep || p.life.dead || pos.x < 1 || pos.z < 1 || pos.x > W - 1 || pos.z > W - 1 || pos.y < 0) return
+        for (const up of [0, -0.4, -0.9, -1.4, 0.5, 1]) for (const [i, k] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35], [0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35]]) {
+          const to = { x: pos.x + i, y: pos.y + up, z: pos.z + k }
+          if (blocked(world, to, 0.3, 1.8) || !sees(world, t1.set(to.x, to.y + 0.9, to.z), pos)) continue
+          for (const at of [p.me.pos.clone(), pos.clone()]) { world.burst(at.x - 0.5, at.y + 0.5, at.z - 0.5, 0, 24, () => [0.2, 0.9, 0.7], 1.2); sfx('warp', 1, at) }
+          place(p, to); p.life.hurt(5, 'fell')
+          return
+        }
+      },
+      remember(x, y, z) {
+        const s = SECRETS.find(s => s.x === x && s.y === y && s.z === z)
+        if (!s) return
+        const first = !p.found.has(s.id)
+        p.found.add(s.id)
+        if (first) { p.life.gain(12); p.sfx('level'); world.burst(x, y + 0.6, z, 0, 20, () => [1, 0.8, 0.4]); if (p.found.size === SECRETS.length) { const n = p.take({ id: 'diamond', n: 12 }); if (n) p.drop({ id: 'diamond', n }) } }
+        p.tell('memory', s.id, first)
+      },
+    }
+    p.life = createLife(slots, {
+      hurt(from) {
+        p.calm = 0
+        if (p.asleep) rise(p)
+        let v = 0
+        if (from) { t2.copy(p.me.pos).sub(from).setY(0).normalize(); v = [r2(t2.x * 7), 5, r2(t2.z * 7)]; p.knock = 1.2 }
+        p.tell('hurt', v)
+        near(p.head, 24, o => { if (o !== p) o.tell('sfx', 'hurt', 1, r2(p.head.x), r2(p.head.y), r2(p.head.z)) })
+      },
+      die(cause) {
+        p.unseat(); p.stats.deaths++; p.bag.close(); p.box = null; p.busy = p.mine = null
+        const spot = p.me.pos.clone().setY(p.me.pos.y + 0.6), xp = min(100, p.life.level * 7 + min(6, p.life.xp))
+        slots.forEach((s, i) => { if (s && s.id !== 'guide' && s.id !== 'enderchest') { drops.item(s, spot, new THREE.Vector3((Math.random() - 0.5) * 6, 3 + Math.random() * 2, (Math.random() - 0.5) * 6), 1.5); slots[i] = null } })
+        drops.xp(xp, spot)
+        p.tell('die', cause)
+      },
+      broke: () => p.sfx('broke'), level: () => p.sfx('level'),
+    })
+    if (known?.life) { const l = known.life; for (const [k, top] of [['hp', 20], ['food', 20], ['sat', 20], ['xp', 1e6], ['level', 1000]]) if (num(l[k])) p.life[k] = max(k === 'hp' ? 1 : 0, min(top, l[k])) }
+    p.bag = createBag(p)
+    keepsakes(p)
+    players.push(p)
+    const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && known.epoch === stamp() && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : SPAWN
+    p.tell('hello', { id: p.id, name, creative, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, reset: (epoch + 1) * DAY_HALF - clock(), found: [...p.found] })
+    place(p, spot)
+    if (at) { p.news.at(-1).push(1); p.legs = 1.5 }   // they walked on while they waited for us
+    return p
+  }
+  function leave(p) {
+    const i = players.indexOf(p)
+    if (i < 0) return
+    p.unseat(); p.bag.close()
+    players.splice(i, 1)
+  }
+  /** What is kept about somebody. Things on their way between two slots are put back first. */
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level }, pos: p.life.dead ? null : p.gone ? p.gate : p.me.pos.toArray(), epoch: stamp() } }
+
+  // ---- beds: the night passes when everybody lies down
+  function rest(p, { x, y, z }) {
+    p.home = [x, y, z]
+    if (sky.time < 0.52 || sky.time > 0.97) return p.tell('say', 'You can sleep only at night. You will wake up here from now on')
+    if (mobs.list.some(m => m.kind.sees && !m.dying && m.pos.distanceTo(p.me.pos) < 9)) return p.tell('say', 'You cannot rest now, there are monsters near')
+    p.asleep = 0.001
+    p.tell('sleep', x, y, z, world.get(x, y, z))
+  }
+  function rise(p, morning = false) { if (!p.asleep) return; p.asleep = 0; p.tell('rise', morning); place(p, bedside(p)) }
+
+  // ---- walking: the page moves its own player, and we check that legs could have done it
+  const FLUID = (x, y, z) => cellOf(world, { x, y, z })
+  function go(p, [x, y, z, yaw, pitch, pose, flags, course]) {
+    if (![x, y, z, yaw, pitch].every(num) || !POSES[pose] || !whole(flags) || p.pin || p.life.dead || p.asleep || p.gone || (pose === 3) !== !!p.boat) return
+    const { pos } = p.me, dt = min(2, game.now() - p.movedAt), beat = min(dt, 0.1), far = hypot(x - pos.x, z - pos.z), up = y - pos.y, god = p.life.god, tall = TALL[POSES[pose]], to = { x, y, z }
+    p.movedAt = game.now()
+    p.run = !!(flags & 1) && p.life.food > 6
+    const pace = p.boat ? 9 : (god ? 24 : p.run ? 7.8 : 5.4) * max(0.2, 1 + 0.2 * p.life.has('speed') - 0.15 * p.life.has('slowness')) + (p.knock > 0 ? 9 : 0)
+    p.legs = min(max(1.5, p.legs), p.legs + dt) - far / pace   // seconds of walking they have saved up: a late message may bring a longer step
+    const cell = FLUID(x, y + 0.2, z), held = BLOCKS[cell].climb || cell === ID.cobweb || wet(world, to, 0.02) || HEAT[cell] >= 0 || BLOCKS[FLUID(x, y + 1, z)].climb
+    const firm = blocked(world, { x, y: y - 0.12, z }, 0.3, 0.3)
+    let bad = p.legs < -0.35 || y > H + 40 || !god && (x < -1 || z < -1 || x > W + 1 || z > W + 1)
+    if (blocked(world, to, 0.27, tall - 0.1) && !blocked(world, pos, 0.27, 0.5)) bad = true
+    for (let n = Math.ceil(hypot(far, up) / 0.2), i = 1; i < n && !bad; i++) bad = blocked(world, { x: pos.x + (x - pos.x) * i / n, y: pos.y + up * i / n + 0.62, z: pos.z + (z - pos.z) * i / n }, 0.04, 0.05) && !blocked(world, pos, 0.27, 0.5)   // straight through a wall
+    if (!god && !firm && !held) {
+      p.air += beat   // a page that stutters lives a tenth of a second a frame at most: its jump takes longer by our clock
+      if (y > p.base + 1.45 + 0.6 * p.life.has('jumpboost') + (p.knock > 0 ? 3 : 0)) bad = true   // higher than a jump
+      if (p.air > 1 && p.knock <= 0 && !p.life.has('slowfalling') && up > -2 * beat) bad = true   // hanging in the air
+    }
+    if (bad) {
+      p.legs = min(0.1, p.legs + far / pace)
+      if (p.air > 1) { let low = pos.y; while (low > 0 && !blocked(world, { x: pos.x, y: low - 0.12, z: pos.z }, 0.3, 0.3)) low -= 0.1; const fell = floor(p.high - low - 3); place(p, [pos.x, low, pos.z]); if (fell > 0) p.life.hurt(fell, 'fell'); return }   // down to the ground: nobody hangs in the air
+      return place(p, pos.clone(), true)
+    }
+    if (firm || held || god) { p.base = y; p.air = 0 }
+    p.falling = up < -0.02
+    if (p.firm && !firm && up > 0.05 && !held) { p.stats.jumps++; p.life.tired += p.run ? 0.2 : 0.05 }
+    if (held || god || p.life.has('slowfalling')) p.high = y
+    else if (firm) { const fell = floor(p.high - y - 3 - p.life.has('jumpboost')); p.high = y; if (fell >= 1 && p.awake) p.life.hurt(fell, 'fell') } else p.high = max(p.high, y)
+    p.firm = firm
+    p.stats.walked += far
+    if (p.run) p.life.tired += far * (wet(world, to, 0.4) ? 0.01 : 0.1)
+    pos.set(x, y, z); p.me.tall = tall; p.pose = POSES[pose]; p.flags = flags & 7; p.yaw = yaw % (Math.PI * 2); p.pitch = max(-1.56, min(1.56, pitch))
+    if (p.boat) { p.boat.pos.set(x, y, z); if (num(course)) p.boat.yaw = course % (Math.PI * 2) }
+    p.head.set(x, y + EYE[p.pose], z)
+    p.aim.set(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch))
+  }
+  game.now = () => clock() / 1000
+
+  /** One wish of a player: [what, ...]. Strangers send these: nothing in here may be believed. */
+  function hear(p, wish) {
+    if (!Array.isArray(wish) || !players.includes(p)) return
+    const [what, ...a] = wish, alive = !p.life.dead && !p.asleep && !p.gone
+    if (what === 'go') return go(p, a)
+    if (what === 'ok') { if (a[0] === p.pin) { p.pin = 0; p.movedAt = game.now() } return }
+    if (what === 'menu') { const was = p.menu; p.menu = a[0] === 2 ? 2 : +!!a[0]; if (was === 2 && p.menu !== 2) p.safe = max(p.safe, game.time + SPARED); return }
+    if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
+    if (what === 'rise') { if (p.asleep) rise(p); return }
+    if (what === 'voice') { p.voice = a[0] === 1; if (!p.voice) p.ears.clear(); return }
+    if (what === 'rtc') {   // two who hear each other arrange their line. What they say to each other about it is theirs: we only see to it that nobody else is bothered
+      const o = p.voice && typeof a[1] === 'string' && a[1].length <= 7000 && players.find(o => o.id === a[0])
+      if (o && o.voice && p.ears.has(o.id) && o.ears.has(p.id)) o.tell('rtc', p.id, a[1])
+      return
+    }
+    if (what === 'trip') {   // where they are behind the gate: [world: 0 between them, 1 white, 2 paper; room, x, y, z, turn, what they do]
+      if (p.gone && [0, 1, 2].includes(a[0]) && a.length === 7 && a.every(num) && [a[1], a[6]].every(n => whole(n) && n >= 0 && n < 1000) && a.slice(2, 5).every(v => abs(v) < 2000)) {
+        const place = a[0] && a[0] * 1000 + a[1]
+        if (place !== (p.trip?.[0] ?? 0)) p.mates.clear()   // their page starts afresh there as well
+        p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null
+      }
+      return
+    }
+    if (what === 'blow') {   // a fight behind the gate: nobody dies there, the fifth blow throws one off one's feet
+      const o = players.find(o => o.id === a[0] && o !== p && o.gone && o.trip), at = p.gone && p.trip
+      if (!o || !at || o.trip[0] !== at[0] || game.time - p.struckAt < 0.2 || hypot(at[1][0] - o.trip[1][0], at[1][1] - o.trip[1][1], at[1][2] - o.trip[1][2]) > 5) return
+      p.struckAt = game.time; if (game.time - o.bruised > 6) o.fit = 5
+      o.bruised = game.time; const hard = --o.fit <= 0; if (hard) o.fit = 5
+      o.tell('blow', p.id, hard)
+      if (hard) for (const q of players) if (q.trip?.[0] === at[0]) q.tell('news', `${o.name} was knocked out by ${p.name}`)
+      return
+    }
+    if (what === 'back') { const to = dropAt(a); if (p.gone || to && p.calm > 8 && !p.life.dead && !p.asleep) {   // even when we missed that they left: the map may take them there too
+      p.gone = false; p.trip = null; p.mates.clear(); p.safe = game.time + SPARED; place(p, to || p.gate) } return }
+    if (whole(a.at(-1)) && what !== 'mine' && what !== 'slot') p.seq = a.at(-1)   // which of their moves this is, so they know which answer fits
+    if (!alive) return
+    switch (what) {
+      case 'slot': if (whole(a[0]) && a[0] >= 0 && a[0] < 9 && a[0] !== p.slot) { p.slot = a[0]; p.busy = p.mine = null; p.struckAt = game.time } break
+      case 'swap': [p.slots[p.slot], p.slots[SECOND]] = [p.slots[SECOND], p.slots[p.slot]]; p.busy = null; break
+      case 'toss': hands.toss(p, !!a[0]); break
+      case 'mine': if (a.length === 3 && a.every(whole)) hands.begin(p, a); break
+      case 'dig': if (a.slice(0, 3).every(whole) && !hands.dig(p, a)) fix(p, a); break
+      case 'use': if (p.once('use', 0.05)) { if (!hands.use(p, a[0], !!a[1], !!a[2]) && a[0]) fix(p, a[0]) } else if (a[0]) fix(p, a[0]); if (p.swung !== game.time) wave(p); break
+      case 'touch': if (p.once('use', 0.05)) hands.touch(p, a[0]); break
+      case 'alight': p.alight(); break
+      case 'hit': wave(p); hands.hit(p, a[0], a[1] === 'p'); break
+      case 'wave': wave(p); break
+      case 'start': hands.start(p, a[0]); break
+      case 'stop': hands.stop(p); break
+      case 'bag': if (!p.bag.kind) { p.bag.open('bag'); p.box = { kind: 'bag' } } break
+      case 'shut': if (p.box) { if (p.box.kind === 'chest' || p.box.kind === 'ender') sfx('shut', 1, p.head); p.bag.close(); p.box = null } break
+      case 'move': if (Array.isArray(a[0])) p.bag.move(a[0]); break
+      case 'write': { const k = p.signs, text = typeof a[0] === 'string' ? a[0].replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{S}]/gu, '').slice(0, 60).trim() : ''; p.signs = null; if (k !== null && /^Sign/.test(BLOCKS[blocks[k]].name)) { ground.signs.set(k, text); send('sign', k, text) } break }
+      case 'cheat': if (creative) { p.life.god = !p.life.god; mobs.calm(); p.high = p.me.pos.y } break
+      case 'visit': {   // the map takes us to a chapter, or to the gate; not out of a fight
+        const s = a[0] === SECRETS.length ? { x: PORTAL.x + 2, y: SEA + 5, z: PORTAL.z + 13 } : SECRETS[a[0]]
+        if (s && p.calm <= 8) p.tell('say', 'You were just hurt. Wait a moment, then travel')
+        else if (s && !p.air && !p.life.dead && !p.asleep) {   // from the water and from a ladder too, only not in mid-air
+          if (p.box) p.shut(); p.busy = p.mine = null; place(p, besideGate({ x: s.x, y: s.y, z: s.z })) }
+        break
+      }
+      case 'gate': if (a[0] === 1 && p.calm > 8 || atGate(p.me.pos)) { p.gate = a[0] === 1 && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); p.gone = true; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') } break
+    }
+  }
+  /** A gate is within a few steps: what we know of their place is a little old. */
+  const atGate = ({ x, y, z }) => { for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) for (let k = -3; k <= 3; k++) { const id = FLUID(x + i, y + j + 0.3, z + k); if (id === ID.portalx || id === ID.portalz) return true } return false }
+  /** Where the ship lets somebody down: any firm open ground near a place of the story, as their page asks. */
+  const dropAt = a => {
+    const [x, y, z] = a, to = { x, y, z }
+    if (a.length !== 3 || !a.every(num) || !SECRETS.some(s => hypot(s.x - x, s.z - z) < 12 && abs(s.y - y) < 5)) return null
+    return !blocked(world, to, 0.3, 1.8) && blocked(world, { ...to, y: y - 0.2 }, 0.3, 0.2) ? a : null
+  }
+  /** Where somebody stands who comes back through a gate: beside it. */
+  const besideGate = ({ x, y, z }) => { for (let r = 1; r < 5; r++) for (const [i, k] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const to = { x: floor(x) + 0.5 + i, y: floor(y + 0.1), z: floor(z) + 0.5 + k }; if (!blocked(world, to, 0.3, 1.8) && blocked(world, { ...to, y: to.y - 0.2 }, 0.3, 0.2) && r > 1 && !/^Portal/.test(BLOCKS[world.get(floor(to.x), to.y, floor(to.z))].name)) return [to.x, to.y, to.z] } return [...SPAWN] }
+  /** Tells a page how the blocks around a refused wish really are. */
+  function fix(p, t) {
+    const news = []
+    if (!Array.isArray(t) || !t.slice(0, 3).every(whole)) return
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 3; j++) for (let k = -1; k < 2; k++) { const x = t[0] + i, y = t[1] + j, z = t[2] + k, c = at(x, y, z); if (inside(x, y, z)) news.push(x, y, z, ores.has(c) && !shown.has(c) ? stone(c) : blocks[c]) }
+    if (news.length) p.tell('set', news)
+  }
+  const wave = p => { p.swung = game.time; near(p.head, 40, o => { if (o !== p) o.tell('wave', p.id) }) }
+
+  // ---- what everybody is told, ten times a second
+  /** What stands open in front of somebody, as plain data. */
+  const look = p => { const { kind, box } = p.bag; return kind === 'furnace' ? { slots: box.slots, burn: r2(box.burn), full: box.full, cook: r2(box.cook), xp: r2(box.xp) } : kind === 'trade' ? { job: box.job, id: box.uid } : box }
+  const flag = (...on) => on.reduce((n, v, i) => n + (v ? 1 << i : 0), 0)
+  function rows() {
+    const out = []
+    for (const p of players) if (!p.gone && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), p.pose, flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
+    for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0]])
+    for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
+    for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
+    for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), +o.pearl]])
+    return out
+  }
+  /** Who can talk to whom: the nearest few in the same world. Who is connected stays so a little farther out. */
+  function voices() {
+    const all = players.filter(p => p.voice), where = p => p.gone ? p.trip?.[0] : 0, spot = p => p.gone ? p.trip[1] : [p.me.pos.x, p.me.pos.y, p.me.pos.z], pairs = []
+    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 32 : 26)) pairs.push([d, p, o]) } })
+    const next = new Map(all.map(p => [p, new Map()]))
+    for (const [, p, o] of pairs.sort((a, b) => a[0] - b[0])) if (next.get(p).size < TALKERS && next.get(o).size < TALKERS) { next.get(p).set(o.id, o.name); next.get(o).set(p.id, p.name) }
+    for (const [p, ears] of next) { if (ears.size !== p.ears.size || [...ears].some(([id, name]) => p.ears.get(id) !== name)) p.tell('near', [...ears].map(([id, name]) => [id, name, +(p.id < id)])); p.ears = ears }
+  }
+  let posts = 0
+  function post() {
+    if (posts++ % 5 === 0) voices()
+    const all = rows()
+    for (const p of players) {
+      if (!p.gone) {
+        const there = new Set(), fresh = []
+        for (const [pos, row, who] of all) {
+          if (who === p || pos.distanceTo(p.me.pos) > SEEN) continue
+          const key = row[0] + row[1], text = row.join()
+          there.add(key)
+          if (p.told.get(key) !== text) { p.told.set(key, text); fresh.push(row) }
+        }
+        const off = [...p.told.keys()].filter(k => !there.has(k))
+        for (const k of off) p.told.delete(k)
+        if (fresh.length || off.length) p.tell('now', fresh, off)
+      } else {   // on the journey: who else is in the same place there
+        const there = new Set(), fresh = []
+        if (p.trip) for (const o of players) if (o !== p && o.trip && o.trip[0] === p.trip[0]) {
+          const row = [o.id, o.name, ...o.trip[1], o.trip[2]], text = row.join()
+          there.add(o.id)
+          if (p.mates.get(o.id) !== text) { p.mates.set(o.id, text); fresh.push(row) }
+        }
+        const off = [...p.mates.keys()].filter(k => !there.has(k))
+        for (const k of off) p.mates.delete(k)
+        if (fresh.length || off.length) p.tell('mates', p.trip?.[0] ?? 0, fresh, off)
+      }
+      const l = p.life, own = {
+        slots: p.slots, more: [p.bag.carried, p.bag.grid, p.box && look(p)], seq: p.seq,
+        life: [l.hp, l.food, r2(l.sat), Math.ceil(l.air * 2) / 2, Math.ceil(l.fire), l.xp, l.level, l.god, p.asleep ? 1 : 0, [...l.effects].map(([n, e]) => [n, Math.ceil(e.left), e.strength])],
+        sky: [Math.round(sky.time * 200) / 200, sky.days, sky.raining], stats: p.once('stats', 2) ? p.stats : undefined, known: p.known.size, who: players.length,
+      }, you = {}
+      let any = false
+      for (const k in own) { if (own[k] === undefined) continue; const text = JSON.stringify(own[k]); if (p.last[k] !== text) { p.last[k] = text; you[k] = k === 'known' ? [...p.known] : own[k]; any = true } }
+      if (any) p.tell('you', structuredClone(you))
+      if (p.news.length) { const news = p.news; p.news = []; p.post(news) }
+    }
+  }
+
+  let beat = 0
+  return {
+    game, players, join, leave, hear, profile, keep, renew, grow, post,
+    get reset() { return (epoch + 1) * DAY_HALF - clock() },
+    update(dt) {
+      dt = min(dt, 0.1)
+      game.time += dt
+      if (floor(clock() / DAY_HALF) !== epoch) { epoch = floor(clock() / DAY_HALF); hour = floor(clock() / HOUR); warned = 0; renew(); send('say', 'The island is new again') }
+      else if (floor(clock() / HOUR) !== hour) { hour = floor(clock() / HOUR); grow(); send('say', 'New ore has grown under the island') }
+      const left = (epoch + 1) * DAY_HALF - clock()
+      for (const [n, m] of [[1, 5], [2, 1]]) if (left < m * 60e3 && warned < n) { warned = n; send('say', `The island is made new in ${m} minute${m > 1 ? 's' : ''}. What you carry stays yours`) }
+      if (!players.length) return
+      sky.update(dt)
+      for (const p of players) {
+        p.early = max(0, p.early - dt * 0.05); p.knock -= dt; p.calm += dt
+        if (p.awake && !p.life.dead) {
+          const { pos } = p.me, h = cellOf(world, p.head), b = BLOCKS[h], top = world.land.sky[at(max(0, min(W - 1, floor(pos.x))), max(0, min(H - 1, floor(p.head.y))), max(0, min(W - 1, floor(pos.z))))] === 15
+          p.stats.time += dt
+          if (!hard()) p.life.food = min(20, p.life.food + dt)   // peaceful: nobody goes hungry
+          p.life.update(dt, { head: wet(world, p.head) ? 'water' : !b.soft && !b.see ? 'solid' : '', lava: burns(world, pos, 0.2), fire: [ID.campfire, ID.fire].includes(cellOf(world, pos, 0.2)), water: wet(world, pos, 0.4) || sky.rain > 0.6 && top, deep: pos.y < -6 })
+          if ([[0.37, 0], [-0.37, 0], [0, 0.37], [0, -0.37], [0, 0]].some(([i, k]) => [-0.05, 0.6, 1.4].some(up => world.get(floor(pos.x + i), floor(pos.y + up), floor(pos.z + k)) === ID.cactus))) p.life.hurt(1, 'was pricked to death')
+        }
+        if (p.box) { const w = p.box.where, t = p.bag.box; if (w && (hypot(w[0] - p.me.pos.x, w[1] - p.me.pos.y, w[2] - p.me.pos.z) > 8 || !world.get(...w)) || p.box.kind === 'trade' && (t.dying || !mobs.list.includes(t) || t.pos.distanceTo(p.me.pos) > 7) || (p.box.kind === 'chest' || p.box.kind === 'furnace') && !ground.stands(t)) p.shut() }
+        if (p.asleep) p.asleep += dt
+      }
+      const here = players.filter(p => !p.gone && !p.life.dead), down = here.filter(p => p.asleep)
+      if (down.length && down.length === here.length && down.every(p => p.asleep > NIGHT)) { sky.time = 0.015; sky.days++; if (sky.raining) sky.next = 0; mobs.calm(); for (const p of down) rise(p, true) }
+      else for (const p of down) if (p.asleep > NIGHT + 1 && p.once('wait', 6)) p.tell('say', `${here.length - down.length} more must sleep. Jump to get up`)
+      ground.update(dt)
+      repair.update(dt)
+      mobs.update(dt)
+      drops.update(dt)
+      if (light && dirty.length && (beat += dt) > 0.25) { beat = 0; for (const [x0, z0, x1, z1] of dirty.splice(0, 6)) relight(light, max(0, x0 - 15), max(0, z0 - 15), min(W - 1, x1 + 15), min(W - 1, z1 + 15)) }
+    },
+  }
+}

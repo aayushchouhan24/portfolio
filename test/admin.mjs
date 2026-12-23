@@ -7,7 +7,7 @@ import { seal } from '../server/accounts.js'
 import { attach, openStore } from '../server/index.js'
 
 const store = await openStore(''), player = 'a'.repeat(64)
-await store.addAccount({ _id: 'aayush', player, ...await seal('right one') }); await store.setRole(player, { admin: true, name: 'Aayush' })
+await store.savePlayer(player, { name: 'Aayush', role: 'admin', account: { id: 'aayush', ...await seal('right one') } })
 const http = createServer((q, s) => world.admin(q, s)), world = await attach(http, { uri: '', store, origins: [] })
 await new Promise(r => http.listen(0, '127.0.0.1', r))
 const host = `127.0.0.1:${http.address().port}`, wait = ms => new Promise(r => setTimeout(r, ms))
@@ -67,6 +67,6 @@ assert.equal((await ask('mend')).rules.golem, 30); assert.equal((await ask('ore'
 for (let i = 0; i < 10; i++) await enter('aayush', `guess ${i}`)
 assert.match((await enter('aayush', 'right one')).error, /Too many/, 'nobody guesses for long'); assert.equal((await ask('look')).code, 200, 'whoever is in stays in')
 assert.equal((await ask('role', { key: player, op: false, banned: true })).code, 500, 'no admin is banned from the page')
-await store.setRole(player, { name: 'Aayush' }); assert.equal((await ask('look')).code, 401, 'without the role the door is shut at once'); await store.setRole(player, { admin: true, name: 'Aayush' })
+await store.mark(player, { role: '' }); assert.equal((await ask('look')).code, 401, 'without the role the door is shut at once'); await store.mark(player, { role: 'admin' })
 assert.equal((await ask('leave')).code, 200); assert.equal((await ask('look')).code, 401, 'logged out')
 await world.close(); console.log('admin ok'); process.exit(0)

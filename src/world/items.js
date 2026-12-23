@@ -60,6 +60,8 @@ for (const [m, name, points, uses] of [['leather', 'Leather', [1, 3, 2, 1], [55,
   thing(`${m}_${slot}`, `${name} ${slot}`, { max: 1, armor: { slot: i, points: points[i], uses: uses[i] } })
   recipe(`${m}_${slot}`, 1, ARMOR[slot], { '#': m })
 })
+// for whoever found every station: wings, worn like a chestplate, and a rocket that is never used up
+thing('elytra', 'Elytra', { max: 1, armor: { slot: 1, points: 0 } }); thing('rocket', 'Endless rocket', { max: 1 })
 thing('shield', 'Shield', { max: 1, shield: { uses: 336 } })
 thing('bow', 'Bow', { max: 1, bow: { uses: 384 } })
 thing('shears', 'Shears', { max: 1, tool: { kind: 'shears', level: 0, speed: 5, uses: 238, pace: 4, hit: 0 } })

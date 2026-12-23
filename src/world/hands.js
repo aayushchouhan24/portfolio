@@ -47,6 +47,7 @@ export function createHands(game) {
     if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
     if (!first && !it.block) return false
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
+    if (id === 'rocket') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); return true }   // never used up
     if (id === 'boat') {
       let on = null
       walk(p.head.toArray(), p.aim.toArray(), REACH, (x, y, z, face) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0 && HEAT[id] < 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.75, z + 0.5]; return true } if (!id || BLOCKS[id].soft) return false; if (face?.[1] === 1) on = [x + 0.5, y + 1.01, z + 0.5]; return true })

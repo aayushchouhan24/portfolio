@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { createServer } from 'node:http'
 import WebSocket from 'ws'
-import { attach, nameOf } from '../server/index.js'
+import { attach, nameOf, openStore } from '../server/index.js'
 import { createAccounts, google, printOf, seal } from '../server/accounts.js'
 
-const http = createServer(), world = await attach(http, { uri: '', origins: [], client: 'site' })
+const http = createServer(), kept = await openStore(''), world = await attach(http, { uri: '', store: kept, origins: [], client: 'site' })
 await new Promise(r => http.listen(0, '127.0.0.1', r))
 const host = `127.0.0.1:${http.address().port}`
 const wait = async f => { for (let i = 0; i < 400; i++) { const v = f(); if (v) return v; await new Promise(r => setTimeout(r, 20)) } assert.fail(`nothing came: ${f}`) }
@@ -24,7 +24,7 @@ async function come(word = null, ip = '10.0.0.1') {
 const a = await come()
 assert.equal(a.as, ''); assert.match(a.name, /^Guest/)
 assert.equal((await a.ask('new', 'x', 'long enough'))[0], 'account'); assert.match((await a.ask('new', 'Ada', 'short'))[1], /8 characters/); for (const id of ['Aayush', 'aayush_', 'AayushChouhan', 'aayush_chouhan24']) assert.match((await a.ask('new', id, 'long enough'))[1], /the owner/)
-for (const [name, free] of [['Aayush', 0], ['Aayush Chouhan', 0], ['AayushSharma', 1], ['Aayush_07', 1], ['admin1', 0]]) assert.equal(nameOf(name) === name, !!free, name)
+for (const [name, free] of [['Aayush', 0], ['Aayush Chouhan', 0], ['AayushSharma', 1], ['Aayush_07', 1], ['admin1', 0], ['Techno Aayush', 0], ['TechnoAayush', 0], ['AayushChouhan', 0], ['Techno', 1]]) assert.equal(nameOf(name) === name, !!free, name)
 assert.match((await a.ask('in', 'Ada', 'long enough'))[1], /do not match/); assert.match((await a.ask('in', { $ne: 1 }, { $ne: 1 }))[1], /do not match/)
 const [what, word] = await a.ask('new', 'Ada', 'long enough'); assert.equal(what, 'key')
 const b = await come(word); assert.equal(b.as, 'ada'); assert.equal(b.name, 'Ada')
@@ -33,6 +33,11 @@ assert.match((await old.ask('new', 'ADA', 'long enough'))[1], /taken/); assert.m
 const again = await old.ask('in', 'ADA', 'long enough'); assert.equal(again[0], 'key'); assert.notEqual(again[1], word)
 const c = await come(again[1]); assert.equal(c.name, 'Ada')
 assert.deepEqual((await c.ask('out')).slice(0, 2), ['key', '']); const d = await come(again[1]); assert.equal(d.as, '', 'logged out is logged out')
+{   // the guest becomes the account, one and the same player; whoever logs out is the guest of before
+  const mine = (await kept.holder({ id: 'ada' })), guests = async () => (await kept.find('Guest')).map(d => d.key).sort()
+  assert.equal(mine._id, createHash('sha256').update(a.word).digest('hex'), 'no second player'); assert.equal(mine.name, 'Ada'); assert(mine.slots && mine.account.print, 'things and account in one place')
+  const before = await guests(), g = await come(old.word); assert.equal(g.word, old.word); assert.equal(g.name, old.name, 'the same guest'); assert.deepEqual(await guests(), before)
+}
 for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.match((await d.ask('in', 'ada', 'long enough'))[1], /Too many/)
 
 // a second window: the first one hears why it ends as news, for some hosts swallow the code. And the line says how fast it is
@@ -50,10 +55,13 @@ for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.mat
   assert.deepEqual(await ask(token({})), { sub: '42', name: 'Ada' })
   for (const bad of [token({ aud: 'else' }), token({ nonce: 'old' }), token({ exp: now - 1 }), token({ iss: 'https://evil.example' }), token({}, other.privateKey), token({}, privateKey, 'none'), 'a.b.c', '']) assert.equal(await ask(bad), null)
   // a Google address given by hand opens that account; the same address unconfirmed, or somebody else's, does not
-  const all = new Map([['aayush', { _id: 'aayush', player: 'p', google: printOf('me@site.test'), ...await seal('secret') }]]), store = { account: async id => all.get(id) || null, addAccount: async d => !all.has(d._id) && !!all.set(d._id, d), holder: async print => [...all.values()].find(d => d.google === print) }, own = createAccounts(store), log = claims => own.google(token(claims), 'site', 'n', 'ip')
-  assert.deepEqual(await log({ email: 'Me@site.test', email_verified: true }), { id: 'aayush', player: 'p' }); assert.deepEqual(await own.enter('in', 'Aayush', 'secret', 'ip'), { id: 'aayush', player: 'p' }, 'the same things as with the password')
-  for (const claims of [{}, { email: 'me@site.test' }, { email: 'me@site.test', email_verified: false }, { email: 'you@site.test', email_verified: true }]) assert.equal((await log(claims)).id, 'google:42')
-  assert.match((await own.google(token({ sub: '43' }), 'site', 'n', 'ip', true)).error, /does not run/); assert(!all.has('google:43'), 'at the admin door no account is made for a stranger')
+  const store = await openStore(''), own = createAccounts(store), log = (claims, guest = 'g') => own.google(token(claims), 'site', 'n', 'ip', guest), all = async () => (await store.find('')).length
+  await store.savePlayer('p', { name: 'Aayush', account: { id: 'aayush', mail: printOf('me@site.test'), ...await seal('secret') } })
+  assert.deepEqual(await log({ email: 'Me@site.test', email_verified: true }), { player: 'p' }); assert.deepEqual(await own.enter('in', ' Aa yush', 'secret', 'ip'), { player: 'p' }, 'the same things as with the password')
+  assert.deepEqual(await log({}), { player: 'g', name: 'Ada' }); for (const claims of [{}, { email: 'me@site.test' }, { email: 'me@site.test', email_verified: false }, { email: 'you@site.test', email_verified: true }]) assert.deepEqual(await log(claims, 'h'), { player: 'g' })
+  const n = await all(); assert.match((await log({ sub: '43' }, null)).error, /does not run/); assert.equal(await all(), n, 'at the admin door no account is made for a stranger')
+  assert.match((await own.link('g', token({ email: 'me@site.test', email_verified: true }), 'site', 'n', 'ip')).error, /its own/, 'nor an address given by hand')
+  await store.savePlayer('g', { name: 'Ada2' }); assert.equal((await store.player('g')).account.google, '42', 'writing down what they carry leaves the account alone')
 
   // over the line: an ID gets a Google account, and either of them opens the same things
   const there = '10.0.0.2', e = await come(null, there); const [, eve] = await e.ask('new', 'Eve', 'long enough'); const f = await come(eve, there); assert.equal(f.as, 'eve'); assert.equal(f.me.linked, false)
@@ -62,7 +70,6 @@ for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.mat
   const h = await come(null, there); assert.match((await h.ask('google', token({ sub: '7', nonce: h.me.nonce })))[1], /^[\w-]{43}$/)
   const g = await come(await (async () => { const x = await come(null, there); return (await x.ask('google', token({ sub: '7', nonce: x.me.nonce })))[1] })(), there); assert.deepEqual([g.as, g.name, g.me.linked], ['eve', 'Eve', true])
   const o = await come(null, there); const [, oda] = await o.ask('new', 'Oda', 'long enough'), q = await come(oda, there); assert.match((await q.ask('link', token({ sub: '7', nonce: q.me.nonce })))[1], /its own things/, 'nobody takes a Google account from another')
-  store.linked = async () => null; assert.match((await own.link('eve', 'x', token({ email: 'me@site.test', email_verified: true }), 'site', 'n', 'ip')).error, /its own/, 'nor an address given by hand')
 }
 await world.close(); http.close()
 console.log('accounts ok')

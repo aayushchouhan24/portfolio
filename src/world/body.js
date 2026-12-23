@@ -42,6 +42,17 @@ export function move(world, b, dt, step = 0.6, edge = false) {
   }
 }
 
+/** One moment on wings, as in Minecraft: falling turns into speed ahead, looking up turns speed into height. aim: where we look, push: a rocket burns. */
+export function glide(v, aim, dt, push) {
+  const k = dt * 20, flat = Math.hypot(aim.x, aim.z), x = flat && aim.x / flat, z = flat && aim.z / flat, ahead = Math.hypot(v.x, v.z)
+  v.y += (1.2 * flat * flat - 1.6) * k
+  if (v.y < 0) { const d = -0.1 * v.y * flat * flat * k; v.x += x * d; v.z += z * d; v.y += d }
+  if (aim.y > 0) { const d = ahead * aim.y * 0.04 * k; v.x -= x * d; v.z -= z * d; v.y += d * 3.2 }
+  v.x += (x * ahead - v.x) * 0.1 * k; v.z += (z * ahead - v.z) * 0.1 * k
+  v.x *= 0.99 ** k; v.z *= 0.99 ** k; v.y *= 0.98 ** k
+  if (push) for (const a of ['x', 'y', 'z']) v[a] += (aim[a] * 2 + (aim[a] * 30 - v[a]) * 0.5) * k
+}
+
 export const cellOf = (world, p, up = 0) => world.get(Math.floor(p.x), Math.floor(p.y + up), Math.floor(p.z))
 /** Whether a point is in lava. */
 export const burns = (world, p, up = 0) => HEAT[cellOf(world, p, up)] >= 0

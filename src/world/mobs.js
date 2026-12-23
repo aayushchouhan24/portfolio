@@ -226,7 +226,7 @@ export function createMobs(game) {
         if (!kind.food || !hand) m.face = null
         if ((m.think -= dt) < 0) { m.think = rnd(2, 7); m.going = Math.random() < 0.55 || kind.swims ? rnd(0, 6.283) : null; if (kind.folk && !m.made && Math.hypot(pos.x - VILLAGE.x, pos.z - VILLAGE.z) > 13) m.going = Math.atan2(-(VILLAGE.x - pos.x), -(VILLAGE.z - pos.z)) + rnd(-0.6, 0.6) }
         if (m.going !== null) { goal = m.going; pace = kind.pace * 0.7 }
-        if (m.home) { if (far < 6) { goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); pace = 0 } else if (Math.hypot(pos.x - m.home[0], pos.z - m.home[2]) > 2.5) goal = Math.atan2(-(m.home[0] - pos.x), -(m.home[2] - pos.z)) }   // who tells a story stays where people find them
+        if (m.home) { pace = 0; goal = null; if (far < 16) goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); else if (Math.hypot(pos.x - m.home[0], pos.z - m.home[2]) > 1) { goal = Math.atan2(-(m.home[0] - pos.x), -(m.home[2] - pos.z)); pace = kind.pace } }   // who tells a story stays where people find them, and minds whoever is near
         if (kind.works) { goal = m.to ? Math.atan2(-(m.to[0] - pos.x), -(m.to[2] - pos.z)) : null; pace = m.to ? kind.pace : 0; if (!m.to && m.swing < 0.05 && far < 8) m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) }
         if (p.trading() === m) { goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); pace = 0 }
       }
@@ -262,7 +262,7 @@ export function createMobs(game) {
     m.walk += (kind.swims ? 9 : going * (m.tall < 1 ? 4.5 : 2.66)) * dt
     m.stride += ((m.ground ? Math.min(1, going / 4.4) : 0.1) - m.stride) * Math.min(1, dt * 10)
     // it looks at us when we are near
-    const seen = far < 8 && (m.angry || Math.sin(m.walk + m.yaw * 9) > -0.4), n = seen ? Math.atan2(-(p.head.x - pos.x), -(p.head.z - pos.z)) - m.yaw : 0, turn = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(n), Math.cos(n))))
+    const seen = far < (m.home ? 16 : 8) && (m.angry || m.home || Math.sin(m.walk + m.yaw * 9) > -0.4), n = seen ? Math.atan2(-(p.head.x - pos.x), -(p.head.z - pos.z)) - m.yaw : 0, turn = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(n), Math.cos(n))))
     m.look[0] += (turn - m.look[0]) * dt * 5; m.look[1] += ((seen ? -Math.atan2(p.head.y - pos.y - m.tall * 0.85, far) : 0) - m.look[1]) * dt * 5
   }
 

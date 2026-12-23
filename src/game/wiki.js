@@ -6,7 +6,7 @@ const LIST = {
   ...set('grass', 'Grass_hit*6', 'Grass_mining*6', 'Grass_dig*4'), ...set('dirt', 'Gravel_hit*4', 'Gravel_mining*4', 'Gravel_dig*4'), ...set('sand', 'Sand_hit*5', 'Sand_mining*5', 'Sand_dig*4'),
   ...set('snow', 'Snow_dig*4', 'Snow_dig*4', 'Snow_dig*4'), ...set('cloth', 'Cloth_dig*4', 'Cloth_dig*4', 'Cloth_dig*4'), ...set('glass', 'Stone_hit*6', 'Stone_mining*6', 'Glass_dig*3'),
   hurt: 'Player_hurt*3', die: 'Player_hurt*3', eat: 'Eat*3', burp: 'Burp', land: 'Fall_damage_small', splash: 'Water_splash*2', swim: 'Swim*4', surface: 'Exiting_water*3',
-  swing: 'Weak_attack*4', hit: 'Strong_attack*6', crit: 'Critical_attack*3', shield: 'Shield_block*5', broke: 'Random_break', bow: 'Bow_shoot', stuck: 'Arrow_hit*4',
+  swing: 'Weak_attack*4', hit: 'Strong_attack*6', crit: 'Critical_attack*3', shield: 'Shield_block*5', broke: 'Random_break', bow: 'Bow_shoot', rocket: 'Firework_launch', stuck: 'Arrow_hit*4',
   pickup: 'Pop', love: 'Pop', craft: 'Click', click: 'Click', xp: 'Successful_hit', level: 'Random_levelup', chest: 'Chest_open', shut: 'Chest_close*3', open: 'Door_open', close: 'Door_close',
   furnace: 'Furnace_fire_crackle*5', burn: 'Fire', fizz: 'Fizz', fuse: 'Fuse', boom: 'Explosion*4', flint: 'Flint_and_steel_click', lava: 'Lava_pop', fill: 'Fill_water_bucket*3', pour: 'Empty_water_bucket*3',
   rain: 'Rain*4', stream: 'Water*2',
@@ -15,6 +15,6 @@ const LIST = {
   enderman: 'Enderman_idle*5', stare: 'Enderman_stare', warp: 'Teleport*1', row: 'Boat_paddle_water*1',
 }
 /** Sounds we have no recording of our own for, and which of ours plays then. */
-export const INSTEAD = { golem: 'ore.break', golemhit: 'hit', enderman: 'villager', stare: 'fizz', warp: 'love', row: 'swim' }
+export const INSTEAD = { golem: 'ore.break', golemhit: 'hit', enderman: 'villager', stare: 'fizz', warp: 'love', row: 'swim', rocket: 'fizz' }
 /** The addresses of every sound's takes. */
 export const WIKI = Object.fromEntries(Object.entries(LIST).map(([name, what]) => { const [file, n] = what.split('*'); return [name, n ? Array.from({ length: +n }, (_, i) => `${HOME}${file}${i + 1}.ogg`) : [`${HOME}${file}.ogg`]] }))

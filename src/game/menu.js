@@ -17,7 +17,7 @@ export async function fullscreen() {
   await navigator.keyboard?.lock?.(['Escape'])   // so Esc opens our menu instead of leaving the full screen
 }
 
-/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. trip: in the worlds behind the gate: { title(), first(button): what is in the first menu there, keys: rows for the controls }. */
+/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. trip: in the worlds behind the gate: { title(), first(button): what is in the first menu there, keys: rows for the controls }. Its options are only those that change something there. */
 export function createMenu(go, game, touch, trip) {
   const button = (text, act, wide) => { const b = make('button', wide ? 'wide' : '', text); b.onclick = () => { game.sfx('click', 0.6); act(b) }; return b }
   const slider = (key, text, min, max, wide) => {
@@ -60,7 +60,7 @@ export function createMenu(go, game, touch, trip) {
       form.onsubmit = e => { e.preventDefault(); game.link.name(text.value.trim()); go('pause') }
       return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}${linked ? '. Google is connected' : ''}`), form, ...(google && !linked ? [withGoogle('Connect Google', me, note, word => ask('link', word), () => game.sfx('click', 0.6))] : []), button('Save Name', () => form.requestSubmit()), button('Log Out', () => { go(); game.link.send(['account', 'out']) }), note]
     }
-    const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
+    const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_ ]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
     let kind = 'in'
     const enter = as => () => { kind = as; pass.autocomplete = as === 'new' ? 'new-password' : 'current-password'; form.requestSubmit() }
     form.onsubmit = e => { e.preventDefault(); ask(kind, id.value.trim(), pass.value) }
@@ -84,19 +84,19 @@ export function createMenu(go, game, touch, trip) {
     ]],
     account: ['Account', account],
     online: ['Players', () => [make('p', 'wide', game.online.count()), Object.assign(game.online.list(), { className: 'folk wide' })]],
-    options: ['Options', () => [
+    options: ['Options', () => trip ? [button('Sounds...', () => go('sounds')), button('Controls...', () => go('controls')), ...full()] : [
       slider('fov', v => `FOV: ${v === 70 ? 'Normal' : v === 110 ? 'Quake Pro' : v}`, 30, 110), shared() ? Object.assign(button('Difficulty: Normal', () => {}), { disabled: true, title: 'The shared world has one for everybody' }) : cycle('difficulty', 'Difficulty', [[0, 'Peaceful'], [1, 'Easy'], [2, 'Normal'], [3, 'Hard']]),
       button('Sounds...', () => go('sounds')), button('Video Settings...', () => go('video')), button('Controls...', () => go('controls')), button('Statistics', () => go('stats')), ...full(),
     ]],
-    sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
+    sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), ...(trip ? [] : [slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100)]), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
     video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
-      slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), cycle('hop', 'Auto-Jump', ON),
-      ...(touch ? [slider('tilt', v => `Turn Phone to Look: ${v ? `${v}%` : 'OFF'}`, 0, 200, true)] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
+      slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON)]),
+      ...(touch ? [slider('tilt', v => `Turn Phone to Look: ${v ? `${v}%` : 'OFF'}`, 0, 200, true)] : trip ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
       button('Reset All Options', () => { reset(); go('controls') }, true),
     ]],
     stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],
   }
-  if (trip) PAGES.pause = [trip.title, () => [...trip.first(button), ...players(), button('Options...', () => go('options')), button('Statistics', () => go('stats')), quit()]]
+  if (trip) PAGES.pause = [trip.title, () => [...trip.first(button), ...players(), button('Options...', () => go('options'), true), quit()]]
   return what => { if (what === 'chart') return chart(); if (book[what]) return book[what](); const [title, parts] = PAGES[what]; return make('div', 'menu', make('h2', '', what === 'pause' && trip ? title() : title), ...parts(), ...(BACK[what] ? [button('Done', () => go(BACK[what]), true)] : [])) }
 }

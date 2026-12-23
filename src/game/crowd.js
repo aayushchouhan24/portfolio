@@ -96,7 +96,7 @@ export function createCrowd(game) {
     draw(time) {
       for (const e of people) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.sore ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.yaw, head: e.look, walk: e.walk, stride: e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.sore ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, dive: e.pitch, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
       }
     },
   }

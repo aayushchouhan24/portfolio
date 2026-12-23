@@ -2,17 +2,17 @@ import { randomBytes } from 'node:crypto'
 import { deflateRawSync } from 'node:zlib'
 import { W, above } from '../src/world/land.js'
 
-// The door behind /admin: only an account whose role is admin opens it. Everything the page can do. It talks to the machine that runs the world.
+// The door behind /admin: only a player whose role is admin opens it. Everything the page can do. It talks to the machine that runs the world.
 
 /** owns(word): whether this is the word of a browser an admin logged in with. enter(wish, nonce, ip): { word } or { error }; with a nonce by Google, else by password. client: the id of the site at Google.
     leave(word): that word is worth nothing from now on. world: { store(), realm(), present, kick(key, why), wake() }. origins: the pages that may ask. Returns (req, res, ip). */
 export function createAdmin({ client, owns, enter, leave, origins, wake, store, realm, present, kick }) {
   const own = p => [...present].find(([, v]) => v.p === p)?.[0]
   async function look() {
-    const roles = await store().roles(), r = realm()
+    const marked = await store().marked(), r = realm()
     return {
       here: r.players.map(p => ({ key: own(p), name: p.name, account: !!present.get(own(p))?.account, op: p.op, owner: !!present.get(own(p))?.owner, creative: p.life.god, hp: p.life.dead ? 0 : p.life.hp, level: p.life.level, at: p.gone ? null : p.me.pos.toArray().map(Math.round), minutes: Math.round((Date.now() - present.get(own(p))?.came) / 60e3) })),
-      roles: roles.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned, admin: !!d.admin })),
+      roles: marked.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned, admin: d.role === 'admin' })),
       world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, reset: r.reset, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, golem: r.repair.next, working: !!r.repair.golem }, rules: r.rules, wiki: await store().wiki(),
     }
   }
@@ -28,10 +28,10 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
       return { size: W, map: deflateRawSync(dots).toString('base64') }
     },
     async find({ text }) { return { found: typeof text === 'string' && text.trim() ? await store().find(text.trim().slice(0, 16)) : [] } },
-    async role({ key, op, banned, name }) {
-      if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().role(key))?.admin) throw new Error('odd')
-      await store().setRole(key, { op: op && !banned, banned, name: String(present.get(key)?.p.name || name || '').slice(0, 16) })
+    async role({ key, op, banned }) {
+      if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().player(key))?.role === 'admin') throw new Error('odd')
       const p = present.get(key)?.p
+      await store().mark(key, { op: op && !banned, banned, ...p && { name: p.name } })
       if (banned) kick(key, 4014); else if (p && p.op !== op) { realm().role(p, op); p.tell('line', op ? 'You are an operator now. /help lists what you can do' : 'You are no operator any more', 1) }
       return look()
     },

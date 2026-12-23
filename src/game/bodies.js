@@ -178,6 +178,7 @@ export function createBodies(make) {
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
       const crawl = o.swim === 'crawl' && o.flat, tread = o.swim === 'tread', stroke = (o.walk || 0) * 0.55
       if (crawl) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, Math.sin(stroke) * 0.3) }   // turning about the middle, rolling with each stroke
+      else if (o.fly) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0) }
       else if (o.flat) place(root, root.clone(), 0, 3, -14, Math.PI / 2)   // lying: crawling
       if (o.lie) place(root, root.clone(), 0, 3, 16, -Math.PI / 2)   // on the back, in bed
       if (o.squash) root.scale(S.set(1 / Math.sqrt(o.squash), o.squash, 1 / Math.sqrt(o.squash)))
@@ -186,7 +187,7 @@ export function createBodies(make) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
         if (o.worn?.[0] && r === 'head' && p.size[0] !== 8) continue   // hair does not fit under a helmet
-        if (r === 'head') { ry = o.flat ? 0 : (o.head?.[0] || 0); rx = o.flat ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
+        if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
         else if (r === 'armA') { rx = (o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
         else if (r === 'armB') { rx = o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.guard ? -0.95 : o.up ? -1.5 : s * 0.714 * (o.off ? 0.5 : 1) - (o.off ? 0.314 : 0) - breath - (o.both ? blow : 0); ry = o.arms === 'aim' ? -0.5 + (o.head?.[0] || 0) : o.guard ? -0.5 : twist; rz = sway }
@@ -208,7 +209,9 @@ export function createBodies(make) {
         add(place(M, joint, p.off[0] * k, p.off[1] * k, p.off[2] * k, 0, 0, 0, p.size[0] * k, p.size[1] * k, p.size[2] * k), p.tiles, p.glow ? GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0)
         if (o.worn && p.size[1] >= 8) {   // armour: the same box, a little larger
           const slot = r === 'head' ? 0 : r && /leg/.test(r) ? 2 : 1, piece = o.worn[slot]
-          if (piece && (slot || p.size[2] === 8)) add(place(M, joint, p.off[0], p.off[1] + (slot ? 0 : 2.8), p.off[2], 0, 0, 0, p.size[0] + 1, slot ? p.size[1] + 0.2 : 4.4, p.size[2] + 1), all(`${piece.id.split('_')[0]}Skin`), look, o.flash || 0)
+          if (piece?.id === 'elytra') {   // folded on the back, or spread
+            if (!r && p.size[1] === 12) for (const i of [-1, 1]) add(place(M, place(hand, joint, i * 4.5, 6, -2.2, o.fly ? 0.3 : 0.26, 0, i * (o.fly ? 1.35 : 0.2)), -i * 5, -10, -0.8, 0, 0, 0, 10, 20, 1.2), all('elytraSkin'), look, o.flash || 0)
+          } else if (piece && (slot || p.size[2] === 8)) add(place(M, joint, p.off[0], p.off[1] + (slot ? 0 : 2.8), p.off[2], 0, 0, 0, p.size[0] + 1, slot ? p.size[1] + 0.2 : 4.4, p.size[2] + 1), all(`${piece.id.split('_')[0]}Skin`), look, o.flash || 0)
           if (slot === 2 && o.worn[3]) add(place(M, joint, p.off[0], p.off[1] - 4.2, p.off[2] + 0.5, 0, 0, 0, p.size[0] + 1.2, 4.2, p.size[2] + 2), all(`${o.worn[3].id.split('_')[0]}Skin`), look, o.flash || 0)
         }
         const held = p.size[1] === 12 && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)

@@ -16,9 +16,10 @@ export function createBook(go, game, touch) {
       return li
     }))
     const all = [...pages(touch).map(([title, ...text]) => [title, ...text.map(t => make('p', '', t))]),
-      [`My story, ${found} of ${SECRETS.length}`, list(0, half)], ['More of my story', list(half), ...(found === SECRETS.length ? [make('p', '', 'You found them all. Thank you for looking so closely.')] : [])],
+      [`My story, ${found} of ${SECRETS.length}`, list(0, half)], ['More of my story', list(half), ...(found === SECRETS.length ? [make('p', '', 'You found them all. The elytra and the endless rocket are yours.')] : [])],
       ['Find me', ...LINKS.map(([text, href]) => { const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a })]]
-    const page = make('section'), back = button('Back', () => turn(-1)), next = button('Next', () => turn(1)), count = make('span', 'count'), box = make('div', 'tome', page, make('div', 'leaf', back, count, next))
+    const page = make('section'), back = button('Back', () => turn(-1)), next = button('Next', () => turn(1)), count = make('span', 'count'), box = make('div', 'tome', page, make('div', 'leaf', back, count, next), button('Close', () => go()))
+    box.lastChild.className = 'done'
     const turn = by => {
       open = Math.max(0, Math.min(all.length - 1, open + by))
       const [title, ...rest] = all[open]
@@ -46,7 +47,8 @@ export function createBook(go, game, touch) {
       typing = setInterval(() => { text.textContent = line.slice(0, n += 2); if (n >= line.length) { clearInterval(typing); typing = 0 } }, 24)
     }
     step()
-    return make('div', 'talk', name, text, next)
+    const bye = button('Close', () => { clearInterval(typing); go() })
+    return make('div', 'talk', name, text, make('nav', '', next, bye))
   }
   /** A station of the story: pictures on one side, what it is on the other, and the way to the next. */
   function memory() {

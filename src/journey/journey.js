@@ -25,10 +25,12 @@ const frame = () => new Promise(r => requestAnimationFrame(r))
 const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated; gamepad'
 // the menu in each world: its name, and what goes on
 const WHERE = { flight: ['Between the Worlds', 'Keep Flying'], white: ['The White World', 'Back to the White World'], paper: ['Through the Page', 'Keep Falling'], manga: ['The Drawn World', 'Back to the Streets'] }
+// and what one can do there: [with keys, with thumbs, with a pad, what it does]
 const HELP = {
-  keys: [['W A S D', 'Steer, run'], ['Mouse', 'Look'], ['Shift', 'Faster'], ['Space', 'Roll, jump, twice for more'], ['Click', 'Hit'], ['Right click', 'Dash'], ['E', 'Use a screen'], ['G', 'Ask for a fight'], ['Tab', 'All projects'], ['B', 'Call the ship'], ['Esc', 'This menu']],
-  thumbs: [['Left thumb', 'Steer, run'], ['Right thumb', 'Look'], ['Tap', 'Hit'], ['Jump twice', 'Higher']],
-  pad: [['Left stick', 'Steer, run'], ['Right stick', 'Look'], ['A', 'Roll, jump, twice for more'], ['X', 'Hit'], ['B', 'Dash, leave a room'], ['Y', 'Use a screen, ask for a fight'], ['Right', 'All projects'], ['Back', 'Call the ship'], ['Start', 'This menu']],
+  flight: [['W A S D, mouse', 'Drag', 'Left stick', 'Steer'], ['Shift', '', '', 'Faster'], ['Space', '', 'A', 'Roll']],
+  white: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for a flip'], ['Click', 'Tap', 'X', 'Hit'], ['G', '', 'Y', 'Ask for a fight']],
+  paper: [],
+  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', '', 'Y', 'Ask for a fight'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
@@ -60,7 +62,9 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const PADS = { Tab: 'Right', B: 'View', E: 'Y', Q: 'B', Esc: 'Start' }, padded = () => document.body.classList.contains('pad')
   const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) { const it = make('kbd', { textContent: k }); it.dataset.pad = PADS[k]; b.append(it) } return b }
   const live = make('div', { className: 'live' }), street = make('p', { className: 'street', hidden: true }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Esc', 'Menu', () => go('pause')), key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
-  const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
+  const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, name: k, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
+  /** Only the buttons that do something here. */
+  const fit = (...some) => { for (const b of pads.children) if (b.hidden === some.includes(b.name)) b.hidden = !b.hidden }
   const esc = make('div', { className: 'esc', hidden: true, tabIndex: -1, role: 'dialog', ariaLabel: 'Menu' })
   const cross = make('i', { className: 'cross', hidden: true })
   root.append(cross, live, hint, street, top, pads, bar, list, esc)
@@ -81,7 +85,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     esc.className = `esc in-${part}`; esc.replaceChildren(pageOf(what)); esc.hidden = false; esc.focus({ preventScroll: true }); let_go()
   }
   const pageOf = createMenu(go, {
-    title: () => WHERE[part][0], keys: () => padded() ? HELP.pad : touch ? HELP.thumbs : HELP.keys,
+    title: () => WHERE[part][0], keys: () => { const by = padded() ? 2 : touch ? 1 : 0; return [...HELP[part].filter(r => r[by]).map(r => [r[by], r[3]]), [['Esc', 'Menu', 'Start'][by], 'This menu']] },
     first: button => [button(WHERE[part][1], () => go(), true),
       ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit() }, true)] : [],
       ...part === 'manga' && !duel.on ? [button('All Projects', () => { esc.hidden = true; openList() }, true)] : [],
@@ -324,6 +328,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
         white.update(dt, input()); tell(1, white.gone ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
+        pads.hidden = !touch || white.part !== 'walk'; fit('jump', 'hit')
         duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on; cross.classList.toggle('on', white.crew.near)
         say(duel.on ? duel.hint : white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
@@ -332,7 +337,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           paper.update(dt, NONE); step.pose(white.camera, paper.camera); draw(paper.scene, paper.camera, paper.look, true)
         }
         if (came && past(white.camera, white.book, 0.012)) {
-          step.pose(white.camera, pose); part = 'paper'; t = 0
+          step.pose(white.camera, pose); part = 'paper'; t = 0; pads.hidden = true
           paper.update(0, NONE); paper.take(pose, v.copy(white.vel).applyQuaternion(step.q).multiplyScalar(SMALL)); paper.update(1e-4, NONE); draw(paper.scene, paper.camera, paper.look)
         } else draw(white.scene, white.camera, white.look)
       } else if (part === 'paper') {
@@ -353,6 +358,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         if (!manga.inside && manga.portal.visible && (looks = (looks + 1) % 3) === 0) manga.portal.material.uniforms.uMap.value = white.portrait(dt * 3)   // where we came from: somebody still sits there and reads
         if (manga.inside !== room) { dim(); room = manga.inside; dressBar() }
         const s = manga.street(), near = manga.near, go = manga.leaving
+        if (near) fit('dash', 'jump', 'enter', 'hit'); else fit('dash', 'jump', 'hit')
         street.hidden = !s || !!room; if (s && street.textContent !== s.name) street.textContent = s.name
         say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
         live.style.opacity = manga.camIn ? 1 : 0

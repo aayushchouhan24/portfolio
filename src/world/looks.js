@@ -72,7 +72,7 @@ const BACKS = [
 const known = new Map()
 /** The look of a name. Always the same object for the same name. */
 export function lookOf(name) {
-  const who = String(name || ''); if (/^aayush$/i.test(who)) return TEN   // the server gives this name to nobody else
+  const who = String(name || ''); if (/^(techno ?)?aayush( ?chouhan)?$/i.test(who)) return TEN   // the server gives these names to nobody else
   if (known.has(who)) return known.get(who)
   let seed = 2166136261; for (let i = 0; i < who.length; i++) seed = Math.imul(seed ^ who.charCodeAt(i), 16777619)
   const dice = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, any = list => list[Math.floor(dice() * list.length)]

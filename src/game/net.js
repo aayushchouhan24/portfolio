@@ -56,8 +56,13 @@ export function createLink(on) {
         if (e[0] === 'bye') return end({ code: e[1] })
         if (e[0] === 'pong') { answers = true; const p = pings.find(p => !p.back && !p.gone); if (p) p.back = performance.now() - p.at; continue }   // they come back in order
         if (e[0] !== 'key') { on.hear(e); continue }
+        const sent = kept('realm'), guest = kept('guest')   // guest: who we are when nobody is logged in here, kept only while somebody is
+        if (!e[2]) {   // we go out and come in again as somebody else
+          if (e[1]) { if (!link.me.as) kept('guest', sent) } else kept('guest', '')
+          kept('realm', e[1] || guest); kept('name', ''); continue
+        }
+        if (!e[2].as && guest && e[1] !== sent) { kept('realm', guest); kept('guest', ''); return end({ code: 4011 }) }   // the login has run out
         kept('realm', e[1])
-        if (!e[2]) { kept('name', ''); continue }   // we go out and come in again as somebody else
         link.me = e[2]
         mine = landed = true; stay = STAY; since = performance.now()
         clearTimeout(patience)

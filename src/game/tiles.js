@@ -3,7 +3,7 @@ import { DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, RepeatWrappi
 import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS, MATTER } from '../world/items.js'
 
-const SKINS = 'none golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb ironSkin leatherSkin diamondSkin villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard'.split(' ')
+const SKINS = 'none golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb elytraSkin ironSkin leatherSkin diamondSkin villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard'.split(' ')
 /** The layer of every picture, by name. */
 export const ART = { ...TILE }
 for (const name of [...Object.values(ITEMS).map(it => it.art).filter(Boolean), ...SKINS]) ART[name] ??= Object.keys(ART).length
@@ -207,6 +207,9 @@ draw('feather', '#8a8a92', t => { line(t, 3, 13, 12, 3, '#c8c8d0'); blob(t, 9, 6
 draw('bone', '#6a6a5a', t => { line(t, 4, 12, 11, 5, '#f0eee0', 2); for (const [x, y] of [[3, 11], [5, 13], [11, 3], [13, 5]]) blob(t, x, y, 1.1, 1.1, '#f8f6ea') })
 draw('string', 0, t => { line(t, 3, 13, 6, 8, '#f0f0f0'); line(t, 6, 8, 9, 9, '#dcdcdc'); line(t, 9, 9, 12, 3, '#f0f0f0'); line(t, 3, 5, 7, 4, '#dcdcdc') })
 draw('gunpowder', '#3a3a3f', t => { blob(t, 7.5, 11, 5, 2.6, ['#6a6b72', '#55565c', '#808288']); blob(t, 7.5, 9, 2.6, 2, ['#808288', '#6a6b72']) })
+draw('elytra', '#3a3a46', t => { for (let y = 2; y < 14; y++) for (let x = 0; x < 6; x++) if (x >= (y - 6) * 0.7 - 1 && x <= 6 - Math.max(0, 4 - y)) for (const i of [7 - x, 8 + x]) put(t, i, y, any(['#a9a9bb', '#9c9caf', '#b6b6c6'])) })
+draw('rocket', '#3b1512', t => { for (let y = 3; y < 11; y++) for (let x = 6; x < 10; x++) put(t, x, y, (x + y) % 4 < 2 ? '#d8d4cc' : '#c7352b'); for (const [x, y] of [[7, 1], [8, 1], [6, 2], [7, 2], [8, 2], [9, 2]]) put(t, x, y, '#a3261f'); for (let y = 11; y < 15; y++) put(t, 7, y, '#8a6a3c') })
+fill('elytraSkin', (x, y) => y % 5 === 4 || x % 5 === 0 ? '#85859a' : any(['#a9a9bb', '#9c9caf', '#b6b6c6']))
 draw('enderpearl', '#0c2a26', t => { blob(t, 7.5, 8, 5, 5, ['#1f6b5e', '#18584d', '#2a8272']); blob(t, 7.5, 8, 2.4, 2.4, ['#0f3b34', '#134a41']); for (const [x, y] of [[5, 5], [6, 5], [5, 6]]) put(t, x, y, '#b8f5e0') })
 draw('boat', '#2b1c0e', t => { for (let y = 6; y < 12; y++) { const w = 7 - Math.max(0, y - 8); for (let x = 8 - w; x < 8 + w; x++) if (y > 7 || x < 3 || x > 12) put(t, x, y, y === 8 ? '#6b4e2c' : any(['#b08a50', '#9c7340', '#a57e48'])) } line(t, 11, 2, 5, 13, '#8a6435') })
 draw('slimeball', '#2a5a1c', t => { blob(t, 7.5, 8.5, 4.6, 4.4, ['#7ac85a', '#6ab84c']); put(t, 6, 6, '#c8f0b0'); put(t, 5, 7, '#c8f0b0') })

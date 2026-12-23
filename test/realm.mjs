@@ -1,6 +1,6 @@
 // node test/realm.mjs: the shared world without a page. Two honest players, and one who cheats.
 import assert from 'node:assert/strict'
-import { blocked } from '../src/world/body.js'
+import { blocked, glide } from '../src/world/body.js'
 import { curse } from '../src/world/repair.js'
 import * as L from '../src/world/land.js'
 import { ITEMS } from '../src/world/items.js'
@@ -85,6 +85,24 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   realm.hear(a, ['hit', a.id, 'p', 1]); assert.equal(a.life.hp, 20, 'nobody hits themself')
   b.life.hp = 1; run(1); stand(a, 140.5, 1); stand(b, 142.5, -1); b.life.hp = 1; realm.hear(a, ['hit', b.id, 'p', 1]); run(0.1); assert(b.life.dead); assert(last(a, 'say')?.[1].includes('Bo was killed by Ada')); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin]); assert(b.safe > realm.game.time)
   a.slots[1] = null
+}
+// whoever found every station has wings and a rocket, for good: they carry far, but not up by themselves, and only with them on may one fly
+{
+  const { SECRETS } = await import('../src/world/tale.js'), c = come('Wing'), go = (x, y, z, pose) => { now += 50; realm.hear(c, ['go', x, y, z, -Math.PI / 2, 0, pose, 0, 0]) }, high = 100
+  for (const s of SECRETS.slice(1)) c.remember(s.x, s.y, s.z); assert(!c.slots[37], 'not before the last one'); c.remember(SECRETS[0].x, SECRETS[0].y, SECRETS[0].z)
+  assert.equal(c.slots[37].id, 'elytra'); assert.equal(c.slots[5].id, 'rocket'); run(0.1); assert(last(c, 'line')[1].includes('Wings'))
+  realm.hear(c, ['ok', c.pin]); c.me.pos.set(20, high, 20); c.high = c.base = high; c.air = 0; c.life.hp = 20
+  const v = { x: 0, y: 0, z: 0 }, at = { x: 20, y: high, z: 20 }, aim = { x: 1, y: 0, z: 0 }, pins = c.pins
+  c.slot = 5; for (let i = 0; i < 100; i++) { glide(v, aim, 0.05, i > 20 && i < 44); if (i === 21) { realm.hear(c, ['use', null, 1, 0, 1]); assert(c.slots[5], 'never used up') } at.x += v.x * 0.05; at.y += v.y * 0.05; go(at.x, at.y, 20, 4) }
+  assert.equal(c.pins, pins, 'the world lets them fly'); assert(c.me.pos.x > 80 && c.me.pos.y < high && c.me.pos.y > 75, `${c.me.pos.x} ${c.me.pos.y}`); assert(c.high - c.me.pos.y < 0.01, 'and no hard landing')
+  const up = { x: 10, y: 0, z: 0 }; let y = 0; for (let i = 0; i < 400; i++) { glide(up, { x: 0.8, y: 0.6, z: 0 }, 0.05, false); y += up.y * 0.05 } assert(y < 0, 'nobody climbs without a rocket')
+  c.slots[37] = null; const was = c.me.pos.x; go(was + 1, at.y, 20, 4); assert.equal(c.me.pos.x, was, 'no wings, no flight'); realm.leave(c)
+}
+// who tells a story turns to whoever is near, and stays
+{
+  const c = come('Near'), t = add('teller', 150.5, 50, 150.5, { tale: 'x', home: [150.5, 50, 150.5] }); set(150, 49, 150, ID.stone)
+  for (const [i, k] of [[10, 0], [0, 10], [-7, -7]]) { for (let n = 0; n < 40; n++) { c.me.pos.set(150.5 + i, 50, 150.5 + k); c.head.set(150.5 + i, 51.6, 150.5 + k); run(0.1) } assert(-Math.sin(t.yaw) * i - Math.cos(t.yaw) * k > 9.5, `turned away: ${t.yaw}`); assert(Math.abs(t.look[0]) < 0.2) }
+  assert(t.pos.distanceTo({ x: 150.5, y: 50, z: 150.5 }) < 0.3); set(150, 49, 150, ID.air); realm.game.mobs.list.splice(realm.game.mobs.list.indexOf(t), 1); realm.leave(c)
 }
 // a boat floats, carries one, lets them out and is kept; a pearl takes its thrower along; an enderman minds only who stares
 {

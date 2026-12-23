@@ -61,7 +61,7 @@ function place(here) {
 
 // ---- lists
 function person(p, small, here) {
-  const { op = false, banned = false, admin = p.owner } = state.roles.find(r => r.key === p.key) || {}, set = more => () => act('role', { key: p.key, name: p.name, op, banned, ...more })
+  const { op = false, banned = false, admin = p.owner } = state.roles.find(r => r.key === p.key) || {}, set = more => () => act('role', { key: p.key, op, banned, ...more })
   const text = make('div', {}, make('b', {}, p.name || 'No name', ...(admin ? [make('i', { textContent: 'Admin' })] : op ? [make('i', { textContent: 'Operator' })] : []), ...(banned ? [make('i', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small }))
   return make('li', {}, head(p.name), text, ...(admin ? [] : [make('div', { className: 'row' },
     ...(banned ? [] : [button(op ? 'Not operator' : 'Operator', set({ op: !op }))]), ...(here ? [button('Send out', () => act('kick', { key: p.key }))] : []),
@@ -104,12 +104,14 @@ $('search').onsubmit = async e => { e.preventDefault(); const d = await act('fin
 
 // ---- in and out. Whoever plays in this browser as an admin is in at once, and the other way round: one login for both
 async function open() {
-  show(await ask('look')); box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
+  show(await ask('look'))
+  const was = box(localStorage, 'realm'); if (was && was !== word && !box(localStorage, 'guest')) box(localStorage, 'guest', was)   // who logs out is that guest again, as in game/net.js
+  box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
   const map = () => chart().catch(() => {}); map(); clearInterval(beat); clearInterval(island)
   beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.') }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }
-$('out').onclick = async () => { await ask('leave').catch(() => {}); if (box(localStorage, 'realm') === word) for (const name of ['realm', 'name']) box(localStorage, name, ''); leave(); google() }
+$('out').onclick = async () => { await ask('leave').catch(() => {}); if (box(localStorage, 'realm') === word) { box(localStorage, 'realm', box(localStorage, 'guest') || ''); for (const name of ['guest', 'name']) box(localStorage, name, '') } leave(); google() }
 $('login').onsubmit = async e => {
   e.preventDefault()
   const f = e.target.elements, b = e.target.querySelector('button')

@@ -4,7 +4,7 @@ import { createHash, createPublicKey, randomBytes, scrypt, timingSafeEqual, veri
 const COST = { N: 16384, r: 8, p: 5, maxmem: 64 << 20 }, CERTS = 'https://www.googleapis.com/oauth2/v3/certs'
 const WRONG = 'That ID and password do not match', LATER = 'Too many tries. Wait a few minutes', RESERVED = /^(admin|server|gatekeeper|guest)/i
 /** The names of the owner. Others may well be called Aayush too: AayushSharma or Aayush_07 is free. */
-export const MINE = /^aayush[ _]?(chouhan.*)?$/i
+export const MINE = /^(techno[ _]?)?aayush[ _]?(chouhan.*)?$/i
 const digest = s => createHash('sha256').update(String(s)).digest()
 let busy = Promise.resolve()
 /** One at a time: each needs 16 MB and a good part of a second, by design. */
@@ -44,52 +44,49 @@ export async function google(token, audience, nonce, load = async () => (await (
   } catch { return null }
 }
 
-/** store: { account(id), addAccount(doc) -> false if it is taken, holder(print) -> the account a Google address was given by hand, see tools/admin.mjs, linked(player) -> their Google account, if they have one }. */
+/** An account is a part of the player it belongs to: { id, salt, print } and { google, the number of a Google account; mail, the print of an address given by hand, see tools/admin.mjs }.
+    store: { holder({ id }, { google } or { mail }) -> that player, addAccount(key, account) -> false if the player has one or the ID is taken, linkGoogle(key, google) -> false if either has one }. */
 export function createAccounts(store) {
   const byAddress = limit(20, 600e3), byId = limit(10, 600e3), made = limit(5, 3600e3)
-  /** Who a token of Google stands for: { gid, known: the account it opens, if there is one, name } or { error }. */
+  /** Who a token of Google stands for: { sub, known: the player it opens, if there is one, name } or { error }. */
   const ask = async (token, audience, nonce, ip) => {
     if (!byAddress(ip)) return { error: LATER }
     const who = audience && typeof token === 'string' && token.length < 3500 ? await google(token, audience, nonce) : null
-    return who ? { gid: `google:${who.sub}`, name: who.name, known: who.email && await store.holder(printOf(who.email)) || await store.account(`google:${who.sub}`) } : { error: 'Google did not confirm that. Try again' }
+    return who ? { sub: who.sub, name: who.name, known: who.email && await store.holder({ mail: printOf(who.email) }) || await store.holder({ google: who.sub }) } : { error: 'Google did not confirm that. Try again' }
   }
   return {
-    /** Returns { id, player, name?, fresh? } or { error }. player: the key everything of theirs is kept under. fresh: the account is new. */
-    async enter(kind, id, pass, ip) {
+    /** Returns { player, name? } or { error }. guest: the key of the player who asks. With kind 'new' that one gets the account, and name is what they are called now. */
+    async enter(kind, id, pass, ip, guest) {
       if (typeof id !== 'string' || typeof pass !== 'string') return { error: WRONG }
       id = id.trim()
-      if (!/^[A-Za-z0-9_]{3,16}$/.test(id)) return { error: 'An ID has 3 to 16 letters, numbers or _' }
+      const low = id.replace(/ /g, '').toLowerCase()   // Techno Aayush and technoaayush are one
+      if (!/^[a-z0-9_]{3,16}$/.test(low) || id.length > 16) return { error: 'An ID has 3 to 16 letters, numbers or _' }
       if (kind === 'new' && pass.length < 8 || pass.length > 128) return { error: 'A password has at least 8 characters' }
-      const low = id.toLowerCase()
       if (!byAddress(ip) || kind === 'in' && !byId(low)) return { error: LATER }
       if (kind === 'new') {
-        if (MINE.test(id)) return { error: 'That ID belongs to the owner of this site. If that is you, write aayush and your password, then press Log In' }
+        if (MINE.test(id)) return { error: 'That ID belongs to the owner of this site. If that is you, press Log In' }
         if (RESERVED.test(id)) return { error: 'That ID is not free. Choose another' }
-        if (await store.account(low)) return { error: 'That ID is taken. If it is yours, press Log In' }
+        if (await store.holder({ id: low })) return { error: 'That ID is taken. If it is yours, press Log In' }
         if (!made(ip)) return { error: LATER }
-        const player = randomBytes(32).toString('hex')
-        if (!await store.addAccount({ _id: low, name: id, ...await seal(pass), player })) return { error: 'That ID is taken. If it is yours, press Log In' }
-        return { id: low, player, name: id, fresh: true }
+        return await store.addAccount(guest, { id: low, ...await seal(pass) }) ? { player: guest, name: id } : { error: 'That ID is taken. If it is yours, press Log In' }
       }
-      const known = await store.account(low), is = await print(pass, Buffer.from(known?.salt || 'nobody', 'base64'))   // as slow for an ID nobody has
-      return known?.print && timingSafeEqual(is, Buffer.from(known.print, 'base64')) ? { id: low, player: known.player } : { error: WRONG }
+      const known = await store.holder({ id: low }), { salt, print: kept } = known?.account ?? {}, is = await print(pass, Buffer.from(salt || 'nobody', 'base64'))   // as slow for an ID nobody has
+      return kept && timingSafeEqual(is, Buffer.from(kept, 'base64')) ? { player: known._id } : { error: WRONG }
     },
-    /** only: no new account is made for a stranger. */
-    async google(token, audience, nonce, ip, only) {
-      const { error, gid: id, known, name } = await ask(token, audience, nonce, ip)
+    /** The same with Google. Without a guest no account is made. */
+    async google(token, audience, nonce, ip, guest) {
+      const { error, sub, known, name } = await ask(token, audience, nonce, ip)
       if (error) return { error }
-      if (known) return { id: known.of || known._id, player: known.player }   // of: the ID it was connected to
-      if (only) return { error: 'This Google account does not run the site' }
-      const player = randomBytes(32).toString('hex')
-      if (await store.addAccount({ _id: id, player })) return { id, player, name, fresh: true }
-      return { id, player: (await store.account(id)).player }
+      if (known) return { player: known._id }
+      if (!guest) return { error: 'This Google account does not run the site' }
+      return await store.addAccount(guest, { google: sub }) ? { player: guest, name } : { error: 'That did not work. Try again' }
     },
-    /** Connects a Google account to the ID somebody is logged in with: from then on either of them opens it. Returns { error } or {}. */
-    async link(id, player, token, audience, nonce, ip) {
-      if (await store.linked(player)) return { error: 'This account has its Google already' }
-      const { error, gid, known } = await ask(token, audience, nonce, ip)
+    /** Connects a Google account to the player who is logged in: from then on either of them opens it. Returns { error } or {}. */
+    async link(player, token, audience, nonce, ip) {
+      const { error, sub, known } = await ask(token, audience, nonce, ip)
       if (error) return { error }
-      return !known && await store.addAccount({ _id: gid, player, of: id }) ? {} : { error: 'That Google account has its own things here already. To play with them, log out and continue with Google' }
+      if (known && known._id !== player) return { error: 'That Google account has its own things here already. To play with them, log out and continue with Google' }
+      return await store.linkGoogle(player, sub) ? {} : { error: 'This account has its Google already' }
     },
   }
 }

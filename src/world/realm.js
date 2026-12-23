@@ -20,7 +20,7 @@ export const DAY_HALF = 12 * 3600e3
 /** What the admin page can set: [usual, least, most]. golem: seconds until the copper golem comes, ore: minutes until new ore grows, monsters: 0 none to 3 hard. */
 const RULES_OF = { golem: [600, 10, 86400], ore: [60, 1, 720], monsters: [2, 0, 3] }
 const SPARED = 5   // seconds no other player can hurt somebody who just came
-const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05 }, POSES = ['stand', 'sneak', 'flat', 'sit'], SECOND = 40, SEEN = 72, NIGHT = 3.2
+const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2, glide: 0.6 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05, glide: 0.4 }, POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], SECOND = 40, SEEN = 72, NIGHT = 3.2
 const { abs, floor, hypot, max, min } = Math, r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), whole = Number.isInteger
 const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(1))[0] | 0)
 
@@ -150,11 +150,11 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
   if (memory?.epoch === stamp()) for (const [x, y, z, yaw] of memory.boats || []) mobs.add('boat', x, y, z, { yaw })
 
   // ---- players
-  const KEPT = ['guide', 'enderchest', 'map'], KIT = [['stone_sword', 1], ['stone_pickaxe', 1], ['stone_axe', 1], ['stone_shovel', 1], ['bread', 16], ['torch', 32], ['planks', 64], ['table', 1], ['furnace', 1], ['chest', 1], ['bed', 1], ['boat', 1]]
-  /** Everybody has the book, the map and a chest of their own, always. In the chest lie the things one begins with, once for everybody. */
+  const KEPT = ['guide', 'enderchest', 'map', 'elytra', 'rocket'], KIT = [['stone_sword', 1], ['stone_pickaxe', 1], ['stone_axe', 1], ['stone_shovel', 1], ['bread', 16], ['torch', 32], ['planks', 64], ['table', 1], ['furnace', 1], ['chest', 1], ['bed', 1], ['boat', 1]]
+  /** Everybody has the book, the map and a chest of their own, always; who found every station has wings and a rocket too. In the chest lie the things one begins with, once for everybody. */
   function keepsakes(p) {
     const has = id => [...p.slots, p.bag.carried, ...p.bag.grid].some(s => s?.id === id)
-    for (const [id, i] of [['guide', 8], ['enderchest', 7], ['map', 6]]) if (!has(id)) { if (!p.slots[i]) p.slots[i] = { id, n: 1 }; else p.take({ id, n: 1 }) }
+    for (const [id, i] of [['guide', 8], ['enderchest', 7], ['map', 6], ...(p.found.size === SECRETS.length ? [['elytra', 37], ['rocket', 5]] : [])]) if (!has(id)) { if (!p.slots[i]) p.slots[i] = { id, n: 1 }; else p.take({ id, n: 1 }) }
     if (!p.kit) { p.kit = true; for (const [id, n] of KIT) stow(p.ender, { id, n }, p.ender.keys()) }
   }
   /** Puts somebody somewhere. Until the page says it heard so, nothing it says about its place counts. */
@@ -251,7 +251,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
         if (!s) return
         const first = !p.found.has(s.id)
         p.found.add(s.id)
-        if (first) { p.life.gain(12); p.sfx('level'); world.burst(x, y + 0.6, z, 0, 20, () => [1, 0.8, 0.4]); if (p.found.size === SECRETS.length) { const n = p.take({ id: 'diamond', n: 12 }); if (n) p.drop({ id: 'diamond', n }) } }
+        if (first) { p.life.gain(12); p.sfx('level'); world.burst(x, y + 0.6, z, 0, 20, () => [1, 0.8, 0.4]); if (p.found.size === SECRETS.length) { const n = p.take({ id: 'diamond', n: 12 }); if (n) p.drop({ id: 'diamond', n }); keepsakes(p); p.tell('line', 'You found every station! Wings are yours: jump, then jump again in the air. Use the rocket to fly faster', 1) } }
         p.tell('memory', s.id, first)
       },
     }
@@ -306,18 +306,18 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
   // ---- walking: the page moves its own player, and we check that legs could have done it
   const FLUID = (x, y, z) => cellOf(world, { x, y, z })
   function go(p, [x, y, z, yaw, pitch, pose, flags, course]) {
-    if (![x, y, z, yaw, pitch].every(num) || !POSES[pose] || !whole(flags) || p.pin || p.life.dead || p.asleep || p.gone || (pose === 3) !== !!p.boat) return
-    const { pos } = p.me, dt = min(2, game.now() - p.movedAt), beat = min(dt, 0.1), far = hypot(x - pos.x, z - pos.z), up = y - pos.y, god = p.life.god, tall = TALL[POSES[pose]], to = { x, y, z }
+    if (![x, y, z, yaw, pitch].every(num) || !POSES[pose] || !whole(flags) || p.pin || p.life.dead || p.asleep || p.gone || (pose === 3) !== !!p.boat || pose === 4 && p.slots[37]?.id !== 'elytra') return
+    const { pos } = p.me, dt = min(2, game.now() - p.movedAt), beat = min(dt, 0.1), far = hypot(x - pos.x, z - pos.z), up = y - pos.y, god = p.life.god, tall = TALL[POSES[pose]], to = { x, y, z }, wings = pose === 4
     p.movedAt = game.now()
     p.run = !!(flags & 1) && p.life.food > 6
-    const pace = p.boat ? 9 : (god ? 24 : p.run ? 7.8 : 5.4) * max(0.2, 1 + 0.2 * p.life.has('speed') - 0.15 * p.life.has('slowness')) + (p.knock > 0 ? 9 : 0)
+    const pace = p.boat ? 9 : wings ? 45 : (god ? 24 : p.run ? 7.8 : 5.4) * max(0.2, 1 + 0.2 * p.life.has('speed') - 0.15 * p.life.has('slowness')) + (p.knock > 0 ? 9 : 0)
     p.legs = min(max(1.5, p.legs), p.legs + dt) - far / pace   // seconds of walking they have saved up: a late message may bring a longer step
     const cell = FLUID(x, y + 0.2, z), held = BLOCKS[cell].climb || cell === ID.cobweb || wet(world, to, 0.02) || HEAT[cell] >= 0 || BLOCKS[FLUID(x, y + 1, z)].climb
     const firm = blocked(world, { x, y: y - 0.12, z }, 0.3, 0.3)
     let bad = p.legs < -0.35 || y > H + 40 || !god && (x < -1 || z < -1 || x > W + 1 || z > W + 1)
     if (blocked(world, to, 0.27, tall - 0.1) && !blocked(world, pos, 0.27, 0.5)) bad = true
     for (let n = Math.ceil(hypot(far, up) / 0.2), i = 1; i < n && !bad; i++) bad = blocked(world, { x: pos.x + (x - pos.x) * i / n, y: pos.y + up * i / n + 0.62, z: pos.z + (z - pos.z) * i / n }, 0.04, 0.05) && !blocked(world, pos, 0.27, 0.5)   // straight through a wall
-    if (!god && !firm && !held) {
+    if (!god && !firm && !held && !wings) {
       p.air += beat   // a page that stutters lives a tenth of a second a frame at most: its jump takes longer by our clock
       if (y > p.base + 1.45 + 0.6 * p.life.has('jumpboost') + (p.knock > 0 ? 3 : 0)) bad = true   // higher than a jump
       if (p.air > 1 && p.knock <= 0 && !p.life.has('slowfalling') && up > -2 * beat) bad = true   // hanging in the air
@@ -327,10 +327,10 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
       if (p.air > 1) { let low = pos.y; while (low > 0 && !blocked(world, { x: pos.x, y: low - 0.12, z: pos.z }, 0.3, 0.3)) low -= 0.1; const fell = floor(p.high - low - 3); place(p, [pos.x, low, pos.z]); if (fell > 0) p.life.hurt(fell, 'fell'); return }   // down to the ground: nobody hangs in the air
       return place(p, pos.clone(), true)
     }
-    if (firm || held || god) { p.base = y; p.air = 0 }
+    if (firm || held || god || wings) { p.base = y; p.air = 0 }
     p.falling = up < -0.02
     if (p.firm && !firm && up > 0.05 && !held) { p.stats.jumps++; p.life.tired += p.run ? 0.2 : 0.05 }
-    if (held || god || p.life.has('slowfalling')) p.high = y
+    if (held || god || p.life.has('slowfalling') || wings && !firm && up > -10 * max(dt, 0.05)) p.high = y   // on wings only a dive ends in a hard landing
     else if (firm) { const fell = floor(p.high - y - 3 - p.life.has('jumpboost')); p.high = y; if (fell >= 1 && p.awake) p.life.hurt(fell, 'fell') } else p.high = max(p.high, y)
     p.firm = firm
     p.stats.walked += far
@@ -463,7 +463,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
   const flag = (...on) => on.reduce((n, v, i) => n + (v ? 1 << i : 0), 0)
   function rows() {
     const out = []
-    for (const p of players) if (!p.gone && p.menu !== 2 && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), p.pose, flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
+    for (const p of players) if (!p.gone && p.menu !== 2 && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
     for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0]])
     for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])

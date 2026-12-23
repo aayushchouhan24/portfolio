@@ -6,7 +6,7 @@ import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
 import { lying, point } from './lying.js'
-import { blocked, cellOf, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
+import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
 import { createRelics } from './relics.js'
 import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
@@ -35,11 +35,11 @@ import { pixelFont } from './letters.js'
 
 const $ = id => document.getElementById(id), { lerp } = THREE.MathUtils
 const REACH = 5, ARM = 3.4, STEP = 1 / 120, SECOND = 40   // SECOND: the slot of the other hand
-const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05 }
+const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2, glide: 0.6 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05, glide: 0.4 }
 const MOVES = { KeyW: 'ahead', ArrowUp: 'ahead', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sneak', ShiftRight: 'sneak', ControlLeft: 'run', ControlRight: 'run' }
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))   // here, not in the style sheet: the start screen does not need it
 const STROKE = Math.PI / 2.66 / 0.55, FILM = 'film', ALONE = 'The shared world is asleep. This one is just for you'
-const POSES = ['stand', 'sneak', 'flat', 'sit'], VIEWS = ['first', 'back', 'front']
+const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'back', 'front']
 
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
@@ -49,7 +49,7 @@ export function createPlayer(world, canvas, camera, from) {
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
   const DOOR = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + 2, PORTAL.z + 0.5)
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
-  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, hopped = 0, tapped = 0, clock = 0
+  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, up1 = 0   // what our hand shows, and how far it is up
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
@@ -225,6 +225,17 @@ export function createPlayer(world, canvas, camera, from) {
     if (l > 1) { x /= l; z /= l }
     const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
     const low = on('sneak') && !screens.kind, sneak = low && !flying, jump = on('jump') && !screens.kind, busy = chew > 0 || pull > 0 || guard
+
+    // on wings: until there is ground, water or anything else to hold on to
+    if (wings && (me.ground || swim || lava || climb || web || flying || life.dead || slots[37]?.id !== 'elytra')) { wings = false; burn = 0; v.y = Math.min(v.y, 8) }
+    if (wings) {
+      pose = 'glide'; me.tall = TALL.glide; crawl = crawling = running = false; keyed = 0
+      burn = Math.max(0, burn - STEP); glide(v, aim, STEP, burn > 0); move(world, me, STEP, 0)
+      pos.x = Math.max(0.5, Math.min(W - 0.5, pos.x)); pos.z = Math.max(0.5, Math.min(W - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)
+      high = v.y > -10 ? pos.y : Math.max(high, pos.y); lift = lifting = 0; sway -= sway * 8 * STEP
+      if (me.ground) { if (me.hit > 9) sfx('land', 0.7); sfx.block(under(), 0.5, 'step'); high = pos.y; tellSpot() }
+      return
+    }
 
     // the auto-jump: only over what one jump clears
     const over = p => !blocked(world, p, me.half, TALL.stand), hop = S.hop && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
@@ -445,6 +456,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
     if (id === 'boat') return done()
     if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
+    if (id === 'rocket') { if (!wings) { say('Jump, then jump again in the air to fly'); return false } if (burn > 0.6) return false; burn = 1.2; return done() }
     if (it.armor) return !slots[36 + it.armor.slot] && done()
     if (id === 'bucket') return done()
     if (it.tool?.kind === 'hoe') return [ID.grass, ID.dirt].includes(target?.id) && done()
@@ -501,7 +513,9 @@ export function createPlayer(world, canvas, camera, from) {
   function hop() {
     if (free) return
     const now = performance.now()
-    if (life.god && now - hopped < 300) { flying = !flying; v.y = 0; high = pos.y; hopped = 0 } else hopped = now
+    if (life.god && now - hopped < 300) { flying = !flying; v.y = 0; high = pos.y; hopped = 0; return }
+    hopped = now
+    if (!me.ground && !wings && !ride && !flying && !life.dead && !asleep && slots[37]?.id === 'elytra') { wings = true; burn = 0; sfx('swing') }
   }
   const swap = () => { [slots[slot], slots[SECOND]] = [slots[SECOND], slots[slot]]; release(); act('swap'); sfx('click', 0.6) }
   function bars() {
@@ -568,7 +582,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   $('again').onclick = () => { $('dead').hidden = true; act('again'); if (!touch) grab() }
   /** We stand again. The world says where. */
-  function back2life() { $('dead').hidden = true; life.dead = null; flying = false; fallen = tilt = 0; yaw = from.yaw; pitch = 0; v.set(0, 0, 0); high = pos.y }
+  function back2life() { $('dead').hidden = true; life.dead = null; flying = wings = false; fallen = tilt = 0; yaw = from.yaw; pitch = 0; v.set(0, 0, 0); high = pos.y }
 
   // ---- the mouse: free, it clicks the links on the map; any other click takes hold of it to look around
   const FORWARD = new THREE.Vector3(0, 0, 1)
@@ -714,7 +728,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
-        yaw: body, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: wet(world, pos, 0.8) ? pitch : 0,
+        yaw: wings ? yaw : body, fly: wings, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: wings || wet(world, pos, 0.8) ? pitch : 0,
         hold: it?.id, off: off?.id, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
       })
       return
@@ -847,7 +861,7 @@ export function createPlayer(world, canvas, camera, from) {
     comeBack() { returning = true; if (view === 2) view = 1; 
       const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
       while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
-      if (stop) { pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
+      if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
       away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
     get spot() { return given },
     away: FILM,   // where we are instead: still in the film, or on the journey through the gate

@@ -36,7 +36,7 @@ No setup is needed: without a `.env` the shared world runs beside the page and f
 ```
 browser ── site and /admin ─────────── Vercel
    │
-   └── wss: the shared world ── AWS (main) ──┬── MongoDB  players, accounts, the island
+   └── wss: the shared world ── AWS (main) ──┬── MongoDB  players with their accounts, the island
                              └─ Render (spare) ┴── Redis  who runs the world now
 ```
 

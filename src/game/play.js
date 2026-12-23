@@ -629,13 +629,18 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyF') swap()
     else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
-    else if (e.code === 'F5') look3()
-    else if (e.code === 'F3') { debug = !debug; $('debug').hidden = !debug }
+    else if (/^F[345]$/.test(e.code)) {   // F4 with F3 or F5 changes the mode, whichever comes first; F3 and F5 alone do their own
+      const two = e.code === 'F4' ? [...down] : down.has('F4') ? ['F4'] : []
+      if (two.length) { if (two.includes('F3')) numbers(); if (two.includes('F5')) view = (view + 2) % 3; act('cmd', `/gamemode ${life.god ? 'survival' : 'creative'}`) } else if (e.code === 'F3') numbers(); else if (e.code === 'F5') look3()
+      down.add(e.code)
+    }
     else if (e.code === 'F1') { bare = !bare; $('hud').classList.toggle('bare', bare) }
     else if (!ours()) return
     if (e.code !== 'Escape' && !/^F1[12]$/.test(e.code) && !(e.ctrlKey && e.code === 'KeyR')) e.preventDefault()
   })
-  addEventListener('keyup', e => { if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
+  addEventListener('blur', () => down.clear())
+  addEventListener('keyup', e => { down.delete(e.code); if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
+  const down = new Set(), numbers = () => { debug = !debug; $('debug').hidden = !debug }   // down: which of F3, F4 and F5 are held
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
   const face = (left, up) => { if (life.dead || asleep) return; const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }

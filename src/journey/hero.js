@@ -1,6 +1,6 @@
 // The people behind the gate: block bodies with one skin over real joints, so that elbows, knees and backs bend. They can be pulled long and burn away.
 import * as THREE from 'three'
-import { AAYUSH } from '../world/looks.js'
+import { AAYUSH, apart } from '../world/looks.js'
 import { NOISE, ease, smooth } from './stage.js'
 
 const PX = 1 / 16, D = 2   // D: painted dots in a sixteenth of a block
@@ -30,6 +30,7 @@ function build(look) {
   const strands = (dot, w, h) => { for (let x = 0; x < w; x++) { let k = 0.7 + r() * 0.9; for (let y = 0; y < h; y++) { if (r() < 0.2) k = 0.7 + r() * 0.9; dot(x, y, shade(HAIR, k)) } } }
   const face = (dot, w, h) => {
     cloth(SKIN, 0.03)(dot, w, h)
+    if (look.face) { for (const [x, y, a, b, c] of look.face) dot(x, y, c, a, b); return }
     const beard = (x, y, dw, dh) => { if (!look.beard) return; for (let i = 0; i < dw; i++) for (let j = 0; j < dh; j++) dot(x + i, y + j, shade(own ? '#33241d' : HAIR, 0.85 + r() * 0.5)) }
     beard(0, 9, 1, 7); beard(15, 9, 1, 7); beard(1, 11, 1, 5); beard(14, 11, 1, 5); beard(2, 13, 12, 3); beard(4, 10, 8, 1); beard(4, 11, 1, 2); beard(11, 11, 1, 2)   // sideburns, chin, moustache
     dot(5, 11, '#a5604f', 6, 1); dot(6, 12, shade(SKIN, 0.85), 4, 1); if (look.beard) dot(7, 13, shade(own ? '#33241d' : HAIR, 0.9), 2, 1)
@@ -76,7 +77,7 @@ function build(look) {
   box([3.6, 1.6, 3.6], [0, 24, 0], 'spine', SKIN)
   // body
   const LOW = { front: Object.assign((dot, w, h) => { cloth(HOOD, 0.045, 1)(dot, w, h); if (h > 14) { dot(3, h - 11, shade(HOOD, 0.78), w - 6, 1); for (let i = 0; i < 6; i++) { dot(3 + (i >> 1), h - 10 + i, shade(HOOD, 0.8)); dot(w - 4 - (i >> 1), h - 10 + i, shade(HOOD, 0.8)) } } }, { key: 'belly' }), all: HOOD }
-  box([8.4, 12, 4.4], [0, 18, 0], 'spine', own ? LOW : HOOD, waist); box([8.8, 1.3, 4.8], [0, 12.4, 0], 'hips', shade3(HOOD, 0.86))
+  box([8.4, 12, 4.4], [0, 18, 0], 'spine', own ? LOW : HOOD, waist); box([8.8, 1.3, 4.8], [0, 12.4, 0], 'hips', look.hem || shade3(HOOD, 0.86))
   if (own) {
   box([7.4, 2.6, 2.6], [0, 22.9, -3], 'spine', HOOD, { rot: [0.25, 0, 0] }); box([5.4, 1.8, 1.8], [0, 21.4, -3], 'spine', shade3(HOOD, 0.9))   // the hood on the back
   for (const s of [-1, 1]) { box([1.5, 1.5, 5.2], [s * 2.9, 23.9, -0.2], 'spine', HOOD, { rot: [0, s * 0.12, s * -0.2] }); box([0.35, 3.4, 0.3], [s * 1.2, 21.4, 2.4], 'spine', '#f4f2ff') }
@@ -93,7 +94,7 @@ function build(look) {
     box([4.1, 11, 4.3], [s * 2.1, 7, 0], '', { all: Object.assign(cloth(L, 0.12, 1), { key: 'pants' }) }, leg); if (!look.bare) box([4.4, 1, 4.6], [s * 2.1, 2.1, 0], `shin${S}`, shade3(PANTS, 0.8))
     box([4.1, 1.7, 6.2], [s * 2.1, 1.35, 0.9], `foot${S}`, SHOE); box([3.2, 1, 3], [s * 2.1, 2.3, 0.3], `foot${S}`, shade3(SHOE, 0.9)); box([4.4, 0.6, 6.7], [s * 2.1, 0.3, 0.95], `foot${S}`, '#f7f7f4'); box([1.8, 0.4, 2], [s * 2.1, 2.6, 2.2], `foot${S}`, '#f7f7f4', { rot: [0.35, 0, 0] })
   }
-  for (const [size, at, bone, c] of look.parts) box(size, at, at[1] < 17 ? bone.replace('arm', 'fore') : bone, c === HAIR ? HAIRY : c)
+  for (const [size, at, bone, c] of apart(look.parts)) box(size, at, at[1] < 17 ? bone.replace('arm', 'fore') : bone, c === HAIR ? HAIRY : c)
   function shade3(c, k = 0.92) { const n = parseInt(c.slice(1), 16), f = v => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f(n >> 8 & 255)}${f(n & 255)}` }
 
   const geometry = new THREE.BufferGeometry()

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS } from '../world/items.js'
 import { ART } from './tiles.js'
-import { lookOf } from '../world/looks.js'
+import { apart, lookOf } from '../world/looks.js'
 
 const MOST = 2000, PX = 1 / 16
 export const HAND = 0.2   // our own hands are drawn this much smaller and nearer: it looks the same, and they never touch a wall
@@ -45,7 +45,7 @@ export const MODELS = {
   ...Object.fromEntries(['Farmer', 'Smith', 'Mason', 'Fletcher', 'Butcher'].map(n => [n.toLowerCase(), villager(`robe${n}`)])),
   me: [...me, box([8.6, 3, 8.6], [0, 24, 0], [0, 7.2, -0.2], 'hair', 'head'), box([8.6, 7, 2], [0, 24, 0], [0, 4, -3.6], 'hair', 'head'), box([7, 5, 2.6], [0, 22, -2.6], [0, 0, 0], 'hoodie'),
     box([3.4, 2, 3.4], [-6, 22, 0], [0, -10.4, 0], 'skin', 'armA'), box([3.4, 2, 3.4], [6, 22, 0], [0, -10.4, 0], 'skin', 'armB'),
-    box([4.4, 3, 5.4], [-2, 12, 0], [0, -10.5, 0.6], 'shoe', 'legA'), box([4.4, 3, 5.4], [2, 12, 0], [0, -10.5, 0.6], 'shoe', 'legB')],
+    box([4.4, 3, 5.4], [-2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legA'), box([4.4, 3, 5.4], [2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legB')],
   zombie: person(['zombie', 'zombie', 'zombie', 'zombieFace'], 'rag', 'zombie', 'jeans'),
   skeleton: person(['boneSkin', 'boneSkin', 'boneSkin', 'skull'], 'boneSkin', 'boneSkin', 'boneSkin', 2),
   golem: [box([8, 10, 8], [0, 33, 2], [0, 5, 0], ['golem', 'golem', 'golem', 'golemFace'], 'head'), box([2, 4, 2], [0, 33, 2], [0, 3, 5], 'nose', 'head'), box([18, 12, 11], [0, 27, 0], [0, 0, 0], 'golemRust'), box([9, 5, 6], [0, 18.5, 0], [0, 0, 0], 'golem'),
@@ -67,6 +67,23 @@ export const MODELS = {
   salmon: [box([3, 5, 11], [0, 3, 0], [0, 0, 0], 'salmonSkin'), box([0.8, 5, 4], [0, 3, -5.5], [0, 0, -2], 'salmonSkin', 'tail')],
 }
 
+/** Armour: for each slot what sits on which joint, as [size, middle, whether it is trim]. Made for the left side, the right one is its mirror. */
+export const PLATES = [
+  { head: [[[9.4, 3, 9.4], [0, 7.3, 0]], [[9.9, 1, 9.9], [0, 5.5, 0], 1], [[1.6, 1.1, 10.2], [0, 9.1, 0], 1], [[1, 5.6, 5.6], [4.4, 2.6, -1.9]], [[1, 5.6, 5.6], [-4.4, 2.6, -1.9]], [[9, 5.4, 1], [0, 2.6, -4.5]], [[1.3, 1.6, 0.7], [0, 4.5, 4.7], 1]] },
+  {
+    body: [[[9, 7.6, 5.3], [0, 2.3, 0]], [[3.9, 3.4, 0.7], [2.2, 3.2, 2.8]], [[3.9, 3.4, 0.7], [-2.2, 3.2, 2.8]], [[6.4, 0.9, 5.9], [0, 5.9, 0], 1], [[8.8, 0.8, 5.5], [0, -1.7, 0], 1], [[8.7, 2, 5.1], [0, -3, 0]], [[1.4, 1.4, 0.7], [0, 0.4, 2.8], 1]],
+    armA: 0, armB: [[[5.8, 3, 6], [0.5, 1, 0]], [[6.1, 0.8, 6.3], [0.5, -0.8, 0], 1], [[5, 2.6, 5.1], [0.1, -2.3, 0]]],
+  },
+  { body: [[[8.9, 1.7, 5], [0, -5, 0], 1], [[2, 2, 0.6], [0, -5, 2.6]]], legA: 0, legB: [[[4.5, 4.6, 4.8], [0.25, -2.6, 0]], [[4.4, 3, 4.6], [0.3, -6.3, 0]], [[4, 2.2, 1], [0.2, -5.4, 2.4], 1]] },
+  { legA: 0, legB: [[[4.7, 3, 5], [0.43, -9, 0]], [[5, 0.9, 5.3], [0.5, -7.5, 0], 1], [[4.8, 3.4, 6.5], [0.45, -10.5, 0.8]], [[4.9, 1.3, 1.6], [0.57, -11.6, 3.4], 1]] },
+]
+for (const p of PLATES) for (const n of ['arm', 'leg']) if (p[`${n}B`]) p[`${n}A`] = p[`${n}B`]
+
+/** The left wing, hanging from its hinge: sheets that narrow to the tip, ribs between them and a strut along the outer edge. [size, middle, whether it is trim] */
+const WING = [4.4, 4.6, 4.9, 4.9, 3.6].flatMap((w, i) => [[[w, 4, 0.7], [-w / 2, -2 - i * 4]], ...i % 2 ? [[[w - 0.1, 0.35, 0.9], [-w / 2, -4 - i * 4], 1]] : i === 4 ? [[[w, 0.9, 0.9], [-w / 2, -19.8], 1]] : []]).concat([[[0.9, 20.4, 1.3], [-0.2, -10.1], 1]])
+/** Both wings folded: one cape, narrower at its end. */
+const CAPE = [[[9, 17, 0.7], [0, -8.5]], [[6.4, 2.6, 0.7], [0, -18.3]], [[7.2, 0.8, 1.1], [0, -19.6], 1], ...[-1, 1].flatMap(i => [[[0.8, 17, 1.1], [i * 4.5, -8.5], 1], [[1.9, 0.8, 1.1], [i * 3.95, -17], 1], [[0.8, 2.6, 1.1], [i * 3.2, -18.3], 1]])]
+
 const JOINT = { head: [[0, 24, 0], 'head'], spine: [[0, 18, 0]], armL: [[6, 22, 0], 'armB'], armR: [[-6, 22, 0], 'armA'], legL: [[2, 12, 0], 'legB'], legR: [[-2, 12, 0], 'legA'] }
 /** The figure of a player: which of the MODELS it is, made when somebody of that name is first seen. */
 export function modelOf(name) {
@@ -74,11 +91,13 @@ export function modelOf(name) {
   if (MODELS[key]) return key
   const part = (size, at, bone, c, tiles = 'blank') => { const [pivot, role] = JOINT[bone], t = new THREE.Color(c); return { ...box(size, pivot, at.map((v, i) => v - pivot[i]), tiles, role), tint: [t.r, t.g, t.b] } }, pair = (size, [x, y, z], bone, c) => [part(size, [x, y, z], `${bone}L`, c), part(size, [-x, y, z], `${bone}R`, c)]
   MODELS[key] = [
-    part([8, 8, 8], [0, 28, 0], 'head', look.skin), part([8, 8, 0.1], [0, 28, 4.03], 'head', '#ffffff', ['none', 'none', 'none', 'eyes']),
+    part([8, 8, 8], [0, 28, 0], 'head', look.skin), part([8, 8, 0.1], [0, 28, 4.03], 'head', '#ffffff', ['none', 'none', 'none', look.face ? `${look.key}Face` : 'eyes']),
     ...look.beard ? [part([8.1, 8, 0.1], [0, 28, 4.07], 'head', look.hair, ['none', 'none', 'none', 'beard'])] : [],
     part([8, 12, 4], [0, 18, 0], 'spine', look.top), ...pair([4, 12, 4], [6, 18, 0], 'arm', look.sleeve), ...pair([4.2, 2.8, 4.2], [6, 13.3, 0], 'arm', look.skin),
-    ...pair([4, 12, 4], [2, 6, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...look.parts.map(p => part(...p)),
+    ...pair([4, 11.8, 4], [2, 6.1, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...apart(look.parts).map(p => part(...p)),
   ]
+  const rgb = c => new THREE.Color(c).toArray(), w = look.wings
+  if (w) MODELS[key].wings = { sheet: rgb(w.sheet), edge: rgb(w.edge), sign: w.sign.map(([size, at, c]) => [size, at, rgb(c)]) }
   return key
 }
 
@@ -186,7 +205,8 @@ export function createBodies(make) {
       for (const p of MODELS[name]) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
-        if (o.worn?.[0] && r === 'head' && p.size[0] !== 8) continue   // hair does not fit under a helmet
+        if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2) continue   // hair does not fit under a helmet
+        if (o.worn?.[1] && !r && p.size[1] !== 12 && (o.worn[1].id !== 'elytra' || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
         if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
         else if (r === 'armA') { rx = (o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
@@ -207,12 +227,17 @@ export function createBodies(make) {
         if (o.crouch) { if (r === 'head') { up = -4.2; fwd = 1 } else if (!r) { rx += 0.45; up = -2.6; fwd = -0.6 } else if (/arm/.test(r)) { up = -3.2; rx += 0.35 } else if (/leg/.test(r)) { fwd = -3.6 } }
         place(joint, root, p.pivot[0], p.pivot[1] + up, p.pivot[2] + fwd, rx, ry, rz)
         add(place(M, joint, p.off[0] * k, p.off[1] * k, p.off[2] * k, 0, 0, 0, p.size[0] * k, p.size[1] * k, p.size[2] * k), p.tiles, p.glow ? GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0)
-        if (o.worn && p.size[1] >= 8) {   // armour: the same box, a little larger
-          const slot = r === 'head' ? 0 : r && /leg/.test(r) ? 2 : 1, piece = o.worn[slot]
-          if (piece?.id === 'elytra') {   // folded on the back, or spread
-            if (!r && p.size[1] === 12) for (const i of [-1, 1]) add(place(M, place(hand, joint, i * 4.5, 6, -2.2, o.fly ? 0.3 : 0.26, 0, i * (o.fly ? 1.35 : 0.2)), -i * 5, -10, -0.8, 0, 0, 0, 10, 20, 1.2), all('elytraSkin'), look, o.flash || 0)
-          } else if (piece && (slot || p.size[2] === 8)) add(place(M, joint, p.off[0], p.off[1] + (slot ? 0 : 2.8), p.off[2], 0, 0, 0, p.size[0] + 1, slot ? p.size[1] + 0.2 : 4.4, p.size[2] + 1), all(`${piece.id.split('_')[0]}Skin`), look, o.flash || 0)
-          if (slot === 2 && o.worn[3]) add(place(M, joint, p.off[0], p.off[1] - 4.2, p.off[2] + 0.5, 0, 0, 0, p.size[0] + 1.2, 4.2, p.size[2] + 2), all(`${o.worn[3].id.split('_')[0]}Skin`), look, o.flash || 0)
+        if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
+          const piece = o.worn[slot], plates = piece && PLATES[slot][r || 'body']
+          if (piece?.id === 'elytra') {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
+            if (!r) {
+              const mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
+              if (o.fly) for (const i of [-1, 1]) { place(hand, joint, i * 0.4, 5, -2.9, 0.06, i * 0.14, i * 1.42); sheets(WING, i, 1.75) }
+              place(hand, joint, 0, o.fly ? 6.4 : 5.4, -3, o.fly ? 0.03 : 0.12)
+              if (!o.fly) sheets(CAPE, 1, 1)
+              for (const [size, [x, y], c] of mine?.sign || []) add(place(M, hand, x, y, 0, 0, 0, 0, ...size), all('blank'), dye(look, c), o.flash || 0)
+            }
+          } else if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, o.flash || 0) }
         }
         const held = p.size[1] === 12 && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
         if (held) {

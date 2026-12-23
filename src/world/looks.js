@@ -6,19 +6,43 @@ const PANTS = ['#26262e', '#33415e', '#4a5a7c', '#5b4a3a', '#7d7461', '#3e4d38',
 /** The one who made all this. His parts are in the bodies themselves. */
 export const AAYUSH = { key: 'aayush', own: true, skin: '#c99470', hair: '#1d1716', eye: '#3a2417', beard: true, top: '#b9b4ec', sleeve: '#b9b4ec', pants: '#26262e', shoe: '#4fae4c', mark: '#ed1229', parts: [] }
 /** What Aayush's own account wears: black over lime with a 10, and a watch on the left wrist. */
-const NIGHT = '#12211f', GLOW = '#4dff1f', RUST = '#7c3521'
+const NIGHT = '#0a2423', GLOW = '#1cff1c', BROWN = '#6b3219', PEACH = '#f0a07a', LASH = '#6a2c1a'
 const TEN = {
-  key: 'ten', skin: '#eeb188', hair: RUST, eye: '#58b81a', beard: false, top: '#9be800', sleeve: '#eeb188', pants: '#5c4a16', shoe: '#1c1c20', mark: GLOW,
+  key: 'ten', skin: '#f5bd86', hair: BROWN, eye: '#5fae00', beard: false, top: '#a9f500', sleeve: '#f5bd86', pants: '#5c4a16', shoe: '#1c1c20', mark: GLOW, hem: '#5c4a16',
+  // his wings: the sheets, their edges, and the sign of the watch between them: size, middle, colour
+  wings: { sheet: '#161c1b', edge: '#2bff1a', sign: [
+    [[5.6, 3.8, 1.2], [0, -7], '#d9ded8'], [[3.8, 5.6, 1.22], [0, -7], '#d9ded8'], [[4.7, 3.3, 1.4], [0, -7], '#0a0f0d'], [[3.3, 4.7, 1.42], [0, -7], '#0a0f0d'],
+    ...[-1, 1].flatMap(k => [[[3.3, 0.8, 1.6], [0, -7 + k * 1.9], '#2bff1a'], [[2.1, 0.8, 1.62], [0, -7 + k * 1.1], '#2bff1a']]), [[0.9, 1.5, 1.64], [0, -7], '#2bff1a'],
+  ] },
+  // his face, on 16 x 16 dots: x, y, width, height, colour
+  face: [
+    [1, 10, 14, 1, '#f3b083'], [2, 11, 12, 1, '#f1a87c'], [1, 13, 14, 1, '#f4b588'], [1, 5, 5, 1, LASH], [10, 5, 5, 1, LASH], [2, 7, 4, 1, LASH], [10, 7, 4, 1, LASH],
+    ...[2, 10].flatMap(x => [[x, 8, 4, 3, '#ffffff'], [x + 1, 8, 1, 2, '#3f6a00'], [x + 2, 9, 1, 1, '#3f6a00'], [x + 1, 10, 2, 1, '#96dd00']]),
+    [7, 11, 2, 1, '#fbcf9c'], [7, 12, 2, 1, PEACH], [3, 13, 1, 1, PEACH], [4, 13, 1, 1, '#ffffff'], [4, 14, 1, 1, PEACH], [5, 14, 5, 1, '#ffffff'], [10, 14, 1, 1, PEACH],
+  ],
   parts: [
-    ...[[[8.7, 2, 8.7], [0, 32.3, 0]], [[8.8, 6, 1.4], [0, 28.8, -4.2]], [[1, 5, 5.6], [4.4, 29.6, -1.4]], [[1, 5, 5.6], [-4.4, 29.6, -1.4]], [[8.7, 1.1, 0.8], [0, 31.3, 4.3]], [[1.6, 1.9, 0.8], [-3.4, 30.6, 4.3]], [[1.3, 1.5, 0.8], [0.4, 30.6, 4.3]], [[1.6, 2.2, 0.8], [3.5, 30.5, 4.3]], [[5, 1, 5.4], [-0.8, 33.6, -0.4]]].map(([s, at]) => [s, at, 'head', RUST]),
-    [[1.1, 1.1, 0.15], [1.55, 27.9, 4.06], 'head', '#58b81a'], [[1.1, 1.1, 0.15], [-1.55, 27.9, 4.06], 'head', '#58b81a'],
-    [[8.6, 3.4, 4.6], [0, 22.4, 0], 'spine', NIGHT], [[4.6, 2.4, 4.6], [2, 19.8, 0], 'spine', NIGHT], [[2, 1, 4.6], [-3.3, 20.5, 0], 'spine', NIGHT],
-    ...[[[0.7, 3, 0.3], [0.9, 20.6, 2.4]], [[0.7, 3, 0.3], [2, 20.6, 2.4]], [[0.7, 3, 0.3], [3.5, 20.6, 2.4]], [[0.9, 0.7, 0.3], [2.75, 21.75, 2.4]], [[0.9, 0.7, 0.3], [2.75, 19.45, 2.4]]].map(([s, at]) => [s, at, 'spine', '#ffffff']),
+    // the hair: the cap, the back, the sides, and the locks over the forehead
+    ...[[[8.7, 2, 8.7], [0, 32.2, 0]], [[8.8, 6, 1.4], [0, 28.8, -4.2]], [[1, 4.6, 5], [4.4, 29.8, -1.7]], [[1, 4.6, 5], [-4.4, 29.8, -1.7]], [[6.4, 0.8, 6.4], [-0.3, 33.4, -0.2]], [[8.9, 1.9, 0.8], [0, 31.6, 4.4]],
+      [[1.2, 1.9, 0.8], [-3.9, 30.8, 4.4]], [[0.5, 1.4, 0.8], [-2.85, 30.2, 4.4]], [[1.7, 1.2, 0.8], [-1.05, 30.2, 4.4]], [[0.5, 1.8, 0.8], [0.05, 29.9, 4.4]], [[0.8, 1.2, 0.8], [0.8, 30.2, 4.4]], [[1.2, 1, 0.8], [2, 30.4, 4.4]], [[0.6, 1.5, 0.8], [3.1, 30.2, 4.4]], [[0.8, 1.2, 0.8], [3.95, 30.5, 4.4]]].map(([s, at]) => [s, at, 'head', BROWN]),
+    // the shirt: black in steps, the neck, the number, and the trousers under it
+    ...[[[8.6, 2.1, 4.6], [0, 23.05, 0]], [[1.3, 1, 4.6], [-3.65, 21.5, 0]], [[1, 0.5, 4.6], [-2.5, 21.75, 0]], [[4.3, 2, 4.6], [2.15, 21, 0]], [[3, 0.5, 4.6], [2, 19.75, 0]]].map(([s, at]) => [s, at, 'spine', NIGHT]),
+    [[4, 0.5, 0.2], [0, 23.75, 2.3], 'spine', '#d58a5c'], [[2, 0.5, 0.2], [0, 23.25, 2.3], 'spine', '#d58a5c'], [[8.5, 1.5, 4.5], [0, 12.65, 0], 'spine', '#5c4a16'],
+    ...[[[0.5, 2, 0.2], [1.25, 21.5, 2.36]], [[0.5, 2, 0.2], [2.25, 21.5, 2.36]], [[0.5, 2, 0.2], [3.25, 21.5, 2.36]], [[0.5, 0.5, 0.2], [2.75, 22.25, 2.36]], [[0.5, 0.5, 0.2], [2.75, 20.75, 2.36]]].map(([s, at]) => [s, at, 'spine', '#ffffff']),
     [[4.5, 6, 4.7], [6, 21.2, 0], 'armL', NIGHT], [[4.5, 6, 4.7], [-6, 21.2, 0], 'armR', NIGHT],
-    [[4.7, 2.8, 4.7], [6, 14.6, 0], 'armL', '#2b2c30'], [[4.9, 0.6, 4.9], [6, 15.6, 0], 'armL', '#f1f1ee'], [[4.9, 0.6, 4.9], [6, 13.6, 0], 'armL', '#f1f1ee'],
-    [[2.8, 2.8, 0.5], [6, 14.6, 2.6], 'armL', '#17171c'], [[1.1, 1.1, 0.4], [5.4, 15.2, 2.9], 'armL', GLOW], [[1.1, 1.1, 0.4], [6.6, 14, 2.9], 'armL', GLOW],
+    // the watch: a dark strap, white stripes, grey between them, the dial
+    [[4.7, 3.8, 4.7], [6, 14.8, 0], 'armL', '#2b2c28'], [[4.85, 2.6, 4.85], [6, 14.8, 0], 'armL', '#f4f4f1'], [[4.95, 1.2, 4.95], [6, 14.8, 0], 'armL', '#6d696d'], [[1.5, 3.4, 0.4], [6, 14.8, 2.5], 'armL', '#dcdcda'],
+    [[2.6, 2.6, 0.5], [6, 14.8, 2.75], 'armL', '#33332f'], [[2, 2, 0.2], [6, 14.8, 3], 'armL', '#04100c'], [[1, 1, 0.2], [6.5, 15.3, 3.08], 'armL', GLOW], [[1, 1, 0.2], [5.5, 14.3, 3.08], 'armL', GLOW],
   ],
 }
+// the body under the parts: that of the island, then that behind the gate where it differs
+const BASE = [[[8, 8, 8], [0, 28, 0], 'head'], [[8, 12, 4], [0, 18, 0], 'spine'], [[8.4, 12, 4.4], [0, 18, 0], 'spine'], ...['L', 'R'].flatMap((S, i) => [[[4, 12, 4], 6, 18, 'arm'], [[3.9, 9.6, 4.2], 6, 18.7, 'arm'], [[4.2, 2.8, 4.2], 6, 13.3, 'arm'], [[4, 11.8, 4], 2, 6.1, 'leg']].map(([size, x, y, n]) => [size, [i ? -x : x, y, 0], n + S]))]
+/** The parts of a look, grown a little wherever a face would lie in the plane of an earlier one: those flicker. */
+export const apart = parts => parts.reduce((all, [size, at, bone, colour]) => {
+  const meet = (s, a, i) => Math.abs(at[i] - a[i]) < (size[i] + s[i]) / 2, level = (s, a, i) => [-0.5, 0.5].some(k => Math.abs(at[i] + size[i] * k - a[i] - s[i] * k) < 0.03)
+  const clash = () => all.some(([s, a, b, c]) => b === bone && c !== colour && [0, 1, 2].some(i => level(s, a, i) && meet(s, a, (i + 1) % 3) && meet(s, a, (i + 2) % 3)))
+  for (let i = 0; i < 40 && clash(); i++) size = size.map(v => v + 0.07)
+  return [...all, [size, at, bone, colour]]
+}, BASE).slice(BASE.length)
 export const READER = { ...AAYUSH, key: 'reader', jacket: true, pants: '#24201f', shoe: '#eceae6' }
 
 const paint = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return `#${f(0)}${f(8)}${f(4)}` }

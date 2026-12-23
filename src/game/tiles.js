@@ -2,8 +2,9 @@
 import { DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, RepeatWrapping, SRGBColorSpace } from 'three'
 import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS, MATTER } from '../world/items.js'
+import { lookOf } from '../world/looks.js'
 
-const SKINS = 'none golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb elytraSkin ironSkin leatherSkin diamondSkin villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard'.split(' ')
+const SKINS = 'none golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb elytraSkin elytraTrim ironSkin leatherSkin diamondSkin ironTrim leatherTrim diamondTrim villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard tenFace'.split(' ')
 /** The layer of every picture, by name. */
 export const ART = { ...TILE }
 for (const name of [...Object.values(ITEMS).map(it => it.art).filter(Boolean), ...SKINS]) ART[name] ??= Object.keys(ART).length
@@ -172,12 +173,15 @@ for (const m of Object.keys(MATTER)) {
   draw(`${m}_sword`, '#2b2118', t => { line(t, 2, 13, 4, 11, HANDLE); line(t, 3, 8, 7, 12, c[1]); line(t, 5, 10, 12, 3, c[0], 2); line(t, 6, 10, 13, 2, c[2]) })
   draw(`${m}_hoe`, '#2b2118', t => { line(t, 3, 13, 11, 5, HANDLE); line(t, 6, 3, 11, 3, c); line(t, 7, 4, 12, 4, c) })
 }
-for (const [m, c] of [['leather', ['#a5623a', '#96572f', '#b06c42']], ['iron', HEAD.iron], ['diamond', HEAD.diamond]]) {
-  draw(`${m}_helmet`, '#2b2118', t => { for (let y = 4; y < 11; y++) for (let x = 3; x < 13; x++) if (y < 8 || x < 6 || x > 9) put(t, x, y, any(c)) })
-  draw(`${m}_chestplate`, '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) if ((y > 4 || x < 6 || x > 9) && (y < 7 || (x > 3 && x < 12))) put(t, x, y, any(c)) })
-  draw(`${m}_leggings`, '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 4; x < 12; x++) if (y < 6 || x < 7 || x > 8) put(t, x, y, any(c)) })
-  draw(`${m}_boots`, '#2b2118', t => { for (let y = 5; y < 13; y++) for (let x = 2; x < 14; x++) if (x < 7 || x > 8) if (y > 9 || (x > 3 && x < 12)) put(t, x, y, any(c)) })
-  fill(`${m}Skin`, () => any(c))
+// armour: [plain ones, light edge, dark edge, trim]
+for (const [m, c, light, dark, trim] of [['leather', ['#9c5c36', '#955731', '#a3623b'], '#c07c50', '#6b3a1f', ['#5d3219', '#64371d']], ['iron', ['#c9ccd2', '#c3c6cd', '#cfd2d8'], '#f6f7f9', '#878b95', ['#7b808b', '#848994']], ['diamond', ['#4fd8cf', '#49d0c8', '#57dfd6'], '#c4fffa', '#1f9790', ['#1b827d', '#1f8b85']]]) {
+  /** A piece as a picture: is(x, y) says where it is, mark(x, y) where its trim runs. Lit from above on the left. */
+  const icon = (slot, is, mark) => draw(`${m}_${slot}`, '#201a18', t => { const at = (x, y) => x > 0 && y > 0 && x < 15 && y < 15 && is(x < 8 ? x : 15 - x, y); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (at(x, y)) put(t, x, y, mark(x < 8 ? x : 15 - x, y) ? any(trim) : !at(x, y - 1) || !at(x - 1, y) ? light : !at(x, y + 1) || !at(x + 1, y) ? dark : any(c)) })
+  icon('helmet', (x, y) => y >= 3 && y < 7 && x >= (y === 3 ? 4 : 3) || y >= 7 && y < 12 && x >= 3 && x < 6 || y === 2 && x === 7 || y > 6 && y < 9 && x === 7, (x, y) => x === 7 || y === 6)
+  icon('chestplate', (x, y) => y >= 2 && y < 14 && (y < 4 ? x >= 2 && x < 6 : y < 7 ? x >= 1 : y < 12 ? x >= 4 : x >= 5), (x, y) => y === 11 || y === 4 && x > 4 || y === 6 && x < 4 || x === 7 && y > 7 && y < 10)
+  icon('leggings', (x, y) => y >= 2 && y < 14 && x >= 4 && (y < 6 || x < 7), (x, y) => y === 3 || y === 9 && x < 7)
+  icon('boots', (x, y) => y >= 4 && y < 13 && x < 7 && x >= (y < 9 ? 3 : 1), (x, y) => y === 5 || y === 12)
+  fill(`${m}Skin`, () => any(c)); fill(`${m}Trim`, () => any(trim))
 }
 const plump = { apple: '#d8342b', goldenapple: '#f6cf4e' }
 for (const [t, c] of Object.entries(plump)) draw(t, '#3a1512', () => { blob(t, 7.5, 9, 5, 4.6, c); put(t, 5, 7, '#ffffff'); put(t, 6, 6, '#ffd9d0'); line(t, 8, 4, 9, 2, '#6b4a26'); line(t, 10, 3, 11, 2, '#5a9a36') })
@@ -209,7 +213,7 @@ draw('string', 0, t => { line(t, 3, 13, 6, 8, '#f0f0f0'); line(t, 6, 8, 9, 9, '#
 draw('gunpowder', '#3a3a3f', t => { blob(t, 7.5, 11, 5, 2.6, ['#6a6b72', '#55565c', '#808288']); blob(t, 7.5, 9, 2.6, 2, ['#808288', '#6a6b72']) })
 draw('elytra', '#3a3a46', t => { for (let y = 2; y < 14; y++) for (let x = 0; x < 6; x++) if (x >= (y - 6) * 0.7 - 1 && x <= 6 - Math.max(0, 4 - y)) for (const i of [7 - x, 8 + x]) put(t, i, y, any(['#a9a9bb', '#9c9caf', '#b6b6c6'])) })
 draw('rocket', '#3b1512', t => { for (let y = 3; y < 11; y++) for (let x = 6; x < 10; x++) put(t, x, y, (x + y) % 4 < 2 ? '#d8d4cc' : '#c7352b'); for (const [x, y] of [[7, 1], [8, 1], [6, 2], [7, 2], [8, 2], [9, 2]]) put(t, x, y, '#a3261f'); for (let y = 11; y < 15; y++) put(t, 7, y, '#8a6a3c') })
-fill('elytraSkin', (x, y) => y % 5 === 4 || x % 5 === 0 ? '#85859a' : any(['#a9a9bb', '#9c9caf', '#b6b6c6']))
+fill('elytraSkin', (x, y) => any(x % 3 === 2 ? ['#8f90a8', '#9596ad'] : ['#b3b4c8', '#abacc1', '#babbce'])); fill('elytraTrim', () => any(['#5f6078', '#66677f', '#595a71']))
 draw('enderpearl', '#0c2a26', t => { blob(t, 7.5, 8, 5, 5, ['#1f6b5e', '#18584d', '#2a8272']); blob(t, 7.5, 8, 2.4, 2.4, ['#0f3b34', '#134a41']); for (const [x, y] of [[5, 5], [6, 5], [5, 6]]) put(t, x, y, '#b8f5e0') })
 draw('boat', '#2b1c0e', t => { for (let y = 6; y < 12; y++) { const w = 7 - Math.max(0, y - 8); for (let x = 8 - w; x < 8 + w; x++) if (y > 7 || x < 3 || x > 12) put(t, x, y, y === 8 ? '#6b4e2c' : any(['#b08a50', '#9c7340', '#a57e48'])) } line(t, 11, 2, 5, 13, '#8a6435') })
 draw('slimeball', '#2a5a1c', t => { blob(t, 7.5, 8.5, 4.6, 4.4, ['#7ac85a', '#6ab84c']); put(t, 6, 6, '#c8f0b0'); put(t, 5, 7, '#c8f0b0') })
@@ -258,6 +262,7 @@ for (const t of ['copper', 'copperDark']) for (let i = 0; i < 16; i++) for (cons
 face('copperFace', 'copper', [[2, 5, 4, 5, '#5c2a18'], [10, 5, 4, 5, '#5c2a18'], [3, 6, 2, 3, '#1c0f0a'], [11, 6, 2, 3, '#1c0f0a'], [3, 6, 1, 1, '#8ff0d0'], [11, 6, 1, 1, '#8ff0d0'], [4, 12, 8, 1, '#5c2a18']])
 cloth('blank', ['#ffffff', '#f3f3f3', '#eaeaea'])   // cloth of any colour: bodies.js dyes it
 clear('eyes'); for (const [x, y, w, h, c] of [[2, 6, 4, 1, '#2a1f1b'], [10, 6, 4, 1, '#2a1f1b'], [2, 7, 4, 2, '#f6f2ee'], [10, 7, 4, 2, '#f6f2ee'], [4, 7, 2, 2, '#2b1d16'], [10, 7, 2, 2, '#2b1d16'], [6, 12, 4, 1, '#8f4a40']]) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put('eyes', x + i, y + j, c)
+clear('tenFace'); for (const [x, y, w, h, c] of lookOf('Aayush').face) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put('tenFace', x + i, y + j, c)
 clear('beard'); for (const [x, y, w, h] of [[0, 9, 2, 7], [14, 9, 2, 7], [2, 13, 12, 3], [4, 10, 8, 1], [4, 11, 1, 2], [11, 11, 1, 2]]) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put('beard', x + i, y + j, any(['#ffffff', '#e8e8e8']))
 cloth('villager', ['#b98468', '#b27d61', '#c08b6f']); cloth('nose', ['#a86f55', '#a0684f'])
 face('villagerFace', 'villager', [[2, 5, 12, 1, '#4a3020'], [2, 6, 4, 2, '#ffffff'], [10, 6, 4, 2, '#ffffff'], [4, 6, 2, 2, '#2c8a3a'], [10, 6, 2, 2, '#2c8a3a'], [5, 13, 6, 1, '#7a4a3a']])

@@ -15,6 +15,6 @@ const LIST = {
   enderman: 'Enderman_idle*5', stare: 'Enderman_stare', warp: 'Teleport*1', row: 'Boat_paddle_water*1',
 }
 /** Sounds we have no recording of our own for, and which of ours plays then. */
-export const INSTEAD = { golem: 'ore.break', golemhit: 'hit', portal: 'lava', enderman: 'villager', stare: 'fizz', warp: 'love', row: 'swim' }
+export const INSTEAD = { golem: 'ore.break', golemhit: 'hit', enderman: 'villager', stare: 'fizz', warp: 'love', row: 'swim' }
 /** The addresses of every sound's takes. */
 export const WIKI = Object.fromEntries(Object.entries(LIST).map(([name, what]) => { const [file, n] = what.split('*'); return [name, n ? Array.from({ length: +n }, (_, i) => `${HOME}${file}${i + 1}.ogg`) : [`${HOME}${file}.ogg`]] }))

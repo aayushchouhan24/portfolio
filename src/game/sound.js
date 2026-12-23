@@ -10,8 +10,8 @@ const groupOf = n => /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|po
 
 let own, choice   // v: count it up after a new upload
 const ours = () => { own ??= fetch('https://ik.imagekit.io/technoaayush/portfolio/sound/blocks.mp3?v=1').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
-/** Asks which sounds to play: the links to minecraft.wiki, or our own recordings. No answer means our own. */
-export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki === true, () => false).then(wiki => { if (!wiki) ours(); return wiki })
+/** Asks which sounds to play: the links to minecraft.wiki, or our own recordings. No answer means the links: a sound that does not come from there is taken from our own. */
+export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki !== false, () => true).then(wiki => { if (!wiki) ours(); return wiki })
 
 export function createSound() {
   let audio, out, loud, tape, wiki, on = false
@@ -21,7 +21,20 @@ export function createSound() {
     for (const v of b.getChannelData(0)) peak = max(peak, abs(v))
     return [b, 0, b.duration, min(4, 0.8 / peak)]
   })
+  /** The gate has no recording: a deep hum that turns round itself, and air that is drawn in. */
+  const hum = () => {
+    const long = 8, rate = audio.sampleRate, b = audio.createBuffer(1, long * rate, rate), d = b.getChannelData(0), tones = [[55, 0.3, 0.13], [55.6, 0.3, 0.21], [82.6, 0.17, 0.34], [110.9, 0.12, 0.27], [164.4, 0.06, 0.45]]
+    let slow = 0, slower = 0, peak = 0
+    for (let i = 0; i < d.length; i++) {
+      const t = i / rate; let v = 0
+      for (const [f, loud, turn] of tones) v += loud * (0.6 + 0.4 * Math.sin(6.283 * turn * t + f)) * Math.sin(6.283 * f * t + 2.2 * Math.sin(6.283 * turn * t))
+      const wide = 0.012 + 0.03 * (0.5 + 0.5 * Math.sin(6.283 * 0.25 * t)) ** 2; slow += (random() * 2 - 1 - slow) * wide; slower += (slow - slower) * 0.004
+      d[i] = v + (slow - slower) * 1.5; peak = max(peak, abs(d[i]))
+    }
+    return [[b, 0, long, 0.8 / peak]]
+  }
   const cut = async name => {
+    if (name === 'portal') return hum()
     tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
     const [b, late] = await tape
     return CLIPS[INSTEAD[name] || name].map(([from, long]) => [b, from + late, long, 1])

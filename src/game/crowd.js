@@ -22,7 +22,7 @@ export function label(text, color, back = '#0007') {
   s.scale.set(c.width / c.height * 0.24, 0.24, 1)
   return s
 }
-/** game: { world, mobs, drops, eye }. people: other players, { id, name, pos, half, tall }. */
+/** game: { world, mobs, drops, eye }. people: other players, { uid, name, pos, half, tall }. */
 export function createCrowd(game) {
   const { world, mobs, drops } = game, all = new Map(), people = [], M = new THREE.Vector3()
   let last = 0, gap = 100, rough = 10, glide = 0.13   // how often news comes on this line, and how unevenly: we glide just that long, so that nobody stops and starts

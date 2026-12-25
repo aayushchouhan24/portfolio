@@ -121,6 +121,8 @@ export function boxesAt(get, x, y, z) {
   if (id !== ID.fence) return boxes || [WHOLE]
   return [...boxes, ...FACING.flatMap(side => { const [i, , k] = SIDES[side].n, n = get(x + i, y, z + k); return BLOCKS[n].fence || !SEE[n] ? RAILS[side] : [] })]
 }
+/** Whether a block hides the side of its neighbour. Farmland is a little lower than what stands beside it. side: the way from the neighbour to it. */
+const hides = (id, side) => !SEE[id] && (id !== ID.farmland || side === 2 || side === 3)
 const NOTHING = [], unit = b => b.slice(0, 6).map(v => v / 16)
 const FIRM = BLOCKS.map(b => b.soft ? NOTHING : (b.slab ? [against([0, 1, 4, 5][FACING.indexOf(b.face)] ^ 1, 3)] : b.boxes || [[0, 0, 0, 16, 16 * (b.tall ?? 1), 16]]).map(([a, y, c, d, e, f]) => unit([a, y, c, d, b.high || e, f])))
 /** What stops a body there: boxes in cells, from the corner of its own. */
@@ -360,7 +362,7 @@ export function mesh(land, cx, cz) {
       const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17].flatMap(v => [v, v, v, v])
       for (const box of boxesAt(get, x, y, z)) for (let side = 0; side < 6; side++) {
         const { n } = SIDES[side], k = side >> 1, tile = box[6] ? TILE[box[6]] : TILES[b][side]
-        if (box[side & 1 ? k : k + 3] === (side & 1 ? 0 : 16) && !SEE[get(x + n[0], y + n[1], z + n[2])]) continue
+        if (box[side & 1 ? k : k + 3] === (side & 1 ? 0 : 16) && hides(get(x + n[0], y + n[1], z + n[2]), side)) continue
         solid.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), cx, cz, 0)
       }
       continue
@@ -376,9 +378,9 @@ export function mesh(land, cx, cz) {
       continue
     }
     for (let side = 0; side < 6; side++) {
-      const { n, u, v } = SIDES[side], fx = x + n[0], fz = z + n[2], f = get(fx, y + n[1], fz), wet = FLUID[b] > 0, lid = wet && side === 2 && !SEE[f]   // lid: a block right above water that does not reach it
+      const { n, u, v } = SIDES[side], fx = x + n[0], fz = z + n[2], f = get(fx, y + n[1], fz), wet = FLUID[b] > 0, lid = !SEE[f] && (wet ? side === 2 : !hides(f, side)), low = lid && !wet   // lid: a block right above water that does not reach it. low: farmland beside us, over which our upper rim is seen
       if (!SEE[f] && !lid || f === b || wet && FLUID[f] === FLUID[b]) continue
-      const fy = lid ? y : y + n[1], out = wet ? water : SEE[b] ? solid : solids[hidden(fx, fy, fz) ? 6 : b === ID.farmland ? ANY : PLACE[side]], light = [], dark = []
+      const fy = low ? y + 1 : lid ? y : y + n[1], out = wet ? water : SEE[b] ? solid : solids[hidden(fx, fy, fz) ? 6 : b === ID.farmland ? ANY : PLACE[side]], light = [], dark = []
       for (const [i, j] of CORNERS) {
         // the four cells that meet at this corner, in front of the face
         const s1 = [fx + u[0] * i, fy + u[1] * i, fz + u[2] * i], s2 = [fx + v[0] * j, fy + v[1] * j, fz + v[2] * j], s3 = [s1[0] + v[0] * j, s1[1] + v[1] * j, s1[2] + v[2] * j]

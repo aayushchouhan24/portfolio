@@ -3,13 +3,13 @@ import { icon } from './icons.js'
 
 const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 
-/** game: { send(wish), shared(), say(text), far(id), typing() }. */
+/** game: { send(wish), shared(), say(text), where(id), typing() }. */
 export function createTalk(game, touch) {
   const word = make('span'), button = make('button', { type: 'button' }, ...touch ? [icon('talk')] : [], make('i'), word), list = make('ul'), root = make('div', { id: 'talk' }, button, list)
   let voice = null, loading = null, asking = false
   const draw = () => { root.dataset.on = voice?.on ? voice.open ? 'open' : 'shut' : 'off'; button.ariaPressed = !!voice?.open; word.textContent = asking ? 'Asking...' : voice?.on ? voice.open ? 'You are heard' : 'Muted' : touch ? 'Talk' : 'V  Talk' }
   const show = people => list.replaceChildren(...people.map(p => make('li', {}, make('button', { type: 'button', className: `${p.talks ? 'talks' : ''} ${p.mute ? 'mute' : ''}`, textContent: p.name, title: p.mute ? 'Hear them again' : 'Do not hear them', onclick() { voice?.mute(p.id) } }))))
-  const open = () => loading ??= import('./voice.js').then(({ createVoice }) => voice = createVoice({ send: (id, data) => game.send(['rtc', id, data]), far: game.far, show, lost: () => self.leave() })).catch(e => { loading = null; throw e })
+  const open = () => loading ??= import('./voice.js').then(({ createVoice }) => voice = createVoice({ send: (id, data) => game.send(['rtc', id, data]), say: (ids, piece) => game.send(['said', ids, piece]), where: game.where, show, lost: () => { self.leave(); game.say('The microphone is gone. Press Talk to try again') } })).catch(e => { loading = null; throw e })
   const self = {
     /** First time: ask for the microphone. Then: mute, and speak again. */
     async press() {
@@ -30,6 +30,7 @@ export function createTalk(game, touch) {
     back() { self.near([]); game.send(['voice', voice?.on ? 1 : 2]) },
     near(people) { if (loading || people.length) open().then(v => v.near(people)).catch(() => {}) },
     hear(id, text) { loading?.then(v => v.hear(id, text)).catch(() => {}) },
+    said(id, text) { voice?.said(id, text) },
   }
   button.onclick = () => { button.blur(); self.press() }
   addEventListener('keydown', e => { if (e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches?.('input,textarea') && !game.typing()) self.press() })

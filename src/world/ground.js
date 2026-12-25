@@ -262,7 +262,6 @@ export function createGround(game) {
       for (const [k, f] of fires) {
         const [x, y, z] = f.c
         if (world.get(x, y, z) !== ID.fire) { fires.delete(k); continue }
-        if (Math.random() < dt * 0.7) game.sfx('burn', 0.35, mid(x, y, z), game.eye)
         if ((f.left -= dt * (game.sky.rain > 0.5 ? 4 : 1)) > 0) continue
         const eats = around(x, y, z).filter(fuel), c = eats[floor(Math.random() * eats.length)]
         if (c && Math.random() < 0.6) {

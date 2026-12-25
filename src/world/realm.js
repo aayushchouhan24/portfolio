@@ -394,6 +394,10 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       if (o && o.voice && p.ears.has(o.id) && o.ears.has(p.id)) o.tell('rtc', p.id, a[1])
       return
     }
+    if (what === 'said') {   // a piece of their voice, for those near them whom no straight line reaches. It goes on at once
+      if (p.voice === 1 && Array.isArray(a[0]) && a[0].length <= TALKERS && typeof a[1] === 'string' && a[1].length <= 700) for (const id of new Set(a[0])) { const o = p.ears.has(id) && players.find(o => o.id === id); if (o && o.ears.has(p.id)) o.post([['said', p.id, a[1]]]) }
+      return
+    }
     if (what === 'trip' && !p.gone && !p.pin && a[0] && p.menu === 2 && p.calm > 8 && alive) depart(p, true)   // their page is in another world and we missed that they left: nobody of them stays behind
     if (what === 'trip') {   // where they are behind the gate: [world: 0 between them, 1 white, 2 paper; room, x, y, z, turn, what they do]
       if (p.gone && [0, 1, 2].includes(a[0]) && a.length === 7 && a.every(num) && [a[1], a[6]].every(n => whole(n) && n >= 0 && n < 1000) && a.slice(2, 5).every(v => abs(v) < 2000)) {
@@ -537,10 +541,10 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), +o.pearl, +!!o.stuck]])
     return out
   }
-  /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world. Who is connected stays so a little farther out. */
+  /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world, some steps before they can hear each other, so that the line stands by then. Who is connected stays so a little farther out. */
   function voices() {
     const all = players.filter(p => p.voice), where = p => p.gone ? p.trip?.[0] : 0, spot = p => p.gone ? p.trip[1] : [p.me.pos.x, p.me.pos.y, p.me.pos.z], pairs = []
-    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; if (p.voice !== 1 && o.voice !== 1) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 32 : 26)) pairs.push([d, p, o]) } })
+    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; if (p.voice !== 1 && o.voice !== 1) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 40 : 34)) pairs.push([d, p, o]) } })
     const next = new Map(all.map(p => [p, new Map()]))
     for (const [, p, o] of pairs.sort((a, b) => a[0] - b[0])) if (next.get(p).size < TALKERS && next.get(o).size < TALKERS) { next.get(p).set(o.id, o.name); next.get(o).set(p.id, p.name) }
     for (const [p, ears] of next) { if (ears.size !== p.ears.size || [...ears].some(([id, name]) => p.ears.get(id) !== name)) p.tell('near', [...ears].map(([id, name]) => [id, name, +(p.id < id)])); p.ears = ears }

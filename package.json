@@ -7,7 +7,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node --env-file-if-exists=.env server/index.js",
-    "test": "node test/looks.mjs && node test/survival.mjs && node test/realm.mjs && node test/repair.mjs && node test/knock.mjs && node test/arrow.mjs && node test/duel.mjs && node test/accounts.mjs && node test/admin.mjs && node test/visits.mjs && node test/switch.mjs && node test/sound.mjs && node test/voice.mjs && node test/tilt.mjs && node test/sight.mjs && node test/plan.mjs && node test/arrival.mjs",
+    "test": "node test/looks.mjs && node test/survival.mjs && node test/realm.mjs && node test/repair.mjs && node test/knock.mjs && node test/arrow.mjs && node test/duel.mjs && node test/accounts.mjs && node test/admin.mjs && node test/visits.mjs && node test/switch.mjs && node test/sound.mjs && node test/voice.mjs && node test/tilt.mjs && node test/sight.mjs && node test/plan.mjs && node test/arrival.mjs && node test/pace.mjs",
     "pack": "node tools/pack.mjs"
   },
   "dependencies": {

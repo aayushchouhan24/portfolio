@@ -1,5 +1,6 @@
 // Pages of a manga, no two alike: drawn scenes, lettering, and the projects themselves printed in dots.
 import * as THREE from 'three'
+import { whole } from '../game/motion.js'
 
 export const SHEET = { across: 6, down: 4 }, OPENS = 7   // the page whose middle panel is the way in, see PANEL in white.js
 const INK = '#111118', PAPER = '#fffdf6', CRIES = ['ドン!', 'BOOM', 'धड़ाम', 'ゴゴゴ', 'POW!', 'भागो', 'ザワ', 'CLICK', 'バキッ', 'WHOOSH']
@@ -48,7 +49,7 @@ export function createPages(shots) {
     for (const [url, x, y, w, h] of waiting) {
       if (gone.signal.aborted) return
       try {
-        if (!got.has(url)) got.set(url, await createImageBitmap(await (await fetch(url, { signal: gone.signal })).blob()))
+        if (!got.has(url)) got.set(url, await createImageBitmap(await (await fetch(whole(url), { signal: gone.signal })).blob()))
         const im = got.get(url), S = 5, a = small.width = Math.ceil(w / S), b = small.height = Math.ceil(h / S), k = Math.max(a / im.width, b / im.height)
         sg.drawImage(im, (a - im.width * k) / 2, (b - im.height * k) / 2, im.width * k, im.height * k)
         const d = sg.getImageData(0, 0, a, b).data; g.save(); g.beginPath(); g.rect(x + 2, y + 2, w - 4, h - 4); g.clip(); g.fillStyle = PAPER; g.fillRect(x, y, w, h); g.fillStyle = INK

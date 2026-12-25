@@ -97,3 +97,11 @@ assert(!duels.all.length)
   for (let i = 0; i < 60 * 200 && end === null; i++) row = p.update(1 / 60, [ring[0] - ring[2] * 1.2, 0, ring[1] - ring[3] * 1.2, 0, STAND])
   assert.equal(row[0], PARTNER); assert.equal(end, 1, 'who only stands there loses'); assert(n > 10) }
 console.log('duel: all good')
+// the same through the world itself: the line breaks, and who comes again under the same key is back in the fight
+{ const { createRealm } = await import('../src/world/realm.js'), realm = createRealm({}); realm.game.mobs.list.length = 0
+  const join = (key, known, x) => { const mail = [], p = realm.join(known, m => mail.push(...m), key, null, false, key); if (known) realm.resume(p, known.trip); realm.hear(p, ['menu', 2]); p.gone = true; realm.hear(p, ['trip', 1, 0, x, 0, 20, 0, 0]); return { p, mail } }, step = s => { for (let n = s * 20; n-- > 0;) { realm.update(0.05); realm.post() } }
+  const a = join('Ada', null, 0), b = join('Bob', null, 2); realm.hear(a.p, ['dare', b.p.id]); realm.hear(b.p, ['dare', a.p.id]); assert(a.p.duel); step(3)
+  const kept = realm.profile(b.p); realm.leave(b.p); step(1); assert.deepEqual(a.mail.findLast(m => m[0] === 'duel').slice(1, 3), ['wait', 1]); assert(a.p.duel)
+  const again = join('Bob', kept, 2); step(0.2); assert.equal(again.p.duel, a.p.duel); assert.equal(a.mail.findLast(m => m[0] === 'duel')[1], 'round'); realm.hear(again.p, ['here']); assert.equal(again.mail.findLast(m => m[0] === 'duel')[1], 'here')
+  realm.hear(again.p, ['yield']); realm.hear(again.p, ['here']); assert.equal(again.mail.findLast(m => m[0] === 'duel')[1], 'none') }
+console.log('duel: and in the world')

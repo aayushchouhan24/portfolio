@@ -10,7 +10,7 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 const url = process.env.REDIS_URL
 if (!url) { console.log('switch skipped: no REDIS_URL'); process.exit() }
 const store = await openStore(''), key = `portfolio:test:${process.pid}:${Date.now()}`, wait = ms => new Promise(r => setTimeout(r, ms)), hold = 4000
-const start = async spare => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold }), world = await attach(http, { uri: '', store, lease, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
+const start = async (spare, id) => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold, id }), world = await attach(http, { uri: '', store, lease, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
 /** Comes in. Gives { word, name, sent, code } once greeted or turned away. */
 const come = ({ port }, word = null) => new Promise(done => {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/realm`, { origin: 'http://test' }), is = { ws, word, all: [], code: 0 }
@@ -49,7 +49,17 @@ for (const ws of main.sockets) ws.destroy()
 await until(() => heard.length === 2, 25000); assert(spare.world.runs && spare.world.here === 1); console.log('the page followed to the spare machine:', states.join(' > '))
 assert(!states.includes('alone'), 'without ever playing alone')
 
-for (const m of [spare]) { await m.world.close(); await m.lease.give() }
+// ---- two main machines, as when the world moves house: the second waits, and gets it when the first one stops
+const old = await start(false, 'old'); await until(() => old.world.runs)
+const next = await start(false, 'new'); await wait(hold * 1.5)
+assert(old.world.runs && !next.world.runs, 'only one of two main machines runs the world')
+assert.equal((await come(next)).code, 4012); const d = await come(old); assert(d.hello)
+await old.world.close(); old.lease.close()
+assert.equal((await come(spare)).code, 4012, 'the spare one does not step in between')
+console.log(`the new main machine had it after ${(await until(() => next.world.runs) / 1000).toFixed(1)} s`)
+const e = await come(next, d.word); assert(e.hello); assert.equal(e.hello.name, d.hello.name)
+
+for (const m of [spare, next]) { await m.world.close(); await m.lease.give() }
 console.log('switch ok'); process.exit()
 
 /** As if the power went: it never writes or renews again. */

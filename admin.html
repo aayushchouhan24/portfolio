@@ -21,14 +21,26 @@
   </form>
   <main id="all" hidden>
     <header>
-      <h1>The island</h1>
-      <p id="clock"></p>
-      <p id="world"></p>
+      <h1>All worlds</h1>
+      <nav id="worlds" aria-label="Worlds"><a class="stone" href="#island">Island <b></b></a><a class="stone" href="#white">White <b></b></a><a class="stone" href="#drawn">Drawn <b></b></a></nav>
       <nav><a class="stone" href="/">Play</a><button id="out" type="button">Log out</button></nav>
     </header>
     <div id="left">
-      <div id="map"><canvas role="img" aria-label="The island from above"></canvas></div>
-      <div class="row" id="quick"></div>
+      <article id="island">
+        <h2>The island</h2>
+        <p id="clock"></p>
+        <p id="world"></p>
+        <div class="map"><canvas role="img" aria-label="The island from above"></canvas></div>
+        <div class="row" id="quick" role="group" aria-label="The island"></div>
+      </article>
+      <article id="white">
+        <h2>The White World</h2>
+        <div class="map"><canvas role="img" aria-label="The White World from above"></canvas></div>
+      </article>
+      <article id="drawn">
+        <h2>The Drawn World</h2>
+        <div class="map"><canvas role="img" aria-label="The Drawn World from above"></canvas></div>
+      </article>
     </div>
     <div id="right">
       <section><h2 id="count">Players</h2><ul id="here"></ul></section>

@@ -227,12 +227,12 @@ export function createMobs(game) {
         if ((m.think -= dt) < 0) { m.think = rnd(2, 7); m.going = Math.random() < 0.55 || kind.swims ? rnd(0, 6.283) : null; if (kind.folk && !m.made && Math.hypot(pos.x - VILLAGE.x, pos.z - VILLAGE.z) > 13) m.going = Math.atan2(-(VILLAGE.x - pos.x), -(VILLAGE.z - pos.z)) + rnd(-0.6, 0.6) }
         if (m.going !== null) { goal = m.going; pace = kind.pace * 0.7 }
         if (m.home) { pace = 0; goal = null; if (far < 16) goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); else if (Math.hypot(pos.x - m.home[0], pos.z - m.home[2]) > 1) { goal = Math.atan2(-(m.home[0] - pos.x), -(m.home[2] - pos.z)); pace = kind.pace } }   // who tells a story stays where people find them, and minds whoever is near
-        if (kind.works) { goal = m.to ? Math.atan2(-(m.to[0] - pos.x), -(m.to[2] - pos.z)) : null; pace = m.to ? kind.pace : 0; if (!m.to && m.swing < 0.05 && far < 8) m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) }
+        if (kind.works) { goal = m.to ? Math.atan2(-(m.to[0] - pos.x), -(m.to[2] - pos.z)) : null; pace = m.to ? Math.min(kind.pace, 0.5 + 5 * Math.hypot(m.to[0] - pos.x, m.to[2] - pos.z)) : 0; if (!m.to && m.at != null) m.face = m.at; else if (!m.to && m.swing < 0.05 && far < 8) m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) }
         if (p.trading() === m) { goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); pace = 0 }
       }
     }
     // no walking into water, off cliffs or into fire for fun
-    if (goal !== null && pace && !kind.swims && !m.angry && m.ground) {
+    if (goal !== null && pace && !kind.swims && !kind.works && !m.angry && m.ground) {
       const x = Math.floor(pos.x - Math.sin(goal) * (m.half + 0.7)), z = Math.floor(pos.z - Math.cos(goal) * (m.half + 0.7)), y = Math.floor(pos.y + 0.1)
       if (![1, 0, -1, -2].some(u => floor(x, y + u, z)) || LEVEL[world.get(x, y, z)] >= 0 || LEVEL[world.get(x, y - 1, z)] >= 0 || world.get(x, y, z) === ID.campfire || world.get(x, y, z) === ID.fire || HEAT[world.get(x, y - 1, z)] >= 0) { m.going = goal + Math.PI + rnd(-0.8, 0.8); pace = 0 }
     }

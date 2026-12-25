@@ -8,7 +8,8 @@ export function createTalk(game, touch) {
   const word = make('span'), button = make('button', { type: 'button' }, ...touch ? [icon('talk')] : [], make('i'), word), list = make('ul'), root = make('div', { id: 'talk' }, button, list)
   let voice = null, loading = null, asking = false
   const draw = () => { root.dataset.on = voice?.on ? voice.open ? 'open' : 'shut' : 'off'; button.ariaPressed = !!voice?.open; word.textContent = asking ? 'Asking...' : voice?.on ? voice.open ? 'You are heard' : 'Muted' : touch ? 'Talk' : 'V  Talk' }
-  const show = people => list.replaceChildren(...people.map(p => make('li', {}, make('button', { type: 'button', className: `${p.talks ? 'talks' : ''} ${p.mute ? 'mute' : ''}`, textContent: p.name, title: p.mute ? 'Hear them again' : 'Do not hear them', onclick() { voice?.mute(p.id) } }))))
+  // only who talks, and whoever we do not hear: a list of all who stand about is in the way
+  const show = people => list.replaceChildren(...people.filter(p => p.late || p.mute).map(p => make('li', {}, make('button', { type: 'button', className: `${p.talks ? 'talks' : ''} ${p.mute ? 'mute' : ''}`, textContent: p.name, title: p.mute ? 'Hear them again' : 'Do not hear them', onclick() { voice?.mute(p.id) } }))))
   const open = () => loading ??= import('./voice.js').then(({ createVoice }) => voice = createVoice({ send: (id, data) => game.send(['rtc', id, data]), say: (ids, piece) => game.send(['said', ids, piece]), where: game.where, show, lost: () => { self.leave(); game.say('The microphone is gone. Press Talk to try again') } })).catch(e => { loading = null; throw e })
   const self = {
     /** First time: ask for the microphone. Then: mute, and speak again. */

@@ -13,7 +13,7 @@ export const loudness = far => max(0, min(1, 1 - (far - FULL) / (SILENT - FULL))
 export const clearness = (far, walls) => 14000 * 0.16 ** min(1, far / SILENT) * 0.3 ** min(2, walls)
 
 /** Hears whoever talks near us, from the start; start() lets them hear us too. send(id, data): tells one of them something about our line. say(ids, piece): sends them a piece of our voice through the world.
-    where(id): { x: metres to our right, y: above us, z: behind us, walls: how many are between us }, or nothing. show(people): [{ id, name, talks, mute }], when that changes. lost(): the microphone is gone for good. */
+    where(id): { x: metres to our right, y: above us, z: behind us, walls: how many are between us }, or nothing. show(people): [{ id, name, talks, late: whether they did a moment ago, mute }], when that changes. lost(): the microphone is gone for good. */
 export function createVoice({ send, say, where, show, lost }) {
   const audio = new AudioContext({ latencyHint: 'interactive' }), peers = new Map(), muted = new Set(), wave = new Uint8Array(256), out = audio.createDynamicsCompressor()
   out.connect(audio.destination)   // many at once must not crackle
@@ -106,7 +106,7 @@ export function createVoice({ send, say, where, show, lost }) {
       let loud = 0; p.meter.getByteTimeDomainData(wave); for (const v of wave) loud = max(loud, abs(v - 128))
       if (loud > 6) p.heard = now
       watch(p, now)
-      if (far < SILENT) list.push({ id: p.id, name: p.name, talks: now - (p.heard ?? -1e9) < 350, mute })
+      if (far < SILENT) list.push({ id: p.id, name: p.name, talks: now - (p.heard ?? -1e9) < 350, late: now - (p.heard ?? -1e9) < 4000, mute })
     }
     const text = JSON.stringify(list); if (text !== shown) { shown = text; show(list) }
   }, 100)

@@ -3,8 +3,20 @@
 .trip #gl{touch-action:none}   /* or the browser takes the finger away from the stick after a few pixels, to scroll */
 .trip #chat ol{visibility:visible}/* who comes, goes and dies is told in every world */
 .touch.trip #chat{top:calc(max(14px,env(safe-area-inset-top)) + 60px)}
-/* upright, the buttons take up the left of the top and the map its right: talking goes below the map, what is said below the hint */
-@media (max-width:600px) and (orientation:portrait){.touch.trip #talk{left:auto;right:14px;top:182px;align-items:flex-end}.touch.trip #chat:not(.open){top:330px}}
+/* talking is a button like the others here, in the right corner. Where the map has that corner: below it, or beside it when there is no height */
+.trip #talk{font:italic 900 15px/1.1 Impact,"Arial Narrow Bold","Roboto Condensed","Arial Black",sans-serif}
+.trip #talk button{background:#fff;color:#0b0b0f;border:3px solid #0b0b0f;box-shadow:3px 3px 0 #0b0b0f}
+.trip #talk button:hover{background:#ffcf33}
+.trip #talk li button{min-height:28px;padding:0 8px}
+.trip #talk li .talks{background:#5dff7a}
+.touch.trip #talk{left:auto;right:max(14px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));align-items:flex-end}
+.touch.trip #talk>button{position:relative;width:46px;height:46px;min-height:0;padding:0;justify-content:center;font-size:0}
+.touch.trip #talk>button svg{display:block;width:22px;fill:currentColor}
+.touch.trip #talk>button i{position:absolute;right:3px;top:3px;width:8px;height:8px}
+.touch.trip:has(.mini:not([hidden])) #talk{top:182px}
+.touch.trip:has(.duel:not([hidden])) #talk{top:122px}   /* below their bars */
+@media (max-height:560px){.touch.trip #talk{top:12px}.touch.trip:has(.duel:not([hidden])) #talk{top:104px}.touch.trip:has(.mini:not([hidden])) #talk{top:12px;right:calc(max(20px,env(safe-area-inset-right)) + 126px)}}
+@media (max-width:600px) and (orientation:portrait){.touch.trip:has(.mini:not([hidden])) #chat:not(.open){top:182px}}
 #trip{container-type:size;position:absolute;inset:0;z-index:5;pointer-events:none;-webkit-user-select:none;user-select:none;font:italic 900 18px/1.1 Impact,"Arial Narrow Bold","Roboto Condensed","Arial Black",sans-serif;color:#0b0b0f;letter-spacing:.02em;font-synthesis-weight:none}
 #trip [hidden]{display:none!important}
 #trip .live{position:absolute!important;inset:0;transition:opacity .25s}
@@ -12,7 +24,8 @@
 #trip .live iframe.on{opacity:1}
 #trip .live.use iframe{pointer-events:auto}
 #trip .live>iframe{position:absolute;inset:0 0 72px;width:100%;height:calc(100% - 72px)}
-#trip .hint{position:absolute;left:50%;top:84px;translate:-50% 0;margin:0;padding:10px 18px;background:#fff;border:3px solid #0b0b0f;box-shadow:5px 5px 0 #0b0b0f;text-align:center;max-width:80cqw}
+#trip .hint{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));translate:-50% 0;margin:0;padding:6px 12px;background:#fff;border:2px solid #0b0b0f;box-shadow:3px 3px 0 #0b0b0f;text-align:center;font-size:15px;width:max-content;max-width:min(80cqw,420px);box-sizing:border-box}
+#trip:has(.bar:not([hidden])) .hint{bottom:86px}
 #trip.dark .hint{background:#1b0736cc;color:#fff;border-color:#b98cff;box-shadow:none}
 #trip button,#trip a.key{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;font:inherit;letter-spacing:inherit;color:#0b0b0f;background:#fff;border:3px solid #0b0b0f;border-radius:0;box-shadow:4px 4px 0 #0b0b0f;text-decoration:none;white-space:nowrap}
 #trip :is(button,a.key):hover{background:#ffcf33}
@@ -24,6 +37,8 @@
 .pad #trip kbd[data-pad]{font-size:0;display:inline-block}
 .pad #trip kbd[data-pad]::after{content:attr(data-pad);font-size:13px}
 #trip .top{position:absolute;left:20px;top:20px;display:flex;gap:14px}
+#trip .turn{width:46px;padding:0;justify-content:center}
+#trip .turn svg{width:22px;fill:currentColor}
 #trip .bar{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:14px}
 #trip .bar h2{font-size:28px;margin:0;padding:8px 16px;background:#0b0b0f;color:#fff;max-width:34cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* the map in the corner, and the whole town */
@@ -59,8 +74,8 @@
 #trip .list iframe{flex:1;width:100%;border:0;background:#fff}
 @keyframes list{from{opacity:0;translate:0 14px}}
 @container (max-width:900px){#trip .bar h2{display:none}}
-@container (max-width:600px){#trip .top{right:150px;flex-wrap:wrap;gap:10px}#trip button.mini{width:116px;right:14px}#trip .mini b{font-size:13px}#trip:not(.dark) .hint{top:236px}#trip .bar{flex-wrap:wrap;justify-content:center;width:94cqw}#trip .plan .way{min-height:26px;padding:0 6px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px;max-width:140px}}
-@container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{top:auto;bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}
+@container (max-width:600px){#trip .top{right:150px;flex-wrap:wrap;gap:10px}#trip button.mini{width:116px;right:14px}#trip .mini b{font-size:13px}#trip.touch .hint{bottom:210px}#trip .bar{flex-wrap:wrap;justify-content:center;width:94cqw}#trip .plan .way{min-height:26px;padding:0 6px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px;max-width:140px}}
+@container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}
 #trip button.mini{width:112px;top:12px;padding:0}#trip .mini b{min-height:24px;font-size:12px}#trip .town{grid-template-columns:auto minmax(0,190px);align-items:center;gap:20px}#trip .plan{width:calc(100cqh - 24px)}#trip .plan .way{min-height:26px;padding:0 7px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px}}
 @media (prefers-reduced-motion:reduce){#trip *{transition-duration:.01s!important}}
 #trip .cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;background:linear-gradient(#111 0 0) 50%/100% 2px no-repeat,linear-gradient(#111 0 0) 50%/2px 100% no-repeat;filter:drop-shadow(0 0 1px #fff);transition:transform .12s ease-out}
@@ -127,7 +142,7 @@
 @container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i{height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .ends{top:104px}#trip .duel .ends button{font-size:15px;min-height:44px;padding:0 12px}#trip .duel .note{font-size:17px}#trip .duel .blows{gap:8px;right:14px}#trip.touch .duel .blows{grid-template-columns:repeat(3,auto);grid-template-areas:'step grip force' 'guard n1 n2' '. n3 n4'}#trip.touch .duel .blows button{width:66px;height:66px;font-size:14px}#trip .duel .moves{align-content:start}#trip .duel strong{top:20cqh;font-size:16cqw}}
 @container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i{height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .ends{top:54px}#trip .duel .note{font-size:18px}#trip .duel .moves{align-content:start}#trip.touch .duel .blows button{width:62px;height:62px;font-size:13px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:34cqw;left:150px;right:auto;margin:0;translate:none;transform:none;font-size:13px}}
 /* the menu, in the look of each world: the pages are menu.js */
-#trip .top.few>button+button{display:none}
+#trip .top.few>button+button:not(.turn){display:none}
 #trip .esc{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:auto;outline:0;background:var(--back);backdrop-filter:blur(7px);color:var(--ink);font:var(--type);letter-spacing:var(--space,0)}
 #trip .esc .menu{grid-template-columns:repeat(2,min(250px,43cqw));gap:12px;padding:26px;max-height:100cqh;font:inherit;text-shadow:none}
 #trip .esc h2{margin:0 0 14px;font:var(--title)}

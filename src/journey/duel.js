@@ -278,7 +278,7 @@ export function createDuel({ root, white, manga, mates, make, touch, send: world
       const text = asked?.id === target.id ? `Fight ${target.name}!` : waits?.id === target.id ? `Waiting for ${target.name}` : `${before === target.id ? 'Rematch' : 'Challenge'} ${target.name}`
       if (button.lastChild?.textContent !== text) { button.replaceChildren(kbd('G', 'Y'), make('span', { textContent: text })); button.classList.toggle('red', asked?.id === target.id) }
     },
-    get hint() { return !first || part !== 'ready' && (part !== 'fight' || t > 5) ? '' : document.body.classList.contains('pad') ? 'X Y fists, A B feet. Hold back to guard, tap up or down to step aside, RB throws. View shows all moves' : touch ? 'Four buttons: left and right fist, left and right foot. Hold back to guard. Tap Moves for all of them' : 'U I fists, J K feet. Hold back to guard, tap W or S to step aside, U+J throws. H shows all moves' },
+    get hint() { return !first || part !== 'ready' && (part !== 'fight' || t > 5) ? '' : document.body.classList.contains('pad') ? 'X Y fists, A B feet. View: all moves' : touch ? 'Two fists, two feet. Hold back to guard' : 'U I fists, J K feet. H: all moves' },
     /** In place of walking. */
     update(dt, input) {
       if (partner && (paused() || !list.hidden)) dt = 0

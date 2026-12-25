@@ -76,7 +76,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         const x = news[i], z = news[i + 2], box = dirty.find(d => x > d[0] - 9 && x < d[2] + 9 && z > d[1] - 9 && z < d[3] + 9)
         if (box) { box[0] = min(box[0], x); box[1] = min(box[1], z); box[2] = max(box[2], x); box[3] = max(box[3], z) } else dirty.push([x, z, x, z])
       }
-      if (world.sign.visible && cells.some(([x, y, z]) => z === SIGN.z - 1 && x >= SIGN.x && x < SIGN.x + SIGN.w && y >= floor(SIGN.y) && y < SIGN.y + SIGN.h)) world.sign.visible = false
+      if (world.sign.visible && cells.some(([x, y, z]) => z === SIGN.z - 1 && x >= SIGN.x && x < SIGN.x + SIGN.w && y >= floor(SIGN.y) && y < SIGN.y + SIGN.h)) { world.sign.visible = false; send('unhang') }
       send('set', news)
       ground?.wake(cells)
     },
@@ -142,7 +142,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
 
   // ---- what is kept while nobody runs the server
   /** Everything about the world, as plain data. */
-  const keep = () => ({ epoch: stamp(), cells: Uint32Array.from([...changed].filter(c => !ores.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
+  const keep = () => ({ epoch: stamp(), cells: Uint32Array.from([...changed].filter(c => !ores.has(c) && !repair.poles.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
   if (memory && memory.epoch === stamp()) {
     for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id]) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
     for (const [c, when, who] of memory.broken || []) if (changed.has(c)) repair.broken.set(c, [when, who])

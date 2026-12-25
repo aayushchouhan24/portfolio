@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
 import './journey.css'
 import projects from './projects.json'
+import { rotate } from '../game/arrange.js'
+import { icon } from '../game/icons.js'
 import { lying, point } from '../game/lying.js'
 import { BACK } from '../game/menu.js'
 import { createDuel } from './duel.js'
@@ -65,7 +67,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   // ---- what lies over the picture
   const PADS = { Tab: 'Right', B: 'View', E: 'Y', Q: 'B', Esc: 'Start' }, padded = () => document.body.classList.contains('pad')
   const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) { const it = make('kbd', { textContent: k }); it.dataset.pad = PADS[k]; b.append(it) } return b }
-  const live = make('div', { className: 'live' }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Esc', 'Menu', () => go('pause')), key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
+  const wide = key('', icon('turn'), async () => { if (!await rotate()) white.tell('Turn the phone itself: this browser does not do it') }, 'turn'); wide.ariaLabel = 'Rotate the screen'
+  const live = make('div', { className: 'live' }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Esc', 'Menu', () => go('pause')), ...touch ? [wide] : [], key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
   const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, name: k, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
   /** Only the buttons that do something here. */
   const fit = (...some) => { for (const b of pads.children) if (b.hidden === some.includes(b.name)) b.hidden = !b.hidden }
@@ -75,6 +78,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
   const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { jump() { once.jump = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
   let news = '', until = 0
+  const tips = {}, tip = text => text && performance.now() < (tips[text] ??= performance.now() + 5000) ? text : ''   // each is told once, for five seconds: the menu has all of it
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   // browsers refuse the mouse for a while after Esc: we keep asking, as in play.js
   let asking = 0, pressed = false
@@ -408,7 +412,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         approach(white, dt, exit ? walkOut(dt) : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
         pads.hidden = !touch || white.part !== 'walk' || !!exit; fit('jump', 'hit')
         duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on || !!exit; cross.classList.toggle('on', white.crew.near)
-        say(duel.on ? duel.hint : exit || white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
+        say(duel.on ? duel.hint : exit || white.part !== 'walk' || t < 3 ? '' : tip(touch || padded() ? 'Walk into the book' : held ? 'W A S D: walk into the book' : 'Click to look around'))
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
           step = through(white.book, paper.MOUTH, SMALL)
           if (white.gone && !came) { came = true; duel.stop(); paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }
@@ -450,7 +454,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         const near = manga.near, go = manga.leaving
         if (near) fit('dash', 'jump', 'enter', 'hit'); else fit('dash', 'jump', 'hit')
         town.mini.hidden = duel.on || manga.using || !!go; town.tick(duel.on)
-        say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : manga.stop > 0 ? touch ? 'A station. Open the map to fly to another one' : `A station. ${padded() ? 'Up' : 'M'} opens the map: fly to another one` : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
+        say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : tip(!touch && !held && !padded() ? 'Click to look around' : manga.stop > 0 ? touch ? 'Station: tap the map to fly' : `Station: ${padded() ? 'Up' : 'M'} to fly` : t > 2 ? 'Walk into any picture' : ''))
         live.style.opacity = manga.camIn ? 1 : 0
         if (go?.window) {   // the sky has a crack, and the island is behind it
           if (!sky) { arrange(island.back()) }

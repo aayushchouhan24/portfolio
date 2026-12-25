@@ -101,7 +101,8 @@ export function createPlayer(world, canvas, camera, from) {
   } })
   /** Tells the world what we do. The number at the end comes back with the answer. */
   const act = (...wish) => { if (link.where === 'shared' || link.where === 'alone') link.send([...wish, ++seq]) }
-  const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells) }
+  const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells); if (hung && !world.sign.visible && world.paper) world.hang() }   // we dug at its wall and were not allowed to: the map hangs there still
+  let hung = false   // whether the map hangs, as the world has it
   const spot = (x, y, z) => new THREE.Vector3(x, y, z)
   $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Tap to keep your things' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
   document.addEventListener('visibilitychange', () => { if (document.hidden) link.save() })
@@ -122,7 +123,7 @@ export function createPlayer(world, canvas, camera, from) {
       soar = null
       link.send(['slot', slot])
       if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1); player.away.again?.() }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
-      if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
+      hung = h.sign; if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met(); if (asking && !(asking === 'login' && link.me.as)) go(asking); else askName()
     },
     resume(at) { if (player.away === FILM && !player.seen) trip = at; else if (!player.away || player.away === FILM) link.send(['back']) },   // we play on the island already: then that is where we are
@@ -137,7 +138,8 @@ export function createPlayer(world, canvas, camera, from) {
       link.send(['ok', pin]); told = ''
     },
     set: put,
-    hang() { if (world.paper) world.hang() },
+    hang() { hung = true; if (world.paper) world.hang() },
+    unhang() { hung = false },
     sfx(name, vol, x, y, z) { if (x === undefined) sfx(name, vol); else sfx(name, vol, spot(x, y, z), eye) },
     block(id, vol, how, x, y, z) { sfx.block(id, vol, how, spot(x, y, z), eye) },
     burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
@@ -1041,7 +1043,7 @@ export function createPlayer(world, canvas, camera, from) {
         sfx.right.x = Math.cos(yaw); sfx.right.z = -Math.sin(yaw)
         nearby(dt)
       } else for (const n of ['stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0)
-      sfx.loop('rain', soar ? 0.5 * Math.min(1, soar.t * 3, (soar.way.long - soar.t) * 4) : flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
+      sfx.loop('rain', soar ? 0.3 * Math.min(1, soar.t * 3, (soar.way.long - soar.t) * 4) : flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.18 : 0.05) : 0)   // softer under a roof
       crowd.update(flow); ships.update(flow, clock)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)
       if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it

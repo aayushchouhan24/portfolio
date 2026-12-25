@@ -88,6 +88,7 @@ fill('cherry', () => [any(['#f6b4d2', '#f09cc2', '#fbd0e4', '#e688b2']), rnd() <
 fill('needles', () => [any(['#24492f', '#1d3d28', '#2f5a3b', '#3a6a48']), rnd() < 0.16 ? 0 : 255])
 fill('stonebricks', (x, y) => { const row = y >> 2 >> 1, a = (x + row * 8) & 15; return y % 8 === 7 || a % 8 === 7 && y % 8 < 7 && a === 7 ? '#5e5e60' : y % 8 === 0 || a === 0 ? '#a2a2a4' : any(['#868688', '#7e7e80', '#8e8e90']) })
 for (const [t, a, b] of [['neon', '#e8feff', '#5cecff'], ['neonpink', '#fff0fc', '#ff66d8']]) fill(t, (x, y) => Math.min(x, y, 15 - x, 15 - y) < 2 ? b : a)
+fill('scaffoldSide', x => any(['#d9b45e', '#cfa850', '#e2c070'])); fill('scaffoldTop', (x, y) => Math.min(x, y, 15 - x, 15 - y) < 2 ? any(['#cfa850', '#c49a42']) : (x + y) % 4 < 2 ? '#e6cd8c' : '#d6b86c')
 fill('wool', (x, y) => any(['#f1f1f1', '#e6e6e6', '#fafafa'])); spots('wool', ['#d6d6d6'], 10, 2)
 
 fill('obsidian', () => any(['#17101f', '#1f1530', '#120c1a'])); spots('obsidian', ['#3b2a5c', '#4d3a78', '#2a1d42'], 16, 2)

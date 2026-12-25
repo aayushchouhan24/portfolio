@@ -23,6 +23,7 @@ import { tilts } from '../tilt.js'
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyL: 'guard' }
+const LIMBS = { KeyU: 1, KeyI: 2, KeyJ: 3, KeyK: 4, KeyO: 13, KeyN: 24, KeyP: 12 }   // in a fight, see duel.js
 const frame = () => new Promise(r => requestAnimationFrame(r))
 const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated; gamepad'
 // the menu in each world: its name, and what goes on
@@ -71,7 +72,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const cross = make('i', { className: 'cross', hidden: true })
   const town = createTown({ manga, mates, make, open: () => go('town'), fly(i) { go(); send(['soar', i]) } })   // whether we may is for the world to say
   root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
-  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { hit() { once.hit = true }, kick() { once.dash = true }, jump() { once.jump = true }, grab() { once.grab = true }, side() { once.side = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
+  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { jump() { once.jump = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   // browsers refuse the mouse for a while after Esc: we keep asking, as in play.js
@@ -191,12 +192,11 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (e.target !== document.body && e.target !== canvas && /^(Space|Enter|Tab)$/.test(e.code)) return   // a button has it
     if (KEYS[e.code]) keys[KEYS[e.code]] = true
     else if (e.repeat) return
+    else if (duel.on && LIMBS[e.code]) duel.press(LIMBS[e.code])
     else if (e.code === 'Space') once.jump = true
     else if (e.code === 'ControlLeft' || e.code === 'KeyC' || e.code === 'KeyK') once.dash = true
     else if (e.code === 'KeyJ' || e.code === 'KeyF') once.hit = true
     else if (e.code === 'KeyE' || e.code === 'Enter') { if (part === 'flight') skip(); else enter() }
-    else if (duel.on && e.code === 'KeyU') once.grab = true
-    else if (duel.on && e.code === 'KeyI') once.side = true
     else if (duel.on && e.code === 'KeyH') duel.moves()
     else if (e.code === 'KeyG' && (part === 'white' || part === 'manga')) duel.dare()
     else if (e.code === 'KeyQ' && duel.on) duel.quit()
@@ -214,7 +214,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     const { x, y, rx, ry, dt, run, is, keys: send } = e.detail
     if (stick.id === null) { stick.dx = duel.on && (is.left || is.right) ? (is.right ? 1 : 0) - (is.left ? 1 : 0) : x; stick.dy = duel.on && (is.up || is.down) ? (is.down ? 1 : 0) - (is.up ? 1 : 0) : y; keys.run = run }
     turn.dx += rx * Math.hypot(rx, ry) * 3.4 * dt; turn.dy += ry * Math.hypot(rx, ry) * 2.6 * dt
-    send(duel.on ? { A: 'Space', X: 'KeyJ', Y: 'KeyK', B: 'KeyU', RT: 'KeyU', LT: 'KeyL', RB: 'KeyL', LB: 'KeyI', start: 'Escape', back: 'KeyH' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', up: 'KeyM', back: 'KeyB', left: 'KeyV' })
+    send(duel.on ? { X: 'KeyU', Y: 'KeyI', A: 'KeyJ', B: 'KeyK', RB: 'KeyO', LB: 'KeyN', RT: 'KeyP', LT: 'KeyL', RS: 'KeyQ', start: 'Escape', back: 'KeyH' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', up: 'KeyM', back: 'KeyB', left: 'KeyV' })
   })
   at(window, 'keyup', e => { if (e.code === 'Escape') pressed = false; if (KEYS[e.code]) keys[KEYS[e.code]] = false })
   at(window, 'blur', () => { for (const k in keys) keys[k] = false })
@@ -244,14 +244,14 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   }
 
   /** The others hear where we are, and we hear of them. where: 0 between the worlds, 1 white, 2 paper; state: see white.js and manga.js. */
-  let sent = '', since = 0, does = 0
+  let sent = '', since = 0, does = 0, still = 0
   function tell(where, state, dt = 1) {
     const [room, ...rest] = state || [0, 0, 0, 0, 0, 0], place = state ? where * 1000 + room : 0
     if ((since += dt) < (duel.on ? rest[4] === does ? 0.05 : 0.02 : 0.1) && place === mates.place) return
-    does = rest[4]
+    does = rest[4]; const past = since
     mates.place = place; since = 0; mates.me = state ? new THREE.Vector3(...rest) : null
     const row = ['trip', state ? where : 0, room, ...rest.map(v => Math.round(v * 100) / 100)], text = row.join()
-    if (text !== sent) { sent = text; send(row) }
+    if (text !== sent || (still += past) > 2) { sent = text; still = 0; send(row) }   // now and then again: the world may have missed it
   }
   /** We are home. All of it stays as it was made, for the next time. */
   function end() {
@@ -345,6 +345,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     peek(from, dt) { time += dt; if (flight.led) flight.update(dt, NONE); else flight.wait(dt); put(flight.camera, from); draw(flight.scene, flight.camera, flight.look, true) },
     /** Seen from behind we go in first, and the camera comes after us. at: our head, counted like from. */
     lead(at, speed) { flight.lead(at, speed) },
+    /** The world is a new one to us, or we are new to it: it has to hear at once where we are. */
+    again() { sent = ''; since = 9 },
     /** Another visitor hit us. hard: that was the last we could take. */
     struck(id, hard) { const m = mates.list.find(m => m.id === id); if (m) (part === 'white' ? white : manga).struck(m.pos, hard) },
     /** The world lets us fly to another station. */

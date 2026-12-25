@@ -121,7 +121,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (cells.length) world.set(cells)
       soar = null
       link.send(['slot', slot])
-      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
+      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1); player.away.again?.() }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met(); if (asking && !(asking === 'login' && link.me.as)) go(asking); else askName()
     },

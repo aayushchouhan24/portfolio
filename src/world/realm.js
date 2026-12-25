@@ -181,11 +181,11 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     return top
   }
 
-  /** known: what was kept about them, or nothing. post(list of news): how to reach them. at: where their page has them standing already. op: whether they are an operator now. */
-  function join(known, post, name, at, op = false) {
+  /** known: what was kept about them, or nothing. post(list of news): how to reach them. at: where their page has them standing already. key: the same whenever they come. op: whether they are an operator now. */
+  function join(known, post, name, at, op = false, key = null) {
     const slots = slotsOf(known?.slots), when = new Map()
     const p = {
-      id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
+      id: uid++, key, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
       firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, soar: null, stood: 0, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
@@ -407,6 +407,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         if (place === 2000 && was?.[0] === 2000 && !stepped(p, was, a.slice(2, 5))) return   // nobody leaps from one end of the town to the other
         p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; p.stood = game.time; if (place) { p.been = p.trip.slice(0, 2); landed(p) }
         if (p.soar) { const { stop: [x, z] } = p.soar; if (place !== 2000 || hypot(a[2] - x, a[4] - z) < 1 && a[3] < 0.1) p.soar = null; else p.been = [2000, [x, 0, z, p.trip[1][3]]] }   // a line that breaks on the way: then they are where they were going
+        if (place && !p.duel) duels.back(p)   // a fight may still wait for them
         const o = p.duel?.who.find(o => o !== p); duels.moved(p, was)
         if (o && p.trip) { const row = [p.id, p.name, ...p.trip[1], p.trip[2]]; o.mates.set(p.id, row.join()); o.tell('mates', place, [row], []); flush(o) }   // who fights them sees it at once
       }
@@ -415,7 +416,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (what === 'soar') return hop(p, a[0])
     if (what === 'dare') return p.soar || players.some(o => o.id === a[0] && o.soar) ? undefined : duels.dare(p, players.find(o => o.id === a[0]))
     if (what === 'strike') return duels.strike(p, a[0])
-    if (what === 'aside') return duels.step(p)
+    if (what === 'aside') return duels.step(p, a[0])
+    if (what === 'here') return duels.awake(p)
     if (what === 'yield') return duels.yield(p)
     if (what === 'blow') {   // a fight behind the gate: nobody dies there, the fifth blow throws one off one's feet
       const o = players.find(o => o.id === a[0] && o !== p && o.gone && o.trip), at = p.gone && p.trip

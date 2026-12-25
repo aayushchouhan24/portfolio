@@ -30,7 +30,7 @@ assert.match(cy.name, /^Guest\d{4}$/); await wait(200); assert(!bo.lines().some(
 for (const [name, why] of [['A', /2 to 16/], ['<>', /2 to 16/], ['Aayush', /owner/], ['admin 1', /not free/], ['bo', /right now/], ['ADA', /account/]]) { cy.news.length = 0; cy.say('name', name); assert.match(await until(() => cy.last('unnamed')), why, name); await wait(550) }
 cy.say('name', '  <b>Cy</b>  '); assert.equal(await until(() => cy.last('named')), 'bCyb'); await wait(550); cy.say('name', 'Cy'); await until(() => cy.last('named') === 'Cy')
 assert(!bo.lines().some(l => /Cy/.test(l)), 'they may think about it as long as they like')
-cy.say('menu', 0); await until(() => count(bo, 'Cy joined the world')); assert.equal(count(cy, 'Cy joined the world'), 1)
+cy.say('menu', 0); await until(() => count(bo, 'Cy joined the world')); await until(() => count(cy, 'Cy joined the world') === 1)
 assert.match((await come('Ada', { land: false })).name, /^Guest/, 'no guest comes in under the name of an account')
 
 // death

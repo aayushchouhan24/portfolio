@@ -19,9 +19,10 @@ import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
 import { createHud } from './hud.js'
 import { createLife } from '../world/life.js'
-import { BACK, createMenu } from './menu.js'
+import { BACK, createMenu, LOGIN } from './menu.js'
 import { bigMap, createMinimap } from './minimap.js'
 import { createMobs } from '../world/mobs.js'
+import { createMoved } from './moved.js'
 import { createLink } from './net.js'
 import { createScreens, paint } from './screens.js'
 import { S, watch } from './settings.js'
@@ -43,7 +44,7 @@ const REACH = 5, ARM = 3.4, STEP = 1 / 120, SECOND = 40   // SECOND: the slot of
 const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2, glide: 0.6 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05, glide: 0.4 }
 const MOVES = { KeyW: 'ahead', ArrowUp: 'ahead', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sneak', ShiftRight: 'sneak', ControlLeft: 'run', ControlRight: 'run' }
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))   // here, not in the style sheet: the start screen does not need it
-const STROKE = Math.PI / 2.66 / 0.55, FILM = 'film', ALONE = 'The shared world is asleep. This one is just for you'
+const STROKE = Math.PI / 2.66 / 0.55, FILM = 'film', ALONE = 'Connecting to the shared world. Until then you play alone'
 const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'back', 'front']
 
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
@@ -71,7 +72,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', who: 1, folk: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -91,10 +92,11 @@ export function createPlayer(world, canvas, camera, from) {
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
   const ships = createShips(world)   // of the others, on their way home
+  const moved = createMoved(() => link.join(), sfx)
   const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM || player.seen, state(where, why) {
-    if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
+    if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is here again. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
     if (where === 'lost') setTimeout(() => { if (link.where === 'lost') say('The line is broken. Trying again') }, 2500)   // mostly it is back before anybody notices
-    if (where === 'elsewhere') say('You are playing in another window')
+    if (where === 'elsewhere') { still(); moved.show() } else moved.hide()
     if (where !== 'shared') { away = null; game.talk?.near([]) }
   } })
   /** Tells the world what we do. The number at the end comes back with the answer. */
@@ -106,6 +108,8 @@ export function createPlayer(world, canvas, camera, from) {
   addEventListener('pagehide', () => link.save())
   const HEAR = {
     hello(h) {
+      const asking = LOGIN.includes(screens.kind) && (game.draft.waits || !link.me.as) && screens.kind   // they were about to log in
+      if (!asking) game.draft.kind = game.draft.pass = ''
       crowd.clear(); ships.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
       gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
       Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
@@ -119,11 +123,11 @@ export function createPlayer(world, canvas, camera, from) {
       link.send(['slot', slot])
       if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
-      met(); askName()
+      met(); if (asking && !(asking === 'login' && link.me.as)) go(asking); else askName()
     },
     resume(at) { if (player.away === FILM && !player.seen) trip = at; else if (!player.away || player.away === FILM) link.send(['back']) },   // we play on the island already: then that is where we are
-    named(name) { game.name = link.called = name; if (screens.kind === 'name') go(); else if (screens.kind === 'account') go('pause') },
-    unnamed(why) { if (screens.kind === 'name' || screens.kind === 'account') game.unnamed?.(why); else say(why) },
+    named(name) { game.name = link.called = name; if (screens.kind === 'name') go(); else if (LOGIN.includes(screens.kind)) go('pause') },
+    unnamed(why) { if (screens.kind === 'name' || LOGIN.includes(screens.kind)) game.unnamed?.(why); else say(why) },
     account(text) { game.refused?.(text) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
@@ -197,7 +201,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   /** Where we are and how we look, about twelve times a second. */
   function report(dt) {
-    const idle = player.away || screens.kind === 'name' ? 2 : +!game.awake   // 2: in the film, still choosing a name or on the way back from another world, not on the island yet: nobody sees or touches us
+    const idle = player.away || screens.kind === 'name' || screens.kind === 'login' ? 2 : +!game.awake   // 2: in the film, still choosing a name or on the way back from another world, not on the island yet: nobody sees or touches us
     if (idle !== away) { away = idle; link.send(['menu', idle]) }
     if (player.away && player.away !== FILM) { if (!returning && (toldAt += dt) > 2) { toldAt = 0; act('gate', 1) } return }   // nobody of us stays behind on the island, not even after the line broke
     if ((toldAt += dt) >= (clock - flew < 0.6 ? 0.03 : 0.08)) tellSpot()   // in the air from a blow more often: the others watch
@@ -609,7 +613,7 @@ export function createPlayer(world, canvas, camera, from) {
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
   game.talk = createTalk({
-    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'account' || screens.kind === 'name'),
+    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'name' || LOGIN.includes(screens.kind)),
     far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
   }, touch)
   const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })

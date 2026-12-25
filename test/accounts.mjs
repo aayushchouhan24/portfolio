@@ -33,6 +33,11 @@ assert.match((await old.ask('new', 'ADA', 'long enough'))[1], /taken/); assert.m
 const again = await old.ask('in', 'ADA', 'long enough'); assert.equal(again[0], 'key'); assert.notEqual(again[1], word)
 const c = await come(again[1]); assert.equal(c.name, 'Ada')
 assert.deepEqual((await c.ask('out')).slice(0, 2), ['key', '']); const d = await come(again[1]); assert.equal(d.as, '', 'logged out is logged out')
+{   // logged out without a line: whoever has the word may end it later, from any line
+  const e = await come(null, '10.0.0.7'), f = await e.ask('in', 'ada', 'long enough'), g = await come(null, '10.0.0.7'), said = []; g.ws.on('message', m => said.push(...JSON.parse(m)))
+  assert.equal((await come(f[1], '10.0.0.7')).as, 'ada'); g.ws.send(JSON.stringify(['account', 'end', { $ne: 1 }])); g.ws.send(JSON.stringify(['account', 'end', f[1]]))
+  assert.deepEqual(await wait(() => said.find(n => n[0] === 'ended')), ['ended', f[1]]); assert.equal((await come(f[1], '10.0.0.7')).as, '', 'ended is logged out')
+}
 {   // the guest becomes the account, one and the same player; whoever logs out is the guest of before
   const mine = (await kept.holder({ id: 'ada' })), guests = async () => (await kept.find('Guest')).map(d => d.key).sort()
   assert.equal(mine._id, createHash('sha256').update(a.word).digest('hex'), 'no second player'); assert.equal(mine.name, 'Ada'); assert(mine.slots && mine.account.print, 'things and account in one place')
@@ -43,8 +48,12 @@ for (let i = 0; i < 10; i++) await d.ask('in', 'ada', 'wrong wrong'); assert.mat
 // a second window: the first one hears why it ends as news, for some hosts swallow the code. And the line says how fast it is
 {
   const one = await come(), news = []; one.ws.on('message', m => news.push(...JSON.parse(m))); one.ws.send('["ping"]')
-  assert(await wait(() => news.find(n => n[0] === 'pong')), 'a ping is answered'); await come(one.word)
+  assert(await wait(() => news.find(n => n[0] === 'pong')), 'a ping is answered'); const two = await come(one.word), told = []; two.ws.on('message', m => told.push(...JSON.parse(m)))
   assert.deepEqual(await wait(() => news.find(n => n[0] === 'bye')), ['bye', 4009])
+  const three = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}` }), heard = []; three.on('message', m => heard.push(...JSON.parse(m))); await new Promise(r => three.on('open', r)); three.send(JSON.stringify(['hi', one.word, '', 0]))
+  await wait(() => heard.find(n => n[0] === 'line' && /another device/.test(n[1]))); assert(told.some(n => n[0] === 'bye'), 'and the second when a third comes')
+  const back = new WebSocket(`ws://${host}/realm`, { origin: `http://${host}` }), again = []; back.on('message', m => again.push(...JSON.parse(m))); await new Promise(r => back.on('open', r)); back.send(JSON.stringify(['hi', one.word, '', 0, 1006]))
+  await wait(() => again.find(n => n[0] === 'hello')); await new Promise(r => setTimeout(r, 200)); assert(!again.some(n => n[0] === 'line' && /another device/.test(n[1])), 'who only lost the line is told nothing'); back.close()
 }
 
 // a token of Google: only a fresh one, for us, with their signature

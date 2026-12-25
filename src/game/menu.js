@@ -4,9 +4,12 @@ import { withGoogle } from './google.js'
 import { S, reset, set } from './settings.js'
 import { stationOf } from '../world/stations.js'
 
+/** The pages with the login. */
+export const LOGIN = ['account', 'login']
+const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
+export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
@@ -42,34 +45,49 @@ export function createMenu(go, game, touch, trip) {
   const field = (name, more) => Object.assign(make('input'), { placeholder: name, ariaLabel: name, required: true, ...more }), NAME = { maxLength: 16, pattern: '[A-Za-z0-9_ ]{2,16}', title: 'Two to sixteen letters or numbers' }
   /** Before the first step into a world: who are we? Closing it keeps the name we were given. */
   const christen = () => {
+    const there = () => shared() || game.link.where === 'alone'
     const note = make('p', 'wide note'), text = field('Your name', { ...NAME, value: game.typed || '', autocomplete: 'nickname', autocapitalize: 'words', spellcheck: false, enterKeyHint: 'go' }), form = make('form', 'write wide', text)
     note.role = 'status'
     game.unnamed = why => { note.textContent = why; text.select() }
-    form.onsubmit = e => { e.preventDefault(); note.textContent = 'One moment...'; game.link.name(game.typed = text.value.trim()) }
+    form.onsubmit = e => { e.preventDefault(); note.textContent = there() ? 'One moment...' : LATER; game.link.name(text.value.trim()) }
+    text.oninput = () => { game.typed = text.value }   // the world may come only now, and with it this page anew
     if (!touch) setTimeout(() => text.focus(), 20)
-    return [make('p', 'wide', 'This is how others see you.'), form, button('Join World', () => form.requestSubmit(), true), button(`Play as ${game.name}`, () => go(), true), note]
+    return [make('p', 'wide', `This is how others see you. If you skip it, you are ${game.name}.`), form, button('Join World', () => form.requestSubmit(), true), button('Log In', () => go('login')), button('Skip for now', () => go()), note]
   }
   /** Who we are: with an ID and a password or with Google our things are ours on every device. */
   const account = () => {
     const { me } = game.link, { as, google, linked } = me, note = make('p', 'wide note')
     note.role = 'status'
-    if (!shared()) return [make('p', 'wide', 'The shared world is asleep. You can log in when it is awake.')]
-    const ask = (...what) => { note.textContent = 'One moment...'; game.link.send(['account', ...what]) }
-    game.refused = text => { note.textContent = text }
+    const here = shared(), draft = game.draft   // what they have typed so far: when the world comes this page is made anew
+    draft.waits = !here
+    const out = button('Log Out', () => { if (here) go(); game.link.out(); if (!here) go('account') }, !here)
+    if (!here && game.link.banned) return [make('p', 'wide', 'You were sent out of the shared world for good.')]
+    if (game.link.where === 'elsewhere') return [make('p', 'wide', 'You are playing on another device or in another window.'), button('Play Here', () => { go(); game.link.join() }, true), ...(as ? [out] : [])]
+    const ask = (...what) => {
+      note.textContent = shared() ? 'One moment...' : LATER
+      if (shared()) game.link.send(['account', ...what])
+    }
+    game.refused = text => { draft.kind = ''; note.textContent = text }
+    if (!here) { note.textContent = LATER; game.link.join(() => note.isConnected) }
+    if (as && !here) return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}`), note, out]
     if (as) {
+      Object.assign(draft, { id: '', pass: '', kind: '' })
       const text = field('Your name', { value: game.name, ...NAME }), form = make('form', 'write wide', text)
       form.onsubmit = e => { e.preventDefault(); note.textContent = 'One moment...'; game.link.name(text.value.trim()) }
       game.unnamed = why => { note.textContent = why }
-      return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}${linked ? '. Google is connected' : ''}`), form, ...(google && !linked ? [withGoogle('Connect Google', me, note, word => ask('link', word), () => game.sfx('click', 0.6))] : []), button('Save Name', () => form.requestSubmit()), button('Log Out', () => { go(); game.link.send(['account', 'out']) }), note]
+      return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}${linked ? '. Google is connected' : ''}`), form, ...(google && !linked ? [withGoogle('Connect Google', me, note, word => ask('link', word), () => game.sfx('click', 0.6))] : []), button('Save Name', () => form.requestSubmit()), out, note]
     }
     const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_ ]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
     let kind = 'in'
+    id.value = draft.id; pass.value = draft.pass
+    form.oninput = () => { draft.id = id.value; draft.pass = pass.value }
     const enter = as => () => { kind = as; pass.autocomplete = as === 'new' ? 'new-password' : 'current-password'; form.requestSubmit() }
-    form.onsubmit = e => { e.preventDefault(); ask(kind, id.value.trim(), pass.value) }
+    form.onsubmit = e => { e.preventDefault(); draft.kind = kind; ask(kind, id.value.trim(), pass.value) }
     form.append(Object.assign(make('button'), { hidden: true }))   // Enter logs in
     const list = [make('p', 'wide', 'Without an account your things are kept only in this browser. With one you have them on every device. A new one takes along what you carry now.'), form, button('Log In', enter('in')), button('Create Account', enter('new')), note]
-    if (google) list.splice(-1, 0, withGoogle('Continue with Google', me, note, word => ask('google', word), () => game.sfx('click', 0.6)))
-    if (!touch) setTimeout(() => id.focus(), 20)
+    if (here && draft.kind) { kind = draft.kind; draft.kind = ''; ask(kind, draft.id.trim(), draft.pass) }   // they pressed the button before the world was there
+    if (google && here) list.splice(-1, 0, withGoogle('Continue with Google', me, note, word => ask('google', word), () => game.sfx('click', 0.6)))
+    if (!touch) setTimeout(() => (id.value ? pass : id).focus(), 20)
     return list
   }
   const chart = () => {
@@ -79,15 +97,15 @@ export function createMenu(go, game, touch, trip) {
   const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const PAGES = {
     pause: ['Game Menu', () => [
-      make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : 'Your own world. This browser keeps it'),
-      button('Back to Game', () => go(), true), ...(game.link.ready && !shared() ? [button('Join the Shared World', () => { go(); game.link.join() }, true)] : []),
+      make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),
+      button('Back to Game', () => go(), true), ...(!shared() && !game.link.banned ? [button(game.link.where === 'elsewhere' ? 'Play Here' : 'Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
       ...players(),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
       button('Chat', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
       quit(),
     ]],
-    account: ['Account', account],
+    account: ['Account', account], login: ['Log In', account],
     name: ['Enter Your Name', christen],
     online: ['Players', () => [make('p', 'wide', game.online.count()), Object.assign(game.online.list(), { className: 'folk wide' })]],
     options: ['Options', () => trip ? [button('Sounds...', () => go('sounds')), button('Controls...', () => go('controls')), ...full()] : [

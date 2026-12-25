@@ -40,7 +40,7 @@ browser ── site and /admin ─────────── Vercel
                              └─ Render (spare) ──┴── Redis  who runs the world now
 ```
 
-Only one machine may run the world at a time. The right to do so lies in Redis for 15 seconds and is renewed all the time. If the main machine goes silent, players land on the spare one with their things; when it comes back, the spare one saves, hands over and sends everybody back.
+Only one machine may run the world at a time. The right to do so lies in Redis for 15 seconds and is renewed all the time. If the main machine goes silent, players land on the spare one with their things; when it comes back, the spare one saves, hands over and sends everybody back. When the site is renewed, the new machine calls the world over with its first visitor, for the old one goes on for another minute.
 
 A push to `main` tests everything and then deploys: Vercel and both Render servers, each by itself.
 

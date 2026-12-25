@@ -101,7 +101,7 @@ function visit(v) {
   const line = text => make('small', { textContent: text }), been = Object.entries(PLACES).filter(([k]) => v.worlds[k] >= 1).map(([k, name]) => `${name} ${long(v.worlds[k])}`)
   return make('li', {}, head(v.name), make('div', {}, make('b', {}, v.name, make('i', { textContent: v.account ? 'Account' : 'Guest' })),
     line(`${new Date(v.came).toLocaleString()} to ${v.left ? `${new Date(v.left).toLocaleTimeString()}, ${long((v.left - v.came) / 1000)}` : 'now'}`),
-    line([...been, ...(v.deaths ? [`died ${v.deaths} time${v.deaths > 1 ? 's' : ''}`] : []), ...(v.at ? [`last at ${v.at.slice(1).join(' ')} in the ${PLACES[v.at[0]]}`] : [])].join(', ')),
+    line([...been, ...(v.deaths ? [`died ${v.deaths} time${v.deaths > 1 ? 's' : ''}`] : []), ...(v.at ? [`last at ${v.at.slice(1).join(' ')} (${PLACES[v.at[0]]})`] : [])].join(', ')),
     ...(v.ip ? [line([v.ip, deviceOf(v.device), v.language.split(',')[0]].filter(Boolean).join(', '))] : [])))
 }
 let oldest = 0, paged = false

@@ -1,5 +1,5 @@
 // The shared world on the line. `node server/index.js` runs it alone (AWS, and Render as the spare); vite.config.js hangs it onto the dev server.
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { Binary, MongoClient } from 'mongodb'
@@ -25,7 +25,7 @@ const low = name => name.replace(/ /g, '').toLowerCase()   // as an ID is kept, 
 /** Keeps players and the world in Mongo, or in memory where there is no database. */
 export async function openStore(uri) {
   if (!uri) {
-    const all = new Map(), sessions = new Map(), visits = new Map(), put = (k, d) => all.set(k, { ...all.get(k), ...d, _id: k }), holder = async q => { const [[part, is]] = Object.entries(q); return [...all.values()].find(d => d.account?.[part] === is) || null }; let wiki = true, rules = {}
+    const all = new Map(), sessions = new Map(), visits = new Map(), letters = new Map(), put = (k, d) => all.set(k, { ...all.get(k), ...d, _id: k }), holder = async q => { const [[part, is]] = Object.entries(q); return [...all.values()].find(d => d.account?.[part] === is) || null }; let wiki = true, rules = {}
     log('no MONGODB_URI: nothing is kept')
     return {
       player: async k => all.get(k) || null, savePlayer: async (k, d) => { put(k, d) }, mark: async (k, d) => { put(k, d) }, marked: async () => [...all.values()].filter(d => d.role || d.op || d.banned), holder,
@@ -33,11 +33,12 @@ export async function openStore(uri) {
       find: async t => [...all.values()].filter(d => d.name?.toLowerCase().includes(t.toLowerCase())).slice(0, 20).map(d => ({ key: d._id, name: d.name })), wiki: async () => wiki, setWiki: async on => { wiki = on }, rules: async () => rules, setRules: async d => { rules = d },
       session: async k => sessions.get(k) || null, addSession: async d => { sessions.set(d._id, d) }, endSession: async k => { sessions.delete(k) }, world: async () => null, saveWorld: async () => {},
       taken: async (name, but) => [...all.values()].some(d => d.account && d._id !== but && (d.account.id === low(name) || d.name?.toLowerCase() === name.toLowerCase())),
+      addLetter: async d => { letters.set(d._id, d) }, letters: async () => [...letters.values()].reverse(), dropLetter: async id => { letters.delete(id) },
       saveVisit: async d => { visits.set(d._id, d) }, openVisits: async () => [...visits.values()].filter(d => !d.left),
       visits: async (before, most) => [...visits.values()].filter(d => !before || d.came < before).sort((a, b) => b.came - a.came).slice(0, most), forgetVisitors: async before => { for (const d of visits.values()) if (d.came < before) for (const k of ['ip', 'device', 'language']) delete d[k] },
     }
   }
-  const db = (await new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect()).db(process.env.DB || 'portfolio'), players = db.collection('players'), worlds = db.collection('world'), sessions = db.collection('sessions'), settings = db.collection('settings'), visits = db.collection('visits')
+  const db = (await new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect()).db(process.env.DB || 'portfolio'), players = db.collection('players'), worlds = db.collection('world'), sessions = db.collection('sessions'), settings = db.collection('settings'), visits = db.collection('visits'), letters = db.collection('letters')
   await visits.createIndex({ came: -1 })
   await sessions.createIndex({ seen: 1 }, { expireAfterSeconds: 90 * 86400 })
   for (const part of ['id', 'google', 'mail']) await players.createIndex({ [`account.${part}`]: 1 }, { unique: true, sparse: true })
@@ -54,6 +55,10 @@ export async function openStore(uri) {
     linkGoogle: (_id, google) => once(players.updateOne({ _id, account: { $exists: true }, 'account.google': { $exists: false } }, { $set: { 'account.google': google } })),
     /** Whether an account other than `but` goes by that name. */
     taken: async (name, but) => !!await players.findOne({ _id: { $ne: but }, account: { $exists: true }, $or: [{ 'account.id': low(name) }, { name: { $regex: `^${name.replace(/[^\w ]/g, '')}$`, $options: 'i' } }] }, { projection: { _id: 1 } }),
+    /** What visitors wrote to Aayush. shortcut: the page shows the latest 200, give it pages when there are more. */
+    addLetter: d => letters.insertOne(d),
+    letters: () => letters.find().sort({ came: -1 }).limit(200).toArray(),
+    dropLetter: _id => letters.deleteOne({ _id }),
     /** See visits.js. */
     saveVisit: d => visits.replaceOne({ _id: d._id }, d, { upsert: true }),
     openVisits: () => visits.find({ left: null }).toArray(),
@@ -76,7 +81,7 @@ export async function openStore(uri) {
 
 /** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. */
 export async function attach(http, { uri = process.env.MONGODB_URI, client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, grace, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map(), leaving = new Map()   // present: key -> { p, ws }; leaving: key -> what is theirs, until it is written down
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map(), leaving = new Map(), posted = new Map()   // posted: address -> when they wrote to Aayush today; present: key -> { p, ws }; leaving: key -> what is theirs, until it is written down
   let store = null, realm = null, accounts = null, visits = null
   const keyOf = p => [...present].find(([, v]) => v.p === p)?.[0]
   /** Takes somebody out of the world, at once, and writes down what is theirs. name: what they are called from now on. over: they are not coming back in a moment. */
@@ -178,6 +183,17 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
       if (why) return p.tell('unnamed', why)
       p.name = n; p.tell('named', n); visits.named(key, n)
     }
+    /** A message to Aayush: kept for the admin page. The page hears '' or why not. */
+    async function letter([, text, contact]) {
+      const tidy = (s, most) => typeof s === 'string' ? s.replace(/[^\P{C}\n]/gu, '').trim().slice(0, most) : '', is = { text: tidy(text, 1000), contact: tidy(contact, 100) }, now = Date.now()
+      if (!is.text) return p.tell('letter', 'There is nothing in it yet')
+      for (const [who, times] of posted) { const left = times.filter(t => now - t < 864e5); if (left.length) posted.set(who, left); else posted.delete(who) }
+      const mine = posted.get(ip) || [], all = [...posted.values()].reduce((n, l) => n + l.length, 0)
+      if (now - (mine.at(-1) || 0) < 20e3) return p.tell('letter', 'Not so fast. Wait a moment')
+      if (mine.length >= 5 || all >= 200) return p.tell('letter', 'That is enough for today. Please send a mail')
+      posted.set(ip, [...mine, now])
+      try { await store.addLetter({ _id: randomUUID(), name: p.name, ...is, came: new Date() }); p.tell('letter', '') } catch (e) { console.error('[realm] letter not kept:', e.message); posted.set(ip, mine); p.tell('letter', 'That did not work. Try again') }
+    }
     let p = null, key = null, tokens = TALK, breath = VOICE, at = Date.now(), greeted = false
     ws.alive = true
     ws.on('pong', () => { ws.alive = true })
@@ -190,7 +206,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
       if (--tokens < 0) return part(ws, 4008, 'too much')
       if (binary) return part(ws, 4002, 'odd')
       let wish; try { wish = JSON.parse(data) } catch { return part(ws, 4002, 'odd') }
-      if (p) { if (!realm) return; if (Array.isArray(wish) && wish[0] === 'ping') return ws.send('[["pong"]]'); try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') rename(wish[1]); else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); part(ws, 4002, 'odd') } return }
+      if (p) { if (!realm) return; if (Array.isArray(wish) && wish[0] === 'ping') return ws.send('[["pong"]]'); try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') rename(wish[1]); else if (Array.isArray(wish) && wish[0] === 'letter') letter(wish); else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); part(ws, 4002, 'odd') } return }
       if (greeted || !Array.isArray(wish) || wish[0] !== 'hi') return part(ws, 4002, 'odd')
       greeted = true
       if (!realm && !lease?.spare) ws.send('[["wait"]]')   // the world is on its way: the page shall not give up

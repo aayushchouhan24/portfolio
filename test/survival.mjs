@@ -145,6 +145,7 @@ console.log('sound ok')
   // each on dry ground that carries it, in the open, with room to walk up to it
   const get = (x, y, z) => blocks[L.at(x, y, z)]
   for (const s of SECRETS) {
+    for (const row of [...s.rows || [], ...s.story?.[1] || []]) assert(ITEMS[row[3]], `${s.id}: ${row[0]} has an item in front of it`)
     assert(!L.BLOCKS[get(s.x, s.y - 1, s.z)].see && s.y > 25, `${s.id} hangs or drowns`)
     const free = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([i, k]) => [0, 1].every(j => !get(s.x + i, s.y + j, s.z + k)) && !L.BLOCKS[get(s.x + i, s.y - 1, s.z + k)].soft); assert(free.length > 2, `${s.id} is hemmed in`)
   }

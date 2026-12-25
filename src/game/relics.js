@@ -2,6 +2,7 @@
 import { inner } from './pace.js'
 import * as THREE from 'three'
 import { play } from './motion.js'
+import { icon } from './tiles.js'
 import { PORTAL } from '../world/spot.js'
 import { SECRETS } from '../world/tale.js'
 
@@ -19,26 +20,33 @@ function painted(w, h, draw) {
 function lines(g, text, wide) { const out = ['']; for (const w of text.split(' ')) { const next = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (g.measureText(next).width > wide && out.at(-1)) out.push(w); else out[out.length - 1] = next } return out }
 /** The name that floats over a station. */
 const nameplate = text => { const g = document.createElement('canvas').getContext('2d'); g.font = '64px Pixel, monospace'; const w = Math.ceil(g.measureText(text).width) + 40; return [w / 88, painted(w, 88, g => { g.fillStyle = '#0d0718c0'; g.fillRect(0, 0, w, 88); g.fillStyle = '#ffd97a'; g.fillRect(0, 82, w, 6); g.font = '64px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, 20, 44) })] }
-/** What a station says at a glance. */
+/** What a station says at a glance, as a window of the game. */
 function board(s, touch) {
-  const W = 1280, H = 640, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
+  const W = 1280, H = 640, END = H - 84, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
   let g, name = '', stop = null, file = ''
-  const put = (image, wide, tall) => { const k = Math.max(520 / wide, 560 / tall), w = 520 / k, h = 560 / k; g.drawImage(image, (wide - w) / 2, (tall - h) / 2, w, h, 40, 40, 520, 560); g.fillStyle = '#0d0718e0'; g.fillRect(40, 536, 520, 64); g.font = '32px Pixel, monospace'; g.fillStyle = '#fff'; g.fillText(name, 60, 552); t.needsUpdate = true }
+  const write = (text, x, y, size, color) => { g.font = `${size}px Pixel, monospace`; g.fillStyle = color; g.fillText(text, x, y) }
+  /** A sunken field, as a slot has it. */
+  const slot = (x, y, w, h, fill = '#8b8b8b') => { g.fillStyle = '#373737'; g.fillRect(x, y, w, h); g.fillStyle = '#fff'; g.fillRect(x + 6, y + 6, w - 6, h - 6); g.fillStyle = fill; g.fillRect(x + 6, y + 6, w - 12, h - 12) }
+  const put = (image, wide, tall) => { const k = Math.max(508 / wide, 548 / tall), w = 508 / k, h = 548 / k; g.drawImage(image, (wide - w) / 2, (tall - h) / 2, w, h, 46, 46, 508, 548); g.fillStyle = '#100010e6'; g.fillRect(46, 536, 508, 58); write(name, 62, 549, 32, '#fff'); t.needsUpdate = true }
   const t = painted(W, H, on => {
     g = on
-    g.fillStyle = '#0d0718'; g.fillRect(0, 0, W, H)
-    g.fillStyle = '#7b4dd6'; for (const r of [[0, 0, W, 8], [0, H - 8, W, 8], [0, 0, 8, H], [W - 8, 0, 8, H]]) g.fillRect(...r)
-    g.fillStyle = '#241640'; g.fillRect(40, 40, 520, 560)
-    g.textBaseline = 'top'; g.font = '36px Pixel, monospace'; g.fillStyle = '#c39af0'; g.fillText(s.area, 600, 48)
-    g.font = '56px Pixel, monospace'; g.fillStyle = '#ffe07a'
-    let y = 100
-    for (const l of lines(g, s.title, 620)) { g.fillText(l, 600, y); y += 64 }
-    y += 20
-    const facts = s.facts || (s.rows || []).slice(0, 4)
-    if (s.facts) for (const [i, [n, what]] of facts.slice(0, 3).entries()) { const x = 600 + i % 2 * 320, at = y + (i >> 1) * 130; g.font = '64px Pixel, monospace'; g.fillStyle = '#fff'; g.fillText(n, x, at); g.font = '28px Pixel, monospace'; g.fillStyle = '#b9b3c9'; for (const [k, l] of lines(g, what, 300).entries()) g.fillText(l, x, at + 70 + k * 30) }
-    else if (s.rows) for (const [when, what] of facts) { g.font = '28px Pixel, monospace'; g.fillStyle = '#c39af0'; g.fillText(when, 600, y); g.fillStyle = '#fff'; const all = lines(g, what, 460); for (const l of all) { g.fillText(l, 760, y); y += 34 } y += 14 }
-    else { g.font = '32px Pixel, monospace'; g.fillStyle = '#fff'; for (const l of lines(g, s.text, 620).slice(0, 6)) { g.fillText(l, 600, y); y += 42 } }
-    g.font = '32px Pixel, monospace'; g.fillStyle = '#ffd97a'; g.fillText(touch ? 'Tap to read more' : 'Click to read more', 600, H - 72)
+    for (const [c, ...r] of [['#000', 0, 0, W, H], ['#fff', 8, 8, W - 16, H - 16], ['#555', 16, 16, W - 24, H - 24], ['#c6c6c6', 16, 16, W - 32, H - 32]]) { g.fillStyle = c; g.fillRect(...r) }
+    slot(40, 40, 520, 560, '#000')
+    g.textBaseline = 'top'; write(s.area, 600, 44, 36, '#5b2a9e')
+    let y = 92
+    g.font = '52px Pixel, monospace'
+    for (const l of lines(g, s.title, 620)) { write(l, 600, y, 52, '#3f3f3f'); y += 58 }
+    y += 16
+    if (s.facts) for (const [i, [n, what]] of s.facts.slice(0, 3).entries()) {
+      const x = 600 + i % 2 * 318, at = y + (i >> 1) * 146
+      g.fillStyle = '#100010'; g.fillRect(x, at, 304, 134); g.fillStyle = '#3b1a8f'; for (const r of [[4, 4, 296, 4], [4, 126, 296, 4], [4, 4, 4, 126], [296, 4, 4, 126]]) g.fillRect(x + r[0], at + r[1], r[2], r[3])
+      write(n, x + 20, at + 14, 48, '#ffff55'); g.font = '24px Pixel, monospace'; for (const [k, l] of lines(g, what, 268).entries()) write(l, x + 20, at + 68 + k * 26, 24, '#d0d0d0')
+    } else if (s.rows) for (const [when, what, , item] of s.rows) {   // as many as there is room for: the rest is in the window
+      g.font = '26px Pixel, monospace'; const all = lines(g, what, 540), tall = Math.max(72, 32 + all.length * 28); if (y + tall > END) break
+      const top = y, image = new Image(); slot(600, top, 64, 64); image.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(image, 608, top + 8, 48, 48); g.imageSmoothingEnabled = true; t.needsUpdate = true }; image.src = icon(item)
+      write(when, 680, top, 26, '#5b2a9e'); for (const [k, l] of all.entries()) write(l, 680, top + 30 + k * 28, 26, '#3f3f3f'); y += tall + 8
+    } else { g.font = '30px Pixel, monospace'; for (const l of lines(g, s.text, 620)) { if (y + 38 > END) break; write(l, 600, y, 30, '#3f3f3f'); y += 38 } }
+    write(touch ? 'Tap to read more' : 'Click to read more', 600, H - 68, 32, '#2a6a14')
   })
   let still = false
   shot.onload = () => { still = true; put(shot, shot.width, shot.height) }

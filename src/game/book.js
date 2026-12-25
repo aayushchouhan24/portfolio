@@ -1,6 +1,7 @@
 // The pages that tell the story: the book, what people say, and the memories.
 import { LINKS, SECRETS, TELLERS, pages } from '../world/tale.js'
 import { project } from './relics.js'
+import { icon } from './tiles.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 
@@ -61,18 +62,25 @@ export function createBook(go, game, touch) {
     const show = (id, b) => { for (const o of some.children) o.ariaPressed = o === b; project(id).then(p => { if (b.ariaPressed !== 'true') return; const film = /\.mp4/.test(p.anim), now = film ? Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true, poster: p.shot, src: p.anim }) : new Image(); if (!film) { now.alt = ''; now.style.background = `url(${p.shot}) center/contain no-repeat #0b0614`; now.src = p.anim || p.shot; now.onerror = () => { now.onerror = null; now.src = p.shot } } big.replaceWith(now); big = now; const to = p.open || p.code, a = make(to ? 'a' : 'span', '', p.title); if (to) { a.href = to; a.target = '_blank'; a.rel = 'noopener' } label.replaceChildren(a, make('span', '', p.kind || '')) }) }
     for (const id of s.pics) { const t = new Image(), b = make('button', '', t); project(id).then(p => { t.src = p.shot; t.alt = p.title }); b.onclick = () => show(id, b); some.append(b) }
     show(s.pics[0], some.firstElementChild)
-    const out = ([text, href]) => { const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
+    const out = ([text, href]) => { if (!href.includes(':')) return button(text, () => { if (href !== 'gate') return go(href); go(); game.projects() }); const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
+    /** Lines with an item in front. What has more to say opens, one at a time. */
+    const list = rows => make('ol', '', ...rows.map(([when, what, where, item, more]) => {
+      const line = [make('i', '', Object.assign(new Image(), { src: icon(item), alt: '' })), make('time', '', when), make('b', '', what), ...(where ? [make('span', '', where)] : [])]
+      if (!more) return make('li', '', ...line)
+      const d = make('details', '', make('summary', '', ...line), make('p', '', more)); d.name = 'road'; d.ontoggle = () => { if (d.open) { game.sfx('click', 0.4); d.scrollIntoView({ block: 'nearest' }) } }
+      return make('li', 'more', d)
+    }))
     const dots = make('div', 'dots', ...SECRETS.map(o => make('i', game.found.has(o.id) ? 'has' : ''))); dots.role = 'img'; dots.ariaLabel = `${game.found.size} of ${SECRETS.length} stations found`
-    const on = button(next ? `Next: ${next.area}` : 'To my projects', () => { game.guide = next?.id; go() }), stay = button('Close', () => go())
+    const on = button(next ? `Next: ${next.area}` : 'To my projects', () => { game.guide = next?.id; go(); if (!next) game.projects() }), stay = button('Close', () => go())
     on.className = 'main'
     return make('div', 'station',
       make('figure', '', big, label, some),
       make('section', '', make('small', '', s.area), make('h2', '', s.title), make('p', '', s.text),
         ...(s.facts ? [make('div', 'facts', ...s.facts.map(([n, what]) => make('div', '', make('b', '', n), make('span', '', what))))] : []),
-        ...(s.rows ? [make('ol', '', ...s.rows.map(([when, what, where]) => make('li', '', make('time', '', when), make('b', '', what), ...(where ? [make('span', '', where)] : []))))] : []),
+        ...(s.story ? [make('h3', '', 'Work experience')] : []), ...(s.rows ? [list(s.rows)] : []), ...(s.story ? [make('h3', '', s.story[0]), list(s.story[1])] : []),
         ...(s.chips ? [make('div', 'chips', ...s.chips.map(c => make('span', '', c)))] : []),
         make('nav', '', ...s.links.map(out))),
-      make('footer', '', make('div', '', dots, make('span', '', next ? `${next.hint}.` : 'You found every station. The purple gate is next.')), stay, on))
+      make('footer', '', make('div', '', dots, make('span', '', next ? `${next.hint}.` : 'You found every station. Next we fly to the purple gate.')), stay, on))
   }
   return { guide, talk, memory }
 }

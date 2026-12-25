@@ -32,6 +32,9 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
       const most = 30, list = await store().visits(Number.isFinite(before) ? new Date(before) : null, most + 1)
       return { more: list.length > most, visits: list.slice(0, most).map(({ _id, player, ...d }) => ({ id: _id, ...d, came: +d.came, seen: +d.seen, left: d.left && +d.left })) }
     },
+    /** What people wrote to Aayush, the latest first. */
+    async letters() { return { letters: (await store().letters()).map(({ _id, came, ...d }) => ({ id: _id, came: +came, ...d })) } },
+    async drop({ id }) { if (typeof id !== 'string') throw new Error('odd'); await store().dropLetter(id); return DO.letters() },
     async find({ text }) { return { found: typeof text === 'string' && text.trim() ? await store().find(text.trim().slice(0, 16)) : [] } },
     async role({ key, op, banned }) {
       if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().player(key))?.role === 'admin') throw new Error('odd')

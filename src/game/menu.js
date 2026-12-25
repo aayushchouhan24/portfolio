@@ -3,13 +3,14 @@ import { createBook } from './book.js'
 import { withGoogle } from './google.js'
 import { S, reset, set } from './settings.js'
 import { stationOf } from '../world/stations.js'
+import { MAIL, SPONSOR } from '../world/tale.js'
 
 /** The pages with the login. */
 export const LOGIN = ['account', 'login']
 const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
+export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
@@ -90,19 +91,38 @@ export function createMenu(go, game, touch, trip) {
     if (!touch) setTimeout(() => (id.value ? pass : id).focus(), 20)
     return list
   }
+  /** A message to Aayush. It is read behind /admin; without the shared world there is only the mail. */
+  const letter = () => {
+    const note = make('p', 'wide note'), text = Object.assign(make('textarea'), { placeholder: 'What do you have in mind?', ariaLabel: 'Your message', required: true, maxLength: 1000, rows: 5, value: game.letter || '' }), back = Object.assign(field('How can I reach you?', { maxLength: 100, required: false, autocomplete: 'email', autocapitalize: 'none' }), { ariaLabel: 'Your mail or another way to reach you' }), form = make('form', 'write wide', text, back)
+    note.role = 'status'
+    const send = button('Send', () => form.requestSubmit())
+    text.oninput = () => { game.letter = text.value }   // it stays when they look away
+    form.onsubmit = e => {
+      e.preventDefault()
+      if (!text.value.trim()) return
+      if (!shared()) { note.textContent = 'The shared world is not here right now. Use the mail button instead.'; return }
+      send.disabled = true; note.textContent = 'One moment...'; game.link.send(['letter', text.value, back.value])
+    }
+    game.answered = why => { send.disabled = false; note.textContent = why || 'It is with me now. Thank you!'; if (!why) { text.value = game.letter = ''; game.sfx('level', 0.4) } }
+    if (!touch) setTimeout(() => text.focus(), 20)
+    return [make('p', 'wide', 'Only I read this. Leave a mail or a name if you want an answer.'), form, send, button('Use Your Mail App', () => { location.href = `mailto:${MAIL}?body=${encodeURIComponent(text.value)}` }), note]
+  }
   const chart = () => {
     const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }), { here, near, far } = game.station(), name = i => stationOf(i).area, tap = touch ? 'Tap' : 'Click'
     return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another station to fly there.`), button('Close', () => go())))
   }
   const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
+  const sponsor = () => button('Sponsor Me', () => open(SPONSOR, '_blank', 'noopener'), true)
   const PAGES = {
+    write: ['Send a Message', letter],
     pause: ['Game Menu', () => [
       make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),
       button('Back to Game', () => go(), true), ...(!shared() && !game.link.banned ? [button(game.link.where === 'elsewhere' ? 'Play Here' : 'Join the Shared World', () => { go(); game.link.join() }, true)] : []),
-      ...(game.leave ? [button('Go to the Projects', () => { go(); game.leave() }, true)] : []),
+      ...(game.leave ? [button('Go to the Projects', () => { go(); game.projects() }, true)] : []),
       ...players(),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
       button('Chat', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
+      sponsor(),
       quit(),
     ]],
     account: ['Account', account], login: ['Log In', account],
@@ -121,6 +141,6 @@ export function createMenu(go, game, touch, trip) {
     ]],
     stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],
   }
-  if (trip) PAGES.pause = [trip.title, () => [...trip.first(button), ...players(), button('Options...', () => go('options'), true), quit()]]
+  if (trip) PAGES.pause = [trip.title, () => [...trip.first(button), ...players(), button('Options...', () => go('options'), true), sponsor(), quit()]]
   return what => { if (what === 'chart') return chart(); if (book[what]) return book[what](); const [title, parts] = PAGES[what]; return make('div', 'menu', make('h2', '', what === 'pause' && trip ? title() : title), ...parts(), ...(BACK[what] ? [button('Done', () => go(BACK[what]), true)] : [])) }
 }

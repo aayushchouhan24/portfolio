@@ -80,6 +80,9 @@ li button.bad:hover{background:#a8463d;color:#fff}
 #visits h2:first-child{margin-top:0}
 #visits li{flex-wrap:nowrap;align-items:start}
 #visits li>p{flex:none;text-align:right}
+#letters li{align-items:start}
+#letters p{margin:6px 0;white-space:pre-wrap}
+#letters a{color:var(--gold)}
 #older{justify-self:start}
 #commands{grid-template-rows:minmax(0,1fr) auto;align-content:stretch}
 pre{min-height:180px;overflow:auto;padding:10px 12px;background:#0b0b0b;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -102,5 +105,5 @@ nav{margin-left:auto}
 .part{overflow:visible;padding:16px 14px;min-height:60svh}
 #log{height:50svh}
 }
-@media (max-width:480px){#all h1{font-size:20px}header{gap:8px}nav .stone,nav button{padding:0 12px}#worlds span{display:none}#quick button{padding:0 11px}#visits li{flex-wrap:wrap}#visits li>p{flex:1 0 100%;padding-left:52px;text-align:left}.set select,.set button{flex-grow:1}}
+@media (max-width:480px){#parts button{padding:0 2px;font-size:14px}#all h1{font-size:20px}header{gap:8px}nav .stone,nav button{padding:0 12px}#worlds span{display:none}#quick button{padding:0 11px}#visits li{flex-wrap:wrap}#visits li>p{flex:1 0 100%;padding-left:52px;text-align:left}.set select,.set button{flex-grow:1}}
 @media (prefers-reduced-motion:reduce){.map span{transition:none}}

@@ -59,6 +59,13 @@ a.ws.close(); await wait(150); const a2 = await come('Ada', a.word); assert(a2.n
 }
 assert.equal((await ask('role', { key: 'x', op: true, banned: false })).code, 500); assert.equal((await ask('role', { key: ada, op: 'yes', banned: false })).code, 500)
 
+{   // a message to Aayush: kept, cleaned, not too many, and read by an admin alone
+  const say = async (...w) => { b.news.length = 0; b.ws.send(JSON.stringify(['letter', ...w])); await wait(150); return b.news.find(n => n[0] === 'letter')?.[1] }
+  assert.match(await say('  '), /nothing/); assert.match(await say({ $gt: 1 }), /nothing/); assert.equal(await say(' Hi\u0000 <b>you</b>\nthere', 'bo@example.com'), ''); assert.match(await say('again'), /Not so fast/)
+  assert.equal((await ask('letters', {}, b.word)).code, 401); const { letters: [l, ...more] } = await ask('letters'); assert.deepEqual([l.name, l.text, l.contact, more.length], ['Bo', 'Hi <b>you</b>\nthere', 'bo@example.com', 0])
+  assert.equal((await ask('drop', { id: { $ne: '' } })).code, 500); assert.equal((await ask('drop', { id: l.id })).letters.length, 0)
+}
+
 // out, back in, out for good, and let in again
 a2.ws.send(JSON.stringify(['cmd', '/kick Bo', 2])); await wait(300); assert.equal(b.code, 4013)
 const b2 = await come('Bo', b.word); assert.equal(b2.word, b.word); d = await ask('role', { key: bo, op: false, banned: true }); await wait(100); assert.equal(b2.code, 4014); assert(!d.here.some(p => p.key === bo))

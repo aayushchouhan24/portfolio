@@ -468,11 +468,11 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       case 'gate': if (a[0] === 1 && p.calm > 8 || atGate(p.me.pos)) depart(p, a[0] === 1); break
     }
   }
-  /** From the station they stand at to another one, through the air: it is they who fly, everybody sees it, and nothing can hurt them on the way. From nowhere else, and to nowhere else. */
+  /** From the station they stand at to another one, through the air: it is they who fly, everybody sees it, and nothing can hurt them on the way. From nowhere else, and to nowhere else; only to the gate one may fly from anywhere. */
   function visit(p, i) {
     const no = text => p.tell('say', text), { pos } = p.me, from = stationAt(pos)
     if (p.pin || p.soar || !p.once('visit', 0.3)) return
-    if (!whole(i) || i < 0 || i > GATE || from < 0) return no('You can only fly from one station to another')
+    if (!whole(i) || i < 0 || i > GATE || from < 0 && i !== GATE) return no('You can only fly from one station to another')
     if (i === from) return no('You are at this station')
     if (p.calm <= 8) return no('You were just hurt. Wait a moment, then fly')
     if (p.air || p.pose === 'glide' || p.boat) return no('Stand on the ground first, then fly')

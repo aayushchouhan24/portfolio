@@ -204,7 +204,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   const spots = Array.from({ length: GATE + 1 }, (_, i) => landing(get, stationOf(i)).at), stand = i => { a.me.pos.set(...spots[i]); a.head.copy(a.me.pos).y += 1.62; a.base = a.high = a.me.pos.y; a.air = 0; a.firm = true; a.calm = 99; a.pose = 'stand'; run(0.4) }, wish = i => { a.mail.length = 0; realm.hear(a, ['visit', i]) }, said = () => (run(0.1), last(a, 'say'))?.[1] || ''
   for (const [i, at] of spots.entries()) { assert.equal(stationAt({ x: at[0], y: at[1], z: at[2] }), i, `one lands at station ${i}`); assert(skyOver(get, { x: at[0], y: at[1], z: at[2] }), `open sky at ${i}`) }
   for (const no of [[60, 60], [NaN, 5], [], 99, -1, 1.5, 'x', null, undefined]) { stand(3); wish(no); assert(!a.soar, `nowhere: ${no}`); assert.deepEqual(a.me.pos.toArray(), spots[3]) }
-  stand(3); a.me.pos.set(128.5, 40, 170.5); run(0.4); wish(5); assert(!a.soar, 'not from just anywhere'); assert.match(said(), /from one station/)
+  stand(3); a.me.pos.set(128.5, 40, 170.5); run(0.4); wish(5); assert(!a.soar, 'not from just anywhere'); assert.match(said(), /from one station/); run(0.4); wish(GATE); assert(a.soar, 'but to the gate from anywhere'); run(5); assert.deepEqual(a.me.pos.toArray(), spots[GATE]); realm.hear(a, ['ok', a.pin])
   stand(3); wish(3); assert(!a.soar, 'not to where one is')
   stand(3); a.calm = 0; wish(5); assert(!a.soar, 'not out of a fight'); assert.match(said(), /hurt/)
   stand(3); a.air = 0.5; wish(5); assert(!a.soar, 'not in mid-air')

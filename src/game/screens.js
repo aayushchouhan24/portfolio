@@ -6,7 +6,7 @@ import { TRADES } from '../world/trade.js'
 const $ = id => document.getElementById(id)
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
-export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', name: 'Your name', account: 'Account', login: 'Log in', trade: 'Villager', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
+export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {

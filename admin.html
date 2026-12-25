@@ -42,6 +42,7 @@
       <div class="tabs" id="parts" role="tablist" aria-label="Parts of this page">
         <button type="button" role="tab" id="to-players" aria-controls="players">Players</button>
         <button type="button" role="tab" id="to-came" aria-controls="came">Visits</button>
+        <button type="button" role="tab" id="to-letters" aria-controls="letters">Messages</button>
         <button type="button" role="tab" id="to-commands" aria-controls="commands">Commands</button>
         <button type="button" role="tab" id="to-settings" aria-controls="settings">Settings</button>
       </div>
@@ -58,6 +59,7 @@
         <div id="visits"><p class="none">Loading.</p></div>
         <button id="older" type="button" hidden>Older visits</button>
       </div>
+      <div class="part" id="letters" role="tabpanel" aria-labelledby="to-letters"><ul></ul></div>
       <div class="part" id="commands" role="tabpanel" aria-labelledby="to-commands">
         <pre id="log" role="log" tabindex="0" aria-label="Answers">Type /help to see them all.
 </pre>

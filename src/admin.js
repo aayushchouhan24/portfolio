@@ -148,6 +148,11 @@ async function visits(older) {
   oldest = d.visits.at(-1)?.came ?? oldest; paged = !!older; $('older').hidden = !d.more
 }
 $('older').onclick = async () => { $('older').disabled = true; await visits(true).catch(e => note(e.message)); $('older').disabled = false }
+/** What people wrote to us: from strangers as well, only ever as text. */
+function letters({ letters: all }) {
+  $('letters').firstElementChild.replaceChildren(...(all.length ? all.map(l => make('li', {}, head(l.name), make('div', {}, make('b', {}, l.name), make('small', { textContent: `${dayOf(l.came)}, ${clock(l.came)}` }), make('p', { textContent: l.text }), ...(l.contact ? [/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l.contact) ? make('a', { textContent: l.contact, href: `mailto:${encodeURIComponent(l.contact)}` }) : make('small', { textContent: l.contact })] : [])),
+    button('Delete', async () => { if (!confirm(`Delete the message from ${l.name}?`)) return; const d = await act('drop', { id: l.id }); if (d) letters(d) }, 'bad'))) : [make('li', { className: 'none', textContent: 'No messages yet.' })]))
+}
 for (const s of document.querySelectorAll('select')) s.onchange = async () => { const v = +s.value; s.disabled = true; await act('tune', { rules: { [s.name]: v } }); s.disabled = false; s.value = state.rules[s.name] }
 $('mend').onclick = () => act('mend')
 $('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.', false) }
@@ -164,7 +169,7 @@ async function open() {
   show(await ask('look'))
   const was = box(localStorage, 'realm'); if (was && was !== word && !box(localStorage, 'guest')) box(localStorage, 'guest', was)   // who logs out is that guest again, as in game/net.js
   box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
-  const map = () => { chart().catch(() => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
+  const map = () => { chart().catch(() => {}); ask('letters', {}, 9000).then(letters, () => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
   beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.'); else $('world').replaceChildren(make('span', { className: 'no', textContent: 'The server does not answer. What you see may be old.' })) }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }

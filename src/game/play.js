@@ -35,7 +35,7 @@ import { createGate } from './gate.js'
 import { NOTES } from '../world/landmarks.js'
 import { landing } from '../world/landing.js'
 import { SECRETS } from '../world/tale.js'
-import { course, stationAt, stationOf } from '../world/stations.js'
+import { GATE, course, skyOver, stationAt, stationOf } from '../world/stations.js'
 import { crumb } from './tiles.js'
 import { pixelFont } from './letters.js'
 
@@ -61,6 +61,7 @@ export function createPlayer(world, canvas, camera, from) {
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
+  let inward = null   // on our way into the gate, without a hand on the keys: { fly: not there yet, t: seconds, ready: there is something behind it }
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
@@ -130,6 +131,7 @@ export function createPlayer(world, canvas, camera, from) {
     named(name) { game.name = link.called = name; if (screens.kind === 'name') go(); else if (LOGIN.includes(screens.kind)) go('pause') },
     unnamed(why) { if (screens.kind === 'name' || LOGIN.includes(screens.kind)) game.unnamed?.(why); else say(why) },
     account(text) { game.refused?.(text) },
+    letter(why) { game.answered?.(why) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
       if (soar) { if (soar.t < soar.way.long && soar.t > soar.way.long - 1 && Math.hypot(x - soar.to[0], z - soar.to[2]) < 0.1) { soar.pin = pin; return } alight(x, z) }   // its clock is a little ahead: we come down first
@@ -246,6 +248,12 @@ export function createPlayer(world, canvas, camera, from) {
     const on = k => +(!!keys[k] && !life.dead && !free)
     let x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy
     if (life.dead || screens.kind || free) x = z = 0
+    if (inward && (x || z || life.dead || screens.kind || free || (inward.t += STEP) > (inward.fly ? 3 : 8))) { const late = !inward.fly && inward.t > 8; inward = null; if (late) game.leave() }   // whoever steers has changed their mind; and if something is in the way, the gate comes to us
+    if (inward && !inward.fly) {
+      const dx = PORTAL.x + PORTAL.w / 2 - pos.x, dz = PORTAL.z + (Math.abs(dx) > 1.5 && pos.z > PORTAL.z ? 11 : 0.5) - pos.z, turn = Math.atan2(-dx, -dz) - yaw
+      yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * STEP)); pitch -= pitch * (1 - Math.exp(-5 * STEP))
+      if (inward.ready || Math.hypot(dx, dz) > 2.5) z = -1   // from beside it first to the foot of the steps
+    }
     const l = Math.hypot(x, z)
     if (l > 1) { x /= l; z /= l }
     const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
@@ -263,7 +271,7 @@ export function createPlayer(world, canvas, camera, from) {
     }
 
     // the auto-jump: only over what one jump clears
-    const over = p => !blocked(world, p, me.half, TALL.stand), hop = S.hop && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
+    const over = p => !blocked(world, p, me.half, TALL.stand), hop = (S.hop || inward) && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
 
     // running: Ctrl, or W twice; not backwards, not when hungry
     running = (running || on('run') || stick.far > RUN) && z < -0.3 && !sneak && !busy && life.food > 6 && (hop || !(me.wall && me.ground))
@@ -352,7 +360,7 @@ export function createPlayer(world, canvas, camera, from) {
     link.send(['ok', soar.pin]); alight(to[0], to[2])
   }
   /** Down again, at the other station or wherever the world wants us instead. */
-  function alight(x, z) { const { to } = soar; soar = null; pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
+  function alight(x, z) { const { to } = soar; soar = null; if (inward) Object.assign(inward, { fly: false, t: 0 }); pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
 
   /** The free camera, on and off. Whoever is hurt, dies or lies down is back in their body. */
   const land = () => { if (free) { free = null; still() } }
@@ -617,6 +625,15 @@ export function createPlayer(world, canvas, camera, from) {
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
+  /** To the projects: through the air to the gate and in. Under a roof, in a boat or in mid-air the gate comes to us instead. */
+  game.projects = () => {
+    if (player.away || life.dead || soar) return
+    land(); const there = game.station().here === GATE
+    if (!there && (!me.ground || ride || wings || !skyOver(world.get, pos))) return game.leave()
+    const way = inward = { fly: !there, t: 0, ready: false }
+    gate.made().then(j => { way.ready = !!j })
+    if (!there) act('visit', GATE)
+  }
   game.talk = createTalk({
     send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'name' || LOGIN.includes(screens.kind)),
     /** Where somebody is, seen from us: see voice.js. */

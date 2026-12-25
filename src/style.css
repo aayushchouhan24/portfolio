@@ -389,14 +389,19 @@ body:not(.touch) .finger{display:none}
 #screen:has(.talk){background:none;place-content:end center;padding-bottom:max(8cqh,12px)}
 /* the map of the whole island: minimap.js */
 .atlas{display:grid;gap:10px;font:16px/1.2 var(--pixel);color:#fff}
-.chart{position:relative;width:min(94cqw,calc(100cqh - 90px));aspect-ratio:1}
-#screen:has(.atlas){background:#0003}
+.chart{position:relative;justify-self:center;width:min(94cqw,calc(100cqh - 90px));aspect-ratio:1}
+#screen:has(.atlas){background:#0009}
 #hud:has(.atlas) :is(#life,#bar,#map,#quest){visibility:hidden}
 .atlas p{text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000}
-.chart canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.chart canvas{display:block;background:#2b5a68;width:100%;height:100%;image-rendering:pixelated}
 .atlas footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:10px}
 #hud .chart .pin{position:absolute;transform:translate(-13px,-50%);display:flex;align-items:center;gap:6px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:16px/1 var(--pixel);color:#fff;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000;white-space:nowrap;margin:0}
 .chart button.pin{cursor:pointer}
+#hud .chart .pin.pin.small{font-size:13px}
+.chart .zoom{position:absolute;left:8px;top:8px;min-height:44px;padding:0 14px;font:16px/1 var(--pixel);z-index:3}
+@container (orientation:landscape){.chart .zoom{left:calc(100% + 12px)}}
+@container (max-height:500px) or (max-width:500px){#hud .chart .pin{font-size:12px}.chart .pin b{width:20px;height:20px}#hud .chart .pin.small{display:none}}
+.slot.charmed{background:#7a5ca8}
 .chart .pin b{display:grid;place-content:center;width:26px;height:26px;font-weight:400;background:#5a34a8;box-shadow:0 0 0 2px #000,inset 2px 2px #9a74e8}
 .chart .pin.has b{background:#a8741a;box-shadow:0 0 0 2px #000,inset 2px 2px #ffd97a}
 .chart .pin.to b{background:#fff36b;color:#000;text-shadow:none}
@@ -404,7 +409,7 @@ body:not(.touch) .finger{display:none}
 .chart .pin.here b{background:#fff;color:#000;text-shadow:none;box-shadow:0 0 0 2px #000,0 0 0 5px #fff36b}
 .chart .pin.here span{color:#fff36b}
 .chart.afoot button.pin b{opacity:.6}
-.chart .pin.plain{opacity:.85;transform:translate(-50%,-50%)}
+#hud .chart .pin.pin.plain{opacity:.85;flex-direction:row;transform:translate(-50%,-50%)}
 .chart button.pin:is(:hover,:focus-visible) span{color:#fff36b}
 .chart button.pin:hover{z-index:2}
 #map{pointer-events:auto;cursor:pointer}
@@ -413,7 +418,7 @@ body:not(.touch) .finger{display:none}
 /* the windows on a screen that stands upright */
 @container (orientation:portrait){
   .menu{width:min(calc(206*var(--u)),94cqw);grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:0}
-  #hud .chart .pin{font-size:14px}
+  .chart .zoom{left:8px;top:auto;bottom:calc(100% + 8px)}
   #hud .chart .pin.far{flex-direction:row-reverse;transform:translate(calc(13px - 100%),-50%)}
   .atlas footer{padding-inline:3cqw}
   .talk{width:94cqw}

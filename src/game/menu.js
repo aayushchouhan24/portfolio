@@ -21,7 +21,7 @@ export async function fullscreen() {
   await navigator.keyboard?.lock?.(['Escape'])   // so Esc opens our menu instead of leaving the full screen
 }
 
-/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, resetAt, found, leave() }. trip: in the worlds behind the gate: { title(), first(button): what is in the first menu there, keys: rows for the controls }. Its options are only those that change something there. */
+/** go(what): opens a menu or a window, nothing: back to the game. game: { sfx, stats, sky, link, name, who, found, leave() }. trip: in the worlds behind the gate: { title(), first(button): what is in the first menu there, keys: rows for the controls }. Its options are only those that change something there. */
 export function createMenu(go, game, touch, trip) {
   const button = (text, act, wide) => { const b = make('button', wide ? 'wide' : '', text); b.onclick = () => { game.sfx('click', 0.6); act(b) }; return b }
   const slider = (key, text, min, max, wide) => {
@@ -41,7 +41,7 @@ export function createMenu(go, game, touch, trip) {
   const full = () => document.fullscreenEnabled ? [button(`Fullscreen: ${document.fullscreenElement ? 'ON' : 'OFF'}`, () => fullscreen().catch(() => {}))] : []
   const table = rows => make('dl', 'wide', ...rows.flatMap(([a, b]) => [make('dt', '', a), make('dd', '', b)]))
   const time = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(n => String(n).padStart(2, '0')).join(':')
-  const shared = () => game.link.where === 'shared', left = () => { const m = Math.max(0, Math.ceil((game.resetAt - performance.now()) / 60e3)); return `${Math.floor(m / 60)}h ${m % 60}m` }
+  const shared = () => game.link.where === 'shared'
   const book = createBook(go, game, touch)
   const field = (name, more) => Object.assign(make('input'), { placeholder: name, ariaLabel: name, required: true, ...more }), NAME = { maxLength: 16, pattern: '[A-Za-z0-9_ ]{2,16}', title: 'Two to sixteen letters or numbers' }
   /** Before the first step into a world: who are we? Closing it keeps the name we were given. */
@@ -116,7 +116,7 @@ export function createMenu(go, game, touch, trip) {
   const PAGES = {
     write: ['Send a Message', letter],
     pause: ['Game Menu', () => [
-      make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. New island in ${left()}` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),
+      make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. What you build stays` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),
       button('Back to Game', () => go(), true), ...(!shared() && !game.link.banned ? [button(game.link.where === 'elsewhere' ? 'Play Here' : 'Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.projects() }, true)] : []),
       ...players(),

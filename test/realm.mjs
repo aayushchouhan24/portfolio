@@ -8,9 +8,9 @@ import { SEA, SPAWN, PORTAL } from '../src/world/spot.js'
 import { SECRETS } from '../src/world/tale.js'
 import { landing } from '../src/world/landing.js'
 import { GATE, STOPS, course, bendOf, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
-import { createRealm, DAY_HALF } from '../src/world/realm.js'
+import { createRealm } from '../src/world/realm.js'
 
-let now = 5 * DAY_HALF + 1000
+let now = 5 * 432e5 + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
 const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.safe = 0; return p }
 const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
@@ -24,7 +24,7 @@ assert(last(a, 'hello')[1].cells.length > 1000, 'ore that can be seen is told');
 { run(1.2); const folk = last(a, 'you') && a.mail.findLast(m => m[0] === 'you' && m[1].folk)[1].folk; assert.deepEqual(folk, [[b.id, 'Bo', 0, Math.round(b.me.pos.x), Math.round(b.me.pos.z)]]); realm.hear(b, ['menu', 2]); run(1.2); assert.deepEqual(a.mail.findLast(m => m[0] === 'you' && m[1].folk)[1].folk, [[b.id, 'Bo', 2]]); realm.hear(b, ['menu', 0]); run(1.2) }
 // ore nobody can see is never told
 {
-  const told = new Set(); const { cells } = last(a, 'hello')[1]; for (let i = 0; i < cells.length; i += 4) told.add(L.at(...cells.slice(i, i + 3)))
+  const told = new Set(); const { cells } = last(a, 'hello')[1]; for (let i = 0, c = 0; i < cells.length; i += 2) told.add(c += cells[i])
   let hidden = 0
   for (let y = 2; y < 40; y++) for (let z = 1; z < 255; z++) for (let x = 1; x < 255; x++) if (L.ORES.has(get(x, y, z))) { const seen = L.SIDES.some(({ n }) => L.BLOCKS[get(x + n[0], y + n[1], z + n[2])].see); assert.equal(told.has(L.at(x, y, z)), seen); if (!seen) hidden++ }
   assert(hidden > 5000)
@@ -147,7 +147,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   p.me.pos.set(x + 0.5, y + 6, z + 14.5); own.game.ground.dig(wall.map(c => c.slice(0, 3)), null, false, p)
   assert(wall.filter(c => cell(...c) !== c[3]).length > 10, 'by hand')
   let ground = L.H - 1; while (!L.BLOCKS[cell(40, ground, 128)].name.match(/Grass|Dirt|Sand|Stone/) || cell(40, ground, 128) === ID.tallgrassa) ground--
-  const far = [40, ground, 128], was = cell(...far); own.game.blast([far.slice()], 'a creeper')
+  const far = [40, ground, 128], was = cell(...far); own.game.ground.dig([far.slice()], null, false, null, 'a creeper'); assert.notEqual(cell(...far), was)   // not by a blast: stone withstands one now and then
   p.life.god = true; go(5); assert(!golem(), 'not at once'); const kept = own.keep(); assert(kept.broken.length > 10)
   now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= own.repair.crew.map(g => g.says).find(Boolean) } }
   assert.deepEqual(wall.filter(c => cell(...c) !== c[3]), [], 'all is back'); assert(worked > 2, 'the golem did it'); assert.match(said || '', /Muskan/)
@@ -330,13 +330,13 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   }
   b.me.pos.set(200, 40, 200); run(1.2); assert.deepEqual(said(a), [], 'too far'); b.me.pos.set(140, 40, 200); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 2]); run(1.2); assert.equal(said(a).length, 1, 'who only listens hears them'); realm.hear(a, ['voice', 2]); run(1.2); assert.deepEqual(said(a), [], 'nobody talks'); realm.hear(a, ['voice', 1]); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 0]); run(1.2); assert.deepEqual(said(a), []); realm.leave(c); realm.hear(a, ['voice', 0])
 }
-// fresh ore every hour, a fresh island every twelve; what people carry stays
+// fresh ore every hour; what people build stays for good, until the admin page makes the first island new; what they carry stays even then
 {
   a.slots[5] = { id: 'gold', n: 7 }; a.ender[1] = { id: 'emerald', n: 3 }; set(100, 40, 100, ID.brick)
   const before = [...L.ORES].length && [...Array(40).keys()].map(i => get(60 + i, 12, 80)).join()
   now += 3600e3; run(0.1); let differs = 0; for (let x = 20; x < 140; x++) for (let z = 20; z < 140; z++) differs += L.ORES.has(get(x, 12, z)); assert(differs > 50, 'there is ore'); assert.equal(get(100, 40, 100), ID.brick, 'the hour leaves buildings alone')
   const kept = realm.keep(), again = createRealm({ clock: () => now, memory: kept }); assert.equal(again.game.world.get(100, 40, 100), ID.brick, 'a restart forgets nothing')
-  now += DAY_HALF; run(0.1); assert.equal(get(100, 40, 100), ID.air); assert.equal(a.slots[5].n, 7); assert.equal(a.ender[1].n, 3)
+  set(300, 40, 300, ID.brick); now += 864e5; run(0.1); assert.equal(get(100, 40, 100), ID.brick, 'nothing is made anew by itself'); realm.renew(); assert.equal(get(100, 40, 100), ID.air); assert.equal(get(300, 40, 300), ID.brick, 'the other islands never are'); assert.equal(a.slots[5].n, 7); assert.equal(a.ender[1].n, 3)
   const known = JSON.parse(JSON.stringify(realm.profile(a))); realm.leave(a); const c = come(known, 'Ada'); assert.equal(c.slots[5].n, 7); assert.equal(c.ender.find(s => s?.id === 'diamond').n, 5); assert(c.found.has('start'))
 }
 // it is fast enough for a small free machine

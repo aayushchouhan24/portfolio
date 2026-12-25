@@ -4,7 +4,7 @@ import { H, W } from './land.js'
 import { KINDS } from './mobs.js'
 
 const TIMES = { day: 1000, noon: 6000, night: 13000, midnight: 18000 }, CROWD = 200   // no more creatures than this by command
-export const SUMMON = Object.keys(KINDS).filter(k => !['copper', 'teller', 'villager', 'boat'].includes(k))
+export const SUMMON = Object.keys(KINDS).filter(k => !['copper', 'teller', 'villager', 'boat', 'bobber'].includes(k))
 /** Name, what comes after it, what it does. */
 export const COMMANDS = {
   help: ['', 'Lists the commands'],

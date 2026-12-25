@@ -42,12 +42,17 @@ const villager = robe => [
   box([4, 12, 4], [-2, 12, 0], [0, -6, 0], 'jeans', 'legA'), box([4, 12, 4], [2, 12, 0], [0, -6, 0], 'jeans', 'legB'),
 ]
 export const MODELS = {
-  ...Object.fromEntries(['Farmer', 'Smith', 'Mason', 'Fletcher', 'Butcher'].map(n => [n.toLowerCase(), villager(`robe${n}`)])),
+  ...Object.fromEntries(['Farmer', 'Smith', 'Mason', 'Fletcher', 'Butcher', 'Fisher', 'Cleric', 'Librarian'].map(n => [n.toLowerCase(), villager(`robe${n}`)])),
   me: [...me, box([8.6, 3, 8.6], [0, 24, 0], [0, 7.2, -0.2], 'hair', 'head'), box([8.6, 7, 2], [0, 24, 0], [0, 4, -3.6], 'hair', 'head'), box([7, 5, 2.6], [0, 22, -2.6], [0, 0, 0], 'hoodie'),
     box([3.4, 2, 3.4], [-6, 22, 0], [0, -10.4, 0], 'skin', 'armA'), box([3.4, 2, 3.4], [6, 22, 0], [0, -10.4, 0], 'skin', 'armB'),
     box([4.4, 3, 5.4], [-2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legA'), box([4.4, 3, 5.4], [2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legB')],
   zombie: person(['zombie', 'zombie', 'zombie', 'zombieFace'], 'rag', 'zombie', 'jeans'),
   skeleton: person(['boneSkin', 'boneSkin', 'boneSkin', 'skull'], 'boneSkin', 'boneSkin', 'boneSkin', 2),
+  husk: person(['husk', 'husk', 'husk', 'huskFace'], 'husk', 'husk', 'leatherTrim'), stray: person(['stray', 'stray', 'stray', 'strayFace'], 'stray', 'stray', 'stray', 2), witherskeleton: person(['wither', 'wither', 'wither', 'witherFace'], 'wither', 'wither', 'wither', 2),
+  emberlord: [...person(['wither', 'wither', 'wither', 'lordFace'], 'netheriteSkin', 'netheriteSkin', 'wither'), ...[[-4, 2.4], [0, 4], [4, 2.4]].map(([x, h]) => box([1.6, h, 1.6], [0, 24, 0], [x * 0.85, 8 + h / 2, 3], 'goldenSkin', 'head')), box([9, 1.6, 9], [0, 24, 0], [0, 7.6, 0], 'goldenTrim', 'head'), box([13, 3, 5.6], [0, 22.5, 0], [0, 0, 0], 'goldenSkin'), { ...box([3, 3, 1], [0, 18, 2.2], [0, 0, 0], 'magma'), glow: true }],
+  blaze: [box([8, 8, 8], [0, 20, 0], [0, 4, 0], ['blaze', 'blaze', 'blaze', 'blazeFace'], 'head'), ...[[4, 7, 14, 0], [4, 5.4, 9, 0.8], [4, 3.6, 4, 0.4]].flatMap(([n, far, y, turn]) => Array.from({ length: n }, (_, i) => { const a = turn + i / n * 6.283; return { ...box([2, 8, 2], [Math.cos(a) * far, y + 2, Math.sin(a) * far], [0, 0, 0], 'blaze'), glow: true } }))],
+  magmacube: [{ ...box([8, 8, 8], [0, 4, 0], [0, 0, 0], ['magmaCube', 'magmaCube', 'magmaCube', 'magmaFace']) }], bobber: [box([3, 3, 3], [0, 1.5, 0], [0, 0, 0], ['redCap', 'bobber', 'blank', 'bobber'])],
+  mooshroom: [...beast('mooshroom', 'mooshroomFace', 10, [12, 10, 18], [8, 8, 6]), ...[[-2, 5], [3, -1], [-3, -6]].flatMap(([x, z]) => [box([1.6, 3, 1.6], [x, 21.5, z], [0, 0, 0], 'capStem'), box([4.4, 2, 4.4], [x, 23.5, z], [0, 0, 0], 'redCap')])],
   golem: [box([8, 10, 8], [0, 33, 2], [0, 5, 0], ['golem', 'golem', 'golem', 'golemFace'], 'head'), box([2, 4, 2], [0, 33, 2], [0, 3, 5], 'nose', 'head'), box([18, 12, 11], [0, 27, 0], [0, 0, 0], 'golemRust'), box([9, 5, 6], [0, 18.5, 0], [0, 0, 0], 'golem'),
     box([4, 30, 6], [-11, 31, 0], [0, -12.5, 0], 'golemRust', 'armA'), box([4, 30, 6], [11, 31, 0], [0, -12.5, 0], 'golemRust', 'armB'), box([6, 16, 5], [-4, 16, 0], [0, -8, 0], 'golem', 'legA'), box([6, 16, 5], [5, 16, 0], [0, -8, 0], 'golem', 'legB')],
   copper: [box([12, 9, 10], [0, 12, 0], [0, 4.5, 0], ['copper', 'copper', 'copper', 'copperFace'], 'head'), box([3, 4.4, 2.6], [0, 12, 0], [0, 2.6, 6], 'copperDark', 'head'), box([2, 4, 2], [0, 12, 0], [0, 11, 0], 'copperDark', 'head'), box([4.4, 4, 4.4], [0, 12, 0], [0, 14.6, 0], 'copper', 'head'), box([10, 7, 7], [0, 8.5, 0], [0, 0, 0], 'copper'),
@@ -64,6 +69,12 @@ export const MODELS = {
   sheep: beast('wool', 'sheepFace', 10, [11, 10, 16], [6, 7, 7]), shorn: beast('pelt', 'sheepFace', 10, [8, 8, 14], [6, 7, 7]),
   chicken: [box([6, 6, 8], [0, 8, 0], [0, 0, 0], 'hen'), box([4, 6, 3], [0, 9, 4], [0, 3, 0.5], ['hen', 'hen', 'hen', 'henFace'], 'head'), box([3, 1.6, 2], [0, 9, 4], [0, 3, 2.8], 'beak', 'head'), box([1, 4, 6], [-3.5, 11, 0], [0, -2, 0], 'hen', 'wingA'), box([1, 4, 6], [3.5, 11, 0], [0, -2, 0], 'hen', 'wingB'), box([1, 5, 1], [-1.5, 5, 0], [0, -2.5, 0], 'beak', 'legA'), box([1, 5, 1], [1.5, 5, 0], [0, -2.5, 0], 'beak', 'legB')],
   cod: [box([2, 4, 8], [0, 3, 0], [0, 0, 0], 'codSkin'), box([0.8, 4, 4], [0, 3, -4], [0, 0, -2], 'codSkin', 'tail')],
+  drowned: person(['drowned', 'drowned', 'drowned', 'drownedFace'], 'rag', 'drowned', 'jeans'),
+  guardian: [box([12, 12, 12], [0, 8, 0], [0, 0, 0], ['guardian', 'guardian', 'guardian', 'guardianFace']), ...[[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, -1, 0]].map(([x, y]) => box([x ? 6 : 1.6, y ? 6 : 1.6, 1.6], [x * 8.5, 8 + y * 8.5, 0], [0, 0, 0], 'spike')), box([3, 3, 8], [0, 8, -6], [0, 0, -4], 'guardian', 'tail'), box([1, 6, 5], [0, 8, -6], [0, 0, -10], 'spike', 'tail')],
+  tropicalfish: [box([1.6, 5, 6], [0, 3, 0], [0, 0, 0], 'reefFish'), box([0.8, 5, 3], [0, 3, -3], [0, 0, -1.5], 'reefFish', 'tail'), box([0.6, 2, 3], [0, 6.2, 0], [0, 0, 0], 'reefFish')],
+  squid: [box([10, 12, 10], [0, 14, 0], [0, 0, 0], ['squid', 'squid', 'squid', 'squidFace']), ...Array.from({ length: 8 }, (_, i) => box([1.8, 11, 1.8], [Math.cos(i * 0.785) * 4, 8, Math.sin(i * 0.785) * 4], [0, -5, 0], 'squid', i % 2 ? 'legA' : 'legB'))],
+  dolphin: [box([8, 7, 13], [0, 5, 0], [0, 0, 0], 'dolphin'), box([7, 6, 6], [0, 5, 9], [0, 0, 0], ['dolphin', 'dolphin', 'dolphin', 'dolphinFace']), box([2, 2, 4], [0, 3.6, 14], [0, 0, 0], 'dolphin'), box([1, 4, 4], [0, 10, -1], [0, 0, 0], 'dolphin'), box([4, 4, 9], [0, 5, -6], [0, 0, -4], 'dolphin', 'tail'), box([10, 1, 4], [0, 5, -6], [0, 0, -10], 'dolphin', 'tail')],
+  polarbear: [...beast('bear', 'bearFace', 10, [14, 12, 22], [8, 8, 8]), box([2, 2, 1], [0, 21, 11], [-3, 5.6, 4], 'bear', 'head'), box([2, 2, 1], [0, 21, 11], [3, 5.6, 4], 'bear', 'head')],
   salmon: [box([3, 5, 11], [0, 3, 0], [0, 0, 0], 'salmonSkin'), box([0.8, 5, 4], [0, 3, -5.5], [0, 0, -2], 'salmonSkin', 'tail')],
 }
 

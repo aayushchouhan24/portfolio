@@ -21,11 +21,17 @@ function follow({ blocks, reach }, queue, found) {
 }
 /** Works out land.reach afresh between two columns: 0 for a cell that cannot be seen from the light. It only ever grows: what was dug open and filled again counts as seen. cells: what was changed. found(cell): called for each that was hidden until now. */
 export function sight(land, x0 = 0, z0 = 0, x1 = W - 1, z1 = W - 1, cells = [], found) {
-  const { blocks, sky } = land, reach = land.reach ??= new Uint8Array(blocks.length), queue = []
+  const { blocks, sky } = land, reach = land.reach ??= new Uint8Array(blocks.length), queue = [], { max } = Math
+  let lit = 0
   for (let y = 0; y < H; y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = x0 + z * W + y * A; x <= x1; x++, c++) {
     if (reach[c] === 255 || !SEEN[blocks[c]] || !sky[c] && !rim(x, z)) continue
     if (!reach[c]) found?.(c)
-    reach[c] = 255; queue.push(c)
+    reach[c] = 255; lit = max(lit, y)
+  }
+  for (let y = 0; y <= Math.min(H - 1, lit); y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = x0 + z * W + y * A; x <= x1; x++, c++) {
+    if (reach[c] !== 255) continue
+    const dark = n => reach[n] !== 255 && SEEN[blocks[n]]
+    if (x && dark(c - 1) || x < W - 1 && dark(c + 1) || z && dark(c - W) || z < W - 1 && dark(c + W) || y && dark(c - A) || y < H - 1 && dark(c + A)) queue.push(c)
   }
   for (const [x, y, z] of cells) {   // a hole between two dark places
     const c = x + z * W + y * A

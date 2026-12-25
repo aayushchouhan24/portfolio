@@ -27,6 +27,7 @@ export function createLife(slots, on) {
       if (life.has('fireresistance') && /burned|lava|fire/.test(cause)) return false
       if (!BARE.has(cause)) {
         amount *= 1 - Math.min(20, life.armor()) * 0.04
+        for (let i = 36; i < 40; i++) amount *= 1 - 0.03 * (slots[i]?.up || 0)
         for (let i = 36; i < 40; i++) if (wear(slots, i)) on.broke()
       }
       amount *= Math.max(0, 1 - 0.2 * life.has('resistance'))

@@ -1,7 +1,7 @@
 // What a player may do with their hands. Runs where the world is decided: every wish that comes in is checked against what is really there.
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, walk } from './land.js'
-import { ITEMS, breakTime, wear } from './items.js'
+import { ITEMS, ROMAN, breakTime, charms, wear } from './items.js'
 import { blocked, rayBox, sees, wet } from './body.js'
 
 const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
@@ -22,7 +22,7 @@ export function createHands(game) {
   function target(p, t) {
     if (!Array.isArray(t) || t.length !== 4 || !t.every(whole) || !SIDES[t[3]]) return null
     const [x, y, z, side] = t, id = world.get(x, y, z), face = SIDES[side].n
-    if (!id || LEVEL[id] >= 0 || HEAT[id] >= 0 || !p.head) return null
+    if (!id || LEVEL[id] >= 0 && !BLOCKS[id].wet || HEAT[id] >= 0 || !p.head) return null
     t1.set(x + 0.5 + face[0] * 0.48, y + 0.5 + face[1] * 0.48, z + 0.5 + face[2] * 0.48)
     if (Math.max(0, p.head.distanceTo(at(x, y, z)) - 0.87) > REACH + LATE) return null
     // some way to it has to be clear: past its middle or past the side they name
@@ -41,6 +41,35 @@ export function createHands(game) {
   const needs = (p, id) => { const t = breakTime(id, p.slots[p.slot]); return p.life.god && t < Infinity ? 0 : t * (wet(world, p.head) ? 5 : 1) * (p.firm || wet(world, p.me.pos, 0.4) ? 1 : 5) }
   const nobody = p => (x, y, z) => !game.players.some(({ me: { pos, half, tall } }) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall) && !mobs.list.some(m => x + 1 > m.pos.x - m.half && x < m.pos.x + m.half && z + 1 > m.pos.z - m.half && z < m.pos.z + m.half && y + 1 > m.pos.y && y < m.pos.y + m.tall)
 
+  /** Throws the line out, or pulls it in with whatever is on it. */
+  function fish(p, i) {
+    if (p.line && mobs.list.includes(p.line)) {
+      const { line } = p, r = Math.random()
+      p.line = null; line.pos.y = -9; game.sfx('swing', 1, p.head)
+      if (line.bite > 0) {
+        const id = r < 0.5 ? 'cod' : r < 0.78 ? 'salmon' : r < 0.9 ? ['leather', 'bone', 'string', 'bowl', 'rottenflesh', 'waterbottle'][Math.floor(Math.random() * 6)] : ['emerald', 'lapis', 'goldnugget', 'enderpearl', 'bow', 'book'][Math.floor(Math.random() * 6)], n = p.take({ id, n: 1 })
+        if (n) p.drop({ id, n })
+        p.life.gain(1 + Math.floor(Math.random() * 6)); p.sfx('pickup'); p.tell('say', `You caught: ${ITEMS[id].name}`)
+        worn(p, i, 1)
+      }
+      return true
+    }
+    let on = null
+    walk(p.head.toArray(), p.aim.toArray(), 16, (x, y, z) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.8, z + 0.5]; return true } return !!id && !BLOCKS[id].soft })
+    if (!on) { p.tell('say', 'Look at the water to fish'); return false }
+    p.line = mobs.add('bobber', ...on, { by: p, wait: 4 + Math.random() * 12, bite: 0 }); game.sfx('splash', 0.4, at(...on)); return true
+  }
+  /** The enchanting table: levels and lapis for what they hold. */
+  function enchant(p) {
+    const s = p.slots[p.slot], up = (s?.up || 0) + 1, lapis = p.slots.slice(0, 36).reduce((n, o) => n + (o?.id === 'lapis' ? o.n : 0), 0)
+    if (!charms(s)) return p.tell('say', 'Hold a tool, a weapon or armour, then use the table')
+    if (up > 3) return p.tell('say', 'It cannot get any better')
+    if (!p.life.god && (p.life.level < up * 5 || lapis < up * 3)) return p.tell('say', `Level${ROMAN[up]} costs ${up * 5} levels and ${up * 3} lapis lazuli`)
+    if (!p.life.god) { p.life.level -= up * 5; for (let i = 0, owed = up * 3; i < 36 && owed; i++) if (p.slots[i]?.id === 'lapis') { const k = Math.min(owed, p.slots[i].n); owed -= k; if (!(p.slots[i].n -= k)) p.slots[i] = null } }
+    p.slots[p.slot] = { ...s, up }; p.sfx('level'); world.burst(p.head.x - 0.5, p.head.y - 0.6, p.head.z - 0.5, 0, 24, () => [0.7, 0.4, 1], 1.2)
+    p.tell('say', `${ITEMS[s.id].name}${ROMAN[up]}`)
+  }
+
   function item(p, i, first, target) {
     const { id } = p.slots[i], it = ITEMS[id]
     if (it.tool?.kind === 'hoe' && target && ground.till(target)) { worn(p, i, 1); return true }
@@ -51,9 +80,13 @@ export function createHands(game) {
     if (id === 'boat') {
       let on = null
       walk(p.head.toArray(), p.aim.toArray(), REACH, (x, y, z, face) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0 && HEAT[id] < 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.75, z + 0.5]; return true } if (!id || BLOCKS[id].soft) return false; if (face?.[1] === 1) on = [x + 0.5, y + 1.01, z + 0.5]; return true })
-      if (!on || mobs.list.filter(m => m.kind.boat).length > 40 || blocked(world, { x: on[0], y: on[1], z: on[2] }, 0.62, 0.56)) return false   // shortcut: 40 boats on the island, sweep old ones when that is too few
+      if (!on || blocked(world, { x: on[0], y: on[1], z: on[2] }, 0.62, 0.56)) return false
+      const boats = mobs.list.filter(m => m.kind.boat), old = boats.length > 40 && boats.find(m => !m.rider && !game.players.some(o => o.me.pos.distanceTo(m.pos) < 48))
+      if (old) old.pos.y = -9; else if (boats.length > 60) return false   // the oldest one that nobody is near makes room
       mobs.add('boat', ...on, { yaw: p.yaw }); game.sfx.block(ID.planks, 0.7, 'break', at(...on)); spend(p, i); return true
     }
+    if (id === 'fishingrod') return fish(p, i)
+    if (id === 'bottle') { const s = source(p); if (!s || HEAT[s[3]] >= 0) return false; become(p, i, 'waterbottle'); game.sfx('fill', 0.6, at(...s)); return true }
     if (id === 'bucket') { const s = source(p); if (!s) return false; ground.scoop(s[0], s[1], s[2], p.name); become(p, i, HEAT[s[3]] ? 'waterbucket' : 'lavabucket'); game.sfx('fill', 1, at(...s)); return true }
     if (it.pours) { if (!target || !ground.pour(it.pours, target, p.name)) return false; game.sfx(it.pours === ID.lava ? 'lava' : 'pour', 1, at(target.x, target.y, target.z)); become(p, i, it.back); return true }
     if (it.lighter) { if (!target || !ground.ignite(target, p.name)) return false; game.sfx('flint', 1, at(target.x, target.y, target.z)); worn(p, i, 1); return true }
@@ -97,7 +130,7 @@ export function createHands(game) {
       if (rayBox(p.head, t1.set(m.pos.x, Math.max(m.pos.y, Math.min(p.head.y, m.pos.y + m.tall)), m.pos.z).sub(p.head).normalize(), m.pos, m.half, m.tall) > ARM + LATE || !sees(world, p.head, t2.set(m.pos.x, m.pos.y + m.tall * 0.7, m.pos.z))) return false
       p.struckAt = game.time
       const f = Math.min(1, since * (tool?.pace || 4)), crit = !p.firm && p.falling && f > 0.9 && !p.run
-      const hit = Math.max(0, (1 + (tool?.hit || 0)) * (0.2 + 0.8 * f * f) * (crit ? 1.5 : 1) + 3 * p.life.has('strength') - 4 * p.life.has('weakness'))
+      const hit = Math.max(0, (1 + (tool?.hit || 0) + (tool && p.slots[p.slot].up || 0)) * (0.2 + 0.8 * f * f) * (crit ? 1.5 : 1) + 3 * p.life.has('strength') - 4 * p.life.has('weakness'))
       if (o) p.safe = 0   // who strikes is no longer spared
       if (o && (o.menu === 2 || game.time < o.safe || o.life.god)) { if (p.once('spared', 2)) p.tell('say', o.life.god ? `${o.name} is in creative mode, nothing hurts them` : `${o.name} has just arrived. Wait a few seconds`); return false }
       if (o ? !o.struck(hit, p.name, p.me.pos, p.run && f > 0.9 ? 1.5 : 1, null, p) : !mobs.hurt(m, hit, t1.set(p.aim.x, 0, p.aim.z).normalize().clone(), p.run && f > 0.9 ? 0.85 : 0.4, p)) return false
@@ -115,7 +148,8 @@ export function createHands(game) {
       if (hand?.id === 'shears' && mobs.shear(m)) { worn(p, p.slot, 1); return true }
       if (m.tale) { p.tell('talk', m.tale); return true }
       if (m.job) { game.sfx('villager', 0.8, m.pos); p.open('trade', m); return true }
-      if (m.name === 'cow' && hand?.id === 'bucket') { become(p, p.slot, 'milk'); game.sfx('fill', 1, m.pos); return true }
+      if (m.name === 'mooshroom' && hand?.id === 'bowl') { become(p, p.slot, 'mushroomstew'); game.sfx('fill', 1, m.pos); return true }
+      if (/^(cow|mooshroom)$/.test(m.name) && hand?.id === 'bucket') { become(p, p.slot, 'milk'); game.sfx('fill', 1, m.pos); return true }
       return false
     },
     /** Right click on a block, or with a thing. first: just pressed, sneak: with what we hold, whatever it is. */
@@ -127,6 +161,7 @@ export function createHands(game) {
         if (ground.swing(to)) return true
         if (/^Bed/.test(name)) { p.rest(to); return true }
         if (/^Sign/.test(name)) { p.tell('write', ground.key(x, y, z), ground.signs.get(ground.key(x, y, z)) || ''); p.signs = ground.key(x, y, z); return true }
+        if (name === 'Enchanter') { enchant(p); return true }
         if (name === 'Memory') { p.remember(x, y, z); return true }
         if (what) { if (what[0] !== 'table') game.sfx(what[0] === 'furnace' ? 'click' : 'chest', 1, at(x, y, z)); p.open(what[0], what[1], [x, y, z]); return true }
       }
@@ -144,7 +179,7 @@ export function createHands(game) {
       if (!b || now?.id !== b.id) return false
       const it = ITEMS[b.id], long = game.time - b.at
       if (b.kind === 'eat') {
-        if (long < 1.3 || p.life.food >= 20 && !it.cures && !it.effects?.some(e => e[0] === 'regeneration')) return false
+        if (long < 1.3 || p.life.food >= 20 && !it.cures && !it.drink && !it.effects?.some(e => e[0] === 'regeneration')) return false
         p.life.eat(it); p.sfx('burp', 0.6)
         if (it.back) become(p, b.i, it.back); else spend(p, b.i)
         return true
@@ -153,7 +188,7 @@ export function createHands(game) {
       const n = [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
       if (n === undefined && !p.life.god) return false
       const f = Math.min(1, long), k = (f * f + 2 * f) / 3
-      drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round(2 + 7 * k)), p)
+      drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round((2 + 7 * k) * (1 + 0.25 * (now.up || 0)))), p)
       if (n !== undefined) spend(p, n)
       game.sfx('bow', 1, p.head); worn(p, b.i, 1)
       return true

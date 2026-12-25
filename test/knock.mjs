@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { move } from '../src/world/body.js'
 import { flight, knock, thrown } from '../src/world/knock.js'
-import { DAY_HALF, createRealm } from '../src/world/realm.js'
+import { createRealm } from '../src/world/realm.js'
 import * as L from '../src/world/land.js'
 
 const none = () => ({ measureText: () => ({ width: 9 }), fillRect() {}, fillText() {}, drawImage() {} })
@@ -12,7 +12,7 @@ globalThis.Image = class {}
 const { createCrowd } = await import('../src/game/crowd.js')
 
 const WAY = 52, FRAME = 1000 / 60, STEP = 1 / 120
-let now = 5 * DAY_HALF + 1000, line = []
+let now = 60 * 3600e3 + 1000, line = []
 performance.now = () => now
 const realm = createRealm({ clock: () => now }), later = f => line.push([now + WAY, f]), world = realm.game.world
 realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({})

@@ -30,11 +30,12 @@ export function createBag(who) {
   function craft() {
     const r = product()
     if (!r) return null
+    const up = Math.max(0, ...bag.grid.map(s => s?.up || 0))
     bag.grid.forEach((s, i) => { if (s && !--s.n) bag.grid[i] = null })
     who.sfx('craft', 0.7)
     who.known.add(r.id)
     who.stats.crafted += r.n
-    return { id: r.id, n: r.n }
+    return { id: r.id, n: r.n, ...(up ? { up } : {}) }
   }
   /** Shift-click: to wherever it belongs. */
   function quick(c) {
@@ -76,8 +77,8 @@ export function createBag(who) {
   }
   function lay(r) {
     if (product() !== r) empty()
-    const { grid, wide } = bag, take = id => { for (const i of [...BAG, ...HOT]) if (slots[i]?.id === id) { if (!--slots[i].n) slots[i] = null; return true } }
-    r.shape.forEach((row, y) => row.forEach((id, x) => { const i = x + y * wide; if (id && (!grid[i] || grid[i].n < ITEMS[id].max) && take(id)) { if (grid[i]) grid[i].n++; else grid[i] = { id, n: 1 } } }))
+    const { grid, wide } = bag, take = id => { for (const i of [...BAG, ...HOT]) if (slots[i]?.id === id) { const one = { ...slots[i], n: 1 }; if (!--slots[i].n) slots[i] = null; return one } }
+    r.shape.forEach((row, y) => row.forEach((id, x) => { const i = x + y * wide, one = id && (!grid[i] || grid[i].n < ITEMS[id].max) && take(id); if (one) { if (grid[i]) grid[i].n++; else grid[i] = one } }))
   }
   const empty = () => bag.grid.forEach((s, i) => { if (s) back(s); bag.grid[i] = null })
   /** One deal with a villager. Returns whether it was made. */

@@ -1,7 +1,7 @@
 // node test/arrow.mjs: a skeleton shoots. Its arrow flies where it was aimed, whatever the other creatures do, and the page shows all of its way.
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
-import { DAY_HALF, createRealm } from '../src/world/realm.js'
+import { createRealm } from '../src/world/realm.js'
 
 const none = () => ({ measureText: () => ({ width: 9 }), fillRect() {}, fillText() {}, drawImage() {} })
 globalThis.document = { createElement: () => ({ getContext: none, style: {} }) }
@@ -9,7 +9,7 @@ globalThis.Image = class {}
 const { createCrowd } = await import('../src/game/crowd.js')
 
 let seed = +process.argv[2] || 7; Math.random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }   // the same luck every time
-let now = 5 * DAY_HALF + 1000
+let now = 5 * 432e5 + 1000
 performance.now = () => now
 const realm = createRealm({ clock: () => now }), { game } = realm, { world, mobs, drops } = game, cells = []
 for (let x = 120; x < 160; x++) for (let z = 200; z < 216; z++) { cells.push([x, 49, z, 1]); for (let y = 50; y < 56; y++) cells.push([x, y, z, 0]) }

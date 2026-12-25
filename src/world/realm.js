@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, SIDES, W, at, built, generate, inside, relight, scatter } from './land.js'
 import { ITEMS, breakTime, stow, wear } from './items.js'
 import { PORTAL, SIGN, SPAWN } from './spot.js'
+import { MAIN, mainland } from './island.js'
 import { SECRETS, TELLERS } from './tale.js'
 import { GATE, STOPS, course, bendOf, over, plunge, plungeOf, skyOver, stationAt, stationOf, stopAt } from './stations.js'
 import { landing } from './landing.js'
@@ -19,7 +20,15 @@ import { knock } from './knock.js'
 import { createMobs } from './mobs.js'
 import { createSky } from './sky.js'
 
-export const DAY_HALF = 12 * 3600e3
+/** Which world this is. A kept one with another word is not taken over: say how it is moved in moved(). */
+const STAMP = 'isles.1', OLD = /^\d+\.4$/   // OLD: one island, made anew every 12 hours
+/** A world kept earlier, in the numbers of today: what people built on the first island is still theirs. */
+function moved(memory) {
+  if (!memory || memory.epoch === STAMP) return memory
+  if (!OLD.test(memory.epoch)) return null
+  const to = c => at(c % MAIN, floor(c / MAIN / MAIN), floor(c / MAIN) % MAIN), keys = list => (list || []).map(([c, ...is]) => [to(c), ...is])
+  return { ...memory, epoch: STAMP, cells: Uint32Array.from(memory.cells, v => to(floor(v / 256)) * 256 + v % 256), ...Object.fromEntries(['chests', 'ovens', 'signs'].map(k => [k, keys(memory[k])])), broken: memory.broken && keys(memory.broken) }
+}
 /** What the admin page can set: [usual, least, most]. golem: seconds until the copper golem comes, ore: minutes until new ore grows, monsters: 0 none to 3 hard. */
 const RULES_OF = { golem: [600, 10, 86400], ore: [60, 1, 720], monsters: [2, 0, 3] }
 const SPARED = 5   // seconds nothing can hurt somebody who just got the controls
@@ -38,9 +47,9 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   /** Takes over what is known and in range. Returns whether all of it was. */
   const obey = wish => Object.entries(wish || {}).map(([k, v]) => { const of = Object.hasOwn(RULES_OF, k) && RULES_OF[k], ok = of && Number.isInteger(v) && v >= of[1] && v <= of[2]; if (ok) rules[k] = v; return ok }).every(Boolean)
   obey(given); hard ??= () => rules.monsters
-  /** Which island this is: its number, and the shape it was given. Count up when the land is made differently. */
-  const stamp = () => `${epoch}.4`
-  let plain = generate(), epoch = floor(clock() / DAY_HALF), hour = oreTime(), ores = new Map(), shown = new Set(), warned = 0
+  memory = moved(memory)
+  let hour = oreTime(), ores = new Map(), shown = new Set()
+  const plain = generate()
   const blocks = plain.slice(), changed = new Set(), players = [], light = lights ? null : { blocks, sky: new Uint8Array(blocks.length), lamp: new Uint8Array(blocks.length) }, dirty = []
   let uid = 1
   const stone = c => plain[c]   // what a hidden ore looks like from outside
@@ -86,8 +95,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   sfx.block = (id, vol, how, pos) => { if (pos) near(pos, 24, p => p.tell('block', id, r2(vol), how, r2(pos.x), r2(pos.y), r2(pos.z))) }
   const NOBODY = { me: { pos: new THREE.Vector3(0, -999, 0) }, head: new THREE.Vector3(0, -999, 0), life: { dead: 'away' }, hand: () => null, trading: () => null, awake: false }
   const game = {
-    world, sfx, players, quiet: null, time: 0, hard, uid: () => uid++,
-    near(pos) { let best = NOBODY, far = Infinity; for (const p of players) { const d = p.me.pos.distanceTo(pos); if (p.awake && !p.life.dead && d < far) { best = p; far = d } } return best === NOBODY && players[0] || best },
+    world, sfx, players, clock, quiet: null, time: 0, hard, uid: () => uid++,
+    near(pos) { let best = NOBODY, far = Infinity; for (const p of players) { const d = p.me.pos.distanceToSquared(pos); if (d < far && !p.life.dead && p.awake) { best = p; far = d } } return best === NOBODY && players[0] || best },
     blast: (cells, who) => ground.blast(cells, who),
     write(k, p) { if (p) { p.signs = k; p.tell('write', k, '') } },
   }
@@ -101,6 +110,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   const open = c => { const x = c % W, z = floor(c / W) % W, y = floor(c / W / W); return SIDES.some(({ n }) => BLOCKS[world.get(x + n[0], y + n[1], z + n[2])].see) }
   /** New ore in new places. Holes that people dug stay holes. */
   function grow() {
+    ground.refill()
     const before = shown
     for (const c of ores.keys()) blocks[c] = stone(c)
     ores = new Map(); shown = new Set()
@@ -110,19 +120,17 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     for (const c of new Set([...before, ...shown])) news.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c] === ores.get(c) && !shown.has(c) ? stone(c) : blocks[c])
     if (players.length && news.length) send('set', news)
   }
-  /** Everything that is not as it was made, for somebody who comes in: [x, y, z, id, ...]. */
-  const difference = () => { const out = []; for (const c of [...changed, ...shown]) out.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c]); return out }
+  /** Everything that is not as it was made, for somebody who comes in: [how many cells on from the last one, id, ...]. What people build stays for good, so this only grows: it has to be short. */
+  const difference = () => { const out = [], cells = Float64Array.from(new Set([...changed, ...shown])).sort(); let last = 0; for (const c of cells) { out.push(c - last, blocks[c]); last = c } return out }
 
-  /** The island as it was made, with everybody still on it. */
+  /** The first island as it was made, with everybody still on it. Only the admin page asks for this: by itself nothing is ever made anew, and the other islands never are. */
   function renew() {
-    const back = []
-    for (const c of changed) { blocks[c] = plain[c]; back.push(c % W, floor(c / W / W), floor(c / W) % W, plain[c]) }
-    changed.clear(); shown.clear(); repair.clear()
-    for (const c of ores.keys()) blocks[c] = plain[c]
-    ores.clear()
-    for (const list of [ground.chests, ground.ovens, ground.crops, ground.signs]) list.clear()
+    const back = [], main = c => mainland(c % W, floor(c / W) % W)
+    for (const c of changed) if (main(c)) { blocks[c] = plain[c]; back.push(c % W, floor(c / W / W), floor(c / W) % W, plain[c]); changed.delete(c) }
+    repair.clear()
+    for (const list of [ground.chests, ground.ovens, ground.crops, ground.signs, ground.due]) for (const c of list.keys()) if (main(c)) list.delete(c)
     for (const p of players) p.alight()
-    drops.clear(); mobs.list.length = 0
+    drops.clear(); const boats = mobs.list.filter(m => m.kind.boat && !mainland(m.pos.x, m.pos.z)); mobs.list.length = 0; mobs.list.push(...boats)
     world.sign.visible = true
     for (const p of players) if (p.box) p.shut()
     send('set', back); send('hang', true)
@@ -142,16 +150,17 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
 
   // ---- what is kept while nobody runs the server
   /** Everything about the world, as plain data. */
-  const keep = () => ({ epoch: stamp(), cells: Uint32Array.from([...changed].filter(c => !ores.has(c) && !repair.poles.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
-  if (memory && memory.epoch === stamp()) {
+  const keep = () => ({ epoch: STAMP, cells: Uint32Array.from([...changed].filter(c => !ores.has(c) && !repair.poles.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], due: [...ground.due], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
+  if (memory) {
     for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id] && id !== ID.scaffold) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
     for (const [c, when, who] of memory.broken || []) if (changed.has(c)) repair.broken.set(c, [when, who])
-    for (const k of ['chests', 'ovens', 'signs']) for (const [a, b] of memory[k] || []) ground[k].set(a, b)
+    for (const k of ['chests', 'ovens', 'signs', 'due']) for (const [a, b] of memory[k] || []) ground[k].set(a, b)
+    if (!memory.due) for (const c of ground.chests.keys()) if (/^Chest/.test(BLOCKS[plain[c]].name)) ground.due.set(c, clock() + 864e5)   // kept before chests filled again
     sky.time = memory.time; sky.days = memory.days; world.sign.visible = repair.whole()
   }
   if (light) relight(light)
   grow(); settle()
-  if (memory?.epoch === stamp()) for (const [x, y, z, yaw] of memory.boats || []) mobs.add('boat', x, y, z, { yaw })
+  if (memory) for (const [x, y, z, yaw] of memory.boats || []) mobs.add('boat', x, y, z, { yaw })
 
   // ---- players
   const KEPT = ['guide', 'enderchest', 'map', 'elytra', 'rocket'], KIT = [['stone_sword', 1], ['stone_pickaxe', 1], ['stone_axe', 1], ['stone_shovel', 1], ['bread', 16], ['torch', 32], ['planks', 64], ['table', 1], ['furnace', 1], ['chest', 1], ['bed', 1], ['boat', 1]]
@@ -171,7 +180,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     p.tell('back', r2(x), y, r2(z), p.pin)
   }
   const slotsOf = list => Array.from({ length: 41 }, (_, i) => stackOf(list?.[i]))
-  const stackOf = s => s && typeof s.id === 'string' && Object.hasOwn(ITEMS, s.id) && s.n > 0 ? { id: s.id, n: min(ITEMS[s.id].max, floor(s.n)), ...(s.wear > 0 ? { wear: s.wear } : {}) } : null
+  const stackOf = s => s && typeof s.id === 'string' && Object.hasOwn(ITEMS, s.id) && s.n > 0 ? { id: s.id, n: min(ITEMS[s.id].max, floor(s.n)), ...(s.wear > 0 ? { wear: s.wear } : {}), ...(s.up > 0 ? { up: min(3, floor(s.up)) } : {}) } : null
   /** Where they wake up: beside their bed if it still stands. */
   function bedside(p) {
     const h = p.home
@@ -295,9 +304,9 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     p.bag = createBag(p)
     keepsakes(p)
     players.push(p)
-    const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && known.epoch === stamp() && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : bedside(p), facing = spot === known?.pos && known.look?.length === 2 && known.look.every(num) ? known.look : null
+    const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && (known.epoch === STAMP || OLD.test(known.epoch)) && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : bedside(p), facing = spot === known?.pos && known.look?.length === 2 && known.look.every(num) ? known.look : null
     if (facing) [p.yaw, p.pitch] = facing
-    p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, reset: (epoch + 1) * DAY_HALF - clock(), found: [...p.found], look: facing })
+    p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, found: [...p.found], look: facing })
     p.life.god = known?.life?.god === true || op && known?.life?.god === 'op'   // as they left; an operator's own creative mode ends with the role, even if they lost it while away
     role(p, op)
     place(p, spot)
@@ -316,7 +325,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     players.splice(i, 1)
   }
   /** What is kept about somebody. Things on their way between two slots are put back first. life.god: false, 'op' for an operator in creative mode, true for somebody an operator put there. */
-  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.soar?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: stamp() } }
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.soar?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: STAMP } }
 
   // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {
@@ -544,7 +553,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0, ...(m.hold ? [m.hold] : [])]])
     for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
-    for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), +o.pearl, +!!o.stuck]])
+    for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), o.fire ? 2 : +o.pearl, +!!o.stuck]])
     return out
   }
   /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world, some steps before they can hear each other, so that the line stands by then. Who is connected stays so a little farther out. */
@@ -619,14 +628,10 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     /** Changes some of the rules at once. Returns whether all of them were fine. */
     tune(wish) { const ok = obey(wish); hour = oreTime(); return ok },
     rules, repair, run, role, game, players, join, resume, leave, hear, profile, keep, renew, grow, post,
-    get reset() { return (epoch + 1) * DAY_HALF - clock() },
     update(dt) {
       dt = min(dt, 0.1)
       game.time += dt
-      if (floor(clock() / DAY_HALF) !== epoch) { epoch = floor(clock() / DAY_HALF); hour = oreTime(); warned = 0; renew(); send('say', 'The island is new again') }
-      else if (oreTime() !== hour) { hour = oreTime(); grow(); send('say', 'New ore has grown under the island') }
-      const left = (epoch + 1) * DAY_HALF - clock()
-      for (const [n, m] of [[1, 5], [2, 1]]) if (left < m * 60e3 && warned < n) { warned = n; send('say', `The island is made new in ${m} minute${m > 1 ? 's' : ''}. What you carry stays yours`) }
+      if (oreTime() !== hour) { hour = oreTime(); grow(); send('say', 'New ore has grown under the islands') }
       if (!players.length) return
       sky.update(dt)
       duels.update()
@@ -639,6 +644,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
           if (!hard()) p.life.food = min(20, p.life.food + dt)   // peaceful: nobody goes hungry
           p.life.update(dt, { head: wet(world, p.head) ? 'water' : !b.soft && !b.see ? 'solid' : '', lava: burns(world, pos, 0.2), fire: [ID.campfire, ID.fire].includes(cellOf(world, pos, 0.2)), water: wet(world, pos, 0.4) || sky.rain > 0.6 && top, deep: pos.y < -6 })
           if ([[0.37, 0], [-0.37, 0], [0, 0.37], [0, -0.37], [0, 0]].some(([i, k]) => [-0.05, 0.6, 1.4].some(up => world.get(floor(pos.x + i), floor(pos.y + up), floor(pos.z + k)) === ID.cactus))) p.life.hurt(1, 'was pricked to death')
+          if (p.pose === 'stand' && p.firm && world.get(floor(pos.x), floor(pos.y - 0.1), floor(pos.z)) === ID.magma) p.life.hurt(1, 'burned')   // on tiptoe it does nothing
         }
         if (p.box) { const w = p.box.where, t = p.bag.box; if (w && (hypot(w[0] - p.me.pos.x, w[1] - p.me.pos.y, w[2] - p.me.pos.z) > 8 || !world.get(...w)) || p.box.kind === 'trade' && (t.dying || !mobs.list.includes(t) || t.pos.distanceTo(p.me.pos) > 7) || (p.box.kind === 'chest' || p.box.kind === 'furnace') && !ground.stands(t)) p.shut() }
         if (p.asleep) p.asleep += dt

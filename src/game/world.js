@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE, W, WET_STRIDE, above, at, brim, inside, walk } from '../world/land.js'
+import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE, W, WET_STRIDE, above, at, brim, inside, patch, walk } from '../world/land.js'
 import { SEA, SIGN } from '../world/spot.js'
 import { createBodies, shade } from './bodies.js'
 import { drawSign } from './sign.js'
@@ -9,6 +9,7 @@ import { chip, tileTexture } from './tiles.js'
  * The place behind the eye, and the site's only scene: a block world to walk, mine and build in. One unit is one block.
  * land.worker.js makes it and works out every change.
  */
+const HAZE = 350   // nothing farther off than this is seen through it
 const FLOOR = 13, BRIM = SEA + brim(ID.water)   // the bottom and the top of the open sea
 const vec = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`, list = (k, extra) => `vec3[8](${[...SIDES.map(s => s[k]), ...extra].map(vec).join(',')})`
 
@@ -232,13 +233,14 @@ export function createWorld(anisotropy, scale, touch) {
   }
   /** Draws of every chunk only the parts first to last (chosen by `turned`: whether a part looks away), and what is hidden from the light only with `all`. */
   function pick(turned, all) {
+    const e = uniforms.uEye.value
     for (const [m] of chunks.values()) {
       const u = m.userData, { parts } = u; let first = 0, last = ORDER.length - 2
       if (all) last++; else { while (first < ANY && (!parts[first * 4] || turned(ORDER[first], parts[first * 4 + 3]))) first++; while (last > ANY && (!parts[last * 4] || turned(ORDER[last], parts[last * 4 + 3]))) last-- }
       const g = m.geometry = u.lists[first] ??= u.list(u.starts[first])
       g.instanceCount = u.starts[last + 1] - u.starts[first]
       g.boundingSphere = all ? u.whole : u.open
-      m.visible = g.instanceCount > 0
+      m.visible = g.instanceCount > 0 && Math.hypot(m.position.x + CHUNK / 2 - e.x, m.position.z + CHUNK / 2 - e.z) < HAZE
     }
   }
 
@@ -248,6 +250,7 @@ export function createWorld(anisotropy, scale, touch) {
     pick((side, edge) => side & 1 ? e.getComponent(side >> 1) >= edge : e.getComponent(side >> 1) <= edge, inside(x, y, z) && !(land?.sky[c] && SEEN[land.blocks[c]]))
   }
 
+  let coming = true, asked = 0
   // ---- the open sea around it, out to the haze
   const R = 480, ring = (y, tile, wet) => {
     const shape = new THREE.Shape([[-R, -R], [W + R, -R], [W + R, W + R], [-R, W + R]].map(p => new THREE.Vector2(...p)))
@@ -423,6 +426,7 @@ export function createWorld(anisotropy, scale, touch) {
       uniforms.uTime.value = time
       uniforms.uShow.value = show
       uniforms.uEye.value.copy(eye)
+      if (coming && world.land && time - asked > 1) { asked = time; worker.postMessage({ eye: eye.toArray() }) }   // the other islands are still being made: ours first
       aim()
       sky.position.set(eye.x, 0, eye.z)
       specks.material.uniforms.uHeight.value = height / 2
@@ -442,7 +446,8 @@ export function createWorld(anisotropy, scale, touch) {
   /** Resolves once there is land to stand on. */
   world.ready = new Promise((ready, fail) => {
     worker.onerror = e => fail(new Error(`The world could not be made: ${e.message}`))
-    worker.onmessage = ({ data: { chunks, map, ...land } }) => {
+    worker.onmessage = ({ data: { chunks, map, light, whole, ...land } }) => {
+      if (whole) coming = false
       for (const c of chunks) show(c.key, c)
       if (map) {
         world.land = land
@@ -450,7 +455,7 @@ export function createWorld(anisotropy, scale, touch) {
         world.above.getContext('2d').putImageData(new ImageData(map, W, W), 0, 0)
         hang()
         ready()
-      } else if (land.sky) Object.assign(world.land, land)
+      } else for (const l of light || []) patch(world.land, l.box, l)
     }
   })
   return world

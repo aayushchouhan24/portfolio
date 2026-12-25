@@ -33,9 +33,9 @@ export function createDrops(game) {
       while (points > 0 && orbs.length < 60) { const n = points > 12 ? Math.ceil(points / 4) : Math.min(points, 3); points -= n; orbs.push({ ...body(pos, 0.1, new THREE.Vector3((Math.random() - 0.5) * 3, 4, (Math.random() - 0.5) * 3)), n }) }
     },
     /** from: the player or the mob that shot it. pearl: it takes the player along to where it lands. */
-    arrow(pos, v, hit, from, pearl = false) {   // v is copied: who shoots may go on using theirs
+    arrow(pos, v, hit, from, pearl = false, fire = false) {   // v is copied: who shoots may go on using theirs
       if (arrows.length > 30) arrows.shift()
-      arrows.push({ uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, age: 0, stuck: false, dead: false })
+      arrows.push({ uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, fire, age: 0, stuck: false, dead: false })
     },
     clear() { items.length = orbs.length = arrows.length = 0 },
     update(dt) {
@@ -71,14 +71,14 @@ export function createDrops(game) {
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
         if (hit && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (hit) { a.dead = true; const by = a.from?.life && a.from; hit.struck(a.hit, by ? by.name : 'a skeleton', a.pos.clone().sub(a.v), 1, null, by, 'shot'); continue }
+        if (hit) { a.dead = true; const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1, null, by, a.fire ? 'burned' : 'shot') && !by) { if (a.fire) hit.life.fire = Math.max(hit.life.fire, 5); if (it?.curse) hit.life.effect(...it.curse) } continue }
         const mob = a.age > 0.05 && game.mobs.along(a.pos, dir, far, a.from)
         if (mob && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
         if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; game.mobs.hurt(mob.mob, a.hit, dir, 0.5, a.from?.life ? a.from : null); continue }
         for (let n = Math.ceil(far / 0.25), i = 0; i < n; i++) {
           to.copy(a.pos); a.pos.addScaledVector(a.v, dt / n)
           const c = [Math.floor(a.pos.x), Math.floor(a.pos.y), Math.floor(a.pos.z)]
-          if (!BLOCKS[world.get(...c)].soft) { if (a.pearl) { a.dead = true; a.from.warp(to); break } a.stuck = c; a.age = 0; game.sfx('stuck', 0.7, a.pos, game.eye); break }
+          if (!BLOCKS[world.get(...c)].soft) { if (a.pearl) { a.dead = true; a.from.warp(to); break } if (a.fire) { a.dead = true; world.burst(to.x - 0.5, to.y - 0.5, to.z - 0.5, 0, 8, () => [1, 0.6, 0.15]); break } a.stuck = c; a.age = 0; game.sfx('stuck', 0.7, a.pos, game.eye); break }
         }
       }
       sweep(items); sweep(orbs); sweep(arrows)
@@ -98,6 +98,7 @@ export function createDrops(game) {
       for (const a of arrows) {
         if (a.over) continue
         if (a.pearl) { bodies.sheet(root.compose(a.pos, game.turn, to.setScalar(0.3)), 'enderpearl', lookAt(world, a.pos)); continue }
+        if (a.fire) { bodies.cube(root.compose(a.pos, game.turn, to.setScalar(0.34)), 'blaze', [1.6, 1.5, 1.3]); continue }
         root.compose(a.pos, q.setFromUnitVectors(up, dir.copy(a.v).normalize()), to.setScalar(1))
         const look = lookAt(world, a.pos).map(v => Math.max(v, 0.45))   // never lost in the night: one has to see it come
         bodies.cube(bodies.place(M, root, 0, 0, -0.42, 0, 0, 0, 0.06, 0.06, 0.84), 'beak', look); bodies.cube(bodies.place(M, root, 0, 0, 0.02, 0, 0, 0, 0.13, 0.13, 0.14), 'boneSkin', look)

@@ -74,8 +74,9 @@ export async function openStore(uri) {
     session: _id => sessions.findOneAndUpdate({ _id }, { $set: { seen: new Date() } }),
     addSession: d => sessions.insertOne({ ...d, seen: new Date() }),
     endSession: _id => sessions.deleteOne({ _id }),
-    async world() { const d = await worlds.findOne({ _id: 'island' }); return d && { ...d, cells: new Uint32Array(d.cells.buffer.buffer.slice(d.cells.buffer.byteOffset, d.cells.buffer.byteOffset + d.cells.length())) } },
-    saveWorld: d => worlds.replaceOne({ _id: 'island' }, { ...d, cells: new Binary(Buffer.from(d.cells.buffer, d.cells.byteOffset, d.cells.byteLength)) }, { upsert: true }),
+    /** 'island' is the world as it was when it had one island and was made anew twice a day: read once, never written again, so an older machine cannot spoil this one. */
+    async world() { const d = await worlds.findOne({ _id: 'world' }) || await worlds.findOne({ _id: 'island' }); return d && { ...d, cells: new Uint32Array(d.cells.buffer.buffer.slice(d.cells.buffer.byteOffset, d.cells.buffer.byteOffset + d.cells.length())) } },
+    saveWorld: d => worlds.replaceOne({ _id: 'world' }, { ...d, cells: new Binary(Buffer.from(d.cells.buffer, d.cells.byteOffset, d.cells.byteLength)) }, { upsert: true }),
   }
 }
 

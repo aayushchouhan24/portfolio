@@ -14,7 +14,7 @@ block('enderchest', 'Ender chest'); thing('guide', 'Aayush’s book', { max: 1 }
 block('table', 'Crafting table', { fuel: 15 }); block('furnace', 'Furnace'); block('chest', 'Chest', { fuel: 15 })
 block('clay', 'Clay'); block('sandstone', 'Sandstone'); block('ice', 'Ice'); block('deepslate', 'Deepslate'); block('cobbleddeepslate', 'Cobbled deepslate'); block('copperore', 'Copper ore', { block: ID.copper }); block('redstoneore', 'Redstone ore', { block: ID.redstone }); block('lapisore', 'Lapis lazuli ore', { block: ID.lapis })
 // solid blocks of what comes out of the ground: [made of, name, seconds, level of the pickaxe]
-const SOLID = [['iron', 'Block of iron', 5, 1], ['gold', 'Block of gold', 3, 2], ['diamond', 'Block of diamond', 5, 2], ['emerald', 'Block of emerald', 5, 2], ['redstone', 'Block of redstone', 5, 0], ['lapis', 'Block of lapis lazuli', 3, 1], ['copper', 'Block of copper', 3, 1], ['coal', 'Block of coal', 5, 0], ['rawiron', 'Block of raw iron', 5, 1], ['rawcopper', 'Block of raw copper', 5, 1], ['rawgold', 'Block of raw gold', 5, 2]]
+const SOLID = [['iron', 'Block of iron', 5, 1], ['gold', 'Block of gold', 3, 2], ['diamond', 'Block of diamond', 5, 2], ['emerald', 'Block of emerald', 5, 2], ['redstone', 'Block of redstone', 5, 0], ['lapis', 'Block of lapis lazuli', 3, 1], ['copper', 'Block of copper', 3, 1], ['coal', 'Block of coal', 5, 0], ['rawiron', 'Block of raw iron', 5, 1], ['rawcopper', 'Block of raw copper', 5, 1], ['rawgold', 'Block of raw gold', 5, 2], ['netherite', 'Block of netherite', 50, 3]]
 for (const [of, name] of SOLID) block(`${of}block`, name, of === 'coal' ? { fuel: 800 } : {})
 for (const [real, name] of FAKES) block(`fake${real.toLowerCase()}`, name)   // no recipe, no furnace and no villager takes these
 block('cactus', 'Cactus'); block('pumpkin', 'Pumpkin'); block('melon', 'Melon'); block('snowlayer', 'Snow'); block('sponge', 'Sponge'); block('wetsponge', 'Wet sponge'); block('lantern', 'Lantern')
@@ -33,6 +33,17 @@ thing('compass', 'Compass'); thing('clock', 'Clock')
 thing('map', 'Map of the island', { max: 1 }); thing('enderpearl', 'Ender pearl', { max: 16 }); thing('boat', 'Oak boat', { max: 1, fuel: 60 })
 thing('seeds', 'Wheat seeds', { crop: ID.wheat0 }); thing('beetrootseeds', 'Beetroot seeds', { crop: ID.beets0 }); thing('pumpkinseeds', 'Pumpkin seeds', { crop: ID.stem0 }); thing('melonseeds', 'Melon seeds', { crop: ID.vines0 })
 
+// ---- what the other islands are made of
+for (const [id, name] of [['netherrack', 'Netherrack'], ['netherbricks', 'Nether bricks'], ['soulsand', 'Soul sand'], ['magma', 'Magma block'], ['glowstone', 'Glowstone'], ['quartzblock', 'Block of quartz'], ['ancientdebris', 'Ancient debris'], ['basalt', 'Basalt'], ['packedice', 'Packed ice'], ['mossycobblestone', 'Mossy cobblestone'], ['mycelium', 'Mycelium'], ['redcap', 'Red mushroom block'], ['browncap', 'Brown mushroom block'], ['capstem', 'Mushroom stem'], ['prismarine', 'Prismarine'], ['sealantern', 'Sea lantern'], ['hay', 'Hay bale'], ['canopy', 'Jungle leaves'], ['enchanter', 'Enchanting table']]) block(id, name)
+block('quartzore', 'Quartz ore', { block: ID.quartz }); block('redmushroom', 'Red mushroom', { art: 'redMushroom' }); block('brownmushroom', 'Brown mushroom', { art: 'brownMushroom' })
+for (const [id, name, more] of [['quartz', 'Quartz', { art: 'quartzGem' }], ['netherite', 'Netherite ingot', { art: 'netheriteIngot' }], ['scrap', 'Netherite scrap'], ['netherbrick', 'Nether brick'], ['glowstonedust', 'Glowstone dust'], ['blazerod', 'Blaze rod', { fuel: 120 }], ['blazepowder', 'Blaze powder'], ['magmacream', 'Magma cream'], ['bottle', 'Glass bottle'], ['waterbottle', 'Water bottle', { max: 1 }]]) thing(id, name, more)
+for (const [id, name] of [['coralpink', 'Brain coral block'], ['coralyellow', 'Horn coral block'], ['coralblue', 'Tube coral block'], ['coralred', 'Fire coral block']]) block(id, name)
+for (const [id, name, art = id] of [['kelp', 'Kelp'], ['seagrass', 'Seagrass'], ['fanpink', 'Brain coral fan', 'fanPink'], ['fanyellow', 'Horn coral fan', 'fanYellow'], ['seapickle', 'Sea pickle', 'seaPickle']]) block(id, name, { art })
+thing('inksac', 'Ink sac'); thing('fishingrod', 'Fishing rod', { max: 1, rod: { uses: 64 } })
+/** Potions: [name, effect, seconds, strength, what goes in, colour]. Made at the crafting table: blaze powder, that, and a bottle of water. */
+export const POTIONS = [['speed', 'Potion of swiftness', 'speed', 180, 1, 'sugar', '#7cc8f0'], ['strength', 'Potion of strength', 'strength', 180, 0, 'glowstonedust', '#d8443a'], ['healing', 'Potion of healing', 'regeneration', 5, 3, 'melonslice', '#f0304a'], ['regeneration', 'Potion of regeneration', 'regeneration', 45, 0, 'goldenapple', '#f07ab0'], ['fireproof', 'Potion of fire resistance', 'fireresistance', 180, 0, 'magmacream', '#f0962c'], ['breath', 'Potion of water breathing', 'waterbreathing', 180, 0, 'cod', '#4a78d8'], ['leap', 'Potion of leaping', 'jumpboost', 180, 1, 'slimeball', '#6ae08a'], ['feather', 'Potion of slow falling', 'slowfalling', 90, 0, 'feather', '#f0e6d2']].map(([id, ...more]) => [`potion_${id}`, ...more])
+for (const [id, name, effect, seconds, strength] of POTIONS) thing(id, name, { max: 1, eat: [0, 0], drink: true, back: 'bottle', effects: [[effect, seconds, strength, 1]] })
+
 // ---- food: [hunger, saturation], then [effect, seconds, strength, chance]
 const food = (id, name, eat, more) => thing(id, name, { eat, ...more })
 food('apple', 'Apple', [4, 2.4]); food('goldenapple', 'Golden apple', [4, 9.6], { effects: [['regeneration', 10, 1, 1], ['resistance', 60, 0, 1]] })
@@ -41,10 +52,10 @@ food('beef', 'Raw beef', [3, 1.8]); food('steak', 'Steak', [8, 12.8]); food('por
 food('chicken', 'Raw chicken', [2, 1.2], { effects: [['poison', 6, 0, 0.3]] }); food('cookedchicken', 'Cooked chicken', [6, 7.2]); food('mutton', 'Raw mutton', [2, 1.2]); food('cookedmutton', 'Cooked mutton', [6, 9.6])
 food('cod', 'Raw cod', [2, 0.4]); food('cookedcod', 'Cooked cod', [5, 6]); food('salmon', 'Raw salmon', [2, 0.4]); food('cookedsalmon', 'Cooked salmon', [6, 9.6])
 food('beetroot', 'Beetroot', [1, 1.2]); food('beetrootsoup', 'Beetroot soup', [6, 7.2], { max: 1, back: 'bowl' }); food('goldencarrot', 'Golden carrot', [6, 14.4]); food('melonslice', 'Melon slice', [2, 1.2]); food('poisonouspotato', 'Poisonous potato', [2, 1.2], { effects: [['poison', 5, 0, 0.6]] }); food('spidereye', 'Spider eye', [2, 3.2], { effects: [['poison', 5, 0, 1]] })
-food('milk', 'Milk', [0, 0], { max: 1, back: 'bucket', cures: true }); food('rottenflesh', 'Rotten flesh', [4, 0.8], { effects: [['weakness', 20, 0, 0.8]] })
+food('driedkelp', 'Dried kelp', [1, 0.6]); food('mushroomstew', 'Mushroom stew', [6, 7.2], { max: 1, back: 'bowl' }); food('milk', 'Milk', [0, 0], { max: 1, back: 'bucket', cures: true }); food('rottenflesh', 'Rotten flesh', [4, 0.8], { effects: [['weakness', 20, 0, 0.8]] })
 
 // ---- tools and armour. level: what they can break, speed: how fast, hit: damage, pace: blows a second, uses: until they break
-export const MATTER = { wooden: { of: 'planks', name: 'Wooden', level: 0, speed: 2, uses: 59, more: 0, fuel: 10 }, stone: { of: 'cobblestone', name: 'Stone', level: 1, speed: 4, uses: 131, more: 1 }, iron: { of: 'iron', name: 'Iron', level: 2, speed: 6, uses: 250, more: 2 }, diamond: { of: 'diamond', name: 'Diamond', level: 3, speed: 8, uses: 1561, more: 3 } }
+export const MATTER = { wooden: { of: 'planks', name: 'Wooden', level: 0, speed: 2, uses: 59, more: 0, fuel: 10 }, stone: { of: 'cobblestone', name: 'Stone', level: 1, speed: 4, uses: 131, more: 1 }, iron: { of: 'iron', name: 'Iron', level: 2, speed: 6, uses: 250, more: 2 }, diamond: { of: 'diamond', name: 'Diamond', level: 3, speed: 8, uses: 1561, more: 3 }, golden: { of: 'gold', name: 'Golden', level: 0, speed: 12, uses: 32, more: 0 }, netherite: { of: 'netherite', name: 'Netherite', level: 3, speed: 9, uses: 2031, more: 4 } }
 const KINDS = { pickaxe: { hit: 2, pace: 1.2, shape: ['###', ' | ', ' | '] }, axe: { hit: 7, pace: 0.9, shape: ['##', '#|', ' |'] }, shovel: { hit: 2.5, pace: 1, shape: ['#', '|', '|'] }, sword: { hit: 4, pace: 1.6, shape: ['#', '#', '|'] }, hoe: { hit: 1, pace: 2, shape: ['##', ' |', ' |'] } }
 const ARMOR = { helmet: ['###', '# #'], chestplate: ['# #', '###', '###'], leggings: ['###', '# #', '# #'], boots: ['# #', '# #'] }
 export const WORN = Object.keys(ARMOR)
@@ -55,11 +66,11 @@ recipe('stick', 4, ['P', 'P'], { P: 'planks' })
 recipe('table', 1, ['PP', 'PP'], { P: 'planks' })
 for (const [m, { of, name, level, speed, uses, more, fuel }] of Object.entries(MATTER)) for (const [kind, { hit, pace, shape }] of Object.entries(KINDS)) {
   thing(`${m}_${kind}`, `${name} ${kind}`, { max: 1, fuel, tool: { kind, level, speed, uses, pace, hit: kind === 'hoe' ? 1 : kind === 'axe' ? Math.min(9, hit + 2 * more) : hit + more } })
-  recipe(`${m}_${kind}`, 1, shape, { '#': of, '|': 'stick' })
+  if (m === 'netherite') recipe(`${m}_${kind}`, 1, ['DN'], { D: `diamond_${kind}`, N: of }); else recipe(`${m}_${kind}`, 1, shape, { '#': of, '|': 'stick' })
 }
-for (const [m, name, points, uses] of [['leather', 'Leather', [1, 3, 2, 1], [55, 80, 75, 65]], ['iron', 'Iron', [2, 6, 5, 2], [165, 240, 225, 195]], ['diamond', 'Diamond', [3, 8, 6, 3], [363, 528, 495, 429]]]) WORN.forEach((slot, i) => {
+for (const [m, name, points, uses] of [['leather', 'Leather', [1, 3, 2, 1], [55, 80, 75, 65]], ['iron', 'Iron', [2, 6, 5, 2], [165, 240, 225, 195]], ['diamond', 'Diamond', [3, 8, 6, 3], [363, 528, 495, 429]], ['golden', 'Golden', [2, 5, 3, 1], [77, 112, 105, 91]], ['netherite', 'Netherite', [3, 8, 6, 3], [407, 592, 555, 481]]]) WORN.forEach((slot, i) => {
   thing(`${m}_${slot}`, `${name} ${slot}`, { max: 1, armor: { slot: i, points: points[i], uses: uses[i] } })
-  recipe(`${m}_${slot}`, 1, ARMOR[slot], { '#': m })
+  if (m === 'netherite') recipe(`${m}_${slot}`, 1, ['DN'], { D: `diamond_${slot}`, N: m }); else recipe(`${m}_${slot}`, 1, ARMOR[slot], { '#': MATTER[m]?.of || m })
 })
 // for whoever found every station: wings, worn like a chestplate, and a rocket that is never used up
 thing('elytra', 'Elytra', { max: 1, armor: { slot: 1, points: 0 } }); thing('rocket', 'Endless rocket', { max: 1 })
@@ -87,6 +98,11 @@ recipe('fence', 3, ['P|P', 'P|P'], { P: 'planks', '|': 'stick' }); recipe('gate'
 recipe('bed', 1, ['WWW', 'PPP'], { W: 'wool', P: 'planks' }); recipe('lantern', 1, ['NNN', 'NTN', 'NNN'], { N: 'ironnugget', T: 'torch' })
 recipe('book', 1, ['PP', 'PL'], { P: 'paper', L: 'leather' }); recipe('compass', 1, [' I ', 'IRI', ' I '], { I: 'iron', R: 'redstone' }); recipe('clock', 1, [' G ', 'GRG', ' G '], { G: 'gold', R: 'redstone' }); recipe('map', 1, ['PPP', 'PCP', 'PPP'], { P: 'paper', C: 'compass' })
 recipe('goldencarrot', 1, ['NNN', 'NCN', 'NNN'], { N: 'goldnugget', C: 'carrot' }); recipe('beetrootsoup', 1, ['BBB', 'BBB', ' O '], { B: 'beetroot', O: 'bowl' })
+recipe('netherite', 1, ['SSS', 'SGG', 'GG '], { S: 'scrap', G: 'gold' }); recipe('blazepowder', 2, ['R'], { R: 'blazerod' }); recipe('magmacream', 1, ['BS'], { B: 'blazepowder', S: 'slimeball' }); recipe('bottle', 3, ['G G', ' G '], { G: 'glass' })
+for (const [id, , , , , what] of POTIONS) recipe(id, 1, ['P', 'X', 'B'], { P: 'blazepowder', X: what, B: 'waterbottle' })
+recipe('enchanter', 1, [' B ', 'DOD', 'OOO'], { B: 'book', D: 'diamond', O: 'obsidian' }); recipe('fishingrod', 1, ['  |', ' |S', '| S'], { '|': 'stick', S: 'string' }); recipe('mushroomstew', 1, ['RM', 'O '], { R: 'redmushroom', M: 'brownmushroom', O: 'bowl' })
+for (const [id, n, shape, of] of [['glowstone', 1, ['##', '##'], 'glowstonedust'], ['quartzblock', 1, ['##', '##'], 'quartz'], ['netherbricks', 1, ['##', '##'], 'netherbrick'], ['stonebricks', 4, ['##', '##'], 'stone'], ['stoneslab', 6, ['###'], 'stonebricks'], ['basalt', 4, ['##', '##'], 'cobbleddeepslate'], ['packedice', 1, ['###', '###', '###'], 'ice'], ['hay', 1, ['###', '###', '###'], 'wheat'], ['wheat', 9, ['#'], 'hay']]) recipe(id, n, shape, { '#': of })
+recipe('black', 1, ['WI'], { W: 'wool', I: 'inksac' }); recipe('mossycobblestone', 1, ['CV'], { C: 'cobblestone', V: 'vine' })
 for (const { id, n, shape } of RECIPES.filter(r => r.shape.flat().includes('cobblestone'))) RECIPES.push({ id, n, shape: shape.map(row => row.map(c => c === 'cobblestone' ? 'cobbleddeepslate' : c)) })   // the deep stone does as well
 recipe('lamp', 1, [' G ', 'GTG', ' G '], { G: 'glass', T: 'torch' })
 
@@ -101,7 +117,7 @@ export function match(grid, wide) {
 // ---- the furnace: what becomes what, and the experience in it
 export const SMELT = {
   beef: ['steak', 0.35], porkchop: ['cookedporkchop', 0.35], chicken: ['cookedchicken', 0.35], mutton: ['cookedmutton', 0.35], cod: ['cookedcod', 0.35], salmon: ['cookedsalmon', 0.35], potato: ['bakedpotato', 0.35],
-  ironore: ['iron', 0.7], goldore: ['gold', 1], diamondore: ['diamond', 1], emeraldore: ['emerald', 1], rawiron: ['iron', 0.7], rawgold: ['gold', 1], rawcopper: ['copper', 0.7], copperore: ['copper', 0.7], redstoneore: ['redstone', 0.7], lapisore: ['lapis', 0.2], clayball: ['claybrick', 0.3], wetsponge: ['sponge', 0.15], cobbleddeepslate: ['deepslate', 0.1], sand: ['glass', 0.1], cobblestone: ['stone', 0.1], log: ['charcoal', 0.15],
+  ironore: ['iron', 0.7], goldore: ['gold', 1], diamondore: ['diamond', 1], emeraldore: ['emerald', 1], rawiron: ['iron', 0.7], rawgold: ['gold', 1], rawcopper: ['copper', 0.7], copperore: ['copper', 0.7], redstoneore: ['redstone', 0.7], lapisore: ['lapis', 0.2], clayball: ['claybrick', 0.3], wetsponge: ['sponge', 0.15], cobbleddeepslate: ['deepslate', 0.1], sand: ['glass', 0.1], cobblestone: ['stone', 0.1], log: ['charcoal', 0.15], ancientdebris: ['scrap', 2], kelp: ['driedkelp', 0.1], netherrack: ['netherbrick', 0.1], quartzore: ['quartz', 0.2],
 }
 export const COOK = 10   // seconds for one
 export const newFurnace = () => ({ slots: [null, null, null], burn: 0, full: 1, cook: 0, xp: 0 })
@@ -138,6 +154,10 @@ const BREAK = {
   sandstone: { hard: 0.8, tool: 'pickaxe', need: 0, drop: drop('sandstone') }, deepslate: { hard: 3, tool: 'pickaxe', need: 0, drop: drop('cobbleddeepslate') }, cobbleddeepslate: { hard: 3.5, tool: 'pickaxe', need: 0, drop: drop('cobbleddeepslate') }, ice: { hard: 0.5, tool: 'pickaxe', drop: none },
   copper: { hard: 3, tool: 'pickaxe', need: 1, xp: [0, 1], drop: () => [{ id: 'rawcopper', n: some(2, 5) }] }, redstone: { hard: 3, tool: 'pickaxe', need: 2, xp: [1, 5], drop: () => [{ id: 'redstone', n: some(4, 5) }] }, lapis: { hard: 3, tool: 'pickaxe', need: 1, xp: [2, 5], drop: () => [{ id: 'lapis', n: some(4, 9) }] },
   ...Object.fromEntries(SOLID.map(([of, , hard, need]) => [`${of}block`, { hard, tool: 'pickaxe', need, drop: drop(`${of}block`) }])), ...Object.fromEntries(all('enderchest', { hard: 0.8, drop: drop('enderchest') })), memory: { hard: Infinity, drop: none }, portalx: { hard: Infinity, drop: none }, portalz: { hard: Infinity, drop: none },   // a portal goes with its frame
+  ...Object.fromEntries([['netherrack', 0.4], ['netherbricks', 2], ['magma', 0.5], ['quartzblock', 0.8], ['basalt', 1.25], ['mossycobblestone', 2], ['prismarine', 1.5]].map(([id, hard]) => [id, { hard, tool: 'pickaxe', need: 0, drop: drop(id) }])), quartz: { hard: 3, tool: 'pickaxe', need: 0, xp: [2, 5], drop: drop('quartz') }, ancientdebris: { hard: 30, tool: 'pickaxe', need: 3, drop: drop('ancientdebris') }, enchanter: { hard: 5, tool: 'pickaxe', need: 0, drop: drop('enchanter') }, spawner: { hard: 5, tool: 'pickaxe', need: 0, xp: [15, 40], drop: () => [{ id: 'emerald', n: 1 }] },
+  ...Object.fromEntries(['coralpink', 'coralyellow', 'coralblue', 'coralred'].map(id => [id, { hard: 1.5, tool: 'pickaxe', need: 0, drop: drop(id) }])), ...Object.fromEntries(['kelp', 'fanpink', 'fanyellow', 'seapickle'].map(id => [id, { hard: 0, drop: drop(id) }])), seagrass: { hard: 0, shear: 'seagrass', drop: () => [] },
+  soulsand: { hard: 0.5, tool: 'shovel', drop: drop('soulsand') }, mycelium: { hard: 0.6, tool: 'shovel', drop: drop('dirt') }, packedice: { hard: 0.5, tool: 'pickaxe', drop: drop('packedice') }, glowstone: { hard: 0.3, drop: () => [{ id: 'glowstonedust', n: some(2, 4) }] }, sealantern: { hard: 0.3, drop: drop('sealantern') }, hay: { hard: 0.5, tool: 'hoe', drop: drop('hay') }, canopy: { hard: 0.2, tool: 'hoe', shear: 'canopy', drop: () => Math.random() < 0.05 ? [{ id: 'sapling', n: 1 }] : [] },
+  ...Object.fromEntries([['redcap', 'redmushroom'], ['browncap', 'brownmushroom']].map(([id, what]) => [id, { hard: 0.2, tool: 'axe', shear: id, drop: () => [{ id: what, n: some(0, 2) }].filter(s => s.n) }])), capstem: { hard: 0.2, tool: 'axe', drop: drop('capstem') }, redmushroom: { hard: 0, drop: drop('redmushroom') }, brownmushroom: { hard: 0, drop: drop('brownmushroom') },
   sapling: { hard: 0, drop: drop('sapling') }, sugarcane: { hard: 0, drop: drop('sugarcane') }, deadbush: { hard: 0, shear: 'deadbush', drop: () => Math.random() < 0.67 ? [{ id: 'stick', n: some(1, 2) }] : [] }, cobweb: { hard: 4, tool: 'sword', need: 0, shear: 'cobweb', drop: drop('string') }, tallgrassa: { hard: 0, drop: () => Math.random() < 0.14 ? [{ id: 'seeds', n: 1 }] : [] }, tallgrassb: { hard: 0, drop: none },
   cactus: { hard: 0.4, drop: drop('cactus') }, sponge: { hard: 0.6, tool: 'hoe', drop: drop('sponge') }, wetsponge: { hard: 0.6, tool: 'hoe', drop: drop('wetsponge') }, pumpkin: { hard: 1, tool: 'axe', drop: drop('pumpkin') }, melon: { hard: 1, tool: 'axe', drop: () => [{ id: 'melonslice', n: some(3, 7) }] }, lantern: { hard: 3.5, tool: 'pickaxe', need: 0, drop: drop('lantern') },
   scaffold: { hard: 0.2, drop: none }, fence: { hard: 2, tool: 'axe', drop: drop('fence') }, slab: { hard: 2, tool: 'axe', drop: drop('slab') }, ...Object.fromEntries([...['gate', 'gatex', 'gateopen', 'gateopenx'].map(n => [n, { hard: 2, tool: 'axe', drop: drop('gate') }]), ...['sign', 'signx'].map(n => [n, { hard: 1, tool: 'axe', drop: drop('sign') }]), ...[0, 1, 2].flatMap(i => [['stem' + i, 'pumpkinseeds'], ['vines' + i, 'melonseeds']].map(([n, seed]) => [n, { hard: 0, drop: drop(seed) }]))]),
@@ -156,7 +176,7 @@ const fits = (rule, tool) => rule.need === undefined || (tool?.kind === rule.too
 /** Seconds to break a block with a stack in hand; Infinity for bedrock, water and the like. */
 export function breakTime(id, stack) {
   const rule = RULES[id], tool = stack && ITEMS[stack.id].tool
-  return rule ? rule.hard * (fits(rule, tool) ? 1.5 : 5) / (tool && (tool.kind === rule.tool || tool.kind === 'shears' && rule.shear) ? tool.speed : 1) : Infinity
+  return rule ? rule.hard * (fits(rule, tool) ? 1.5 : 5) / (tool && (tool.kind === rule.tool || tool.kind === 'shears' && rule.shear) ? tool.speed * (1 + 0.3 * (stack.up || 0)) : 1) : Infinity
 }
 /** What falls out of it. */
 export const loot = (id, stack) => stack?.id === 'shears' && RULES[id].shear ? [{ id: RULES[id].shear, n: 1 }] : fits(RULES[id], stack && ITEMS[stack.id].tool) ? RULES[id].drop() : []
@@ -172,13 +192,15 @@ export function stow(slots, stack, where = slots.keys()) {
 }
 /** One more use of a tool or a piece of armour in slots[i]. Returns true if that broke it. */
 export function wear(slots, i, by = 1) {
-  const s = slots[i], it = s && ITEMS[s.id], uses = (it?.tool || it?.armor || it?.shield || it?.bow || it?.lighter)?.uses
-  if (!uses) return false
+  const s = slots[i], it = s && ITEMS[s.id], uses = s && usesOf(s)
+  if (!uses || s.up && Math.random() < s.up / (s.up + 1)) return false
   s.wear = (s.wear || 0) + by
   if (s.wear < uses) return false
   slots[i] = null
   return true
 }
-export const usesOf = s => { const it = ITEMS[s.id]; return (it.tool || it.armor || it.shield || it.bow || it.lighter)?.uses }
+export const usesOf = s => { const it = ITEMS[s.id]; return (it.tool || it.armor || it.shield || it.bow || it.lighter || it.rod)?.uses }
+/** How far a thing is enchanted: stack.up, 1 to 3. Tools dig faster and hit harder, armour holds off more, and all of it lasts longer. */
+export const ROMAN = ['', ' I', ' II', ' III'], charms = s => { const it = s && ITEMS[s.id]; return !!(it && (it.tool || it.armor || it.bow || it.shield || it.rod)) }
 /** Experience needed to get from a level to the next. */
 export const levelCost = l => l < 16 ? 2 * l + 7 : l < 31 ? 5 * l - 38 : 9 * l - 158

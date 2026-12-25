@@ -106,8 +106,8 @@ function fill(list, rows, empty) {
 }
 function show(d) {
   state = d
-  const { time, days, raining, reset, creatures } = d.world, m = Math.floor((time * 24 + 6) % 24 * 60), left = Math.ceil(reset / 60e3), two = n => String(n).padStart(2, '0')
-  $('world').replaceChildren(make('b', { textContent: `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}` }), `. ${creatures} creatures. New island in ${Math.floor(left / 60)}h ${left % 60}m.`)
+  const { time, days, raining, creatures } = d.world, m = Math.floor((time * 24 + 6) % 24 * 60), two = n => String(n).padStart(2, '0')
+  $('world').replaceChildren(make('b', { textContent: `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}` }), `. ${creatures} creatures.`)
   $('count').textContent = !d.here.length ? 'Nobody here' : d.here.length === 1 ? '1 player' : `${d.here.length} players`
   for (const [i, b] of [...$('sky').children].entries()) b.ariaPressed = raining === !i
   fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Whoever comes in shows up here and on the map.')
@@ -157,7 +157,7 @@ for (const s of document.querySelectorAll('select')) s.onchange = async () => { 
 $('mend').onclick = () => act('mend')
 $('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.', false) }
 for (const [row, ...all] of [['time', ['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night']], ['sky', ['Rain', '/weather rain'], ['Clear', '/weather clear']]]) $(row).append(...all.map(([text, command]) => button(text, () => run(command))))
-$('renew').onclick = async () => { if (confirm('Make the island new? Everything people built or put into chests on it is gone. What they carry stays.') && await act('renew')) { note('The island is new.', false); chart().catch(() => {}) } }
+$('renew').onclick = async () => { if (confirm('Make the first island new? Everything people built or put into chests on it is gone. The other islands and what they carry stay.') && await act('renew')) { note('The first island is new.', false); chart().catch(() => {}) } }
 $('swap').onclick = () => act('sounds', { wiki: !state.wiki })
 $('type').onsubmit = e => { e.preventDefault(); const t = e.target.text; run(t.value.trim()); t.value = '' }
 const seen = (list, text) => { found = list; missing = text; $('found').key = ''; show(state) }

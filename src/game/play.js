@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, SEEN, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
-import { ITEMS, breakTime } from '../world/items.js'
+import { ITEMS, ROMAN, breakTime } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -76,7 +76,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], crew: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], crew: [], stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -117,11 +117,11 @@ export function createPlayer(world, canvas, camera, from) {
       if (!asking) game.draft.kind = game.draft.pass = ''
       crowd.clear(); ships.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
       gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
-      Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
+      Object.assign(game, { name: h.name, found: new Set(h.found) })
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
       const { blocks } = world.land, want = plain.slice(), cells = []
-      for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
+      for (let i = 0, c = 0; i < h.cells.length; i += 2) want[c += h.cells[i]] = h.cells[i + 1]
       for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
       if (cells.length) world.set(cells)
       soar = null
@@ -418,7 +418,7 @@ export function createPlayer(world, canvas, camera, from) {
     let far = REACH
     walk(head.toArray(), aim.toArray(), REACH, (x, y, z, face) => {
       const id = world.get(x, y, z)
-      if (!id || LEVEL[id] >= 0 || HEAT[id] >= 0 || y < 0 || x < 0 || z < 0 || x >= W || z >= W) return false
+      if (!id || LEVEL[id] >= 0 && !BLOCKS[id].wet || HEAT[id] >= 0 || y < 0 || x < 0 || z < 0 || x >= W || z >= W) return false
       const hit = face && rayBlock(world, head, aim, x, y, z)
       if (!hit || hit[0] > REACH) return false   // it goes past a post, over a slab
       target = { x, y, z, id, face: hit[1] || face }
@@ -456,15 +456,15 @@ export function createPlayer(world, canvas, camera, from) {
     if (now !== stage) { stage = now; if (now) world.burst(target.x, target.y, target.z, target.id, 3) }
     if (mined < 1) return
     const { id, x, y, z } = target
-    world.set([[x, y, z, ID.air]])   // at once; the world says so a blink later, or puts it back
+    world.set([[x, y, z, BLOCKS[id].wet ? ID.water : ID.air]])   // at once; the world says so a blink later, or puts it back
     world.burst(x, y, z, id, 26); sfx.block(id, 0.8, 'break')
     act('dig', x, y, z)
     if (time) again = 0.12; else if (life.god) again = 0.25
     mined = 0; stage = -1; target = null; mineKey = ''
   }
-  const OPENS = /^(Table|Chest|EnderChest|Furnace|Lit|Door|Gate|Trapdoor|Bed|Sign|Memory)(?!rock)/
+  const OPENS = /^(Table|Chest|EnderChest|Furnace|Lit|Door|Gate|Trapdoor|Bed|Sign|Memory|Enchanter)(?!rock)/
   /** Whether what we hold, or our bare hand, means something to a creature. */
-  const minds = (m, id) => !!(m.name === 'boat' || m.tale || m.job || id && m.kind?.food?.includes(id) || id === 'shears' && m.name === 'sheep' || id === 'bucket' && m.name === 'cow' || id === 'iron' && m.name === 'golem')
+  const minds = (m, id) => !!(m.name === 'boat' || m.tale || m.job || id && m.kind?.food?.includes(id) || id === 'shears' && m.name === 'sheep' || id === 'bucket' && /^(cow|mooshroom)$/.test(m.name) || id === 'bowl' && m.name === 'mooshroom' || id === 'iron' && m.name === 'golem')
   /** Right click. first: just pressed, not held on. */
   /** Opens the station we point at. */
   const read = () => { const at = !prey && relics.aimed(head, aim); if (at) { swing = 1; act('use', at, 1, 0) } return !!at }
@@ -505,13 +505,13 @@ export function createPlayer(world, canvas, camera, from) {
     const { id } = slots[i], it = ITEMS[id], done = () => { swing = 1; act('use', spotOf(target), +first, +!!keys.sneak); return true }
     if (it.shield) { guard = true; act('start', i); return true }
     if (it.bow) { if (first && !life.god && !slots.slice(0, 36).some(s => s?.id === 'arrow') && slots[SECOND]?.id !== 'arrow') return false; if (!pull) { pull = 0.001; act('start', i) } return true }
-    if (it.eat && !(it.crop && target?.id === ID.farmland)) { if (life.food >= 20 && !it.cures && !it.effects?.some(e => e[0] === 'regeneration')) return false; if (!chew) { chew = 0.001; bite = i; act('start', i) } return true }
+    if (it.eat && !(it.crop && target?.id === ID.farmland)) { if (life.food >= 20 && !it.cures && !it.drink && !it.effects?.some(e => e[0] === 'regeneration')) return false; if (!chew) { chew = 0.001; bite = i; act('start', i) } return true }
     if (it.crop) return target?.id === ID.farmland && !world.get(target.x, target.y + 1, target.z) && done()
     if (!first && !it.block) return false
     if (id === 'compass' || id === 'clock') { swing = 1; tell(id); return true }
     if (id === 'guide') { go('guide'); return true }
     if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
-    if (id === 'boat') return done()
+    if (id === 'boat' || id === 'bottle' || id === 'fishingrod') return done()
     if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
     if (id === 'rocket') { if (!wings) { say('Jump, then jump again in the air to fly'); return false } if (burn > 0.6) return false; burn = 1.2; return done() }
     if (it.armor) return !slots[36 + it.armor.slot] && done()
@@ -579,7 +579,7 @@ export function createPlayer(world, canvas, camera, from) {
     boxes.forEach((b, i) => paint(b, slots[i === 9 ? SECOND : i]))
     boxes[9].hidden = !slots[SECOND]
     const s = slots[slot], id = s ? `${slot}${s.id}` : ''
-    if (id !== named) { named = id; say(s ? ITEMS[s.id].name : '') }
+    if (id !== named) { named = id; say(s ? ITEMS[s.id].name + ROMAN[s.up || 0] : '') }
   }
   function toss(whole) {
     const s = slots[slot]

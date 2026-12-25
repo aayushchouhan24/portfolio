@@ -66,7 +66,7 @@ export function createCrowd(game) {
       if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3] }
     else if (t === 'o') e.n = row[2]
-    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8]; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
+    else { e.v.set(row[5], row[6], row[7]); e.pearl = row[8] === 1; e.fire = row[8] === 2; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
   }
   return {
     people,

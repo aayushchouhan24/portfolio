@@ -2,12 +2,13 @@
 import { SEA, SIGN, SPAWN } from './spot.js'
 import { settle } from './places.js'
 import { sight } from './sight.js'
-import { WIDE, hash, island, kindOf, noise, rough, smooth } from './island.js'
+import { CRATER, MAIN, WIDE, hash, island, isleOf, kindOf, mainland, noise, rough, smooth } from './island.js'
+import { groundOf, wilds } from './isles.js'
 
 export const W = WIDE, H = 64, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
 export const SUN = [-0.5, 0.7, 0.5].map(v => v / Math.hypot(0.5, 0.7, 0.5))
 
-export const TILE = Object.fromEntries('grassTop grassSide dirt stone cobble sand logSide logTop leaves planks brick glass lamp water snow snowSide coal gold bedrock weed poppy dandelion crack0 crack1 crack2 crack3 iron tableTop tableSide torch campfire farmland sprout wheat1 wheat2 wheat3 carrots3 potatoes3 lava wool furnaceTop furnaceSide furnaceFront furnaceLit chestTop chestSide chestFront ladder diamond emerald obsidian gravel tntTop tntSide doorLow doorHigh fire bookshelf clay sandstone sandstoneTop ice sapling copper redstone lapis deepslate cobbledDeep grassLow grassHigh cactusSide cactusTop cane vine deadbush cobweb sponge wetsponge pumpkinSide pumpkinTop melonSide melonTop stem1 stem2 beets3 lantern blanket ironBlock goldBlock diamondBlock emeraldBlock redstoneBlock lapisBlock copperBlock coalBlock rawIronBlock rawCopperBlock rawGoldBlock portal enderTop enderSide enderFront memory memoryTop lilac purple red orange yellow lime blue cyan black gray skinny brown pink cherry needles stonebricks neon neonpink scaffoldTop scaffoldSide'.split(' ').map((n, i) => [n, i]))
+export const TILE = Object.fromEntries('grassTop grassSide dirt stone cobble sand logSide logTop leaves planks brick glass lamp water snow snowSide coal gold bedrock weed poppy dandelion crack0 crack1 crack2 crack3 iron tableTop tableSide torch campfire farmland sprout wheat1 wheat2 wheat3 carrots3 potatoes3 lava wool furnaceTop furnaceSide furnaceFront furnaceLit chestTop chestSide chestFront ladder diamond emerald obsidian gravel tntTop tntSide doorLow doorHigh fire bookshelf clay sandstone sandstoneTop ice sapling copper redstone lapis deepslate cobbledDeep grassLow grassHigh cactusSide cactusTop cane vine deadbush cobweb sponge wetsponge pumpkinSide pumpkinTop melonSide melonTop stem1 stem2 beets3 lantern blanket ironBlock goldBlock diamondBlock emeraldBlock redstoneBlock lapisBlock copperBlock coalBlock rawIronBlock rawCopperBlock rawGoldBlock portal enderTop enderSide enderFront memory memoryTop lilac purple red orange yellow lime blue cyan black gray skinny brown pink cherry needles stonebricks neon neonpink scaffoldTop scaffoldSide netherrack netherBricks soulSand magma glowstone quartz quartzBlock ancientDebris basalt packedIce mossyCobblestone mycelium myceliumSide redCap brownCap capStem prismarine seaLantern spawner netheriteBlock hayTop haySide canopy redMushroom brownMushroom enchanterTop enchanterSide kelp seagrass coralPink coralYellow coralBlue coralRed fanPink fanYellow seaPickle'.split(' ').map((n, i) => [n, i]))
 /** The sides a block can look to, as numbers into SIDES. Blocks with a front come four times, one for each. */
 export const FACING = [0, 1, 4, 5]
 const turned = (name, tiles, front, more) => FACING.map((face, i) => ({ name: name + (i || ''), tiles, front, face, ...more }))
@@ -89,14 +90,19 @@ export const BLOCKS = [
 export const FAKES = [['IronBlock', 'Fake iron'], ['GoldBlock', 'Fake gold'], ['DiamondBlock', 'Fake diamond'], ['EmeraldBlock', 'Fake emerald'], ['RedstoneBlock', 'Fake redstone'], ['LapisBlock', 'Fake lapis lazuli'], ['CopperBlock', 'Fake copper'], ['CoalBlock', 'Fake coal'], ['RawIronBlock', 'Fake raw iron'], ['RawCopperBlock', 'Fake raw copper'], ['RawGoldBlock', 'Fake raw gold'], ['Obsidian', 'Fake obsidian']]
 for (const [name] of FAKES) BLOCKS.push({ ...BLOCKS.find(b => b.name === name), name: 'Fake' + name })   // new blocks go to the end: a kept world knows them by number
 BLOCKS.push(cut('Scaffold', ['scaffoldTop', 'scaffoldSide'], [[0, 14, 0, 16, 16, 16], ...[[0, 0], [14, 0], [0, 14], [14, 14]].map(([x, z]) => [x, 0, z, x + 2, 14, z + 2]), [2, 8, 0, 14, 10, 1], [2, 8, 15, 14, 10, 16], [0, 8, 2, 1, 10, 14], [15, 8, 2, 16, 10, 14]]))   // the copper golems stand on it: repair.js
+BLOCKS.push(...[['Netherrack'], ['NetherBricks'], ['SoulSand'], ['Magma', { glow: 6 }], ['Glowstone', { glow: 15 }], ['Quartz'], ['QuartzBlock'], ['AncientDebris'], ['Basalt'], ['PackedIce'], ['MossyCobblestone'], ['Mycelium', {}, ['mycelium', 'myceliumSide', 'dirt']], ['RedCap'], ['BrownCap'], ['CapStem'], ['Prismarine'], ['SeaLantern', { glow: 15 }], ['Spawner', { see: true, glow: 3 }], ['NetheriteBlock'], ['Hay', {}, ['hayTop', 'haySide']], ['Canopy', { see: true }],
+  ['RedMushroom', { see: true, soft: true, plant: true }], ['BrownMushroom', { see: true, soft: true, plant: true, glow: 1 }]].map(([name, more, tiles = [name[0].toLowerCase() + name.slice(1)]]) => ({ name, tiles, ...more })),
+  cut('Enchanter', ['enchanterTop', 'enchanterSide', 'obsidian'], [[0, 0, 0, 16, 12, 16]], { glow: 7 }))   // what the other islands are made of
+const SUNK = { see: true, soft: true, plant: true, wet: true }   // wet: it stands in water, and is water to whoever swims
+BLOCKS.push(...[['Kelp', SUNK], ['Seagrass', SUNK], ['CoralPink'], ['CoralYellow'], ['CoralBlue'], ['CoralRed'], ['FanPink', SUNK], ['FanYellow', SUNK], ['SeaPickle', { ...SUNK, glow: 9 }]].map(([name, more]) => ({ name, tiles: [name[0].toLowerCase() + name.slice(1)], ...more })))
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b.name.toLowerCase(), i]))
 const FAKE = new Map(FAKES.map(([name]) => [ID[name.toLowerCase()], ID['fake' + name.toLowerCase()]]))
 export const AIR = ID.air
 const { water: WATER, bedrock: BEDROCK } = ID
 /** What grows on trees: light falls through it, dimmed. */
-export const LEAFY = Uint8Array.from(BLOCKS, b => +/^(Leaves|Cherry|Needles)$/.test(b.name))
+export const LEAFY = Uint8Array.from(BLOCKS, b => +/^(Leaves|Cherry|Needles|Canopy)$/.test(b.name))
 /** Water by block: 0 a source, 1 to 7 steps from it, 8 falling, -1 no water. */
-export const LEVEL = Int8Array.from(BLOCKS, b => b.name === 'Water' ? 0 : b.name === 'Falls' ? 8 : /^Flow/.test(b.name) ? +b.name[4] : -1)
+export const LEVEL = Int8Array.from(BLOCKS, b => b.name === 'Water' || b.wet ? 0 : b.name === 'Falls' ? 8 : /^Flow/.test(b.name) ? +b.name[4] : -1)
 /** The same for lava, and for either of them. */
 export const HEAT = Int8Array.from(BLOCKS, b => b.name === 'Lava' ? 0 : b.name === 'LavaFalls' ? 8 : /^Lava\d/.test(b.name) ? +b.name[4] : -1)
 const FLUID = Uint8Array.from(BLOCKS, (_, i) => LEVEL[i] >= 0 ? 1 : HEAT[i] >= 0 ? 2 : 0)
@@ -144,13 +150,17 @@ export function tree(x, y0, z, trunk) {
   for (let y = 0; y < trunk; y++) cells.push([x, y0 + y, z, ID.log])
   return cells
 }
-/** The other trees: 'pine', a cone; 'blossom', a wide pink crown; 'palm', a bent trunk with a star on top. */
+/** The other trees: 'jungle', a thick trunk with two crowns; 'pine', a cone; 'blossom', a wide pink crown; 'palm', a bent trunk with a star on top. */
 export function grove(kind, x, y0, z) {
   const cells = [], r = hash(x, 21, z), put = (i, y, k, id) => cells.push([x + i, y0 + y, z + k, id])
   if (kind === 'pine') {
     const high = 8 + floor(r * 5)
     for (let y = 2; y <= high; y++) { const w = y === high ? 0 : min(3, ((high - y) * 0.42 + 0.4) * ((high - y) % 2 ? 1 : 0.62)); for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) if (hypot(i, k) <= w + 0.35) put(i, y, k, ID.needles) }
     for (let y = 0; y < high; y++) put(0, y, 0, ID.log)
+  } else if (kind === 'jungle') {
+    const high = 8 + floor(r * r * 9), big = high > 11
+    for (const [y0, wide] of [[high, big ? 4 : 3], ...(big ? [[high - 5, 2.6]] : [])]) for (let y = -1; y <= 1; y++) for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) if (hypot(i, k) <= wide - max(0, y) * 1.4 - 0.4 * hash(x + i, y, z + k)) put(i, y0 + y, k, ID.canopy)
+    for (let y = 0; y < high; y++) { put(0, y, 0, ID.log); if (big) { put(1, y, 0, ID.log); put(0, y, 1, ID.log); put(1, y, 1, ID.log) } }
   } else if (kind === 'blossom') {
     const high = 5 + floor(r * 2)
     for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) for (let y = -2; y <= 2; y++) if ((i * i + k * k) / 15 + (y + (hypot(i, k) > 3 ? 1 : 0)) ** 2 / 4.6 + hash(x + i, y, z + k) * 0.3 < 1.12) put(i, high + y, k, ID.cherry)
@@ -166,18 +176,26 @@ export function grove(kind, x, y0, z) {
 }
 
 
-export const ORES = new Set([ID.coal, ID.iron, ID.gold, ID.diamond, ID.emerald, ID.copper, ID.redstone, ID.lapis])
+const BARE = new Set(['ember', 'dunes', 'shroom', 'sea'])   // no trees
+export const ORES = new Set([ID.coal, ID.iron, ID.gold, ID.diamond, ID.emerald, ID.copper, ID.redstone, ID.lapis, ID.quartz, ID.ancientdebris])
 /**
  * Where ore lies: a map from cell to block. The numbers in `salt` are the server's secret, so nobody can work out from the page what is under their feet.
  * blocks: an island without ore; only its own stone turns to ore.
  */
 export function scatter(blocks, [a, b, c]) {
-  const ores = new Map()
+  const ores = new Map(); isles ||= Array.from({ length: W * W }, (_, i) => isleOf(i % W, floor(i / W)))
   for (let i = W * W; i < W * W * 46; i++) {
+    if (!blocks[i] || isles[i % LAYER] === 'sea') continue
     const deep = blocks[i] === ID.deepslate
-    if (!deep && blocks[i] !== ID.stone) continue
+    const hell = blocks[i] === ID.netherrack
+    if (!deep && !hell && blocks[i] !== ID.stone) continue
     const x = i % W, z = floor(i / W) % W, y = floor(i / W / W), r = hash((x >> 1) ^ a, (y >> 1) ^ b, (z >> 1) ^ c)
     if (hash(x ^ c, y ^ a, z ^ b) > 0.7) continue
+    if (hell) { if (r < 0.03) ores.set(i, ID.quartz); else if (r > 0.98) ores.set(i, ID.gold); continue }
+    if (!mainland(x, z)) {   // each island has something the others have less of, and all of them more than the first
+      const kind = isles[i % LAYER], id = kind === 'ember' && y < 14 && r > 0.6 && r < 0.606 ? ID.ancientdebris : kind === 'frost' && (r > 0.8 && r < 0.812 ? ID.emerald : r > 0.55 && r < 0.565 && y < 30 ? ID.lapis : y < 14 && r > 0.7 && r < 0.706 && ID.diamond) || kind === 'jungle' && (r > 0.98 && y < 30 ? ID.gold : r > 0.2 && r < 0.222 && y < 20 ? ID.redstone : y < 14 && r > 0.7 && r < 0.706 && ID.diamond) || kind === 'dunes' && r > 0.97 && y < 26 && ID.gold || kind === 'ember' && y < 14 && r > 0.7 && r < 0.708 && ID.diamond
+      if (id) { ores.set(i, id); continue }
+    }
     let id = r < 0.022 ? ID.coal : r > 0.45 && r < 0.475 ? ID.iron : r > 0.99 && y < 26 ? ID.gold : r > 0.7 && r < 0.7035 && y < 14 ? ID.diamond : r > 0.8 && r < 0.808 && y > 28 ? ID.emerald : r > 0.3 && r < 0.318 && y > 10 ? ID.copper : r > 0.2 && r < 0.216 && y < 16 ? ID.redstone : r > 0.55 && r < 0.558 && y < 26 ? ID.lapis : 0
     if (!id && x > 113 && x < 146 && z > 43 && z < 72 && y < 18 && r > 0.6 && r < 0.69 && AROUND.some(([i, j, k]) => blocks[at(x + i, y + j, z + k)] === AIR)) id = r < 0.63 ? ID.diamond : r < 0.65 ? ID.gold : ID.iron   // riches in the walls of the hall
     if (id) ores.set(i, id)
@@ -185,6 +203,7 @@ export function scatter(blocks, [a, b, c]) {
   return ores
 }
 
+let isles = null   // which island each column belongs to
 /** Which cells people built, not nature: 1 for each. Filled by generate. */
 export let built = null
 const WILD = /^(air|grass|dirt|sand|water|lava|cobweb|obsidian|fire)$/   // what the builders also lay down, but nobody would miss
@@ -197,10 +216,13 @@ export function generate() {
   const top = (x, z) => tall[min(W - 1, max(0, x)) + min(W - 1, max(0, z)) * W]
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
     const h = top(x, z), steep = max(abs(top(x - 1, z) - top(x + 1, z)), abs(top(x, z - 1) - top(x, z + 1))) > 3, snow = h > 43 + 5 * hash(x, 7, z), beach = h <= SEA + 1 || kinds[x + z * W] === 'desert', clay = h < SEA && h > SEA - 7 && rough(x + 200, z, 11) > 0.6, ice = snow && rough(x, z + 90, 8) > 0.62
-    for (let y = 0; y <= max(h, SEA); y++) {
+    const kind = kinds[x + z * W], own = !mainland(x, z), lake = kind === 'ember' && hypot(x - CRATER.x, z - CRATER.z) < CRATER.r + 2
+    if (kind === 'sea') { for (let y = 0, c = at(x, 0, z); y <= max(h, SEA); y++, c += LAYER) blocks[c] = y > h ? WATER : y ? groundOf({ x, y, z, h, kind, rough, hash, ID }) : BEDROCK; continue }
+    for (let y = 0; y <= max(h, SEA, lake ? CRATER.y : 0); y++) {
       let b = AIR
-      if (y > h) b = WATER
+      if (y > h) b = lake && y > SEA ? ID.lava : kind === 'frost' && y === SEA && rough(x, z, 13) > 0.5 ? ID.ice : WATER
       else if (y === 0) b = BEDROCK
+      else if (own) b = groundOf({ x, y, z, h, kind, rough, hash, ID })
       else if (y > h - 4 && !(steep && h > SEA + 5)) b = beach ? (clay ? ID.clay : ID.sand) : y < h ? (h > 38 ? ID.stone : ID.dirt) : snow ? (ice ? ID.ice : ID.snow) : ID.grass
       else {
         b = ID.stone
@@ -217,8 +239,10 @@ export function generate() {
       blocks[at(x, y, z)] = b
     }
   }
-  settle({ get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (id !== ID.obsidian || y > SEA) id = FAKE.get(id) ?? id; if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID })
-  for (let i = 0; i < W * W * 13; i++) if (blocks[i] === ID.stone && floor(i / W / W) < 8 + hash(i % W, 11, i) * 4) blocks[i] = ID.deepslate   // the deep
+  const hands = { get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (id !== ID.obsidian || y > SEA) id = FAKE.get(id) ?? id; if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID }
+  settle(hands)
+  wilds(hands)
+  for (let i = 0; i < W * W * 13; i++) if (blocks[i] === ID.stone) { const x = i % W, y = floor(i / W / W), z = floor(i / W) % W; if (y < 8 + hash(x, 11, x < MAIN && z < MAIN ? x + z * MAIN + y * MAIN * MAIN : i) * 4) blocks[i] = ID.deepslate }   // the deep. The first island is numbered as it was when it was all there was
   /** How much room there is around: 0 on the road or on level ground. */
   const clear = (x, z) => min(road[x + z * W] - 3, pad[x + z * W], x > SIGN.x - 8 && x < SIGN.x + SIGN.w + 4 && z > SIGN.z - 5 && z < SPAWN[2] + 9 ? 0 : 99)
   for (let x = SIGN.x - 1; x <= SIGN.x + SIGN.w; x++) {
@@ -228,16 +252,30 @@ export function generate() {
   for (let gz = 0; gz < W; gz += 6) for (let gx = 0; gx < W; gx += 6) {
     const x = gx + floor(hash(gx, 1, gz) * 6), z = gz + floor(hash(gx, 2, gz) * 6)
     const kind = kinds[x + z * W], thick = smooth(0.42, 0.62, rough(x, z, 30))
-    if (x < 6 || z < 6 || x > W - 7 || z > W - 7 || clear(x, z) < (kind === 'blossom' ? 1.5 : 3.5) || kind === 'desert' || hash(gx, 3, gz) > (kind === 'blossom' ? 0.75 : kind === 'pine' ? 0.1 + 0.7 * thick : kind === 'palm' ? 0.22 : 0.03 + 0.65 * thick)) continue
+    if (x < 6 || z < 6 || x > W - 7 || z > W - 7 || clear(x, z) < (kind === 'blossom' ? 1.5 : 3.5) || kind === 'desert' || BARE.has(kind) || hash(gx, 3, gz) > (kind === 'jungle' ? 0.86 : kind === 'frost' ? 0.05 + 0.4 * thick : kind === 'blossom' ? 0.75 : kind === 'pine' ? 0.1 + 0.7 * thick : kind === 'palm' ? 0.22 : kind === 'plain' ? 0.06 : 0.03 + 0.65 * thick)) continue
     const h = top(x, z), trunk = 4 + floor(hash(gx, 4, gz) * 3)
-    if (![ID.grass, kind === 'palm' && ID.sand].includes(blocks[at(x, h, z)]) || h > 44 || blocks[at(x, h + 1, z)]) continue
-    for (const [i, y, k, id] of kind === 'oak' ? tree(x, h + 1, z, trunk) : grove(kind, x, h + 1, z)) if (inside(i, y, k) && (id === ID.log || !blocks[at(i, y, k)])) blocks[at(i, y, k)] = id
+    if (![ID.grass, kind === 'palm' && ID.sand, kind === 'frost' && ID.snow].includes(blocks[at(x, h, z)]) || h > 44 || blocks[at(x, h + 1, z)]) continue
+    for (const [i, y, k, id] of kind === 'oak' || kind === 'plain' ? tree(x, h + 1, z, trunk) : grove(kind === 'frost' ? 'pine' : kind, x, h + 1, z)) if (inside(i, y, k) && (id === ID.log || !blocks[at(i, y, k)])) blocks[at(i, y, k)] = id
     if (kind === 'palm') continue
-    if (kind === 'oak' && hash(gx, 6, gz) > 0.75) FACING.forEach((side, i) => { const [a, , c] = SIDES[side].n; if (hash(x + a, 8, z + c) > 0.4) for (let y = h + 2; y < h + trunk - 1; y++) if (!blocks[at(x + a, y, z + c)]) blocks[at(x + a, y, z + c)] = ID.vine + i })
+    if (kind === 'oak' && hash(gx, 6, gz) > 0.75 || kind === 'jungle') FACING.forEach((side, i) => { const [a, , c] = SIDES[side].n; if (hash(x + a, 8, z + c) > 0.4) for (let y = h + 2; y < h + trunk - 1; y++) if (!blocks[at(x + a, y, z + c)]) blocks[at(x + a, y, z + c)] = ID.vine + i })
     blocks[at(x, h, z)] = ID.dirt
   }
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
     const h = top(x, z), c = at(x, h + 1, z), r = hash(x, 5, z)
+    const wild = kinds[x + z * W]
+    if (h < SEA - 4 && blocks[c] === WATER && !BLOCKS[blocks[at(x, h, z)]].soft) {   // what grows under water: reefs where it is warm and not too deep, woods of kelp, meadows of grass
+      const cold = wild === 'frost' || wild === 'ember', reef = !cold && h > 8 && rough(x + 80, z + 500, 20) > 0.62, kelp = rough(x + 300, z, 16) > 0.6
+      if (reef && r < 0.62) {
+        const id = ID.coralpink + floor(rough(x + 9, z + 9, 5) * 7.99) % 4, high = r < 0.12 ? 3 : r < 0.3 ? 2 : r < 0.5 ? 1 : 0
+        for (let y = 1; y <= high && h + y < SEA - 1; y++) if (blocks[at(x, h + y, z)] === WATER) blocks[at(x, h + y, z)] = id
+        const on = at(x, h + high + 1, z); if (h + high + 1 < SEA && blocks[on] === WATER) blocks[on] = r % 0.03 < 0.004 ? ID.seapickle : r % 0.02 < 0.01 ? ID.fanpink : ID.fanyellow
+      } else if (kelp && r < 0.3) for (let y = h + 1, to = min(SEA - 1, h + 3 + floor(hash(x, 15, z) * 9)); y <= to && blocks[at(x, y, z)] === WATER; y++) blocks[at(x, y, z)] = ID.kelp
+      else if (wild !== 'ember' && r > (rough(x, z + 60, 12) > 0.5 ? 0.72 : 0.96)) blocks[c] = ID.seagrass
+      continue
+    }
+    if (wild === 'sea' || wild === 'ember') continue
+    if (wild === 'shroom') { if (blocks[at(x, h, z)] === ID.mycelium && !blocks[c] && r < 0.05) blocks[c] = r < 0.02 ? ID.redmushroom : ID.brownmushroom; continue }
+    if (wild === 'frost') { if (!blocks[c] && blocks[at(x, h, z)] === ID.dirt) blocks[c] = ID.snowlayer; continue }
     if (blocks[c] || road[x + z * W] < 3 || x >= SIGN.x && x < SIGN.x + SIGN.w && z >= SIGN.z && z < SIGN.z + 3 || pad[x + z * W] < 0 && kinds[x + z * W] !== 'blossom') continue
     const on = blocks[at(x, h, z)], near = FACING.map(side => SIDES[side].n).filter(([i, , k]) => inside(x + i, h, z + k)), shore = near.some(([i, , k]) => blocks[at(x + i, h, z + k)] === WATER)
     if (shore && (on === ID.grass || on === ID.sand) && rough(x + 40, z, 7) > 0.68 && r < 0.5) { for (let y = 0; y < 2 + floor(r * 3); y++) blocks[at(x, h + 1 + y, z)] = ID.sugarcane; continue }
@@ -251,14 +289,14 @@ export function generate() {
     if (r > 0.13 && r < 0.14 && !blocks[c + W * W]) { blocks[c] = ID.tallgrassa; blocks[c + W * W] = ID.tallgrassb; continue }
     if (r > 0.2 && r < 0.26 && rough(x, z + 700, 9) > 0.62) { blocks[c] = rough(x + 90, z, 30) > 0.5 ? ID.pumpkin : ID.melon; continue }
     const flowers = rough(x + 60, z + 20, 12) > 0.62 ? 0.12 : 0.004   // they stand in patches
-    if (r < 0.07) blocks[c] = ID.weed; else if (r > 1 - flowers / 2) blocks[c] = ID.poppy; else if (r > 1 - flowers) blocks[c] = ID.dandelion
+    if (r < (wild === 'jungle' ? 0.3 : 0.07)) blocks[c] = ID.weed; else if (r > 1 - flowers / 2) blocks[c] = ID.poppy; else if (r > 1 - flowers) blocks[c] = ID.dandelion
   }
   return blocks
 }
 
 // ---- light: 15 in the open, one less with every step into the dark; lamps the same, in a channel of their own
 const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-const passes = b => FLUID[b] || LEAFY[b] ? 2 : 1
+const PASS = Uint8Array.from(BLOCKS, (_, b) => FLUID[b] || LEAFY[b] ? 2 : 1), LAYER = W * W
 /** Works out sky and lamp light afresh between the columns x0..x1, z0..z1, from what is in there and what shines in from outside. */
 export function relight({ blocks, sky, lamp }, x0 = 0, z0 = 0, x1 = W - 1, z1 = W - 1) {
   const spread = (light, queue) => {
@@ -269,30 +307,22 @@ export function relight({ blocks, sky, lamp }, x0 = 0, z0 = 0, x1 = W - 1, z1 = 
         const a = x + i, b = y + j, d = z + k
         if (a < x0 || a > x1 || d < z0 || d > z1 || b < 0 || b >= H) continue
         const to = at(a, b, d), id = blocks[to]
-        if (SEE[id] && light[to] < l - passes(id)) { light[to] = l - passes(id); queue.push(to) }
+        if (SEE[id] && light[to] < l - PASS[id]) { light[to] = l - PASS[id]; queue.push(to) }
       }
     }
   }
-  const down = [], glow = [], wide = x1 - x0 + 1, open = new Uint8Array(wide * (z1 - z0 + 1))   // open: how far down each column is in full light
-  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-    let l = 15, full = 0
-    for (let y = H - 1; y >= 0; y--) {
-      const c = at(x, y, z), id = blocks[c]
-      if (!SEE[id]) l = 0; else if (passes(id) > 1) l = max(0, l - 2)
-      if (l < 15 && !full) full = y + 1
-      sky[c] = l
-      lamp[c] = GLOW[id]
-      if (GLOW[id]) glow.push(c)
-      if (l && l < 15) down.push(c)
-    }
-    open[x - x0 + (z - z0) * wide] = full
+  const down = [], glow = [], wide = x1 - x0 + 1, from = new Uint8Array(wide * (z1 - z0 + 1)).fill(15)   // from: what comes down each column so far
+  let roof = 0   // above it all is in full light
+  for (let y = H - 1; y >= 0; y--) for (let z = z0, k = 0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++, k++) {
+    const id = blocks[c]
+    if (id) { if (!SEE[id]) from[k] = 0; else if (PASS[id] > 1) from[k] = max(0, from[k] - 2); if (!roof && from[k] < 15) roof = y; if (GLOW[id]) glow.push(c) }
+    sky[c] = from[k]; lamp[c] = GLOW[id]
   }
-  // full light only matters where a neighbour is not in full light itself
-  for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-    const own = open[x - x0 + (z - z0) * wide]
-    let high = own + 1
-    for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + i >= x0 && x + i <= x1 && z + k >= z0 && z + k <= z1) high = max(high, open[x + i - x0 + (z + k - z0) * wide])
-    for (let y = own; y < min(H, high); y++) down.push(at(x, y, z))
+  // only where a neighbour gets more from it than it has: the open sea is no work
+  const gains = (n, l) => SEE[blocks[n]] && sky[n] < l - PASS[blocks[n]]
+  for (let y = 0; y <= min(H - 1, roof + 1); y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++) {
+    const l = sky[c]
+    if (l > 1 && (x < x1 && gains(c + 1, l) || x > x0 && gains(c - 1, l) || z < z1 && gains(c + W, l) || z > z0 && gains(c - W, l) || y && gains(c - LAYER, l) || y < H - 1 && gains(c + LAYER, l))) down.push(c)
   }
   for (let y = 0; y < H; y++) {   // from outside
     const edge = (x, z) => { if (inside(x, y, z)) { const c = at(x, y, z); if (sky[c] > 1) down.push(c); if (lamp[c] > 1) glow.push(c) } }
@@ -370,8 +400,8 @@ export function mesh(land, cx, cz) {
     }
     if (PLANT[b] || THIN[b]) {
       const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17]
-      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, cx, cz, 0)
-      continue
+      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5) + (FLUID[b] ? 128 : 0), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, cx, cz, 0)
+      if (!FLUID[b]) continue   // the water it stands in
     }
     if (b === ID.portalx || b === ID.portalz) {   // one sheet through the middle, seen from both sides (world.js)
       const c = at(x, y, z), side = b === ID.portalx ? 4 : 0, tile = TILES[b][0]
@@ -397,7 +427,7 @@ export function mesh(land, cx, cz) {
         light.push([a / k * 17 * ao, s / k * 255 * (0.5 + 0.5 * ao), o / k * 17 * (0.4 + 0.6 * ao)])
       }
       const flag = !wet && dark[0] + dark[2] < dark[1] + dark[3]   // split along the other diagonal
-      const tile = TILES[b][side]
+      const tile = wet && PLANT[b] ? TILE.water : TILES[b][side]
       out.push((x - X & 15) + 16 * (tile >> 5) + (LEVEL[f] >= 0 ? 128 : 0), y + (flag ? 128 : 0) + (b === ID.farmland && side === 2 ? 64 : 0), z - Z + (x - X & 16) * 8, side + 8 * (tile & 31))
       for (let c = 0; c < 3; c++) for (const l of light) out.push(l[c])
       if (wet) for (const [i, j] of CORNERS) out.push(n[1] + v[1] * j > 0 ? rim(x + (1 + n[0] + u[0] * i + v[0] * j) / 2, y, z + (1 + n[2] + u[2] * i + v[2] * j) / 2, FLUID[b]) * 255 : 0)
@@ -419,7 +449,7 @@ export function mesh(land, cx, cz) {
 }
 
 // ---- seen from above
-const GROUND = { grass: [118, 158, 74], dirt: [134, 96, 67], sand: [219, 199, 142], snow: [240, 244, 246], leaves: [66, 108, 48], log: [96, 70, 42], planks: [176, 138, 84], brick: [156, 82, 66], lamp: [250, 208, 110], glass: [196, 222, 228], wall: [150, 60, 40], post: [150, 60, 40], water: [122, 160, 164], lava: [226, 98, 28], farmland: [104, 72, 48], wool: [236, 236, 236], table: [150, 110, 64], chest: [160, 112, 50], gravel: [150, 142, 136], tnt: [200, 60, 44], bookshelf: [176, 138, 84], lilac: [183, 163, 224], purple: [122, 62, 190], red: [190, 44, 40], orange: [232, 128, 40], yellow: [244, 204, 62], lime: [112, 190, 50], blue: [58, 84, 176], cyan: [40, 160, 170], black: [30, 30, 36], gray: [92, 96, 104], skinny: [214, 162, 124], brown: [92, 62, 40], pink: [238, 140, 178], cherry: [244, 176, 206], needles: [44, 84, 58], stonebricks: [132, 132, 134], stoneslab: [140, 140, 142], neon: [90, 240, 255], neonpink: [255, 110, 220], portalx: [150, 70, 220], ironblock: [220, 220, 220], goldblock: [246, 208, 64], diamondblock: [95, 226, 218], logx: [96, 70, 42], logz: [96, 70, 42], clay: [160, 166, 178], sandstone: [216, 203, 155], ice: [150, 190, 245], cactus: [84, 128, 50], pumpkin: [214, 122, 28], melon: [110, 146, 40], slab: [176, 138, 84], stairs: [176, 138, 84], stairs1: [176, 138, 84], stairs2: [176, 138, 84], stairs3: [176, 138, 84], fence: [176, 138, 84], sponge: [200, 196, 74], deepslate: [80, 80, 84], obsidian: [28, 20, 40], memory: [190, 120, 255], enderchest: [24, 44, 48], portalx: [110, 40, 190], portalz: [110, 40, 190], ironblock: [220, 220, 220], goldblock: [248, 212, 70], diamondblock: [110, 230, 224] }
+const GROUND = { netherrack: [112, 44, 44], netherbricks: [52, 24, 30], soulsand: [84, 64, 52], magma: [190, 84, 30], glowstone: [250, 210, 120], quartzblock: [236, 232, 226], basalt: [72, 72, 80], coralpink: [220, 100, 160], coralyellow: [224, 200, 70], coralblue: [60, 90, 210], coralred: [200, 50, 60], packedice: [130, 172, 240], mossycobblestone: [106, 124, 92], mycelium: [128, 112, 124], redcap: [196, 44, 40], browncap: [150, 112, 82], prismarine: [96, 156, 146], canopy: [48, 116, 36], hay: [200, 168, 50], grass: [118, 158, 74], dirt: [134, 96, 67], sand: [219, 199, 142], snow: [240, 244, 246], leaves: [66, 108, 48], log: [96, 70, 42], planks: [176, 138, 84], brick: [156, 82, 66], lamp: [250, 208, 110], glass: [196, 222, 228], wall: [150, 60, 40], post: [150, 60, 40], water: [122, 160, 164], lava: [226, 98, 28], farmland: [104, 72, 48], wool: [236, 236, 236], table: [150, 110, 64], chest: [160, 112, 50], gravel: [150, 142, 136], tnt: [200, 60, 44], bookshelf: [176, 138, 84], lilac: [183, 163, 224], purple: [122, 62, 190], red: [190, 44, 40], orange: [232, 128, 40], yellow: [244, 204, 62], lime: [112, 190, 50], blue: [58, 84, 176], cyan: [40, 160, 170], black: [30, 30, 36], gray: [92, 96, 104], skinny: [214, 162, 124], brown: [92, 62, 40], pink: [238, 140, 178], cherry: [244, 176, 206], needles: [44, 84, 58], stonebricks: [132, 132, 134], stoneslab: [140, 140, 142], neon: [90, 240, 255], neonpink: [255, 110, 220], portalx: [150, 70, 220], ironblock: [220, 220, 220], goldblock: [246, 208, 64], diamondblock: [95, 226, 218], logx: [96, 70, 42], logz: [96, 70, 42], clay: [160, 166, 178], sandstone: [216, 203, 155], ice: [150, 190, 245], cactus: [84, 128, 50], pumpkin: [214, 122, 28], melon: [110, 146, 40], slab: [176, 138, 84], stairs: [176, 138, 84], stairs1: [176, 138, 84], stairs2: [176, 138, 84], stairs3: [176, 138, 84], fence: [176, 138, 84], sponge: [200, 196, 74], deepslate: [80, 80, 84], obsidian: [28, 20, 40], memory: [190, 120, 255], enderchest: [24, 44, 48], portalx: [110, 40, 190], portalz: [110, 40, 190], ironblock: [220, 220, 220], goldblock: [248, 212, 70], diamondblock: [110, 230, 224] }
 const COLOR = BLOCKS.map((b, i) => GROUND[FLUID[i] ? ['', 'water', 'lava'][FLUID[i]] : b.name.toLowerCase().replace(/^fake/, '')] || [140, 140, 136])
 /** The highest block of a column that is not a plant. */
 export const summit = (blocks, x, z) => { let y = H - 1; while (y && (!blocks[at(x, y, z)] || PLANT[blocks[at(x, y, z)]] || THIN[blocks[at(x, y, z)]])) y--; return y }
@@ -429,16 +459,16 @@ export function above(blocks, x, z) {
   return COLOR[blocks[at(x, y, z)]].map(v => v * k)
 }
 
-/** Changes blocks: [[x, y, z, id], ...], close together. Returns the chunks (x + z * 100) to draw again: near at once, far when there is time. */
+/** Changes blocks: [[x, y, z, id], ...], close together. Returns the chunks (x + z * 100) to draw again, near at once, far when there is time, and box: between which columns the light may be another. */
 export function edit(land, cells) {
   const { blocks, sky, lamp } = land, xs = cells.map(c => c[0]), zs = cells.map(c => c[2]), near = new Set(), far = new Set(), shades = id => !SEE[id] || LEAFY[id]
   const cast = cells.filter(([x, y, z, id]) => shades(blocks[at(x, y, z)]) !== shades(id))
   for (const [x, y, z, id] of cells) blocks[at(x, y, z)] = id
   const x0 = max(0, min(...xs) - 15), x1 = min(W - 1, max(...xs) + 15), z0 = max(0, min(...zs) - 15), z1 = min(W - 1, max(...zs) + 15)
   const touch = (set, x, z) => { for (const i of [-1, 1]) for (const k of [-1, 1]) if (inside(x + i, 0, z + k)) set.add(floor((x + i) / CHUNK) + floor((z + k) / CHUNK) * 100) }
-  const was = [sky.slice(), lamp.slice()]
+  const was = part(land, [x0, z0, x1, z1])
   relight(land, x0, z0, x1, z1)
-  for (let y = 0; y < H; y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++) if (sky[c] !== was[0][c] || lamp[c] !== was[1][c]) touch(far, x, z)
+  for (let y = 0, n = 0; y < H; y++) for (let z = z0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++, n++) if (sky[c] !== was.sky[n] || lamp[c] !== was.lamp[n]) touch(far, x, z)
   for (const [x, , z] of cells) touch(near, x, z)
   if (land.reach) sight(land, x0, z0, x1, z1, cells, c => touch(near, c % W, floor(c / W) % W))   // what comes in sight must be drawn together with the hole
   if (land.sunny) for (const [x, y, z] of cast) for (let d = 0; d < 71 && y - SUN[1] * d > -1.5; d += 0.5) {   // all cells that saw the sun past it
@@ -448,5 +478,15 @@ export function edit(land, cells) {
   for (const [x, y, z] of cast) {
     for (let d = 1; d < y / SUN[1]; d++) touch(far, floor(x + 0.5 - SUN[0] * d), floor(z + 0.5 - SUN[2] * d))   // where its shadow falls
   }
-  return { near: [...near], far: [...far].filter(k => !near.has(k)) }
+  return { near: [...near], far: [...far].filter(k => !near.has(k)), box: [x0, z0, x1, z1] }
+}
+/** The light between some columns, cut out: { sky, lamp }. And how it gets into another copy of the world. */
+export function part({ sky, lamp }, [x0, z0, x1, z1]) {
+  const wide = x1 - x0 + 1, size = wide * (z1 - z0 + 1) * H, out = { sky: new Uint8Array(size), lamp: new Uint8Array(size) }
+  for (let y = 0, n = 0; y < H; y++) for (let z = z0; z <= z1; z++, n += wide) { const c = at(x0, y, z); out.sky.set(sky.subarray(c, c + wide), n); out.lamp.set(lamp.subarray(c, c + wide), n) }
+  return out
+}
+export function patch(land, [x0, z0, x1, z1], { sky, lamp }) {
+  const wide = x1 - x0 + 1
+  for (let y = 0, n = 0; y < H; y++) for (let z = z0; z <= z1; z++, n += wide) { const c = at(x0, y, z); land.sky.set(sky.subarray(n, n + wide), c); land.lamp.set(lamp.subarray(n, n + wide), c) }
 }

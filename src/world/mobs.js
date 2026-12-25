@@ -2,22 +2,39 @@
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, W, at, LEVEL } from './land.js'
 import { SEA, SPAWN } from './spot.js'
-import { island } from './island.js'
+import { MAIN, island, isleOf } from './island.js'
+import { HAMLETS, NESTS, THRONE } from './isles.js'
 import { VILLAGE } from './places.js'
-import { TRADES } from './trade.js'
 import { blocked, cellOf, move, rayBox, sees, stream, wet } from './body.js'
 
 const some = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), rnd = (a, b) => a + Math.random() * (b - a)
-const HUNTERS = 10, HERD = 16, FISH = 6, NEAR = 18, FAR = 40, GONE = 64, VILLAGE_LOW = 24
+const HUNTERS = 10, HERD = 16, FISH = 9, NEAR = 18, FAR = 40, GONE = 64, VILLAGE_LOW = 24
 // pace: blocks a second, sees: how far it notices us, hit: what a blow costs, food: what it follows and breeds on
 export const KINDS = {
-  zombie: { hp: 20, half: 0.3, tall: 1.9, pace: 2.7, sees: 24, hit: 3, xp: 5, sound: 'zombie', burns: true, loot: () => [['rottenflesh', some(0, 2)], ...(Math.random() < 0.06 ? [[['iron', 'carrot', 'potato'][some(0, 2)], 1]] : [])] },
-  skeleton: { hp: 20, half: 0.3, tall: 1.9, pace: 2.5, sees: 18, hit: 3, xp: 5, sound: 'skeleton', burns: true, shoots: true, loot: () => [['bone', some(0, 2)], ['arrow', some(0, 2)]] },
+  zombie: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.7, sees: 24, hit: 3, xp: 5, sound: 'zombie', burns: true, loot: () => [['rottenflesh', some(0, 2)], ...(Math.random() < 0.06 ? [[['iron', 'carrot', 'potato'][some(0, 2)], 1]] : [])] },
+  skeleton: { bow: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.5, sees: 18, hit: 3, xp: 5, sound: 'skeleton', burns: true, shoots: true, loot: () => [['bone', some(0, 2)], ['arrow', some(0, 2)]] },
   creeper: { hp: 20, half: 0.3, tall: 1.6, pace: 2.6, sees: 18, xp: 5, sound: 'creeper', loot: () => [['gunpowder', some(0, 2)]] },
   spider: { hp: 16, half: 0.6, tall: 0.9, pace: 3.4, sees: 18, hit: 2, xp: 5, sound: 'spider', climbs: true, loot: () => [['string', some(0, 2)], ['spidereye', +(Math.random() < 0.33)]] },
-  slime: { hp: 16, half: 0.5, tall: 1, pace: 3, sees: 18, hit: 3, xp: 3, sound: 'slime', hops: true, size: 2, loot: () => [] },
-  slimelet: { hp: 4, half: 0.26, tall: 0.5, pace: 2.6, sees: 18, hit: 1, xp: 1, sound: 'slime', hops: true, size: 1, model: 'slime', loot: () => [['slimeball', some(0, 2)]] },
+  slime: { hp: 16, half: 0.5, tall: 1, pace: 3, sees: 18, hit: 3, xp: 3, sound: 'slime', hops: true, splits: 'slimelet', size: 2, loot: () => [] },
+  slimelet: { hp: 4, half: 0.26, tall: 0.5, pace: 2.6, sees: 18, hit: 1, xp: 1, sound: 'slime', hops: true, called: 'a slime', size: 1, model: 'slime', loot: () => [['slimeball', some(0, 2)]] },
   enderman: { hp: 40, half: 0.3, tall: 2.9, pace: 4.6, sees: 40, stares: true, hit: 7, xp: 5, sound: 'enderman', called: 'an enderman', loot: () => [['enderpearl', some(0, 1) || +(Math.random() < 0.3)]] },   // stares: it minds us only when we look into its eyes
+  // from the other islands. curse: what a blow leaves behind, fireproof: neither fire nor lava hurts it, hovers: it flies, bolts: it throws fire
+  husk: { grabs: true, hp: 22, half: 0.3, tall: 1.9, pace: 2.8, sees: 24, hit: 4, xp: 5, sound: 'zombie', curse: ['weakness', 8], loot: () => [['rottenflesh', some(0, 2)], ['goldnugget', some(0, 3)]] },
+  stray: { bow: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.5, sees: 20, hit: 3, xp: 6, sound: 'skeleton', shoots: true, curse: ['slowness', 6, 1], loot: () => [['bone', some(0, 2)], ['arrow', some(0, 3)]] },
+  blaze: { hp: 20, half: 0.32, tall: 1.8, pace: 2.4, sees: 26, hit: 5, xp: 10, sound: 'burn', shoots: true, bolts: true, hovers: true, fireproof: true, loot: () => [['blazerod', some(0, 2)], ['glowstonedust', some(0, 2)]] },
+  magmacube: { hp: 16, half: 0.5, tall: 1, pace: 3.2, sees: 18, hit: 5, xp: 4, sound: 'slime', hops: true, splits: 'magmalet', size: 2, fireproof: true, called: 'a magma cube', model: 'magmacube', loot: () => [['magmacream', some(0, 1)]] },
+  magmalet: { hp: 4, half: 0.26, tall: 0.5, pace: 2.8, sees: 18, hit: 2, xp: 1, sound: 'slime', hops: true, size: 1, fireproof: true, called: 'a magma cube', model: 'magmacube', loot: () => [['magmacream', +(Math.random() < 0.3)]] },
+  witherskeleton: { hp: 26, half: 0.35, tall: 2.3, pace: 3.1, sees: 20, hit: 6, xp: 8, sound: 'skeleton', size: 1.2, holds: 'stone_sword', fireproof: true, curse: ['poison', 5], called: 'a wither skeleton', loot: () => [['bone', some(0, 2)], ['coal', some(0, 2)], ['scrap', +(Math.random() < 0.04)]] },
+  emberlord: { hp: 220, half: 0.6, tall: 3.4, pace: 3, sees: 30, hit: 9, xp: 120, sound: 'golem', size: 1.8, holds: 'netherite_axe', fireproof: true, lord: true, curse: ['slowness', 3], called: 'the Ember Lord', loot: () => [['netherite', some(1, 2)], ['diamond', some(4, 8)], ['goldenapple', 2], ['blazerod', some(3, 6)]] },
+  mooshroom: { hp: 10, half: 0.45, tall: 1.4, pace: 1.5, food: ['wheat'], sound: 'cow', xp: 2, tame: true, loot: () => [['beef', some(1, 3)], ['leather', some(0, 2)], ['redmushroom', some(0, 2)]] },
+  // of the sea. walks: on land it goes on its feet, deep: it goes up and down after us, calm: it leaves us alone until we strike it
+  drowned: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.4, sees: 20, hit: 4, xp: 6, sound: 'zombie', burns: true, swims: true, walks: true, called: 'a drowned', loot: () => [['rottenflesh', some(0, 2)], ['copper', +(Math.random() < 0.2)], ['goldnugget', some(0, 2)]] },
+  guardian: { hp: 30, half: 0.45, tall: 0.9, pace: 3.2, sees: 16, hit: 6, xp: 10, swims: true, loot: () => [['prismarine', some(0, 3)], ['cod', some(0, 1)], ['sealantern', +(Math.random() < 0.3)]] },
+  tropicalfish: { hp: 3, half: 0.2, tall: 0.35, pace: 1.7, swims: true, xp: 1, loot: () => [['cod', 1]] },
+  squid: { hp: 10, half: 0.4, tall: 0.9, pace: 1.1, swims: true, xp: 2, loot: () => [['inksac', some(1, 3)]] },
+  dolphin: { hp: 10, half: 0.45, tall: 0.6, pace: 3.4, swims: true, xp: 2, loot: () => [['cod', some(0, 1)]] },
+  polarbear: { hp: 30, half: 0.6, tall: 1.4, pace: 2.9, sees: 20, calm: true, hit: 6, xp: 4, loot: () => [['cod', some(0, 2)], ['salmon', some(0, 2)]] },
+  bobber: { hp: 1, half: 0.1, tall: 0.2, pace: 0, folk: true, safe: true, bob: true, loot: () => [] },   // the end of somebody's fishing line
   boat: { hp: 4, half: 0.62, tall: 0.56, pace: 0, boat: true, loot: () => [] },   // no animal, but it moves, is hit and is touched like one
   cow: { hp: 10, half: 0.45, tall: 1.4, pace: 1.5, food: ['wheat'], sound: 'cow', xp: 2, tame: true, loot: () => [['beef', some(1, 3)], ['leather', some(0, 2)]] },
   sheep: { hp: 8, half: 0.45, tall: 1.3, pace: 1.6, food: ['wheat'], sound: 'sheep', xp: 2, tame: true, loot: m => [['mutton', some(1, 2)], ['wool', m.bare > 0 ? 0 : 1]] },
@@ -30,12 +47,13 @@ export const KINDS = {
   cod: { hp: 3, half: 0.2, tall: 0.35, pace: 1.6, swims: true, xp: 1, loot: () => [['cod', 1]] },
   salmon: { hp: 3, half: 0.25, tall: 0.45, pace: 1.9, swims: true, xp: 1, loot: () => [['salmon', 1]] },
 }
+const UP = new THREE.Vector3(0, 1, 0)
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 
 /** game: { world, sfx, sky, drops, players, near(pos) -> player, hard() -> 0..3, blast(cells) }. A player: { me, head, life, awake, hand(), struck, stats, trading() }. */
 export function createMobs(game) {
   const { world } = game, list = [], bodies = world.bodies, to = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3()
-  const tame = m => !!(m.kind.tame || m.kind.swims || m.kind.folk || m.kind.boat)
+  const tame = m => !!(m.kind.tame || m.kind.swims && !m.kind.sees || m.kind.calm || m.kind.folk || m.kind.boat)
   const add = (name, x, y, z, more) => {
     const kind = KINDS[name], m = { uid: game.uid?.() ?? 0, name, kind, pos: new THREE.Vector3(x, y, z), v: new THREE.Vector3(), half: kind.half, tall: kind.tall, ground: false, hp: kind.hp, yaw: rnd(0, 6.3), walk: 0, stride: 0, think: rnd(0, 3), going: null, gap: rnd(2, 9), sore: 0, dying: 0, fire: 0, hot: 0, love: 0, rest: 0, baby: 0, wait: 0, swing: 0, fuse: 0, scared: 0, look: [0, 0], angry: false, high: y, squash: 1, ...more }
     list.push(m)
@@ -84,7 +102,8 @@ export function createMobs(game) {
     m.dying = 0.001
     if (by) by.stats.killed++
     m.v.multiplyScalar(0.3)
-    if (m.name === 'slime') m.splits = some(2, 3)
+    if (m.kind.splits) m.splits = some(2, 3)
+    if (m.kind.lord) game.players.forEach(p => p.tell('line', `The Ember Lord has fallen${by ? `. ${by.name} struck the last blow` : ''}`, 1))
     if (m.kind.sound) game.sfx(m.kind.sound, 1, m.pos, game.eye)
     if (m.baby > 0) return
     for (const [id, n] of m.kind.loot(m)) if (n) game.drops.item({ id: m.fire > 0 && COOKED[id] || id, n }, a.copy(m.pos).setY(m.pos.y + 0.4))
@@ -119,16 +138,55 @@ export function createMobs(game) {
     const ys = []
     for (let y = 2; y < H - 2; y++) if (stands(x, y, z)) ys.push(y)
     if (game.players.some(o => o.me.pos.distanceTo(b.set(x, me.y, z)) < NEAR - 1)) return
-    if (game.hard() && ys.length && p.awake && count(m => !tame(m)) < HUNTERS) {
+    const isle = isleOf(x, z)
+    if (game.hard() && ys.length && p.awake && isle !== 'shroom' && count(m => !tame(m)) < HUNTERS) {
       const y = ys[some(0, ys.length - 1)]
-      if (dark(x, y, z) <= 6 && !(y > SEA && Math.min(road[x + z * W], pad[x + z * W] + 6) < 14)) {   // the road and what stands by it are safe
-        const r = Math.random(), name = r < 0.34 ? 'zombie' : r < 0.55 ? 'skeleton' : r < 0.7 ? 'creeper' : r < 0.83 ? 'spider' : r < 0.94 ? 'enderman' : 'slime'; if (!blocked(world, { x: x + 0.5, y, z: z + 0.5 }, KINDS[name].half, KINDS[name].tall)) add(name, x + 0.5, y, z + 0.5) }
+      if (dark(x, y, z) <= (isle === 'ember' ? 11 : 6) && !(isle === 'main' && y > SEA && Math.min(road[x + z * W], pad[x + z * W] + 6) < 14)) {   // the road and what stands by it are safe
+        const r = Math.random(), usual = r < 0.34 ? 'zombie' : r < 0.55 ? 'skeleton' : r < 0.7 ? 'creeper' : r < 0.83 ? 'spider' : r < 0.94 ? 'enderman' : 'slime', wild = isle === 'ember' ? ['magmacube', 'blaze', 'witherskeleton', 'magmacube'][some(0, 3)] : { dunes: { zombie: 'husk', slime: 'husk' }, frost: { skeleton: 'stray', spider: 'stray' } }[isle]?.[usual], name = wild || usual; if (!blocked(world, { x: x + 0.5, y, z: z + 0.5 }, KINDS[name].half, KINDS[name].tall)) add(name, x + 0.5, y, z + 0.5) }
     }
     const top = ys.at(-1)
-    if (top && Math.random() < 0.05 && world.get(x, top - 1, z) === ID.grass && dark(x, top, z) > 8 && count(m => m.kind.tame) < HERD) herd(x, top, z)
-    if (!ys.includes(24) && world.get(x, 22, z) === ID.water && world.get(x, 21, z) === ID.water && count(m => m.kind.swims) < FISH) add(Math.random() < 0.6 ? 'cod' : 'salmon', x + 0.5, 21.4, z + 0.5)
+    if (top && Math.random() < 0.05 && GRAZE[world.get(x, top - 1, z)] && dark(x, top, z) > 8 && count(m => m.kind.tame) < HERD) herd(x, top, z, GRAZE[world.get(x, top - 1, z)][some(0, 3)])
+    const wet = y => LEVEL[world.get(x, y, z)] >= 0
+    if (!ys.includes(24) && wet(22) && wet(21)) {
+      let bed = 21; while (bed > 1 && wet(bed - 1)) bed--
+      const r = Math.random(), y = some(bed, 21), deep = bed < 17
+      if (game.hard() && p.awake && isle !== 'main' && deep && r < 0.12) { if (count(m => !tame(m)) < HUNTERS) add('drowned', x + 0.5, bed, z + 0.5) }
+      else if (count(m => m.kind.swims && !m.kind.sees) < FISH) add(deep && r < 0.25 ? 'squid' : deep && r < 0.32 ? 'dolphin' : isle !== 'frost' && isle !== 'ember' && r < 0.62 ? 'tropicalfish' : r < 0.85 ? 'cod' : 'salmon', x + 0.5, y + 0.3, z + 0.5)
+    }
   }
-  function herd(x, y, z, name = ['cow', 'sheep', 'pig', 'chicken'][some(0, 3)]) {
+  const GRAZE = { [ID.grass]: ['cow', 'sheep', 'pig', 'chicken'], [ID.mycelium]: Array(4).fill('mooshroom'), [ID.snow]: ['sheep', 'polarbear', 'cow', 'polarbear'] }
+  /** The rooms under the ground and the cages of fire: whoever comes near is not alone for long. And the lord of the fortress, who is back some time after he fell. */
+  let lordAt = 0
+  function nests() {
+    const by = (x, y, z, far) => game.players.some(p => p.awake && !p.life.dead && !p.life.god && Math.hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
+    if (game.hard()) for (const n of NESTS) {
+      const [x, y, z, name] = n
+      if (now < (n.next || 0) || !by(x, y, z, 14) || world.get(x, y, z) !== ID.spawner) continue
+      n.next = now + rnd(9, 18)
+      if (list.reduce((k, m) => k + (m.name === name && m.pos.distanceTo(a.set(x, y, z)) < 12), 0) > 3) continue
+      for (let k = 0, put = 0; k < 14 && put < 2; k++) { const i = x + some(-3, 3), j = y + some(-1, 1), l = z + some(-3, 3); if ((KINDS[name].swims ? LEVEL[world.get(i, j, l)] >= 0 : stands(i, j, l)) && !blocked(world, { x: i + 0.5, y: j, z: l + 0.5 }, KINDS[name].half, KINDS[name].tall)) { add(name, i + 0.5, j, l + 0.5); put++; world.burst(i, j + 0.5, l, 0, 10, () => [1, 0.5, 0.2]) } }
+    }
+    for (const h of HAMLETS) {   // people of the hamlets: who is missing comes back while somebody is there
+      if (now < (h.next || 0) || !game.players.some(p => Math.hypot(p.me.pos.x - h.x, p.me.pos.z - h.z) < 60)) continue
+      h.next = now + 4
+      const job = h.who.find(job => !list.some(m => m.job === job && m.by === h))
+      if (!job) { h.next = now + 240; continue }
+      for (let k = 0; k < 40; k++) { const i = h.x + some(-7, 7), l = h.z + some(-7, 7); if (stands(i, h.y + 1, l) && world.land.sky[at(i, h.y + 1, l)] === 15) { add('villager', i + 0.5, h.y + 1, l + 0.5, { job, by: h, gap: 5 }); break } }
+    }
+    if (game.hard() && now >= lordAt && by(...THRONE, 13) && !list.some(m => m.kind.lord)) {
+      lordAt = now + 1200
+      add('emberlord', THRONE[0] + 0.5, THRONE[1], THRONE[2] + 0.5, { angry: true }); game.sfx('golemhit', 1, a.set(...THRONE), game.eye)
+      for (const p of game.players) if (p.me.pos.distanceTo(a.set(...THRONE)) < 40) p.tell('line', 'The Ember Lord wakes', 1)
+    }
+  }
+  /** The end of a line in the water. */
+  function bob(m, dt) {
+    const p = m.by
+    if (!p || p.line !== m || !game.players.includes(p) || p.gone || p.life.dead || p.hand()?.id !== 'fishingrod' || p.me.pos.distanceTo(m.pos) > 22) { m.pos.y = -9; if (p?.line === m) p.line = null; return }
+    if (m.bite > 0) { if ((m.bite -= dt) <= 0) { m.wait = rnd(4, 14); m.pos.y += 0.3 } return }
+    if ((m.wait -= dt * (game.sky.rain > 0.5 ? 1.4 : 1)) < 0) { m.bite = 1.4; m.pos.y -= 0.3; game.sfx('splash', 1, m.pos, game.eye); world.burst(m.pos.x - 0.5, m.pos.y, m.pos.z - 0.5, 0, 14, () => [0.6, 0.8, 1]) }
+  }
+  function herd(x, y, z, name) {
     for (let i = 0, n = some(2, 3); i < n; i++) { const p = { x: x + 0.5 + rnd(-2, 2), y: y + 1.1, z: z + 0.5 + rnd(-2, 2) }; if (!blocked(world, p, KINDS[name].half, KINDS[name].tall)) add(name, p.x, p.y, p.z) }
   }
 
@@ -159,17 +217,25 @@ export function createMobs(game) {
     move(world, m, dt, 0)
   }
 
+  /** A ball of fire toward somebody. aside: how far past them, in radians. */
+  function hurl(m, p, aside = 0) {
+    const from = a.copy(m.pos).setY(m.pos.y + m.tall * 0.75).clone(), aim = b.copy(p.head).sub(from), t = aim.length() / 15
+    aim.y += 7 * t * t
+    game.drops.arrow(from, aim.normalize().multiplyScalar(15).applyAxisAngle(UP, aside), 5, m, false, true); game.sfx('flint', 1, m.pos, game.eye)
+  }
   // ---- what one does
-  function live(m, dt) {
+  function live(m, dt, near) {
     if (m.kind.boat) return drift(m, dt)
-    const { kind, pos, v } = m, p = m.foe ?? game.near(pos), me = p.me, far = pos.distanceTo(me.pos), water = wet(world, pos, 0.3), cell = cellOf(world, pos, 0.2)
+    if (m.kind.bob) return bob(m, dt)
+    if (m.kind.lord) { m.says = `Ember Lord ${Math.ceil(m.hp)} / ${m.kind.hp}`; if (m.angry && (m.throw = (m.throw ?? 4) - dt) < 0) { m.throw = rnd(3, 6); for (let i = -1; i <= 1; i++) hurl(m, game.near(m.pos), i * 0.16) } }
+    const { kind, pos, v } = m, p = m.foe ?? near, me = p.me, far = pos.distanceTo(me.pos), water = wet(world, pos, 0.3), cell = cellOf(world, pos, 0.2)
     m.sore -= dt; m.swing = Math.max(0, m.swing - dt * 3); m.wait -= dt; m.rest -= dt; m.love -= dt; m.scared -= dt
     if (m.baby > 0) m.baby -= dt
     if (m.bare > 0) m.bare -= dt
     if (m.name === 'chicken' && !(m.baby > 0) && (m.lay = (m.lay ?? rnd(120, 360)) - dt) < 0) { m.lay = rnd(240, 480); game.drops.item({ id: 'egg', n: 1 }, a.copy(pos).setY(pos.y + 0.2).clone()); game.sfx('pickup', 0.4, pos, game.eye) }
     if ((m.gap -= dt) < 0) { m.gap = rnd(6, 18); if (kind.sound && kind.sound !== 'creeper' && !kind.guards) game.sfx(kind.sound, 0.7, pos, game.eye) }
     const lava = HEAT[cell] >= 0
-    if (lava) m.fire = 5; else if (cell === ID.campfire || cell === ID.fire) m.fire = Math.max(m.fire, 2); else if (water || game.sky.rain > 0.5) m.fire = 0
+    if (kind.fireproof) m.fire = 0; else if (lava) m.fire = 5; else if (cell === ID.campfire || cell === ID.fire) m.fire = Math.max(m.fire, 2); else if (water || game.sky.rain > 0.5) m.fire = 0
     if (kind.burns && game.sky.day > 0.75 && !water && !game.sky.raining && world.land.sky[at(Math.floor(pos.x), Math.floor(pos.y + 1), Math.floor(pos.z))] === 15) m.fire = Math.max(m.fire, 1.5)
     if (m.fire > 0) { m.fire -= dt; if ((m.hot -= dt) < 0) { m.hot = 1; game.sfx('burn', 0.6, pos, game.eye); mobs.hurt(m, lava ? 4 : 2) } }
     if (m.dying) return
@@ -185,28 +251,29 @@ export function createMobs(game) {
       if (m.met > 0.25) { m.met = 0; m.angry = true; game.sfx('stare', 1, pos, game.eye) }
       if (m.angry && (m.jump = (m.jump ?? 3) - dt) < 0) { m.jump = rnd(2.5, 5); if (far > 7) blink(m, me.pos, 4) }
       if (!m.angry && game.sky.day > 0.75 && !roofed(pos.x, pos.y + 2, pos.z) && Math.random() < dt / 6) blink(m)
-    } else if (kind.sees && prey && !m.angry && far < kind.sees && (m.think -= dt) < 0) { m.think = 0.5; m.angry = (m.name !== 'spider' || dark(Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z)) < 9) && sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.85), p.head) }
+    } else if (kind.sees && !kind.calm && prey && !m.angry && far < kind.sees && (m.think -= dt) < 0) { m.think = 0.5; m.angry = (m.name !== 'spider' || dark(Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z)) < 9) && sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.85), p.head) }
     if (m.angry && (!prey || far > prey * 1.6)) m.angry = false
     let foe = null
     if (kind.guards) for (const o of list) if (o.kind.sees && !o.dying && o.name !== 'creeper' && Math.abs(o.pos.y - pos.y) < 4 && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : kind.guards)) foe = o
     if (m.angry) {
       const flat = Math.hypot(me.pos.x - pos.x, me.pos.z - pos.z), level = Math.abs(me.pos.y - pos.y) < 1.6, clear = kind.shoots || m.name === 'creeper' ? sees(world, a.copy(pos).setY(pos.y + 1.6), p.head) : level
-      goal = toward(m, p); pace = kind.chase || kind.pace
+      goal = kind.swims && water ? Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) : toward(m, p); pace = kind.chase || kind.pace
       const face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z))
       if (kind.shoots && clear) {
         if (flat < 5) { goal = face + Math.PI; pace *= 0.8 } else if (flat < 11) pace = 0
         m.face = face
         if (m.wait < 0 && flat < 16) {
           m.wait = rnd(1.8, 2.6)
+          if (kind.bolts) hurl(m, p, rnd(-0.05, 0.05)); else {
           const from = a.copy(pos).setY(pos.y + 1.5).clone(), aim = b.copy(p.head).sub(from), t = aim.length() / 19
           aim.y += 7 * t * t
           game.drops.arrow(from, aim.normalize().multiplyScalar(19).add(new THREE.Vector3(rnd(-1, 1), rnd(-0.6, 0.6), rnd(-1, 1))), kind.hit, m)
-          game.sfx('bow', 0.8, pos, game.eye)
+          game.sfx('bow', 0.8, pos, game.eye) }
         }
       } else m.face = null
       if (m.name === 'creeper') {
         if (flat < 3 && level && clear || m.fuse > 0 && flat < 5 && clear) { if (!m.fuse) game.sfx('fuse', 1, pos, game.eye); m.fuse += dt; pace = 0; if (m.fuse > 1.5) return boom(m) } else m.fuse = Math.max(0, m.fuse - dt)
-      } else if (kind.hit && !kind.shoots && flat < m.half + 0.95 && level && m.wait < 0) { m.wait = 1; m.swing = 1; p.struck(kind.hit, kind.called || (m.name === 'slimelet' ? 'a slime' : `a ${m.name}`), pos, kind.guards ? 2 : 1, m); if (kind.guards) game.sfx('golemhit', 1, pos, game.eye) }
+      } else if (kind.hit && !kind.shoots && flat < m.half + (kind.lord ? 1.6 : 0.95) && level && m.wait < 0) { m.wait = 1; m.swing = 1; if (p.struck(kind.hit, kind.called || `a ${m.name}`, pos, kind.guards || kind.lord ? 2 : 1, m) && kind.curse) p.life.effect(...kind.curse); if (kind.guards) game.sfx('golemhit', 1, pos, game.eye) }
       if (m.name === 'spider' && flat > 2 && flat < 4.5 && m.ground && m.wait < -0.6) { m.wait = 0.2; v.set(-Math.sin(face) * 6, 6, -Math.cos(face) * 6) }
     } else if (foe) {   // it walks up to a monster and throws it into the air
       goal = m.face = Math.atan2(-(foe.pos.x - pos.x), -(foe.pos.z - pos.z)); pace = kind.pace * 1.6
@@ -224,7 +291,7 @@ export function createMobs(game) {
       } else if (hand) { goal = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); pace = far > 2.2 ? kind.pace : 0; m.face = goal }
       else {
         if (!kind.food || !hand) m.face = null
-        if ((m.think -= dt) < 0) { m.think = rnd(2, 7); m.going = Math.random() < 0.55 || kind.swims ? rnd(0, 6.283) : null; if (kind.folk && !m.made && Math.hypot(pos.x - VILLAGE.x, pos.z - VILLAGE.z) > 13) m.going = Math.atan2(-(VILLAGE.x - pos.x), -(VILLAGE.z - pos.z)) + rnd(-0.6, 0.6) }
+        if ((m.think -= dt) < 0) { m.think = rnd(2, 7); m.going = Math.random() < 0.55 || kind.swims ? rnd(0, 6.283) : null; const here = m.job && m.by || VILLAGE; if (kind.folk && !m.made && Math.hypot(pos.x - here.x, pos.z - here.z) > 13) m.going = Math.atan2(-(here.x - pos.x), -(here.z - pos.z)) + rnd(-0.6, 0.6) }
         if (m.going !== null) { goal = m.going; pace = kind.pace * 0.7 }
         if (m.home) { pace = 0; goal = null; if (far < 16) goal = m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)); else if (Math.hypot(pos.x - m.home[0], pos.z - m.home[2]) > 1) { goal = Math.atan2(-(m.home[0] - pos.x), -(m.home[2] - pos.z)); pace = kind.pace } }   // who tells a story stays where people find them, and minds whoever is near
         if (kind.works) { goal = m.to ? Math.atan2(-(m.to[0] - pos.x), -(m.to[2] - pos.z)) : null; pace = m.to ? Math.min(kind.pace, 0.5 + 5 * Math.hypot(m.to[0] - pos.x, m.to[2] - pos.z)) : 0; if (!m.to && m.at != null) m.face = m.at; else if (!m.to && m.swing < 0.05 && far < 8) m.face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) }
@@ -244,15 +311,16 @@ export function createMobs(game) {
     let px = goal === null ? 0 : -Math.sin(goal) * pace, pz = goal === null ? 0 : -Math.cos(goal) * pace
     if (water && !kind.swims) { px *= 0.6; pz *= 0.6 }
     if (water) { const s = stream(world, pos); px += s.x * 1.4; pz += s.z * 1.4 }
-    if (kind.swims) {
-      if (water) { v.x += (px - v.x) * grip; v.z += (pz - v.z) * grip; v.y += ((wet(world, pos, 1.1) ? Math.sin(m.walk * 0.13) * 0.4 : -0.6) - v.y) * grip; if (m.wall) m.think = 0 }
+    if (kind.swims && (water || !kind.walks)) {
+      if (water) { v.x += (px - v.x) * grip; v.z += (pz - v.z) * grip; v.y += ((m.angry ? Math.max(-2.4, Math.min(2.4, (me.pos.y + 0.4 - pos.y) * 1.6)) : kind.walks ? -1.5 : wet(world, pos, 1.1) ? Math.sin(m.walk * 0.13) * 0.4 : -0.6) - v.y) * grip; if (kind.walks && m.wall && m.angry) v.y = 5; if (m.wall) m.think = 0 }
       else { v.y -= 24 * dt; if (m.ground) { v.set(rnd(-1.5, 1.5), 4, rnd(-1.5, 1.5)); if ((m.dry = (m.dry || 0) + 1) > 12) return die(m) } }
     } else {
       if (kind.hops) {
         m.squash += ((m.ground ? 1 : 1.18) - m.squash) * dt * 9
         if (m.ground) { v.x *= 0.7; v.z *= 0.7; if (goal !== null && (m.hop = (m.hop ?? rnd(0.3, 1.2)) - dt) < 0) { m.hop = m.angry ? rnd(0.3, 0.8) : rnd(0.8, 2.2); m.squash = 0.7; v.set(px, 7.6, pz); game.sfx('slime', 0.5, pos, game.eye) } }
       } else { v.x += (px - v.x) * grip; v.z += (pz - v.z) * grip }
-      v.y = water ? v.y + ((wet(world, pos, m.tall * 0.6) ? 3 : 0) - v.y) * dt * 6 : Math.max(m.name === 'chicken' ? -2 : -50, v.y - 29 * dt)
+      if (kind.hovers) { const up = m.angry ? Math.min(me.pos.y + 2.2 + Math.sin(now * 1.3 + m.uid) * 0.8, pos.y + 2) - pos.y : -1; v.y += (Math.max(-2, Math.min(2.5, up * 1.5)) - v.y) * Math.min(1, dt * 5); m.high = pos.y }
+      else v.y = water ? v.y + ((wet(world, pos, m.tall * 0.6) ? 3 : 0) - v.y) * dt * 6 : Math.max(m.name === 'chicken' ? -2 : -50, v.y - 29 * dt)
       if (m.wall && pace) { if (kind.climbs) v.y = 3; else if (m.ground && !kind.hops) v.y = 8.6 }
     }
     if (m.ground || water) m.high = pos.y; else m.high = Math.max(m.high, pos.y)
@@ -272,7 +340,7 @@ export function createMobs(game) {
     /** The first one a ray meets: { mob, far }, or null. */
     along(o, d, reach, not) {
       let best = null
-      for (const m of list) { if (m === not || m.dying) continue; const far = rayBox(o, d, m.pos, m.half + 0.1, m.tall); if (far <= reach && (!best || far < best.far)) best = { mob: m, far } }
+      for (const m of list) { if (m === not || m.dying || m.kind.bob) continue; const far = rayBox(o, d, m.pos, m.half + 0.1, m.tall); if (far <= reach && (!best || far < best.far)) best = { mob: m, far } }
       return best
     },
     /** No arrow hits an enderman. */
@@ -288,11 +356,11 @@ export function createMobs(game) {
       }
       m.hp -= amount
       m.sore = 0.4
-      if (push && !m.kind.guards) { m.v.x += push.x * hard * 13; m.v.z += push.z * hard * 13; if (!m.kind.swims) m.v.y = Math.max(m.v.y, 5) }
+      if (push && !m.kind.guards && !m.kind.lord) { m.v.x += push.x * hard * 13; m.v.z += push.z * hard * 13; if (!m.kind.swims) m.v.y = Math.max(m.v.y, 5) }
       game.sfx('hit', 0.7, m.pos, game.eye)
       if (m.kind.sound) game.sfx(m.kind.sound, 0.8, m.pos, game.eye)
       if (by && m.job) for (const g of list) if (g.kind.guards && !g.made && g.pos.distanceTo(m.pos) < 20) g.angry = true   // the village has a guard
-      if (m.kind.guards) { if (by && !m.made) m.angry = true } else if (tame(m)) { m.scared = 5; m.think = 0; m.love = 0 } else if (by) m.angry = true
+      if (m.kind.guards) { if (by && !m.made) m.angry = true } else if (tame(m) && !m.kind.calm) { m.scared = 5; m.think = 0; m.love = 0 } else if (by) m.angry = true
       if (m.hp <= 0) die(m, by); else if (m.kind.stares && Math.random() < 0.4) blink(m)
       return true
     },
@@ -318,15 +386,15 @@ export function createMobs(game) {
     calm() { for (const m of list) m.angry = false },
     /** The first herds, and the village. */
     settle() {
-      for (const name of ['cow', 'sheep', 'pig', 'chicken', 'cow']) for (let tries = 0; tries < 60; tries++) {
-        const x = some(20, W - 20), z = some(20, W - 20), y = [...Array(H - 4).keys()].reverse().find(y => y > 2 && stands(x, y, z))
+      for (const name of ['cow', 'sheep', 'pig', 'chicken', 'cow']) for (let tries = 0; tries < 60; tries++) {   // on the other islands they appear when somebody comes
+        const x = some(20, MAIN - 20), z = some(20, MAIN - 20), y = [...Array(H - 4).keys()].reverse().find(y => y > 2 && stands(x, y, z))
         if (y && y < 44 && world.get(x, y - 1, z) === ID.grass && Math.hypot(x - VILLAGE.x, z - VILLAGE.z) > VILLAGE.r && Math.hypot(x - SPAWN[0], z - SPAWN[2]) > 9) { herd(x, y, z, name); break }
       }
       for (let tries = 0; tries < 200; tries++) {   // the guard of the village
         const x = VILLAGE.x + some(-9, 9), z = VILLAGE.z + some(-6, 8), y = [...Array(16).keys()].map(n => VILLAGE_LOW + n).find(y => stands(x, y, z) && world.land.sky[at(x, y, z)] === 15), p = { x: x + 0.5, y, z: z + 0.5 }
         if (y && !blocked(world, p, KINDS.golem.half, KINDS.golem.tall)) { add('golem', p.x, y, p.z); break }
       }
-      Object.keys(TRADES).forEach((job, i) => {
+      ['farmer', 'smith', 'mason', 'fletcher', 'butcher'].forEach((job, i) => {
         for (let tries = 0; tries < 40; tries++) {
           const x = VILLAGE.x + some(-9, 9), z = VILLAGE.z + some(-6, 8), y = [...Array(16).keys()].map(n => VILLAGE_LOW + n).find(y => stands(x, y, z) && world.land.sky[at(x, y, z)] === 15)
           if (y) { add('villager', x + 0.5, y, z + 0.5, { job, gap: 3 + i * 4 }); break }
@@ -336,27 +404,29 @@ export function createMobs(game) {
     update(dt) {
       now += dt
       if (!game.players.length) return
-      if ((clock += dt) > 0.4) { clock = 0; game.players.forEach(appear) }
+      if ((clock += dt) > 0.4) { clock = 0; game.players.forEach(appear); nests() }
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {   // nobody stands in anybody
-        const p = list[i], q = list[j], dx = p.pos.x - q.pos.x, dz = p.pos.z - q.pos.z, r = p.half + q.half, d = Math.hypot(dx, dz)
+        const p = list[i], q = list[j], dx = p.pos.x - q.pos.x; if (dx > 3 || dx < -3) continue
+        const dz = p.pos.z - q.pos.z, r = p.half + q.half, d = Math.hypot(dx, dz)
         if (d < r && d > 1e-3 && Math.abs(p.pos.y - q.pos.y) < 1.5) { const k = (r - d) / d * 5 * dt * 6; p.v.x += dx * k; p.v.z += dz * k; q.v.x -= dx * k; q.v.z -= dz * k }
       }
       for (let i = list.length; i--;) {
-        const m = list[i], far = m.pos.distanceTo(game.near(m.pos).me.pos)
+        const m = list[i], near = game.near(m.pos), far = m.pos.distanceTo(near.me.pos)
         if (m.dying) {
           m.dying += dt / 0.7
           m.v.y -= 29 * dt; m.v.x *= 0.9; m.v.z *= 0.9
           move(world, m, dt, 0)
           if (m.dying > 1) {
             world.burst(m.pos.x - 0.5, m.pos.y, m.pos.z - 0.5, 0, 12, () => { const g = rnd(0.7, 1); return [g, g, g] })
-            for (let n = 0; n < (m.splits || 0); n++) add('slimelet', m.pos.x + rnd(-0.3, 0.3), m.pos.y + 0.1, m.pos.z + rnd(-0.3, 0.3), { angry: true })
+            for (let n = 0; n < (m.splits || 0); n++) add(m.kind.splits, m.pos.x + rnd(-0.3, 0.3), m.pos.y + 0.1, m.pos.z + rnd(-0.3, 0.3), { angry: true })
             list.splice(i, 1)
           }
           continue
         }
         if (!game.hard() && !tame(m) || far > GONE && !m.kind.tame && !m.kind.folk || !tame(m) && !m.angry && !m.kind.burns && game.sky.day > 0.9 && far > 24 && Math.random() < dt / 20 || m.pos.y < -4) { list.splice(i, 1); continue }
         if (far > 70) continue   // too far to be seen: it waits
-        for (let left = Math.min(dt, 0.05); left > 0; left -= 1 / 60) { live(m, Math.min(left, 1 / 60)); if (m.dying) break }
+        const step = far > 36 ? 0.05 : 1 / 60   // from afar nobody sees the finer steps
+        for (let left = Math.min(dt, 0.05); left > 1e-6; left -= step) { live(m, Math.min(left, step), near); if (m.dying) break }
       }
     },
     draw(time) {
@@ -368,7 +438,7 @@ export function createMobs(game) {
         const shiver = m.kind.stares && m.angry ? 0.04 : 0
         bodies.figure(m.bare > 0 ? 'shorn' : m.skin || m.job || m.kind.model || m.name, shiver ? { x: m.pos.x + rnd(-shiver, shiver), y: m.pos.y, z: m.pos.z + rnd(-shiver, shiver) } : m.pos, m.fire > 0 ? [Math.max(look[0], 1), Math.max(look[1], 0.7), Math.max(look[2], 0.4)] : look, {
           yaw: m.yaw, head: [m.look[0], m.look[1]], walk: m.walk, stride: m.stride, age: time, swing: m.swing, both: m.kind.guards, size: (baby ? 0.55 : 1) * (m.kind.size || 1) * puff, big: baby ? 1.5 : 1, squash: m.kind.hops ? m.squash : 0,
-          arms: m.name === 'zombie' || m.name === 'copper' && m.hold ? 'out' : m.name === 'skeleton' && m.angry ? 'aim' : null, hold: m.name === 'skeleton' ? 'bow' : m.hold || null, flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
+          arms: m.kind.grabs || m.name === 'copper' && m.hold ? 'out' : m.kind.bow && m.angry ? 'aim' : null, hold: m.kind.bow ? 'bow' : m.kind.holds || m.hold || null, flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
           tilt: m.dying ? Math.min(1, m.dying * 1.6) * Math.PI / 2 : 0, flash: m.dying || m.sore > 0.1 ? -0.55 : m.fuse && Math.sin(m.fuse * m.fuse * 22) > 0 ? 0.6 : 0,
         })
       }

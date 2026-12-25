@@ -2,6 +2,7 @@
 import { BLOCKS, H, HEAT, ID, LEVEL, W, at } from './land.js'
 import { ITEMS } from './items.js'
 import { SIGN } from './spot.js'
+import { mainland } from './island.js'
 import { blocked, sees } from './body.js'
 
 const { ceil, floor, hypot, max, min, random } = Math, REACH = 3.6, FAR = 18, ONCE = 500   // how far their arms go, how far where nobody can get any nearer, how many blocks they look at together
@@ -226,7 +227,7 @@ export function createRepair(game, { plain, built, clock, wait }) {
     broken, poles, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
     /** A cell is something else now. */
     note(c, id) {
-      if (id === ID.scaffold) return
+      if (id === ID.scaffold || !mainland(c % W, floor(c / W) % W)) return   // the other islands belong to whoever lives there
       poles.delete(c)
       if (id === plain[c]) broken.delete(c)
       else if (lost(id) && plain[c] && plain[c] !== ID.fire && (!lost(plain[c]) || source(plain[c])) && !broken.has(c)) {

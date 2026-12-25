@@ -1,5 +1,5 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
-import { COOK, ITEMS, RECIPES, WORN, usesOf } from '../world/items.js'
+import { COOK, ITEMS, RECIPES, ROMAN, WORN, usesOf } from '../world/items.js'
 import { icon } from './tiles.js'
 import { TRADES } from '../world/trade.js'
 
@@ -10,10 +10,10 @@ export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Fur
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {
-  const uses = stack && usesOf(stack), key = stack ? `${stack.id},${stack.n},${stack.wear || 0}` : ''
+  const uses = stack && usesOf(stack), key = stack ? `${stack.id},${stack.n},${stack.wear || 0},${stack.up || 0}` : ''
   if (el.key === key) return
   el.key = key
-  el.replaceChildren()
+  el.replaceChildren(); el.classList.toggle('charmed', !!stack?.up)
   el.ariaLabel = stack ? `${ITEMS[stack.id].name}, ${stack.n}` : 'Empty'
   if (!stack) return
   const img = new Image()
@@ -100,15 +100,16 @@ export function createScreens(game) {
     hand.hidden = !bag.carried
     if (list && !list.hidden) list.className === 'all' ? everything() : recipes()
     if (bars && bag.box) { bars[0].style.setProperty('--done', bag.box.burn / bag.box.full); bars[1].style.setProperty('--done', bag.box.cook / COOK) }
-    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name, ...about(s)] : null)
+    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name + ROMAN[s.up || 0], ...about(s)] : null)
     tip.hidden = !text
     if (text && tip.key !== String(text)) { tip.key = String(text); tip.replaceChildren(...text.map((t, i) => make(i ? 'span' : 'b', '', t))) }
   }
   const about = s => {
     const it = ITEMS[s.id], uses = usesOf(s), lines = []
     if (s.n > 1) lines.push(`${s.n} of them`)
-    if (it.eat) lines.push(`Fills ${it.eat[0] / 2} hunger`)
-    if (it.tool) lines.push(`${it.tool.hit + 1} attack damage`)
+    if (s.up) lines.push('Enchanted: stronger, and lasts longer')
+    if (it.drink) lines.push('Hold right click to drink'); else if (it.eat) lines.push(`Fills ${it.eat[0] / 2} hunger`)
+    if (it.tool) lines.push(`${it.tool.hit + 1 + (s.up || 0)} attack damage`)
     if (it.armor) lines.push(`${it.armor.points} armour`)
     if (uses) lines.push(`${uses - (s.wear || 0)} of ${uses} uses left`)
     if (s.id === 'map' || s.id === 'guide') lines.push('Right click with it in hand to read it')

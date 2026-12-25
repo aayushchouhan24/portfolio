@@ -52,7 +52,7 @@ export function createLink(on) {
     s.onopen = () => {
       clearTimeout(slow)
       if (own && sure !== true && on.landed()) { link.ready = true; on.state(where); s.close(); return }   // we have settled in: only when asked
-      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed, ...(landed && cut ? [cut.code] : [])]))
+      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed, landed && cut ? cut.code : null, 1]))
     }
     s.onmessage = ({ data }) => {
       for (const e of JSON.parse(data)) {

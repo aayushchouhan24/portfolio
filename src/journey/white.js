@@ -156,7 +156,9 @@ export async function createWhite(renderer, few, stage, projects, pause) {
     /** We are through: from here on we fly in this world. */
     arrive() { if (part !== 'empty') return; part = 'air'; t = 0; hero.group.visible = true },
     /** The camera comes after us. */
-    take(pose, v) { carry.take(pose, v, camera, 0.85) },
+    take(pose, v, long = 0.85) { carry.take(pose, v, camera, long) },
+    /** We are here already, and stand at x, z. */
+    stand(x, z, turn) { const far = max(0.01, hypot(x, z)), k = max(1, 3.2 / far); part = 'walk'; t = 1; hero.group.visible = true; me.pos.set(x * k, 0, z * k); me.yaw = me.turn = turn; aim.set(me.pos.x, 1.6, me.pos.z); eye.copy(aim).add(V.set(sin(turn) * 4.4, 0.6, cos(turn) * 4.4)) },
     /** Who reads, as the open book sees them: we are in it. A small picture, only once we have left for good. */
     portrait(dt) {
       if (part !== 'read') { part = 'read'; hero.group.visible = false; me.pos.set(0, 0, 0); fu.uCrack.value = 0; sun.target.position.set(0, 0, 0); sun.position.set(-7, 14, 8); }

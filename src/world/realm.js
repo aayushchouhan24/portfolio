@@ -21,7 +21,7 @@ export const DAY_HALF = 12 * 3600e3
 const RULES_OF = { golem: [600, 10, 86400], ore: [60, 1, 720], monsters: [2, 0, 3] }
 const SPARED = 5   // seconds nothing can hurt somebody who just got the controls
 const TALL = { stand: 1.8, sneak: 1.5, flat: 0.6, sit: 1.2, glide: 0.6 }, EYE = { stand: 1.62, sneak: 1.27, flat: 0.4, sit: 1.05, glide: 0.4 }, POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], SECOND = 40, SEEN = 72, NIGHT = 3.2
-const { abs, floor, hypot, max, min } = Math, r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), whole = Number.isInteger
+const { PI, abs, floor, hypot, max, min } = Math, r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), whole = Number.isInteger
 const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(1))[0] | 0)
 
 const TALKERS = 7   // how many voices one hears at once: each is a line of its own from browser to browser
@@ -185,7 +185,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, mates: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       /** Nothing can hurt them: they are on their way in and have no hands yet, or got them just now. fresh: until their page says that they have the controls, or they do something. */
       get spared() { return p.fresh || p.menu === 2 || game.time < p.safe },
       get awake() { return !p.gone && !p.fresh && p.menu !== 2 && !(p.menu && p.calm > 8) },
@@ -292,6 +292,11 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (at) { p.news.at(-1).push(1); p.legs = 1.5 }   // they walked on while they waited for us
     return p
   }
+  /** They left us in another world, so that is where they are: the same body, not a new one at the gate. trip: as it was kept. Only for pages that can take them there. */
+  function resume(p, trip) {
+    if (!Array.isArray(trip) || trip.length !== 2 || !whole(trip[0]) || trip[0] !== 1000 && !(trip[0] >= 2000 && trip[0] < 3000) || !Array.isArray(trip[1]) || trip[1].length !== 4 || !trip[1].every(v => num(v) && abs(v) < 2000)) return
+    p.gate = p.me.pos.toArray(); p.gone = true; p.been = trip; p.tell('resume', trip)
+  }
   function leave(p) {
     const i = players.indexOf(p)
     if (i < 0) return
@@ -299,7 +304,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     players.splice(i, 1)
   }
   /** What is kept about somebody. Things on their way between two slots are put back first. life.god: false, 'op' for an operator in creative mode, true for somebody an operator put there. */
-  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.me.pos.toArray(), look: [p.yaw, p.pitch], epoch: stamp() } }
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: stamp() } }
 
   // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {
@@ -352,7 +357,9 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   game.now = () => clock() / 1000
 
   /** They have the controls: from now on the seconds count in which nothing can hurt them. */
-  function arrived(p) { if (p.fresh || p.menu === 2) p.safe = max(p.safe, game.time + SPARED); p.fresh = false; if (p.menu === 2) p.menu = 0 }
+  function arrived(p) { if (p.fresh || p.menu === 2) p.safe = max(p.safe, game.time + SPARED); p.fresh = false; if (p.menu === 2) p.menu = 0; land(p) }
+  /** The jump from the ship is over: they stand where it let them down. */
+  function land(p) { if (!p.jump) return; const [x, y, z] = p.jump.to; p.jump = null; p.me.pos.set(x, y, z); p.head.set(x, y + EYE.stand, z); p.high = p.base = y; p.air = 0; p.movedAt = game.now() }
   /** Says it now, not with the next post. */
   const flush = p => { if (p.news.length) { const news = p.news; p.news = []; p.post(news) } }
   const duels = createDuels({ players, now: () => game.time, send(p, ...m) { p.tell(...m); flush(p) }, news(text, place) { for (const q of players) if (q.trip?.[0] === place) q.tell('news', text) } })
@@ -365,8 +372,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     const [what, ...a] = wish, alive = !p.life.dead && !p.asleep && !p.gone
     if (what === 'go') { if (p.menu !== 2) landed(p); return go(p, a) }
     if (what === 'ok') { if (a[0] === p.pin) { p.pin = 0; p.movedAt = game.now() } return }
-    if (what === 'menu') { if (!a[0]) arrived(p); else if (p.menu === 2) p.fresh = true; p.menu = a[0] === 2 ? 2 : +!!a[0]; if (p.menu !== 2) landed(p); return }   // the film is over but the mouse not caught yet: still no controls
-    if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
+    if (what === 'menu') { if (!a[0]) arrived(p); else if (p.menu === 2 && a[0] !== 2) { p.fresh = true; land(p) } p.menu = a[0] === 2 ? 2 : +!!a[0]; if (p.menu !== 2) landed(p); return }   // the film is over but the mouse not caught yet: still no controls
+    if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = p.been = p.jump = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
     if (what === 'rise') { if (p.asleep) rise(p); return }
     if (what === 'voice') { p.voice = a[0] === 1 || a[0] === 2 ? a[0] : 0; if (!p.voice) p.ears.clear(); return }
     if (what === 'rtc') {   // two who hear each other arrange their line. What they say to each other about it is theirs: we only see to it that nobody else is bothered
@@ -379,7 +386,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       if (p.gone && [0, 1, 2].includes(a[0]) && a.length === 7 && a.every(num) && [a[1], a[6]].every(n => whole(n) && n >= 0 && n < 1000) && a.slice(2, 5).every(v => abs(v) < 2000)) {
         const place = a[0] && a[0] * 1000 + a[1]
         if (place !== (p.trip?.[0] ?? 0)) p.mates.clear()   // their page starts afresh there as well
-        const was = p.trip; p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; if (place) landed(p)
+        const was = p.trip; p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; if (place) { p.been = p.trip.slice(0, 2); landed(p) }
         const o = p.duel?.who.find(o => o !== p); duels.moved(p, was)
         if (o && p.trip) { const row = [p.id, p.name, ...p.trip[1], p.trip[2]]; o.mates.set(p.id, row.join()); o.tell('mates', place, [row], []); flush(o) }   // who fights them sees it at once
       }
@@ -398,7 +405,13 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       return
     }
     if (what === 'back') { const to = dropAt(a); if (p.gone || to && p.calm > 8 && !p.life.dead && !p.asleep) {   // even when we missed that they left: the map may take them there too
-      p.gone = false; p.trip = null; p.mates.clear(); p.safe = game.time + SPARED; place(p, to || p.gate) } return }
+      p.gone = false; p.trip = p.been = null; p.mates.clear(); p.safe = game.time + SPARED; place(p, to || p.gate); p.jump = to && { to, till: game.time + 20, end: game.time + 90, seen: false } } return }
+    if (what === 'fall') {   // on the rim of the ship and down from it: it is they who fall, and everybody sees it. Only over the place where they may land, and nothing they do counts until they stand
+      const d = p.jump
+      if (d) d.till = min(game.time + 20, d.end)   // a slow machine takes longer over it
+      if (d && p.menu === 2 && a.length === 4 && a.every(num) && hypot(a[0] - d.to[0], a[2] - d.to[2]) < 40 && a[1] > d.to[1] - 0.5 && a[1] < d.to[1] + 60) { d.seen = true; p.me.pos.set(a[0], a[1], a[2]); p.head.set(a[0], a[1] + EYE.stand, a[2]); p.yaw = a[3] % (PI * 2); p.pitch = 0; p.pose = 'stand' }
+      return
+    }
     if (whole(a.at(-1)) && what !== 'mine' && what !== 'slot') p.seq = a.at(-1)   // which of their moves this is, so they know which answer fits
     if (!alive) return
     if (what !== 'gate' && what !== 'slot') { arrived(p); landed(p) }   // whoever does something is here, whatever they say. Every page tells its slot as soon as it is let in, long before the film is over
@@ -439,7 +452,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     }
   }
   /** They leave the island, body and all. here: from where they stand, not through the gate. */
-  function depart(p, here) { p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); p.gone = true; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
+  function depart(p, here) { p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); p.gone = true; p.been = p.jump = null; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
   /** A gate is within a few steps: what we know of their place is a little old. */
   const atGate = ({ x, y, z }) => { for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) for (let k = -3; k <= 3; k++) { const id = FLUID(x + i, y + j + 0.3, z + k); if (id === ID.portalx || id === ID.portalz) return true } return false }
   /** Where the ship lets somebody down: any firm open ground near a place of the story, as their page asks. */
@@ -479,7 +492,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   const flag = (...on) => on.reduce((n, v, i) => n + (v ? 1 << i : 0), 0)
   function rows() {
     const out = []
-    for (const p of players) if (!p.gone && p.menu !== 2 && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
+    for (const p of players) if (!p.gone && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
     for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0]])
     for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
@@ -552,7 +565,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   return {
     /** Changes some of the rules at once. Returns whether all of them were fine. */
     tune(wish) { const ok = obey(wish); hour = oreTime(); return ok },
-    rules, repair, run, role, game, players, join, leave, hear, profile, keep, renew, grow, post,
+    rules, repair, run, role, game, players, join, resume, leave, hear, profile, keep, renew, grow, post,
     get reset() { return (epoch + 1) * DAY_HALF - clock() },
     update(dt) {
       dt = min(dt, 0.1)
@@ -565,6 +578,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       sky.update(dt)
       duels.update()
       for (const p of players) {
+        if (p.jump && game.time > p.jump.till) land(p)   // their page went silent on the way down
         p.early = max(0, p.early - dt * 0.05); p.knock -= dt; p.calm += dt
         if (p.awake && !p.life.dead) {
           const { pos } = p.me, h = cellOf(world, p.head), b = BLOCKS[h], top = world.land.sky[at(max(0, min(W - 1, floor(pos.x))), max(0, min(H - 1, floor(p.head.y))), max(0, min(W - 1, floor(pos.z))))] === 15

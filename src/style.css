@@ -398,3 +398,6 @@ body:not(.touch) .finger{display:none}
   .station footer>div{flex:1 0 100%}
   .station footer button{flex:1}
 }
+/* asked for a name on a phone: in the upper half, clear of the keyboard */
+@container (max-height:560px){.touch #screen:has([data-kind=name]){align-content:start}}
+@container (orientation:portrait){.touch #screen:has([data-kind=name]){align-content:start;padding-top:10cqh}}

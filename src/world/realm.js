@@ -12,7 +12,7 @@ import { createGround } from './ground.js'
 import { createRepair } from './repair.js'
 import { COMMANDS, OPERATOR, createCommands } from './commands.js'
 import { createHands } from './hands.js'
-import { createLife } from './life.js'
+import { createLife, obituary } from './life.js'
 import { createMobs } from './mobs.js'
 import { createSky } from './sky.js'
 
@@ -27,9 +27,10 @@ const secret = () => [0, 0, 0].map(() => crypto.getRandomValues(new Uint32Array(
 const TALKERS = 7   // how many voices one hears at once: each is a line of its own from browser to browser
 /**
  * options: { hard() -> 0..3, staff: { kick(p), ban(p) } for operators, lights() -> { sky, lamp } if somebody else works out the light, clock() -> ms, memory: a world kept earlier, rules: see RULES_OF }
+ * on: { came(p): somebody stands in one of the worlds for the first time since they joined, died(p) }
  * What comes back: join, leave, hear, update, keep.
  */
-export function createRealm({ staff, lights, clock = Date.now, memory, rules: given, hard } = {}) {
+export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, rules: given, hard } = {}) {
   const rules = Object.fromEntries(Object.entries(RULES_OF).map(([k, [usual]]) => [k, usual])), oreTime = () => floor(clock() / rules.ore / 60e3)
   /** Takes over what is known and in range. Returns whether all of it was. */
   const obey = wish => Object.entries(wish || {}).map(([k, v]) => { const of = Object.hasOwn(RULES_OF, k) && RULES_OF[k], ok = of && Number.isInteger(v) && v >= of[1] && v <= of[2]; if (ok) rules[k] = v; return ok }).every(Boolean)
@@ -184,15 +185,15 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: game.time + SPARED, menu: 0, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: game.time + SPARED, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, mates: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       get awake() { return !p.gone && p.menu !== 2 && !(p.menu && p.calm > 8) },
       tell: (...e) => { p.news.push(e) }, sfx: (n, vol = 1) => p.tell('sfx', n, vol), hand: () => slots[p.slot], trading: () => p.bag.kind === 'trade' ? p.bag.box : null,
       /** Not more often than every `gap` seconds. */
       once(what, gap) { if (game.time - (when.get(what) ?? -99) < gap) return false; when.set(what, game.time); return true },
       take(s) { const n = stow(slots, s, Array(36).keys()); if (n < s.n) p.known.add(s.id); return n },
       drop(s) { drops.item(s, t1.copy(p.head).setY(p.head.y - 0.35), p.aim.clone().multiplyScalar(6).add(new THREE.Vector3(0, 1.5, 0)), 1.6); sfx('swing', 1, p.head) },
-      /** by: the player it came from. Returns whether it hurt. */
-      struck(hit, who, from, push = 1, mob, by) {
+      /** by: the player it came from. how: what the chat says was done to who dies of it. Returns whether it hurt. */
+      struck(hit, who, from, push = 1, mob, by, how = 'slain') {
         if (by ? p.gone || p.menu === 2 || game.time < p.safe : !p.awake) return false   // a menu does not save anybody from another player
         if (p.life.dead) return false
         const h = hard()
@@ -204,9 +205,9 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
           if (mob) mobs.hurt(mob, 0.01, t1.clone().negate(), 0.5)
           return false
         }
-        if (!p.life.hurt(hit, `was killed by ${who}`, from)) return false
+        if (!p.life.hurt(hit, `was ${how} by ${who}`, from)) return false
         if (push > 1) p.tell('push', 0, 4, 0)
-        if (by && p.life.dead) { by.stats.killed++; send('say', `${p.name} was killed by ${who}`) }
+        if (by && p.life.dead) by.stats.killed++
         return true
       },
       open(kind, box, where) { p.bag.open(kind, box); p.box = { kind, where }; p.tell('open', kind, look(p), where || 0) },
@@ -270,6 +271,8 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
         slots.forEach((s, i) => { if (s && !KEPT.includes(s.id)) { drops.item(s, spot, new THREE.Vector3((Math.random() - 0.5) * 6, 3 + Math.random() * 2, (Math.random() - 0.5) * 6), 1.5); slots[i] = null } })
         drops.xp(xp, spot)
         p.tell('die', cause)
+        if (p.once('obituary', 3)) send('line', obituary(p.name, cause))   // nobody fills the chat with /kill
+        on.died?.(p)
       },
       broke: () => p.sfx('broke'), level: () => p.sfx('level'),
     })
@@ -346,13 +349,15 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
   const flush = p => { if (p.news.length) { const news = p.news; p.news = []; p.post(news) } }
   const duels = createDuels({ players, now: () => game.time, send(p, ...m) { p.tell(...m); flush(p) }, news(text, place) { for (const q of players) if (q.trip?.[0] === place) q.tell('news', text) } })
 
+  /** Now they are really here: no longer in the film, nor asked for their name. */
+  const landed = p => { if (!p.came) { p.came = true; on.came?.(p) } }
   /** One wish of a player: [what, ...]. Strangers send these: nothing in here may be believed. */
   function hear(p, wish) {
     if (!Array.isArray(wish) || !players.includes(p)) return
     const [what, ...a] = wish, alive = !p.life.dead && !p.asleep && !p.gone
-    if (what === 'go') return go(p, a)
+    if (what === 'go') { if (p.menu !== 2) landed(p); return go(p, a) }
     if (what === 'ok') { if (a[0] === p.pin) { p.pin = 0; p.movedAt = game.now() } return }
-    if (what === 'menu') { const was = p.menu; p.menu = a[0] === 2 ? 2 : +!!a[0]; if (was === 2 && p.menu !== 2) p.safe = max(p.safe, game.time + SPARED); return }
+    if (what === 'menu') { const was = p.menu; p.menu = a[0] === 2 ? 2 : +!!a[0]; if (p.menu !== 2) landed(p); if (was === 2 && p.menu !== 2) p.safe = max(p.safe, game.time + SPARED); return }
     if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
     if (what === 'rise') { if (p.asleep) rise(p); return }
     if (what === 'voice') { p.voice = a[0] === 1 || a[0] === 2 ? a[0] : 0; if (!p.voice) p.ears.clear(); return }
@@ -365,7 +370,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
       if (p.gone && [0, 1, 2].includes(a[0]) && a.length === 7 && a.every(num) && [a[1], a[6]].every(n => whole(n) && n >= 0 && n < 1000) && a.slice(2, 5).every(v => abs(v) < 2000)) {
         const place = a[0] && a[0] * 1000 + a[1]
         if (place !== (p.trip?.[0] ?? 0)) p.mates.clear()   // their page starts afresh there as well
-        const was = p.trip; p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null
+        const was = p.trip; p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; if (place) landed(p)
         const o = p.duel?.who.find(o => o !== p); duels.moved(p, was)
         if (o && p.trip) { const row = [p.id, p.name, ...p.trip[1], p.trip[2]]; o.mates.set(p.id, row.join()); o.tell('mates', place, [row], []); flush(o) }   // who fights them sees it at once
       }
@@ -387,7 +392,7 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
       p.gone = false; p.trip = null; p.mates.clear(); p.safe = game.time + SPARED; place(p, to || p.gate) } return }
     if (whole(a.at(-1)) && what !== 'mine' && what !== 'slot') p.seq = a.at(-1)   // which of their moves this is, so they know which answer fits
     if (!alive) return
-    if (p.menu === 2 && what !== 'gate') p.menu = 0   // whoever does something is here, whatever they say
+    if (p.menu === 2 && what !== 'gate') { p.menu = 0; landed(p) }   // whoever does something is here, whatever they say
     switch (what) {
       case 'slot': if (whole(a[0]) && a[0] >= 0 && a[0] < 9 && a[0] !== p.slot) { p.slot = a[0]; p.busy = p.mine = null; p.struckAt = game.time } break
       case 'swap': [p.slots[p.slot], p.slots[SECOND]] = [p.slots[SECOND], p.slots[p.slot]]; p.busy = null; break

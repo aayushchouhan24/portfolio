@@ -3,6 +3,9 @@ import { ITEMS, WORN, levelCost, wear } from './items.js'
 
 export const EFFECTS = { speed: 'Speed', slowness: 'Slowness', strength: 'Strength', weakness: 'Weakness', regeneration: 'Regeneration', poison: 'Poison', fireresistance: 'Fire resistance', waterbreathing: 'Water breathing', jumpboost: 'Jump boost', slowfalling: 'Slow falling', resistance: 'Resistance' }
 const BARE = new Set(['fell', 'drowned', 'starved', 'poisoned', 'suffocated', 'fell out of the world', 'burned'])   // armour does not help
+// what the chat says when somebody dies, where it is not the cause itself
+const TOLD = { fell: 'fell from a high place', starved: 'starved to death', poisoned: 'died of poison', suffocated: 'suffocated in a wall', burned: 'burned to death', 'swam in lava': 'tried to swim in lava', 'stood in the fire': 'went up in flames' }
+export const obituary = (name, cause) => `${name} ${TOLD[cause] || cause}`
 const FULL = { hp: 20, food: 20, sat: 5, tired: 0, air: 15, fire: 0, dead: null }
 
 /** slots: our things; 36 to 39 are worn. on: { hurt(from, amount, cause), die(cause), broke(), level() } */

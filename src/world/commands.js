@@ -48,7 +48,7 @@ export function createCommands({ game, players, place, send, staff = {} }) {
   const DO = {
     help: (p, a, op) => Object.entries({ ...COMMANDS, ...(op ? OPERATOR : {}) }).map(([n, [args, text]]) => `/${n}${args && ` ${args}`}: ${text}`),
     list: () => `${players.length} here: ${players.map(p => p.name).join(', ')}`,
-    kill(p, [name], op) { const o = here(op ? who(name, p) : p); o.life.kill(o === p ? 'gave up' : 'was killed by a command'); return `${o.name} died` },
+    kill(p, [name], op) { const o = here(op ? who(name, p) : p); o.life.kill(o === p ? 'gave up' : 'was killed by a command'); return o !== p && `${o.name} died` },
     gamemode(p, [mode, name]) {
       const god = { survival: false, s: false, 0: false, creative: true, c: true, 1: true }[mode] ?? wrong('Survival or creative?'), o = who(name, p)
       if (o.life.god !== god) { o.life.god = god; o.high = o.base = o.me.pos.y; o.air = 0; if (god) game.mobs.calm() }

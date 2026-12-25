@@ -1,5 +1,7 @@
 /* what lies over the picture on the way through the gate, and in the manga world */
 .trip #hud{visibility:hidden}
+.trip #chat ol{visibility:visible}/* who comes, goes and dies is told in every world */
+.touch.trip #chat{top:calc(max(14px,env(safe-area-inset-top)) + 60px)}
 #trip{container-type:size;position:absolute;inset:0;z-index:5;pointer-events:none;-webkit-user-select:none;user-select:none;font:italic 900 18px/1.1 Impact,"Arial Narrow Bold","Roboto Condensed","Arial Black",sans-serif;color:#0b0b0f;letter-spacing:.02em;font-synthesis-weight:none}
 #trip [hidden]{display:none!important}
 #trip .live{position:absolute!important;inset:0;transition:opacity .25s}

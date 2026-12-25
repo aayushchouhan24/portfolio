@@ -67,7 +67,7 @@ export function createDrops(game) {
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
         if (hit && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (hit) { a.dead = true; const by = a.from?.life && a.from; hit.struck(a.hit, by ? by.name : 'a skeleton', a.pos.clone().sub(a.v), 1, null, by); continue }
+        if (hit) { a.dead = true; const by = a.from?.life && a.from; hit.struck(a.hit, by ? by.name : 'a skeleton', a.pos.clone().sub(a.v), 1, null, by, 'shot'); continue }
         const mob = a.age > 0.05 && game.mobs.along(a.pos, dir, far, a.from)
         if (mob && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
         if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; game.mobs.hurt(mob.mob, a.hit, dir, 0.5, a.from?.life ? a.from : null); continue }

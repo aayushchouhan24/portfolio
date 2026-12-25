@@ -30,9 +30,9 @@ const WHERE = { flight: ['Between the Worlds', 'Keep Flying'], white: ['The Whit
 // and what one can do there: [with keys, with thumbs, with a pad, what it does]
 const HELP = {
   flight: [['W A S D, mouse', 'Drag', 'Left stick', 'Steer'], ['Shift', '', '', 'Faster'], ['Space', '', 'A', 'Roll']],
-  white: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for a flip'], ['Click', 'Tap', 'X', 'Hit'], ['G', '', 'Y', 'Ask for a fight']],
+  white: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for a flip'], ['Click', 'Tap', 'X', 'Hit'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near']],
   paper: [],
-  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', '', 'Y', 'Ask for a fight'], ['M', 'The small map', 'Up', 'Map: see who is here, fly from station to station'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
+  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near'], ['M', 'The small map', 'Up', 'Map: see who is here, fly from station to station'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, door(): the way in on foot, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
@@ -71,7 +71,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const cross = make('i', { className: 'cross', hidden: true })
   const town = createTown({ manga, mates, make, open: () => go('town'), fly(i) { go(); send(['soar', i]) } })   // whether we may is for the world to say
   root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
-  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { hit() { once.hit = true }, kick() { once.dash = true }, jump() { once.jump = true }, guard(held) { keys.guard = held } } })
+  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { hit() { once.hit = true }, kick() { once.dash = true }, jump() { once.jump = true }, grab() { once.grab = true }, side() { once.side = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   // browsers refuse the mouse for a while after Esc: we keep asking, as in play.js
@@ -90,7 +90,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const pageOf = createMenu(go, {
     title: () => WHERE[part][0], keys: () => { const by = padded() ? 2 : touch ? 1 : 0; return [...HELP[part].filter(r => r[by]).map(r => [r[by], r[3]]), [['Esc', 'Menu', 'Start'][by], 'This menu']] },
     first: button => [button(WHERE[part][1], () => go(), true),
-      ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit(true) }, true)] : [],
+      ...duel.on ? [button('Fighting Moves', () => { go(); duel.moves(true) }), button('Give Up the Fight', () => { go(); duel.quit(true) })] : part === 'white' || part === 'manga' && !manga.inside && !manga.using ? [button('Practise Fighting', () => { go(); duel.practise() }, true)] : [],
       ...part === 'manga' && !duel.on ? [button('Map', () => go('town')), button('All Projects', () => { esc.hidden = true; openList() })] : [],
       button('Back to the Island', () => { go(); homeward = true; if (duel.on) duel.quit(true) }, true)],
   })
@@ -195,6 +195,9 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     else if (e.code === 'ControlLeft' || e.code === 'KeyC' || e.code === 'KeyK') once.dash = true
     else if (e.code === 'KeyJ' || e.code === 'KeyF') once.hit = true
     else if (e.code === 'KeyE' || e.code === 'Enter') { if (part === 'flight') skip(); else enter() }
+    else if (duel.on && e.code === 'KeyU') once.grab = true
+    else if (duel.on && e.code === 'KeyI') once.side = true
+    else if (duel.on && e.code === 'KeyH') duel.moves()
     else if (e.code === 'KeyG' && (part === 'white' || part === 'manga')) duel.dare()
     else if (e.code === 'KeyQ' && duel.on) duel.quit()
     else if (e.code === 'KeyQ' && manga.inside && !manga.using) manga.leave()
@@ -211,7 +214,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     const { x, y, rx, ry, dt, run, is, keys: send } = e.detail
     if (stick.id === null) { stick.dx = duel.on && (is.left || is.right) ? (is.right ? 1 : 0) - (is.left ? 1 : 0) : x; stick.dy = duel.on && (is.up || is.down) ? (is.down ? 1 : 0) - (is.up ? 1 : 0) : y; keys.run = run }
     turn.dx += rx * Math.hypot(rx, ry) * 3.4 * dt; turn.dy += ry * Math.hypot(rx, ry) * 2.6 * dt
-    send(duel.on ? { A: 'Space', X: 'KeyJ', RT: 'KeyJ', Y: 'KeyK', B: 'KeyK', LT: 'KeyK', start: 'Escape', back: 'KeyQ' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', up: 'KeyM', back: 'KeyB', left: 'KeyV' })
+    send(duel.on ? { A: 'Space', X: 'KeyJ', Y: 'KeyK', B: 'KeyU', RT: 'KeyU', LT: 'KeyL', RB: 'KeyL', LB: 'KeyI', start: 'Escape', back: 'KeyH' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', up: 'KeyM', back: 'KeyB', left: 'KeyV' })
   })
   at(window, 'keyup', e => { if (e.code === 'Escape') pressed = false; if (KEYS[e.code]) keys[KEYS[e.code]] = false })
   at(window, 'blur', () => { for (const k in keys) keys[k] = false })

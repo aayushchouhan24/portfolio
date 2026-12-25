@@ -108,7 +108,7 @@ export function createPlayer(world, canvas, camera, from) {
       for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
       for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
       if (cells.length) world.set(cells)
-      link.send(['slot', slot])   // before the next line: whoever does something is on the island
+      link.send(['slot', slot])
       if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met(); askName()

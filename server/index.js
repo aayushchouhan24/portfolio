@@ -240,7 +240,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
     try { await store.saveWorld(realm.keep()); await Promise.all([...present].map(([key, { p }]) => store.savePlayer(key, realm.profile(p)))); await visits.save() } catch (e) { console.error('[realm] not kept:', e.message) } finally { saving = false }
   }
   const saver = setInterval(() => { if (present.size) save() }, 45000), pulse = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue } ws.alive = false; ws.ping() } }, 30000)
-  return { save, wake, admin: (req, res) => door(req, res, addressOf(req)), get here() { return realm?.players.length ?? 0 }, get runs() { return mine }, async close() { clearInterval(beat); clearInterval(saver); clearInterval(pulse); clearInterval(watch); await save(); visits?.stop(); for (const ws of wss.clients) part(ws, 1012, 'back soon'); if (lease?.spare && mine) await lease.give() } }
+  return { save, wake, admin: (req, res) => door(req, res, addressOf(req)), get here() { return realm?.players.length ?? 0 }, get runs() { return mine }, async close() { clearInterval(beat); clearInterval(saver); clearInterval(pulse); clearInterval(watch); await save(); visits?.stop(); for (const ws of wss.clients) part(ws, 1012, 'back soon'); if (lease && mine) await lease.give() } }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

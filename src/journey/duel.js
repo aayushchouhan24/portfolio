@@ -119,7 +119,7 @@ export function createDuel({ root, white, manga, mates, make, touch, send, tone,
       ring.landed(V, up || kind === 1)
     },
     over(w, won, how) { if (!on) return; part = 'over'; t = 0; winner = w; wins(won); shout(how === 'ko' ? 'K.O.' : w < 0 ? 'Draw' : 'Time', 1900); tone('slam', 0.8); if (how === 'ko' && w >= 0 && f[1 - w].up < 0) { f[1 - w].up = 0; f[1 - w].h = 0 } },
-    end(w) { if (!on) return; part = 'end'; t = 0; winner = w; clock.textContent = ''; shout(w < 0 ? 'Draw' : w === i ? 'You win!' : `${names[w]} wins`, 2700); tone('aboard', 0.7) },
+    end(w) { if (!on) return; part = 'end'; t = 0; winner = w; clock.textContent = ''; shout(w < 0 ? 'Draw' : w === i ? 'You win!' : `${names[w]} wins`, 2700); tone('win', 0.7) },
   }
   const self = {
     get on() { return on }, get foe() { return on ? foe : null }, get part() { return part },

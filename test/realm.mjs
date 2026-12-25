@@ -83,7 +83,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   stand(b, 142.5, -1); b.safe = realm.game.time + 3; assert.equal(blow(), 0, 'spared at first'); run(3)
   stand(b, 142.5, -1); assert(blow() > 0, 'a blow'); run(1); b.calm = 99; realm.hear(b, ['menu', 1]); stand(b, 142.5, -1); assert(blow() > 0, 'a menu is no shelter'); realm.hear(b, ['menu', 2]); b.calm = 99; stand(b, 142.5, -1); assert.equal(blow(), 0, 'in the film nobody can be hit'); realm.hear(b, ['menu', 0]); b.safe = 0; stand(b, 148.5, -1); assert.equal(blow(), 0, 'too far'); stand(b, 142.5, -1); set(141, h, 206, ID.stone); set(141, h + 1, 206, ID.stone); assert.equal(blow(), 0, 'through a wall'); set(141, h, 206, ID.air); set(141, h + 1, 206, ID.air)
   realm.hear(a, ['hit', a.id, 'p', 1]); assert.equal(a.life.hp, 20, 'nobody hits themself')
-  b.life.hp = 1; run(1); stand(a, 140.5, 1); stand(b, 142.5, -1); b.life.hp = 1; realm.hear(a, ['hit', b.id, 'p', 1]); run(0.1); assert(b.life.dead); assert(last(a, 'say')?.[1].includes('Bo was killed by Ada')); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin]); assert(b.safe > realm.game.time)
+  b.life.hp = 1; run(1); stand(a, 140.5, 1); stand(b, 142.5, -1); b.life.hp = 1; realm.hear(a, ['hit', b.id, 'p', 1]); run(0.1); assert(b.life.dead); assert(a.mail.some(m => m[0] === 'line' && m[1] === 'Bo was slain by Ada')); assert(b.mail.some(m => m[0] === 'line' && m[1] === 'Bo was slain by Ada'), 'everybody reads it'); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin]); assert(b.safe > realm.game.time)
   a.slots[1] = null
 }
 // whoever found every station has wings and a rocket, for good: they carry far, but not up by themselves, and only with them on may one fly

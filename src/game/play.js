@@ -43,7 +43,7 @@ const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'bac
 
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
-  let withSound = false, given = null, gaze = null, met; const live = new Promise(r => { met = r })   // given: where the world has us standing, gaze: and looking, [yaw, pitch], if it knows; live: it has told us how it looks
+  let withSound = false, given = null, gaze = null, trip = null, falling = false, met; const live = new Promise(r => { met = r })   // given: where the world has us standing, gaze: and looking, [yaw, pitch], if it knows; trip: the other world we are in instead; falling: the ship has let us go; live: it has told us how it looks
   const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
@@ -99,7 +99,7 @@ export function createPlayer(world, canvas, camera, from) {
   const HEAR = {
     hello(h) {
       crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
-      gaze = h.look; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
+      gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
       Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
@@ -112,6 +112,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met()
     },
+    resume(at) { if (player.away === FILM && !player.seen) trip = at; else if (!player.away || player.away === FILM) link.send(['back']) },   // we play on the island already: then that is where we are
     named(name) { game.name = name },
     account(text) { game.refused?.(text) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
@@ -552,7 +553,7 @@ export function createPlayer(world, canvas, camera, from) {
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await import('../journey/journey.js')
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; falling = false; still(); if (!held && !touch) until = 0 } })
     },
     go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
@@ -858,8 +859,14 @@ export function createPlayer(world, canvas, camera, from) {
   const player = {
     portrait, say,
     eye, turn, game, gate, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
-    /** Where our own eye is, whoever watches. */
-    own(out) { const e = eye.clone(), q = turn.clone(); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head; out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); return out },
+    /** Where our own eye will be when we stand at `at`, whoever watches. */
+    own(out, at) { const e = eye.clone(), q = turn.clone(), h = head.clone(); head.copy(at).y += EYE.stand; headTurn.setFromEuler(euler.set(pitch, yaw, 0)); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head.clone(); out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); head.copy(h); return out },
+    /** On the ship and down from it: this is where we are, for everybody. */
+    fall(at) { falling = true; pos.copy(at); v.set(0, 0, 0); high = pos.y; if (clock - toldAt > 0.08 || clock < toldAt) { toldAt = clock; link.send(['fall', ...pos.toArray().map(k => Math.round(k * 1000) / 1000), Math.round(yaw * 1000) / 1000]) } },
+    /** The world we are in instead of the island, as it was kept: [place, [x, y, z, turn]], or null. */
+    get trip() { return trip },
+    /** We go on there. Without a journey (it did not load) we come back to the gate. */
+    resume(journey) { trip = null; if (!journey) return link.send(['back']); still(); returning = false; player.away = journey; journey.begin() },
     shown: false,   // the island draws us although the journey has the camera
     chase: null,   // { position, quaternion }: we went through the gate and the camera follows on its own, see gate.js
     /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
@@ -895,7 +902,7 @@ export function createPlayer(world, canvas, camera, from) {
       clock += dt
       game.awake = !stop && (ours() || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
       left = Math.min(left + dt, 0.1)
-      while (left >= STEP) { if (!asleep && !player.chase) step(); left -= STEP }
+      while (left >= STEP) { if (!asleep && !player.chase && !falling) step(); left -= STEP }
       const bob = walked / 2.1 * Math.PI
       eyeUp += (EYE[pose] - eyeUp) * Math.min(1, dt * 14)
       head.set(pos.x, pos.y - lift + eyeUp + Math.abs(Math.sin(bob)) * 0.05 * sway, pos.z)

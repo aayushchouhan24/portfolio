@@ -306,6 +306,9 @@ export async function createIntro(canvas, shape) {
   wall.renderOrder = -2
   tunnel.add(new THREE.Mesh(ringGeometry(rings, everyWord, random), tunnelMat), wall)
   scene.add(tunnel)
+  let there = null, sounds = false   // there: the worlds behind the gate, if that is where we are
+  const glimpse = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).translate(0, 0, -TUNNEL), new THREE.ShaderMaterial({ uniforms: { uPic: { value: null }, uRes: { value: new THREE.Vector2() } }, side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uPic; uniform vec2 uRes; void main() { vec3 c = texture2D(uPic, gl_FragCoord.xy / uRes).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), 1.0); }' }))
   let world = null, shine = null, guest = null, ready = false   // guest: we, already standing there while the film runs
   async function load(withSound) {
     const place = await import('../game/place.js')
@@ -324,10 +327,14 @@ export async function createIntro(canvas, shape) {
     guest.renderer = renderer
     // the journey sees the island through this
     const look = (pose, dt, screen) => { player.watch = pose; composer.renderToScreen = screen; film(LAND, before, dt); composer.renderToScreen = true; player.watch = null; return composer.readBuffer.texture }, mine = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 70 }
-    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home() { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine) }, back: () => guest.comeBack(), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
+    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home(at) { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine, at) }, fall: at => guest.fall(at), back: () => guest.comeBack(), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
     w.fresh.push(...w.group.children.filter(o => !old.has(o)))
     await Promise.race([guest.live, new Promise(r => setTimeout(r, 20000))])   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
-    aim(0)
+    aim(0); sounds = withSound
+    if (guest.trip) {   // we are not on the island at all: the tunnel ends in the world we are in
+      there = await guest.gate.made()
+      if (there) { there.resume(guest.trip); glimpse.material.uniforms.uPic.value = there.beyond; tunnel.add(glimpse) } else guest.resume(null)
+    }
     await new Promise(r => setTimeout(r, 300))   // its changed pieces are being built
     await shine.warm(own.copy(goal.outer), camera)
     ready = true
@@ -462,7 +469,11 @@ export async function createIntro(canvas, shape) {
     uniforms.uHush.value = Math.max(...groups.map(g => pulse(t, g.from - 0.7, g.from, g.to + 0.5, g.to + 1.1)))
     uniforms.uTint.value = smooth(t, 0.1, 1.8)
     if (!inside && !gone) uniforms.uTouch.value = touch.update(camera, dt)
-    if (world) world.group.visible = inside
+    if (there && !player && t > DIVE) {
+      if (-near >= TUNNEL - 0.004 || t >= LAND) { close(); player.resume(there); there = null; return player.away.render(0) }   // out of the tunnel: from here on it is that world's picture
+      renderer.getDrawingBufferSize(glimpse.material.uniforms.uRes.value).multiplyScalar(inner.by).floor(); there.glimpse(Math.min(dt, 0.05))
+    }
+    if (world) world.group.visible = inside && !there
     if (inside && world) world.fresh.length = 0
     else if (world?.fresh.length) {   // one piece a frame, out of sight: all at once would cost a beat at the pupil
       const m = world.fresh[0], was = [m.visible, m.frustumCulled], kind = m.material ?? m, built = known.get(kind)   // a group has none of its own
@@ -477,17 +488,17 @@ export async function createIntro(canvas, shape) {
       renderer.setRenderTarget(null)
     }
     if (guest && !player) guest.wait(dt, inside && world.group.worldToLocal(seen.copy(at)))
-    if (inside && world && !player) {   // we stand there already, until the camera is in our head
+    if (inside && world && !player && !there) {   // we stand there already, until the camera is in our head
       const { bodies } = world, inHead = world.group.worldToLocal(seen.copy(at)).distanceTo(goal.eye) < 0.75
       bodies.begin()
       if (!inHead) bodies.figure(guest?.model || 'me', body.copy(goal.eye).setY(goal.eye.y - EYES_UP + SPAWN[1]), world.light(...goal.eye.toArray().map(Math.floor)), { yaw: goal.yaw, head: [0, -goal.pitch], age: clock })
       guest?.draw(dt)
       bodies.end()
     }
-    if (inside && world) world.update(clock, dt, world.group.worldToLocal(seen.copy(at)), smooth(-near, 0.02, 0.45), innerHeight * renderer.getPixelRatio() * inner.by)
+    if (inside && world && !there) world.update(clock, dt, world.group.worldToLocal(seen.copy(at)), smooth(-near, 0.02, 0.45), innerHeight * renderer.getPixelRatio() * inner.by)
     const out = smooth(near === -99 ? 1 : -near, 0.2, TUNNEL), glow = S.shaders && !!world
     bloom.strength = 0.38 * (1 - out) + (glow ? 0.15 * out : 0); bloom.threshold = 0.85 + (glow ? 0.2 * out : 0); if (gone) bloom.enabled = glow   // plain daylight needs none
-    if (shine) { if (inside) shine.update(world.group.worldToLocal(seen.copy(at)), camera); else shine.pass.enabled = false }
+    if (shine) { if (inside && !there) shine.update(world.group.worldToLocal(seen.copy(at)), camera); else shine.pass.enabled = false }
     words.visible = !inside
     mask.visible = !inside && t > BUILT && uniforms.uBurst.value < 0.01
     irisMat.uniforms.uOpacity.value = smooth(t, 6.2, 7.2) * (1 - smooth(uniforms.uBurst.value, 0, 0.1))
@@ -499,6 +510,17 @@ export async function createIntro(canvas, shape) {
     if (player?.away?.render && !player.watch) return player.away.render(0)   // just gone through: this moment is already the other world's
     player?.portrait(renderer)
     composer.render()
+  }
+
+  /** The film is over: it is us now. */
+  function close(withSound = sounds) {
+    gone = true; pace.land()
+    atlas.texture.dispose()
+    const turn = back.copy(world.group.quaternion).invert().multiply(there ? last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ'))) : camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
+    player = guest
+    player.arrive({ eye: there ? goal.eye.clone() : world.group.worldToLocal(camera.position.clone()), yaw: look.y, pitch: look.x }, withSound)
+    touch.dispose()
+    for (const o of [words, mask, tunnel, ...eyes]) { scene.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }) }
   }
 
   // what the film shows later is drawn once now, behind the glass, or each piece would cost a beat when it comes
@@ -515,13 +537,7 @@ export async function createIntro(canvas, shape) {
       if (gone) return
       if (flown && !(calm && walked >= stretch())) return   // not in our own head yet
       walked = stretch(); aim(0); render(LAND, before)   // whoever skipped the film has not been here yet
-      gone = true; pace.land()
-      atlas.texture.dispose()
-      const turn = back.copy(world.group.quaternion).invert().multiply(camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
-      player = guest
-      player.arrive({ eye: world.group.worldToLocal(camera.position.clone()), yaw: look.y, pitch: look.x }, withSound)
-      touch.dispose()
-      for (const o of [words, mask, tunnel, ...eyes]) { scene.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }) }
+      close(withSound)
     },
   }
 }

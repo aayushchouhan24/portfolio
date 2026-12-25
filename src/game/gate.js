@@ -55,6 +55,8 @@ export function createGate({ world, player, fetch, go, say }) {
   const enter = () => { const p = from(); v.applyQuaternion(back); const j = journey; real = 0; sweep = 0; before = null; rest(); player.chase = null; go(j, p, v) }
   return {
     pane,
+    /** The worlds behind it, made; nothing if they did not load. */
+    async made() { await make(); return journey },
     /** Opens before us, wherever we are, and comes over us. */
     async open() { if (sweep || player.away) return; sweep = 1e-4; await make(); if (!journey) { sweep = 0; say('The gate is asleep. Try again') } },
     /** After the player moved: the eye is where it will look from. */

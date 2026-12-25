@@ -89,7 +89,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     first: button => [button(WHERE[part][1], () => go(), true),
       ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit() }, true)] : [],
       ...part === 'manga' && !duel.on ? [button('All Projects', () => { esc.hidden = true; openList() }, true)] : [],
-      button('Back to the Island', () => { go(); away() }, true)],
+      button('Back to the Island', () => { go(); if (part === 'manga') home(); else away() }, true)],
   })
   /** Home at once, without the ship: the picture fades out, and in again on the island. */
   function away() {
@@ -191,7 +191,9 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   for (const what of ['pointerup', 'pointercancel']) at(window, what, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0 } if (e.pointerId === turn.id) { if (turn.far < 10 && what === 'pointerup') once.hit = true; turn.id = null } })
   }
   const skip = () => { if (been && flight.s > 20 && flight.s < flight.LONG - 90) flight.s = flight.LONG - 90 }
+  const SWOOP = 3.8, w0 = new THREE.Vector3(); let swoop = 0   // seconds until the camera is down with us
   const input = () => {
+    if (swoop > 0) { turn.dx = turn.dy = 0; for (const j in once) once[j] = false; return { x: 0, y: 0, dx: 0, dy: 0 } }
     const k = Math.max(0.05, options.speed / 100), i = { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.dx, y: (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + stick.dy, run: keys.run || stick.id !== null && stick.far > 1.5, dx: turn.dx * k, dy: turn.dy * k * (options.invert ? -1 : 1), ...once }
     turn.dx = turn.dy = 0; for (const j in once) once[j] = false
     return open() ? i : { x: 0, y: 0, dx: 0, dy: 0 }
@@ -212,7 +214,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (manga.using) use(false)
     duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
-    part = 'gate'; came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
+    part = 'gate'; swoop = 0; came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
     root.className = touch ? 'touch dark' : 'dark'; street.hidden = top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
     tell(0, null); flight.reset(); white.reset(); paper.reset(); manga.reset()
   }
@@ -244,15 +246,15 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   function arrange({ at: to, yaw }) {
     F.copy(to); w.set(-Math.sin(yaw), 0, -Math.cos(yaw))   // the way we will look when we stand there
     const at = F.clone().addScaledVector(w, -150).add(v.set(w.z * 22, 64, -w.x * 22)), way = F.clone().addScaledVector(w, -34).setY(F.y + 34).sub(at).normalize()
-    sky = { at, way, up: UP, yaw, ahead: w.clone(), side: new THREE.Vector3(-w.z, 0, w.x) }; fallen.group.visible = dent.visible = false; fallen.group.rotation.y = Math.atan2(-w.x, -w.z); dent.position.copy(F).y += 0.03; island.group.add(cast)
+    sky = { to: to.clone(), at, way, up: UP, yaw, ahead: w.clone(), side: new THREE.Vector3(-w.z, 0, w.x) }; fallen.group.visible = dent.visible = false; fallen.group.rotation.y = Math.atan2(-w.x, -w.z); dent.position.copy(F).y += 0.03; island.group.add(cast)
   }
   const HOVER = 23, JUMP = 2.7, HIT = JUMP + 1.3, RISE = HIT + 1.05, IN = RISE + 0.55, DONE = IN + 1.15
   const SPREAD = { legL: [0.5, 0.14, 0, 0.9, -0.3], legR: [-0.25, 0.14, 0, 0.7, -0.5], armL: [0.4, 1.35, 0, 0.3], armR: [0.4, 1.35, 0, 0.3], spine: [0.05, 0, 0], head: [0.3, 0, 0] }, SURF = { hips: [0, -3.4, 0], legL: [0.75, 0.3, 0, 1.0, 0.25], legR: [-0.1, 0.3, 0, 0.85, 0.35], armL: [0.5, 1.15, 0, 0.5], armR: [-0.35, 1.0, 0, 0.45], spine: [0.4, 0.2, 0], head: [-0.2, -0.15, 0] }, CROUCH = { hips: [0, -5, 0], legL: [1.0, 0.12, 0, 1.6, 0.4], legR: [0.7, 0.12, 0, 1.5, 0.4], armL: [-1.1, 0.35, 0, 0.3], armR: [-1.1, 0.35, 0, 0.3], spine: [0.7, 0, 0], head: [-0.4, 0, 0] }, DIVE = { legR: [0.7, 0.16, 0, 1.5, -0.4], legL: [0.95, 0.2, 0, 1.2, 0], spine: [0.2, 0, 0], head: [0.25, 0, 0], armR: [2.7, 0.3, 0, 0.5], armL: [-0.7, 1, 0, 0.3] }, KNEE = { legR: [-0.32, 0.12, 0, 1.72, -0.5], legL: [1.5, 0.3, 0, 1.75, 0.16], spine: [0.78, 0.22, 0], head: [0.2, -0.1, 0], armR: [1.05, 0.12, 0, 0.12], armL: [-1.05, 0.62, 0, 0.25] }, STAND = { armL: [0.05, 0.1, 0, 0.2], armR: [0.02, 0.1, 0, 0.2] }
   /** We stand on the rim of the ship, on its right, and look ahead. */
-  function ride(s, dt, pose = SURF) { const g = fallen.group; g.visible = true; s.updateMatrixWorld(); g.position.set(6.4, 3, -1.5).applyQuaternion(s.quaternion).add(s.position); g.quaternion.copy(s.quaternion); fallen.body.rotation.set(0, 0, 0); fallen.pose(pose, 10, dt); fallen.u.uFlat.value.copy(saucer.lit.value) }
+  function ride(s, dt, pose = SURF) { const g = fallen.group; g.visible = true; s.updateMatrixWorld(); g.position.set(6.4, 3, -1.5).applyQuaternion(s.quaternion).add(s.position); g.quaternion.copy(s.quaternion); fallen.body.rotation.set(0, 0, 0); island.fall(g.position); fallen.pose(pose, 10, dt); fallen.u.uFlat.value.copy(saucer.lit.value) }
   /** After the ship over the island; before the gate it stops and we jump off its rim. The camera stays behind us all the way: down, on the knee, up again, and forward into our own head, as at the end of the film. */
   function drop(dt) {
-    const f = fall, T = f.t += dt, goal = island.home(), s = saucer.group, g = fallen.group, on = sky.ahead, side = sky.side, k = Math.min(1, T / (JUMP - 0.35)), e = 1 - (1 - k) ** 2.2, m = 1 - e, off = Math.max(0, T - JUMP)
+    const f = fall, T = f.t += dt, goal = island.home(sky.to), s = saucer.group, g = fallen.group, on = sky.ahead, side = sky.side, k = Math.min(1, T / (JUMP - 0.35)), e = 1 - (1 - k) ** 2.2, m = 1 - e, off = Math.max(0, T - JUMP)
     F.copy(goal.head); F.y -= 1.62; saucer.tick(T)
     // the ship stops so that we stand before the gate, only higher
     const over = Y.copy(F).addScaledVector(on, -9).setY(F.y + HOVER).addScaledVector(side, -6.4); A.copy(sky.way).multiplyScalar(70).add(f.from); C.copy(over).addScaledVector(on, -26).y += 9
@@ -266,6 +268,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       us.copy(f.off).lerp(F, 1 - (1 - q) ** 1.3); us.y = F.y + (f.off.y - F.y) * (1 - q ** 1.9) + 9 * q * (1 - q) ** 2; g.position.copy(us); g.quaternion.slerp(LEVEL.setFromAxisAngle(UP, sky.yaw), 1 - Math.exp(-6 * dt))
       fallen.body.rotation.set(hit ? 0 : -6.283 * smooth(q, 0.18, 0.66), 0, 0); fallen.pose(!hit ? q > 0.62 ? DIVE : SPREAD : up ? STAND : KNEE, !hit ? 11 : up ? 5 : 36, dt); if (hit) fallen.ground(1)
     }
+    if (T >= JUMP) island.fall(hit ? F : us)   // it is we who fall: the island has us where this body is
     if (hit && !f.hit) { f.hit = true; f.shake = 1; dent.visible = true; dent.position.copy(F).y += 0.03; sfx('boom', 0.8); sfx('grass.step', 1); island.burst(F) }
     hitU.uT.value = T - HIT; f.shake = Math.max(0, (f.shake || 0) - dt * 1.6)
     // the camera
@@ -301,6 +304,18 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     /** Another visitor hit us. hard: that was the last we could take. */
     struck(id, hard) { const m = mates.list.find(m => m.id === id); if (m) (part === 'white' ? white : manga).struck(m.pos, hard) },
     news(text) { news = text; until = performance.now() + 4000 },
+    /** We are in one of these worlds already: [place, [x, y, z, turn]], as the server kept it. The camera comes down to us from above; glimpse() draws that for whoever still looks from outside, begin() gives us the picture. */
+    resume([place, [x, , z, turn]]) {
+      const w = place < 2000 ? white : manga; part = place < 2000 ? 'white' : 'manga'; t = 0; dress(); came = there = false; w.stand(x, z, turn, place % 1000)
+      for (let i = 0; i < 8; i++) w.update(0.05, NONE)   // the camera finds its place behind us
+      const { camera } = w, at = part === 'white' ? white.me.pos : manga.hero.pos; pose.position.copy(at).add(v.set(Math.sin(turn) * 15, 34, Math.cos(turn) * 15)); pose.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(pose.position, w0.copy(at).setY(1), UP)); pose.fov = camera.fov + 14
+      w.take(pose, v.set(0, 0, 0), SWOOP); swoop = SWOOP
+    },
+    glimpse(dt) { time += dt; swoop -= dt; const w = part === 'white' ? white : manga; w.update(dt, NONE); if (part === 'white') renderer.shadowMap.needsUpdate = true; else { manga.camera.aspect = innerWidth / innerHeight; manga.set(manga.scene) } draw(w.scene, w.camera, w.look, true) },
+    begin() {
+      t = 0; root.classList.remove('dark'); top.hidden = part === 'white' && !touch; top.classList.toggle('few', part === 'white')
+      document.getElementById('intro').append(root); document.body.classList.add('trip'); listen(); held = document.pointerLockElement === canvas; sfx.hush(true)
+    },
     /** We go in. v: our speed. */
     enter(from, speed) {
       part = 'flight'; t = 0; dress(); top.hidden = !touch; top.classList.add('few')
@@ -311,7 +326,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     render(dt) {
       if (!list.hidden || part === 'away') return   // the showcase covers it all
       if (!esc.hidden) { if (shownIn !== part) { if (WHERE[part]) go('pause'); else esc.hidden = true } if (part === 'flight' || part === 'paper') return }   // where we are alone all stands still
-      dt = Math.min(dt, 0.05); t += dt; time += dt
+      dt = Math.min(dt, 0.05); t += dt; time += dt; swoop -= dt
       if (part === 'flight') {
         const i = input(); flight.update(dt, i)
         say(t < 1.2 ? '' : t < 7.5 ? touch ? 'Drag to steer' : padded() ? 'Steer with a stick, A rolls' : 'Steer: mouse or W A S D. Shift: faster. Space: roll' : been && flight.s > 20 && flight.s < flight.LONG - 90 && t < 12 ? touch ? '' : padded() ? 'Y: skip' : 'Enter: skip' : '')

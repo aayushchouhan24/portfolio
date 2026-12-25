@@ -1,7 +1,7 @@
 // A fight between two, in the white world or on the streets of the manga world, seen from the side: how it is asked for, how the fighters move, the camera and the bars. What a blow does is decided in world/duel.js; here it is only shown.
 import * as THREE from 'three'
 import { lying, point } from '../game/lying.js'
-import { CROUCH, FLY, GUARD, LEAP, LOW, MOVES, STAND, START, WIDE, guardOf } from '../world/duel.js'
+import { CROUCH, FLY, GUARD, LEAP, LOW, MOVES, QUICK, STAND, START, WIDE, finds, guardOf, holds } from '../world/duel.js'
 import { stride } from './hero.js'
 import { ease, smooth } from './stage.js'
 
@@ -54,8 +54,8 @@ function whiteRing(white) {
 /** mates: who is here; manga.ring: see manga.js; act: { hit(), kick(), jump(), guard(held) } for fingers; stick: the left thumb, { id: null when it is up, x, y: where it came down, dx, dy }. */
 export function createDuel({ root, white, manga, mates, make, touch, send, tone, act, stick }) {
   const rings = [whiteRing(white), manga.ring], C = new THREE.Vector3(), D = new THREE.Vector3(), from = new THREE.Vector3(), V = new THREE.Vector3(), P = new THREE.Vector3()
-  const fresh = () => ({ s: 0, y: 0, v: 0, push: 0, kind: -1, t: 0, side: 0, does: STAND, stun: 0, up: -1, h: 0, gone: 0 })
-  let ring = rings[0], on = false, part = '', t = 0, time = 0, i = 0, foe = null, names = [], f = [fresh(), fresh()], left = 0, stop = 0, winner = -1, vy = 0, free = 0, want = null, pressed = false, lost = 0, chain = 0, leap = 0, sure = 0, before = null, asked = null, waits = null, target = null, first = true
+  const fresh = () => ({ s: 0, y: 0, v: 0, push: 0, kind: -1, t: 0, side: 0, does: STAND, stun: 0, up: -1, h: 0, gone: 0, due: Infinity, slide: null })
+  let ring = rings[0], on = false, part = '', t = 0, time = 0, i = 0, foe = null, names = [], f = [fresh(), fresh()], left = 0, stop = 0, winner = -1, vy = 0, free = 0, want = null, pressed = false, lost = 0, chain = 0, leap = 0, sure = 0, guess = null, before = null, asked = null, waits = null, target = null, first = true
 
   // ---- the bars
   const kbd = (text, pad) => { const e = make('kbd', { textContent: text }); e.dataset.pad = pad; return e }
@@ -101,7 +101,38 @@ export function createDuel({ root, white, manga, mates, make, touch, send, tone,
     ring.put(body, name, { at: P.copy(C).addScaledVector(D, o.s), turn: turnOf(k), y, tip, down, walk, run: smooth(abs(o.v), 4, 7) * 0.5, gone: o.gone }, speed, dt)
   }
   const pass = (o, dt) => { o.t += dt; o.stun -= dt; if (o.kind >= 0 && o.t > MOVES[o.kind].long) o.kind = -1; if (o.up >= 0 && (o.up += dt) > HEAVY + LYING && part === 'fight') o.up = -1; o.push *= exp(-7 * dt) }
-  const start = (o, kind) => { if (!kind) o.side ^= 1; o.kind = kind; o.t = 0; ring.sound('swing') }
+  const start = (o, kind, quick) => { if (!kind) o.side ^= 1; o.kind = kind; o.t = 0; o.due = MOVES[kind].wind - (quick ? QUICK : 0); ring.sound('swing') }
+  /** What a blow looks like where it lands. k: who is hit. */
+  function impact(k, guarded, up, kind) {
+    const o = f[k], m = MOVES[kind], y = [1.45, 1.15, 0.35, 1.7, 1.4][kind], push = -facing(k) * m.push * (guarded ? 0.6 : 1)
+    buzz(k === i ? guarded === 1 ? 12 : 45 : guarded ? 8 : 18); V.copy(C).addScaledVector(D, o.s + facing(k) * 0.35).setY(y + (o.up >= 0 ? 0.5 : 0))
+    if (k === i) o.push = push; else o.slide = { push, from: o.s, t: 0, late: null, off: 0, w: 1 }
+    star.position.copy(V); flash = 0; big = guarded ? 0.45 : up ? 1.5 : 0.7 + m.hurt * 0.035; stop = guarded ? 0.03 : up ? 0.11 : 0.06
+    if (guarded === 1) return ring.sound('step')
+    if (guarded) { shout('Guard broken!', 900); o.kind = -1; o.stun = 1.1; big = 1.2; if (k === i) { want = null; free = 0 } return ring.landed(V, true) }
+    if (k !== i && !kind) chain = time + 0.35
+    o.kind = -1; o.stun = m.stun; if (k === i) { want = null; free = 0 }
+    if (up) { o.h = max(0, o.up >= 0 && o.up < HEAVY ? 0.8 : o.y); o.up = 0; o.y = 0; if (k === i) vy = 0 }
+    ring.landed(V, up || kind === 1)
+  }
+  /** Our blow lands: we see it now. The word of the world comes a little later, with what it cost; if it says something else, that holds. */
+  function reach(kind) {
+    const o = f[1 - i], m = MOVES[kind], s = sides[1 - i]
+    if (part !== 'fight' || o.up >= 0 || abs(o.s - f[i].s) > m.far || !finds(o.does, m.at, o.y)) return
+    const guarded = o.stun <= 0 && o.kind < 0 ? holds(o.does, m.at) : 0
+    if (guarded && guardOf(s.guard, time - s.kept) <= m.wear) return   // it may break: that is for the world to say
+    impact(1 - i, guarded, m.up ? 1 : 0, kind); guess = { kind, guarded, till: time + 0.6 }
+  }
+  /** Where the other one is shown while they slide back from a blow: ahead of the news, then led over to it. s: where the news has them. */
+  function slid(o, s, dt) {
+    const r = o.slide, way = q => r.push / 7 * (1 - exp(-7 * q)); if (!r) return s
+    const gone = (s - r.from) * Math.sign(r.push); r.t += dt
+    if (r.late === null && gone > 0.08) r.late = max(0, r.t + Math.log(1 - min(0.95, gone * 7 / abs(r.push))) / 7)
+    if (r.late !== null) r.off = ease(r.off, s - r.from - way(r.t - r.late), 8, dt)
+    if (r.late === null ? r.t > 0.6 : r.t - r.late > 0.45) r.w *= exp(-9 * dt)
+    if (r.w < 0.01) o.slide = null
+    return max(-WIDE, min(WIDE, s + (r.from + way(r.t) + r.off - s) * r.w))
+  }
   const off = () => { if (!on) return; on = false; hud.hidden = true; star.visible = false; before = foe; foe = null; act.guard(false); ring.done() }
 
   const HEAR = {
@@ -117,15 +148,11 @@ export function createDuel({ root, white, manga, mates, make, touch, send, tone,
     move(k, kind) { if (on && k !== i) start(f[k], kind) },
     hit(k, hp, guarded, up, kind, worn = [100, 100]) {
       if (!on) return
-      const o = f[k], m = MOVES[kind], y = [1.45, 1.15, 0.35, 1.7, 1.4][kind]
-      health(hp); guards(worn); buzz(k === i ? guarded === 1 ? 12 : 45 : guarded ? 8 : 18); o.push = -facing(k) * m.push * (guarded ? 0.6 : 1); V.copy(C).addScaledVector(D, o.s + facing(k) * 0.35).setY(y + (o.up >= 0 ? 0.5 : 0))
-      star.position.copy(V); flash = 0; big = guarded ? 0.45 : up ? 1.5 : 0.7 + m.hurt * 0.035; stop = guarded ? 0.03 : up ? 0.11 : 0.06
-      if (guarded === 1) return ring.sound('step')
-      if (guarded) { shout('Guard broken!', 900); o.kind = -1; o.stun = 1.1; big = 1.2; if (k === i) { want = null; free = 0 } return ring.landed(V, true) }
-      if (k !== i && !kind) chain = time + 0.35
-      o.kind = -1; o.stun = m.stun; if (k === i) { want = null; free = 0 }
-      if (up) { o.h = max(0, o.up >= 0 && o.up < HEAVY ? 0.8 : o.y); o.up = 0; o.y = 0; if (k === i) vy = 0 }
-      ring.landed(V, up || kind === 1)
+      health(hp); guards(worn)
+      const said = k !== i && guess?.kind === kind && time < guess.till ? guess : null; if (k !== i) guess = null
+      if (said?.guarded === guarded) return   // as we saw it
+      if (said) { f[k].stun = 0; f[k].slide = null; f[k].up = -1 }
+      impact(k, guarded, up, kind)
     },
     over(w, won, how) { if (!on) return; part = 'over'; t = 0; winner = w; first = false; wins(won); if (how === 'ko') buzz(120); shout(how === 'ko' ? 'K.O.' : w < 0 ? 'Draw' : 'Time', 1900); tone('slam', 0.8); if (how === 'ko' && w >= 0 && f[1 - w].up < 0) { f[1 - w].up = 0; f[1 - w].h = 0 } },
     end(w) { if (!on) return; part = 'end'; t = 0; winner = w; clock.textContent = ''; shout(w < 0 ? 'Draw' : w === i ? 'You win!' : `${names[w]} wins`, 2700); tone('win', 0.7) },
@@ -162,8 +189,8 @@ export function createDuel({ root, white, manga, mates, make, touch, send, tone,
     update(dt, input) {
       time += dt; t += dt; const o = f[i], other = f[1 - i], fw = facing(i), m = mate()
       if (stop > 0) { stop -= dt; dt = 0 } else if (part === 'over' && t < 0.9) dt *= 0.35
-      if (m) { lost = 0; V.copy(m.pos).sub(C); const s = V.dot(D); if (dt > 0) other.v = ease(other.v, (s - other.s) / dt, 12, dt); other.s = s; other.y = other.up >= 0 ? 0 : max(0, m.pos.y); other.does = m.act >= STAND && m.act <= LEAP ? m.act : STAND } else if ((lost += dt) > 3) return off()
-      pass(o, dt); pass(other, dt); free -= dt; if (sure > 0 && (sure -= dt) <= 0) calm()
+      if (m) { lost = 0; V.copy(m.pos).sub(C); const s = slid(other, V.dot(D), dt); if (dt > 0) other.v = ease(other.v, (s - other.s) / dt, 12, dt); other.s = s; other.y = other.up >= 0 ? 0 : max(0, m.pos.y); other.does = m.act >= STAND && m.act <= LEAP ? m.act : STAND } else if ((lost += dt) > 3) return off()
+      const due = o.kind >= 0 && o.t < o.due; pass(o, dt); if (due && o.kind >= 0 && o.t >= o.due) reach(o.kind); pass(other, dt); free -= dt; if (sure > 0 && (sure -= dt) <= 0) calm()
       sides.forEach(s => { const v = guardOf(s.guard, time - s.kept); s.wall.style.scale = `${v / 100} 1`; s.wall.classList.toggle('low', v < 35) })
       if (part === 'fight') { left -= dt; const text = String(max(0, Math.ceil(left))); if (clock.textContent !== text) clock.textContent = text }
       if (part === 'ready') {
@@ -177,7 +204,7 @@ export function createDuel({ root, white, manga, mates, make, touch, send, tone,
         if (can && time < leap && !o.y) { vy = 6.6; leap = 0; ring.sound('off') }
         if (vy || o.y) { vy -= 22 * dt; o.y = max(0, o.y + vy * dt); if (!o.y) { vy = 0; ring.sound('step') } }
         const flies = want?.kind === FLY
-        if (want && time < want.till && (can || able && time < chain && want.kind && !flies) && (flies ? o.y > 0.25 : !o.y)) { chain = 0; start(o, want.kind); free = MOVES[want.kind].long; send(['strike', want.kind]); want = null }
+        if (want && time < want.till && (can || able && time < chain && want.kind && !flies) && (flies ? o.y > 0.25 : !o.y)) { const quick = !can; chain = 0; start(o, want.kind, quick); free = MOVES[want.kind].long; send(['strike', want.kind]); want = null }
         const idle = part === 'fight' && o.kind < 0 && o.stun <= 0 && o.up < 0
         if (idle && !o.y) { const go = low || input.guard || abs(input.x) < 0.2 ? 0 : back ? 2.9 : input.run ? 5.4 : 3.6, guards = back || input.guard; o.v = ease(o.v, Math.sign(input.x) * go, 16, dt); o.does = low ? guards ? LOW : CROUCH : guards ? GUARD : STAND } else if (!o.y) o.v = ease(o.v, o.kind >= 0 && o.t < MOVES[o.kind].wind ? fw * 1.4 : 0, 14, dt)
         if (o.y) o.does = LEAP; else if (!idle) o.does = STAND

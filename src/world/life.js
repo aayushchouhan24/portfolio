@@ -1,5 +1,6 @@
 // Being alive: hearts, hunger, air, fire, effects, experience. No picture in here.
 import { ITEMS, WORN, levelCost, wear } from './items.js'
+import { SPARE } from './knock.js'
 
 export const EFFECTS = { speed: 'Speed', slowness: 'Slowness', strength: 'Strength', weakness: 'Weakness', regeneration: 'Regeneration', poison: 'Poison', fireresistance: 'Fire resistance', waterbreathing: 'Water breathing', jumpboost: 'Jump boost', slowfalling: 'Slow falling', resistance: 'Resistance' }
 const BARE = new Set(['fell', 'drowned', 'starved', 'poisoned', 'suffocated', 'fell out of the world', 'burned'])   // armour does not help
@@ -32,7 +33,7 @@ export function createLife(slots, on) {
       if (amount < 0.05) return false
       life.hp = Math.max(0, life.hp - Math.max(0.5, Math.round(amount * 2) / 2))
       life.tired += 0.1
-      safe = 0.5
+      safe = SPARE
       on.hurt(from, amount, cause)
       if (!life.hp) { life.dead = cause; on.die(cause) }
       return true

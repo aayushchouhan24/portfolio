@@ -3,6 +3,8 @@
 .trip #gl{touch-action:none}   /* or the browser takes the finger away from the stick after a few pixels, to scroll */
 .trip #chat ol{visibility:visible}/* who comes, goes and dies is told in every world */
 .touch.trip #chat{top:calc(max(14px,env(safe-area-inset-top)) + 60px)}
+/* upright, the buttons take up the left of the top and the map its right: talking goes below the map, what is said below the hint */
+@media (max-width:600px) and (orientation:portrait){.touch.trip #talk{left:auto;right:14px;top:182px;align-items:flex-end}.touch.trip #chat:not(.open){top:330px}}
 #trip{container-type:size;position:absolute;inset:0;z-index:5;pointer-events:none;-webkit-user-select:none;user-select:none;font:italic 900 18px/1.1 Impact,"Arial Narrow Bold","Roboto Condensed","Arial Black",sans-serif;color:#0b0b0f;letter-spacing:.02em;font-synthesis-weight:none}
 #trip [hidden]{display:none!important}
 #trip .live{position:absolute!important;inset:0;transition:opacity .25s}
@@ -55,7 +57,7 @@
 #trip .list iframe{flex:1;width:100%;border:0;background:#fff}
 @keyframes list{from{opacity:0;translate:0 14px}}
 @container (max-width:900px){#trip .bar h2{display:none}}
-@container (max-width:600px){#trip .top{right:150px;flex-wrap:wrap;gap:10px}#trip button.mini{width:116px;right:14px}#trip .mini b{font-size:13px}#trip:not(.dark) .hint{top:206px}#trip .bar{flex-wrap:wrap;justify-content:center;width:94cqw}#trip .plan .way{min-height:26px;padding:0 6px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px;max-width:140px}}
+@container (max-width:600px){#trip .top{right:150px;flex-wrap:wrap;gap:10px}#trip button.mini{width:116px;right:14px}#trip .mini b{font-size:13px}#trip:not(.dark) .hint{top:236px}#trip .bar{flex-wrap:wrap;justify-content:center;width:94cqw}#trip .plan .way{min-height:26px;padding:0 6px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px;max-width:140px}}
 @container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{top:auto;bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}
 #trip button.mini{width:112px;top:12px;padding:0}#trip .mini b{min-height:24px;font-size:12px}#trip .town{grid-template-columns:auto minmax(0,190px);align-items:center;gap:20px}#trip .plan{width:calc(100cqh - 24px)}#trip .plan .way{min-height:26px;padding:0 7px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px}}
 @media (prefers-reduced-motion:reduce){#trip *{transition-duration:.01s!important}}

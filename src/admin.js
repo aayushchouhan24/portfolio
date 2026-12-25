@@ -93,6 +93,24 @@ function show(d) {
   $('broken').textContent = !broken ? 'Nothing is broken.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
   place(d.here)
 }
+// ---- who came. Names and devices come from strangers: only ever as text
+const long = s => s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`, PLACES = { island: 'Island', white: 'White World', drawn: 'Drawn World' }
+/** 'Chrome on Android' of what a browser says about itself. */
+const deviceOf = s => { const by = list => list.find(([, r]) => r.test(s))?.[0]; const a = by([['Edge', /Edg/], ['Opera', /OPR/], ['Samsung Internet', /Samsung/], ['Firefox', /Firefox|FxiOS/], ['Chrome', /Chrome|CriOS/], ['Safari', /Safari/]]), b = by([['iPhone', /iPhone/], ['iPad', /iPad/], ['Android', /Android/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux/]]); return a && b ? `${a} on ${b}` : a || b || s.slice(0, 60) }
+function visit(v) {
+  const line = text => make('small', { textContent: text }), been = Object.entries(PLACES).filter(([k]) => v.worlds[k] >= 1).map(([k, name]) => `${name} ${long(v.worlds[k])}`)
+  return make('li', {}, head(v.name), make('div', {}, make('b', {}, v.name, make('i', { textContent: v.account ? 'Account' : 'Guest' })),
+    line(`${new Date(v.came).toLocaleString()} to ${v.left ? `${new Date(v.left).toLocaleTimeString()}, ${long((v.left - v.came) / 1000)}` : 'now'}`),
+    line([...been, ...(v.deaths ? [`died ${v.deaths} time${v.deaths > 1 ? 's' : ''}`] : []), ...(v.at ? [`last at ${v.at.slice(1).join(' ')} (${PLACES[v.at[0]]})`] : [])].join(', ')),
+    ...(v.ip ? [line([v.ip, deviceOf(v.device), v.language.split(',')[0]].filter(Boolean).join(', '))] : [])))
+}
+let oldest = 0, paged = false
+async function visits(older) {
+  const d = await ask('visits', older ? { before: oldest } : {}, 9000)
+  $('visits')[older ? 'append' : 'replaceChildren'](...(d.visits.length ? d.visits.map(visit) : older ? [] : [make('li', { className: 'none', textContent: 'Nobody yet.' })]))
+  oldest = d.visits.at(-1)?.came ?? oldest; paged = !!older; $('older').hidden = !d.more
+}
+$('older').onclick = async () => { $('older').disabled = true; await visits(true).catch(e => note(e.message)); $('older').disabled = false }
 for (const s of document.querySelectorAll('select')) s.onchange = async () => { const v = +s.value; s.disabled = true; await act('tune', { rules: { [s.name]: v } }); s.disabled = false; s.value = state.rules[s.name] }
 $('mend').onclick = () => act('mend')
 $('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.') }
@@ -107,7 +125,7 @@ async function open() {
   show(await ask('look'))
   const was = box(localStorage, 'realm'); if (was && was !== word && !box(localStorage, 'guest')) box(localStorage, 'guest', was)   // who logs out is that guest again, as in game/net.js
   box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
-  const map = () => chart().catch(() => {}); map(); clearInterval(beat); clearInterval(island)
+  const map = () => { chart().catch(() => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
   beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.') }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }

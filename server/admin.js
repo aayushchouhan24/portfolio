@@ -27,6 +27,11 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
       for (let i = 0; i < W * W; i++) above(blocks, i % W, Math.floor(i / W)).forEach((v, k) => { dots[i * 3 + k] = Math.min(255, v) })
       return { size: W, map: deflateRawSync(dots).toString('base64') }
     },
+    /** Who came, the latest first; before: the time of the last one the page has. The only way an address leaves the server. */
+    async visits({ before }) {
+      const most = 30, list = await store().visits(Number.isFinite(before) ? new Date(before) : null, most + 1)
+      return { more: list.length > most, visits: list.slice(0, most).map(({ _id, player, ...d }) => ({ id: _id, ...d, came: +d.came, seen: +d.seen, left: d.left && +d.left })) }
+    },
     async find({ text }) { return { found: typeof text === 'string' && text.trim() ? await store().find(text.trim().slice(0, 16)) : [] } },
     async role({ key, op, banned }) {
       if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().player(key))?.role === 'admin') throw new Error('odd')

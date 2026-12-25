@@ -27,7 +27,10 @@ export function createLink(on) {
     /** The shared world answers, though we play alone. */
     ready: false,
     send(wish) { if (where === 'shared') { if (ws.readyState === 1) ws.send(JSON.stringify(wish)) } else own?.postMessage(wish) },
-    name(text) { kept('name', text); link.send(['name', text]) },
+    /** Asks for a name. The world says whether we have it. */
+    name(text) { link.send(['name', text]) },
+    /** What we are called when we come again; '' if we never chose. */
+    get called() { return kept('name') }, set called(name) { kept('name', name) },
     /** Our own world is written down, now. */
     save() { own?.postMessage(['save']) },
     join() { link.ready = false; dial(true) },

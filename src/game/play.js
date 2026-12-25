@@ -711,7 +711,8 @@ export function createPlayer(world, canvas, camera, from) {
   const down = new Set(), numbers = () => { debug = !debug; $('debug').hidden = !debug }   // down: which of F3, F4 and F5 are held
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
-  const face = (left, up) => { if (life.dead || asleep) return; const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
+  const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - 0.6 : behind && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
+    const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
   const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100); face(-x * k, (S.invert ? y : -y) * k) }
   tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
   addEventListener('mousemove', e => {
@@ -958,17 +959,6 @@ export function createPlayer(world, canvas, camera, from) {
     while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
     return stop
   }
-  /** The way out of another world on foot: through the gate, and a few steps on. If its two sides are built up, the opening is beside a place of the story. Returns { at: the middle of its sill, way, far: how many steps, stop: { at, yaw } }. */
-  function doorway() {
-    const X = PORTAL.x + PORTAL.w / 2, Y = PORTAL.y + 1, Z = PORTAL.z + 0.5, free = (x, y, z) => !blocked(world, { x, y, z }, 0.3, 1.8)
-    for (const side of [1, -1]) for (const far of [4.5, 5.5, 3.5, 2.5]) for (const x of [X + 0.5, X - 0.5]) for (const y of [Y, Y - 1, Y + 1]) {
-      const z = Z + side * far; if (!free(x, y, z) || !blocked(world, { x, y: y - 0.2, z }, 0.3, 0.2) || HEAT[cellOf(world, { x, y: y + 0.1, z })] >= 0) continue
-      let open = true; for (let d = 0.5; d < far && open; d += 0.5) open = free(X + (x - X) * d / far, Math.max(Y, y), Z + side * d)
-      if (open) return { at: new THREE.Vector3(X, Y, Z + side * 0.2), way: new THREE.Vector3(0, 0, side), far: far - 0.2, stop: { at: [x, y, z], yaw: side > 0 ? Math.PI : 0 } }
-    }
-    const stop = pick() || { at: pos.toArray(), yaw }, way = new THREE.Vector3(-Math.sin(stop.yaw), 0, -Math.cos(stop.yaw))
-    return { at: new THREE.Vector3(...stop.at).addScaledVector(way, -3.4), way, far: 3.4, stop }
-  }
   const player = {
     portrait, say,
     eye, turn, game, gate, code, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
@@ -983,7 +973,6 @@ export function createPlayer(world, canvas, camera, from) {
     shown: false,   // the island draws us although the journey has the camera
     chase: null,   // { position, quaternion }: we went through the gate and the camera follows on its own, see gate.js
     /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
-    doorway,
     comeBack(stop = pick()) { returning = true; if (view === 2) view = 1
       if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
       away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },

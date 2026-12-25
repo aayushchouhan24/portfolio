@@ -9,7 +9,7 @@ import { lying, point } from '../game/lying.js'
 import { BACK } from '../game/menu.js'
 import { createDuel } from './duel.js'
 import { createFlight } from './flight.js'
-import { LONG, SEEN, createArrival, follow } from './arrival.js'
+import { LONG, SEEN, SWING, THROWN, createArrival, createThrow, follow } from './arrival.js'
 import { createHatch } from './hatch.js'
 import { createHero } from './hero.js'
 import { lookOf } from '../world/looks.js'
@@ -21,7 +21,7 @@ import { createBlockShip } from './ship.js'
 import { createCarry, createStage, smooth, through } from './stage.js'
 import { createTones } from './tones.js'
 import { createTown } from './town.js'
-import { createWhite } from './white.js'
+import { BRACE, PULLED, createWhite } from './white.js'
 import { tilts } from '../tilt.js'
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
@@ -39,7 +39,7 @@ const HELP = {
   manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near'], ['M', 'The small map', 'Up', 'Map: see who is here, fly from station to station'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
-/** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, door(): the way in on foot, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
+/** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
 export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, send, menu: createMenu, onEnd }) {
   const tone = createTones(sfx), few = touch, keys = {}, once = {}, root = make('div', { id: 'trip', className: touch ? 'touch dark' : 'dark' }), hint = make('p', { className: 'hint', hidden: true })
   hint.setAttribute('role', 'status')
@@ -100,50 +100,66 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       ...part === 'manga' && !duel.on ? [button('Map', () => go('town')), button('All Projects', () => { esc.hidden = true; openList() })] : [],
       button('Back to the Island', () => { go(); homeward = true; if (duel.on) duel.quit(true) }, true)],
   })
-  // ---- home from the white world: the gate of the island opens before us, and we walk through it
+  // ---- home from the white world: a purple gate opens somewhere near us, draws us in, and throws us out over the island, beside one of the places of the story
   let homeward = false, exit = null
-  const hatch = createHatch(stage), AHEAD = 6.5; white.scene.add(hatch.group)
+  const hatch = createHatch(stage), LIFT = 0.8, GONE = 1.95, THUD = GONE + 1.45, UPRIGHT = THUD + 1.05, INTO = UPRIGHT + 0.55, HOME = INTO + 1.15; white.scene.add(hatch.group)   // seconds: we leave the ground, are through, hit the ground, stand, and the camera comes into our head
   /** Somebody wants to go home: as soon as they can. Between two worlds they come to the next one first. */
   function goHome() {
     if (duel.on) return
     if (part === 'flight') skip()
     else if (part === 'manga' && !manga.busy && swoop <= 0) { homeward = false; home() }
     else if (part === 'white' && white.part === 'walk' && !exit && swoop <= 0 && !white.me.air) {
-      homeward = false
-      const { at, way, far, stop } = island.door(), { pos, yaw } = white.me, long = AHEAD + far + 1, near = Math.min(7, Math.hypot(pos.x, pos.z) * 0.98), dir = new THREE.Vector3()
-      // straight on, unless the book or the end of the world is in the way
-      let turn = Math.atan2(-pos.x, -pos.z)
-      for (let i = 0; i < 16; i++) {
-        const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, x = -Math.sin(a), z = -Math.cos(a), k = Math.max(0, Math.min(long, -(pos.x * x + pos.z * z)))
-        if (Math.hypot(pos.x + x * k, pos.z + z * k) >= near && Math.hypot(pos.x + x * long, pos.z + z * long) < 58) { turn = a; break }
+      homeward = false; const { pos, yaw } = white.me, { camera } = white, at = new THREE.Vector3(), way = new THREE.Vector3()
+      for (let i = 0; i < 40; i++) {   // anywhere before us, or else around us; not behind the reader and not at the end of the world
+        const a = yaw + (Math.random() - 0.5) * (1.6 + i * 0.25), x = -Math.sin(a), z = -Math.cos(a), k = Math.max(0, Math.min(11, -(pos.x * x + pos.z * z)))
+        way.set(x, 0.42, z).normalize(); at.set(pos.x + x * 8, 5, pos.z + z * 8); if (Math.hypot(pos.x + x * k, pos.z + z * k) > 3.4 && Math.hypot(at.x, at.z) < 58) break
       }
-      dir.set(-Math.sin(turn), 0, -Math.cos(turn)); const from = pos.clone().setY(0), door = from.clone().addScaledVector(dir, AHEAD), to = new THREE.Vector3(...stop.at)
-      exit = { from, at: door, way: dir, up: UP, turn, far, stop, to, off: to.clone().sub(at).addScaledVector(way, -far), t: 0, wait: 0, open: 0, gone: 0, out: false, stood: false }
-      exit.step = through(exit, { at, way, up: UP }); white.leaving = true
-      hatch.group.position.copy(door); hatch.group.rotation.y = turn; fallen.group.visible = saucer.group.visible = dent.visible = false; fallen.u.uGone.value = 0; island.group.add(cast); top.hidden = true; sfx.mine('portal', 0.5)
+      const from = pos.clone().setY(0.9), eye = camera.position.clone()
+      exit = { t: 0, at, way, up: UP, step: null, turn: Math.atan2(-way.x, -way.z), eye, q: camera.quaternion.clone(), fov: camera.fov, lens: new THREE.CubicBezierCurve3(eye, eye.clone().addScaledVector(UP, 1), at.clone().addScaledVector(way, -5), at.clone().addScaledVector(way, 0.8)), path: new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(UP, 2), at.clone().addScaledVector(way, -2.5), at) }
+      hatch.group.position.copy(at); hatch.group.lookAt(v.copy(at).sub(way)); white.leaving = true; white.out = suck; top.hidden = true; sfx.mine('portal', 0.6); tone('wind', 0.6)
     }
   }
-  /** Our steps are ours, only the way is set. */
-  function walkOut(dt) {
-    const e = exit, { me } = white, askew = Math.abs(Math.atan2(Math.sin(e.turn - me.yaw), Math.cos(e.turn - me.yaw))); e.wait += dt; if (askew < 0.03 || e.wait > 2) e.t += dt   // first we turn to where it will be
-    e.open = Math.min(1, e.t / 1.3); hatch.set(e.open, time); portal(0.45 * e.open * (part === 'out' ? 0.4 : 1))
-    const k = 1 - Math.exp(-4 * dt), late = Math.atan2(Math.sin(e.turn - me.yaw), Math.cos(e.turn - me.yaw)); me.yaw += late * k; me.pitch += (-0.04 - me.pitch) * k
-    v.copy(me.pos).sub(e.from); e.gone = v.x * e.way.x + v.z * e.way.z
-    white.close = smooth(e.gone, AHEAD, AHEAD + e.far)   // the lens keeps up, however few steps there are
-    if (e.t > 1.1) { me.pos.x -= (v.x - e.way.x * e.gone) * k; me.pos.z -= (v.z - e.way.z * e.gone) * k }
-    const left = AHEAD + e.far - e.gone; if (left < 0.5) e.stood = true
-    return { x: 0, y: e.t > 1.2 && !e.stood ? -1 : 0, dx: 0, dy: 0 }
+  const aimed = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion()
+  /** The gate has us: we brace, lose the ground and are gone, and the camera comes after us. */
+  function suck(dt) {
+    const e = exit, T = e.t += dt, { hero, me, camera } = white, g = hero.group, open = smooth(T, 0, 0.7), q = Math.max(0, Math.min(1, (T - LIFT) / (GONE - LIFT)))
+    if (T > 0.6 && !e.step) emerge()
+    hatch.set(open * (1 + 0.12 * Math.sin(T * 9) * (1 - smooth(T, 0.5, 1.4))), smooth(T, 1, 2), time); portal(0.6 * open)
+    me.turn += Math.atan2(Math.sin(e.turn - me.turn), Math.cos(e.turn - me.turn)) * (1 - Math.exp(-7 * dt)); q1.setFromAxisAngle(UP, me.turn)
+    if (!q) { g.quaternion.copy(q1); g.position.copy(me.pos).setY(0); hero.body.rotation.set(0, 0, 0); hero.pose(BRACE, 9, dt); hero.ground(1) } else {
+      if (!e.off) { e.off = true; white.sound('off') }
+      g.quaternion.copy(q1).slerp(q2.setFromUnitVectors(UP, e.way).multiply(q1), smooth(q, 0, 0.6)); e.path.getPoint(q ** 1.8, g.position).sub(w.set(0, 0.9, 0).applyQuaternion(g.quaternion)); hero.body.rotation.set(0, q * q * 6, 0); hero.pose(PULLED(time), 8, dt); me.pos.copy(g.position)
+    }
+    g.visible = T < GONE; if (e.step) fling(dt)
+    const f = Math.max(0, Math.min(1, (T - 0.45) / 2.05)); e.lens.getPoint(f ** 2.1, camera.position)
+    aimed.lookAt(camera.position, w.copy(e.at).addScaledVector(e.way, 6 * f), UP); camera.quaternion.copy(e.q).slerp(q2.setFromRotationMatrix(aimed), smooth(T, 0.05, 1)); camera.fov = e.fov + 12 * f; white.look.blur = 0.05 * smooth(f, 0.5, 1)
   }
-  /** What of us is through the gate is on the island. From the first step on we are there for everybody. */
+  /** Where the island has us from now on, for everybody. */
   function emerge() {
-    const e = exit, through = e.gone - AHEAD, g = fallen.group; g.visible = through > -1.2
-    fallen.copy(white.hero, e.step); g.visible = through > -1.2; g.position.addScaledVector(e.off, smooth(through, 0, e.far)); fallen.u.uFlat.value.setRGB(...island.light(Math.floor(g.position.x), Math.floor(g.position.y + 1), Math.floor(g.position.z)))
-    if (through < 0) return
-    if (!e.out) { e.out = true; tell(0, null); island.back(e.stop); sfx.mine('portal', 0.4) }
-    island.fall(e.stood && part === 'out' && e.rest > 0.3 ? e.to : g.position)
+    const e = exit; tell(0, null); e.out = true; const { at, yaw } = island.back(), on = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), way = on.clone().setY(-0.4).normalize(), from = at.clone().addScaledVector(on, -12).addScaledVector(UP, 10), end = at.clone().setY(at.y + 0.9)
+    Object.assign(e, { to: at.clone(), yaw, on, step: through(e, { at: from, way, up: UP }), arc: new THREE.CubicBezierCurve3(from, from.clone().addScaledVector(way, 5).addScaledVector(UP, 1.5), end.clone().addScaledVector(on, -1.5).addScaledVector(UP, 5), end) })
+    fallen.group.visible = saucer.group.visible = dent.visible = false; fallen.u.uGone.value = 0; island.group.add(cast)
+  }
+  /** Thrown out over the island: over and over, and down on one knee. */
+  function fling(dt) {
+    const e = exit, T = e.t, g = fallen.group, q = Math.min(1, (T - GONE) / (THUD - GONE)), hit = q >= 1, up = T > UPRIGHT - 0.35; g.visible = T > GONE - 0.15; if (!g.visible) return
+    fallen.u.uFlat.value.setRGB(...island.light(Math.floor(g.position.x), Math.floor(g.position.y + 1), Math.floor(g.position.z)))
+    if (q < 0) return fallen.copy(white.hero, e.step)
+    g.quaternion.slerp(q1.setFromAxisAngle(UP, e.yaw), 1 - Math.exp(-5 * dt)); if (hit) { g.position.copy(e.to); g.quaternion.copy(q1) } else e.arc.getPoint(q, g.position).sub(w.set(0, 0.9, 0).applyQuaternion(g.quaternion))
+    fallen.body.rotation.set(hit ? 0 : -12.566 * smooth(q, 0, 0.7), 0, 0); fallen.pose(!hit ? q > 0.66 ? DIVE : SPREAD : up ? STAND : KNEE, !hit ? 11 : up ? 5 : 36, dt); if (hit) fallen.ground(1)
+    island.fall(hit ? e.to : g.position); if (hit) thud(e, e.to); hitU.uT.value = T - THUD; e.shake = Math.max(0, (e.shake || 0) - dt * 1.6)
+  }
+  /** We are out: the camera behind us, down, and forward into our own head. */
+  function thrown(dt) {
+    const e = exit, T = e.t += dt, c = e.camera, goal = island.home(e.to), q = Math.min(1, (T - GONE) / (THUD - GONE)), near = smooth(q, 0.35, 1), settle = smooth(T, THUD + 0.1, INTO), us = v
+    fling(dt); if (q < 1) e.arc.getPoint(q, us).y -= 0.9; else us.copy(e.to)
+    c.position.copy(us).addScaledVector(e.on, -(8 - 4.9 * near)).y += 3.4 - 0.1 * near - 1.1 * settle; w.copy(us).addScaledVector(e.on, 3 - 1.6 * near + 5 * settle).y += 0.6 + 0.7 * settle
+    c.up.set(0, 1, 0); c.lookAt(w); c.fov = goal.fov + 10 * (1 - near); intoHead(c, goal, smooth(T, INTO, HOME - 0.05), smooth(T, INTO, HOME - 0.3)); e.carry.apply(c, dt); if (e.shake) quake(c, T, e.shake)
+    pose.position.copy(c.position); pose.quaternion.copy(c.quaternion); pose.fov = c.fov; portal(0.5 * (1 - smooth(T, GONE, THUD)))
+    return T >= HOME
   }
   /** How far off the opening is, by its nearest corner. */
-  const depth = (camera, { at, way }) => { let d = 99; w0.set(0, 0, -1).applyQuaternion(camera.quaternion); for (const x of [-1, 1]) for (const y of [0, hatch.HIGH]) d = Math.min(d, v.copy(at).sub(camera.position).add(w.set(-way.z * x * hatch.WIDE / 2, y, way.x * x * hatch.WIDE / 2)).dot(w0)); return Math.max(0.05, d) }
+  const depth = (camera, { at, way }) => { let d = 99; w0.set(0, 0, -1).applyQuaternion(camera.quaternion); const x = new THREE.Vector3().crossVectors(way, UP).normalize(), y = new THREE.Vector3().crossVectors(x, way); for (const i of [-1, 1]) for (const j of [-1, 1]) d = Math.min(d, v.copy(at).sub(camera.position).addScaledVector(x, i * hatch.R).addScaledVector(y, j * hatch.R).dot(w0)); return Math.max(0.05, d) }
 
   // ---- the showcase itself, as it is
   list.append(make('header', {}, make('span', { textContent: 'All projects' }), key('Esc', 'Back to the street', () => shut())))
@@ -251,9 +267,10 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   /** A world goes on, w: white or manga. As long as we are still on our way to ourselves the drone has the camera. */
   function approach(w, dt, i) {
     const { camera } = w; if (coming) camera.fov = coming.fov
+    if (coming?.gate && LONG - swoop > THROWN) white.arrive()   // once: then we are not at the gate any more
     w.update(dt, i); if (!coming) return
     coming.fov = camera.fov; root.classList.toggle('coming', swoop > 0)
-    if (swoop > 0) follow(coming.path, LONG - swoop, camera); else { coming = null; tone.loop('wind', 0) }
+    if (swoop > 0) follow(coming.path, LONG - swoop, camera, coming.gate && SWING); else { coming = null; tone.loop('wind', 0) }
     w.lens = coming && camera.position
   }
 
@@ -273,7 +290,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (manga.using) use(false)
     duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
-    part = 'gate'; swoop = 0; coming = null; exit = null; homeward = false; hatch.set(0, 0); came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
+    part = 'gate'; swoop = 0; coming = null; exit = null; homeward = false; hatch.set(0, 0, 0); came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
     root.className = touch ? 'touch dark' : 'dark'; town.reset(); top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
     tell(0, null); flight.reset(); white.reset(); paper.reset(); manga.reset()
   }
@@ -311,6 +328,15 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const SPREAD = { legL: [0.5, 0.14, 0, 0.9, -0.3], legR: [-0.25, 0.14, 0, 0.7, -0.5], armL: [0.4, 1.35, 0, 0.3], armR: [0.4, 1.35, 0, 0.3], spine: [0.05, 0, 0], head: [0.3, 0, 0] }, SURF = { hips: [0, -3.4, 0], legL: [0.75, 0.3, 0, 1.0, 0.25], legR: [-0.1, 0.3, 0, 0.85, 0.35], armL: [0.5, 1.15, 0, 0.5], armR: [-0.35, 1.0, 0, 0.45], spine: [0.4, 0.2, 0], head: [-0.2, -0.15, 0] }, CROUCH = { hips: [0, -5, 0], legL: [1.0, 0.12, 0, 1.6, 0.4], legR: [0.7, 0.12, 0, 1.5, 0.4], armL: [-1.1, 0.35, 0, 0.3], armR: [-1.1, 0.35, 0, 0.3], spine: [0.7, 0, 0], head: [-0.4, 0, 0] }, DIVE = { legR: [0.7, 0.16, 0, 1.5, -0.4], legL: [0.95, 0.2, 0, 1.2, 0], spine: [0.2, 0, 0], head: [0.25, 0, 0], armR: [2.7, 0.3, 0, 0.5], armL: [-0.7, 1, 0, 0.3] }, KNEE = { legR: [-0.32, 0.12, 0, 1.72, -0.5], legL: [1.5, 0.3, 0, 1.75, 0.16], spine: [0.78, 0.22, 0], head: [0.2, -0.1, 0], armR: [1.05, 0.12, 0, 0.12], armL: [-1.05, 0.62, 0, 0.25] }, STAND = { armL: [0.05, 0.1, 0, 0.2], armR: [0.02, 0.1, 0, 0.2] }
   /** We stand on the rim of the ship, on its right, and look ahead. */
   function ride(s, dt, pose = SURF) { const g = fallen.group; g.visible = true; s.updateMatrixWorld(); g.position.set(6.4, 3, -1.5).applyQuaternion(s.quaternion).add(s.position); g.quaternion.copy(s.quaternion); fallen.body.rotation.set(0, 0, 0); island.fall(g.position, s); fallen.pose(pose, 10, dt); fallen.u.uFlat.value.copy(saucer.lit.value) }
+  const quake = (c, T, k) => c.position.add(v.set(Math.sin(T * 61), Math.sin(T * 73 + 1), Math.sin(T * 57 + 2)).multiplyScalar(k ** 2 * 0.14))
+  /** We hit the ground, once. */
+  function thud(f, at) { if (f.hit) return; f.hit = true; f.shake = 1; dent.visible = true; dent.position.copy(at).y += 0.03; sfx('boom', 0.8); sfx('grass.step', 1); island.burst(at) }
+  /** From behind us forward into our own eyes, k: 0 to 1. Our body dissolves before the camera is in it. late: the same, where one is seen from behind: we stay so, and the figure of the island takes our place. */
+  function intoHead(c, goal, k, late) {
+    if (k) { c.position.lerp(goal.position, k); c.quaternion.slerp(goal.quaternion, smooth(k, 0, 0.8)); c.fov += (goal.fov - c.fov) * k }
+    const gone = goal.third ? late : k ? smooth(c.position.distanceTo(goal.head), 2.5, 1.1) : 0; if (goal.third) island.me(gone > 0)
+    fallen.u.uGone.value = gone; if (gone >= 1) fallen.group.visible = false
+  }
   /** After the ship over the island; before the gate it stops and we jump off its rim. The camera stays behind us all the way: down, on the knee, up again, and forward into our own head, as at the end of the film. */
   function drop(dt) {
     const f = fall, T = f.t += dt, goal = island.home(sky.to), s = saucer.group, g = fallen.group, on = sky.ahead, side = sky.side, k = Math.min(1, T / (JUMP - 0.35)), e = 1 - (1 - k) ** 2.2, m = 1 - e, off = Math.max(0, T - JUMP)
@@ -328,7 +354,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       fallen.body.rotation.set(hit ? 0 : -6.283 * smooth(q, 0.18, 0.66), 0, 0); fallen.pose(!hit ? q > 0.62 ? DIVE : SPREAD : up ? STAND : KNEE, !hit ? 11 : up ? 5 : 36, dt); if (hit) fallen.ground(1)
     }
     if (T >= JUMP) island.fall(hit ? F : us, s.visible ? s : null)   // it is we who fall: the island has us where this body is
-    if (hit && !f.hit) { f.hit = true; f.shake = 1; dent.visible = true; dent.position.copy(F).y += 0.03; sfx('boom', 0.8); sfx('grass.step', 1); island.burst(F) }
+    if (hit) thud(f, F)
     hitU.uT.value = T - HIT; f.shake = Math.max(0, (f.shake || 0) - dt * 1.6)
     // the camera
     const c = f.camera, near = 1 - smooth(us.y - F.y, 4, HOVER - 5), take = smooth(T, 1.1, JUMP - 0.1), down = smooth(T, JUMP, JUMP + 0.6), home = smooth(T, IN, DONE - 0.05), settle = smooth(T, HIT + 0.1, IN)
@@ -338,10 +364,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     c.position.copy(A)
     C.copy(s.position).addScaledVector(sky.way, 9).lerp(Y.addScaledVector(on, 9).setY(F.y + HOVER - 8), take); w.copy(us).addScaledVector(on, 5 - 3.6 * near + 5 * settle).y += 0.6 + 0.7 * settle; C.lerp(w, down)
     c.up.set(0, 1, 0); c.lookAt(C); c.fov = goal.fov + 10 * (1 - near) * (1 - settle)
-    if (home) { c.position.lerp(goal.position, home); c.quaternion.slerp(goal.quaternion, smooth(home, 0, 0.8)); c.fov += (goal.fov - c.fov) * home }
-    f.carry.apply(c, dt); if (f.shake) c.position.add(v.set(Math.sin(T * 61), Math.sin(T * 73 + 1), Math.sin(T * 57 + 2)).multiplyScalar(f.shake ** 2 * 0.14))
-    const gap = c.position.distanceTo(goal.head); if (goal.third) { const gone = smooth(T, IN, DONE - 0.3); island.me(gone > 0); fallen.u.uGone.value = gone; g.visible = gone < 1 }   // seen from behind we stay so: the figure of the island takes our place
-    fallen.joints.head.scale.setScalar(Math.max(0.001, smooth(gap, 0.5, 1))); if (gap < 0.45) g.visible = false
+    intoHead(c, goal, home, smooth(T, IN, DONE - 0.3)); f.carry.apply(c, dt); if (f.shake) quake(c, T, f.shake)
     pose.position.copy(c.position); pose.quaternion.copy(c.quaternion); pose.fov = c.fov
     sfx.loop('rain', T < HIT ? 0.4 * smooth(T, 0, 0.5) * (1 - smooth(T, HIT - 0.3, HIT)) : 0)   // the air going by
     return T >= DONE
@@ -351,7 +374,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   dress()
   // everything is drawn once now, unseen and a little at a time, or each world would stop us for a moment when it comes
   renderer.shadowMap.enabled = true   // the island throws its own, see shine.js
-  await stage.warm(flight.scene, flight.camera, frame); hatch.set(1, 0); await stage.warm(white.scene, white.camera, frame); hatch.set(0, 0); await frame(); white.portrait(0); white.reset()
+  await stage.warm(flight.scene, flight.camera, frame); hatch.set(1, 1, 0); await stage.warm(white.scene, white.camera, frame); hatch.set(0, 0, 0); await frame(); white.portrait(0); white.reset()
   await stage.warm(paper.scene, paper.camera, frame); await manga.warm(frame); await stage.warm(cast, manga.camera, frame); fallen.group.visible = dent.visible = false
   return {
     get part() { return part }, manga, white, paper, flight, stage, end, home, mates, duel,
@@ -371,10 +394,12 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     news(text) { news = text; until = performance.now() + 4000 },
     /** We are in one of these worlds already: [place, [x, y, z, turn]], as the server kept it. The drone of the film brings the camera down to us; glimpse() draws that for whoever still looks from outside, begin() gives us the picture. */
     resume([place, [x, , z, turn]]) {
-      const w = place < 2000 ? white : manga; part = place < 2000 ? 'white' : 'manga'; t = 0; dress(); came = there = false; w.stand(x, z, turn, place % 1000)
+      const w = place < 2000 ? white : manga; part = place < 2000 ? 'white' : 'manga'; t = 0; dress(); came = there = false; swoop = LONG - SEEN
+      if (part === 'white') { white.reset(); coming = { gate: true, path: createThrow(white.DOOR, white.me.pos), fov: 50 }; return }
+      w.stand(x, z, turn, place % 1000)
       for (let i = 0; i < 8; i++) w.update(0.05, NONE)   // the camera finds its place behind us
       const { camera } = w; camera.updateMatrixWorld()
-      coming = { path: createArrival(w.solid, { at: part === 'white' ? white.me.pos : manga.hero.pos, position: camera.position, quaternion: camera.quaternion, fov: camera.fov }, part === 'white' ? 0.55 : 1, w.middle), fov: camera.fov }; swoop = LONG - SEEN
+      coming = { path: createArrival(w.solid, { at: manga.hero.pos, position: camera.position, quaternion: camera.quaternion, fov: camera.fov }, 1, w.middle), fov: camera.fov }
     },
     /** left: seconds until the film would have landed. */
     glimpse(dt, left) { time += dt; swoop = Math.min(LONG, left); const w = part === 'white' ? white : manga; approach(w, dt, NONE); if (part === 'white') renderer.shadowMap.needsUpdate = true; else { manga.camera.aspect = innerWidth / innerHeight; manga.set(manga.scene) } draw(w.scene, w.camera, w.look, true) },
@@ -409,7 +434,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           draw(white.scene, white.camera, white.look)
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
-        approach(white, dt, exit ? walkOut(dt) : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
+        approach(white, dt, exit ? NONE : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
         pads.hidden = !touch || white.part !== 'walk' || !!exit; fit('jump', 'hit')
         duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on || !!exit; cross.classList.toggle('on', white.crew.near)
         say(duel.on ? duel.hint : exit || white.part !== 'walk' || t < 3 ? '' : tip(touch || padded() ? 'Walk into the book' : held ? 'W A S D: walk into the book' : 'Click to look around'))
@@ -418,22 +443,20 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           if (white.gone && !came) { came = true; duel.stop(); paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }
           paper.update(dt, NONE); step.pose(white.camera, paper.camera); draw(paper.scene, paper.camera, paper.look, true)
         }
-        if (exit && exit.open > 0.35) {   // the island, through its own gate
-          emerge(); exit.step.pose(white.camera, pose); pose.near = depth(white.camera, exit); stage.u.uWin.value = island.view(pose, dt); pose.near = 0
-          if (past(white.camera, exit, 0.06)) { part = 'out'; sfx.hush(false); root.classList.add('dark'); top.hidden = pads.hidden = cross.hidden = true; say(''); stage.u.uWin.value = stage.beyond.texture; island.show(pose, dt); return }
+        if (exit?.step) {   // the island, through the whirl
+          exit.step.pose(white.camera, pose)
+          if (past(white.camera, exit, 0.06)) {
+            part = 'thrown'; sfx.hush(false); root.classList.add('dark'); top.hidden = pads.hidden = cross.hidden = true; say(''); Object.assign(exit, { camera: new THREE.PerspectiveCamera(), carry: createCarry() })
+            const was = { position: pose.position.clone(), quaternion: pose.quaternion.clone(), fov: pose.fov }; thrown(0); exit.carry.take(was, v.copy(white.vel).applyQuaternion(exit.step.q), exit.camera, 0.9); thrown(1e-4); island.show(pose, dt); return
+          }
+          pose.near = depth(white.camera, exit); stage.u.uWin.value = island.view(pose, dt); pose.near = 0
         }
         if (came && past(white.camera, white.book, 0.012)) {
           step.pose(white.camera, pose); part = 'paper'; t = 0; pads.hidden = true
           paper.update(0, NONE); paper.take(pose, v.copy(white.vel).applyQuaternion(step.q).multiplyScalar(SMALL)); paper.update(1e-4, NONE); draw(paper.scene, paper.camera, paper.look)
         } else draw(white.scene, white.camera, white.look)
         if (exit) stage.u.uWin.value = stage.beyond.texture
-      } else if (part === 'out') {   // on the island, on our own feet: the last steps, and the camera comes into our head
-        white.update(dt, walkOut(dt)); emerge(); exit.step.pose(white.camera, pose)
-        if (exit.stood) exit.rest = (exit.rest || 0) + dt
-        const goal = island.home(exit.to), k = smooth(exit.rest || 0, 0.15, 1.25); pose.position.lerp(goal.position, k); pose.quaternion.slerp(goal.quaternion, smooth(k, 0, 0.8)); pose.fov += (goal.fov - pose.fov) * k
-        if (goal.third) { const gone = smooth(exit.rest || 0, 0.15, 0.95); island.me(gone > 0); fallen.u.uGone.value = gone; fallen.group.visible = gone < 1 }
-        const gap = pose.position.distanceTo(goal.head); fallen.joints.head.scale.setScalar(Math.max(0.001, smooth(gap, 0.5, 1))); if (gap < 0.45) fallen.group.visible = false
-        island.show(pose, dt); if (k >= 1) end()
+      } else if (part === 'thrown') { const done = thrown(dt); island.show(pose, dt); if (done) end()
       } else if (part === 'paper') {
         const i = input(); paper.update(dt, i); say(''); tell(0, null, dt)
         if (paper.s > paper.LONG - 30) {

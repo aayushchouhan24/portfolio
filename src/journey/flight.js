@@ -252,14 +252,14 @@ export async function createFlight(renderer, few, stage, pause) {
 
       // the camera: at first our own eyes. It slips back over the shoulder while we fly, and then hangs behind us
       const [j, k] = along(CAM, s), p = CAM[Math.max(0, j - 1)], q = CAM[j], r = CAM[j + 1], w = CAM[Math.min(CAM.length - 1, j + 2)], mix = get => curve(get(p), get(q), get(r), get(w), k), back = led ? 1 - smooth(s, 60, 110) : 0, out = Math.max(+led, smooth(s, 24, 72)), behind = Math.max(0, mix(c => c[1][2])) * out * (1 - back) + 3.8 * back
-      seen = s - behind; hero.group.updateMatrixWorld(true); hero.joints.head.scale.setScalar(1); hero.joints.head.updateMatrixWorld(true); face.set(0, 4.6, 2.2); hero.joints.head.localToWorld(face)
+      seen = s - behind; hero.group.updateMatrixWorld(true); face.set(0, 4.6, 2.2); hero.joints.head.localToWorld(face)
       at(mix(c => c[1][0]) + steer.x * 0.72, mix(c => c[1][1]) + steer.y * 0.72 + 0.4 * back, behind || mix(c => c[1][2]), over)
       read(1, seen, camera.up); const ahead = -mix(c => c[2][2]); at(steer.x * (1 - 0.15 * out) + mix(c => c[2][0]), steer.y * (1 - 0.15 * out) + mix(c => c[2][1]), -ahead, aim)
       eye.lerpVectors(face, over, out).addScaledVector(read(2, s, B), Math.sin(out * Math.PI) * 0.55).addScaledVector(camera.up, Math.sin(out * Math.PI) * 0.3 + Math.sin(t * 7.7) * 0.018 * Math.min(1, fast / 40))
       tilt = ease(tilt, mix(c => c[4]) - steer.vx * 0.02, 6, dt || 1)
       camera.position.copy(eye); camera.lookAt(aim); camera.rotateZ(tilt); camera.fov = mix(c => c[3]) + (input.run ? 6 : 0)
       carry.apply(camera, dt)
-      hero.joints.head.scale.setScalar(Math.max(0.001, smooth(camera.position.distanceTo(face), 0.4, 0.85)))   // from inside there is no head to see
+      hero.u.uGone.value = 1 - smooth(camera.position.distanceTo(face), 0.5, 1.3)   // from inside there is nothing of us to see
       if (dt > 0) vel.copy(camera.position).sub(old).divideScalar(dt); old.copy(camera.position)
       hero.group.visible = s < LONG + 1.4 && t > 0
 

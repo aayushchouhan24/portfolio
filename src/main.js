@@ -5,7 +5,7 @@ import { feel } from './tilt.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
-let opened, again = null   // again: 'sound' or 'mute', when the page started itself anew in the middle of the game (see play.js): no film then
+let asked, opened, again = null   // again: 'sound' or 'mute', when the page started itself anew in the middle of the game (see play.js): no film then
 try { again = sessionStorage.again || null; sessionStorage.removeItem('again') } catch {}   // no storage: never
 
 /** Phones play in full screen, and that needs a finger: call it in a tap. */
@@ -20,6 +20,15 @@ function fadeOut() {
 }
 
 addEventListener('gamepadconnected', () => import('./pad.js'), { once: true })   // it tells of itself with its first button
+
+/** Something did not arrive. After an update of the site the files an open tab still wants are gone, and only a new start gets the new ones: so the page starts itself anew, and whoever was in the film already goes straight to the world. The plain page is only for a browser that cannot draw, or when three starts in a row did not help. */
+function restart(e) {
+  console.error(e)
+  let tries = 3   // no storage to count in: rather a page than going round for ever
+  try { tries = +sessionStorage.tries || 0; sessionStorage.tries = tries + 1; if (asked !== undefined && tries < 3) sessionStorage.again = asked ? 'sound' : 'mute' } catch {}
+  if (tries >= 3 || !document.createElement('canvas').getContext('webgl2')) { try { sessionStorage.removeItem('tries') } catch {} return openSite(true) }
+  setTimeout(() => location.reload(), tries * 3000)   // the first time at once
+}
 
 /** The film flies on into the block world, which is the site. plain: there is no picture, show a page instead. */
 function openSite(plain) {
@@ -37,12 +46,11 @@ function openSite(plain) {
 async function start() {
   let lines = []
   const pack = loadPack(p => { for (const l of lines) l.progress(p * 0.85) })   // the site uses its fonts too
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { openSite(true); return pack.shape }
   addEventListener('keydown', e => { if (e.key === 'Escape') openSite() })
 
   // The buttons can be read, and clicked, once everything has arrived. The body is built behind the glass in the time it takes
   // to do so; whoever is faster sees the button stay lit, and gets in the moment it is ready.
-  let begin, asked
+  let begin
   const enter = withSound => {
     asked = withSound
     feel().catch(() => {})
@@ -95,7 +103,7 @@ async function start() {
     clearTimeout(hush); hush = setTimeout(() => $('speed').classList.remove('on'), 900)
   }, { passive: true })
   const loop = now => {
-    if (!loading && (film.t || opened)) { loading = true; intro.load(asked).catch(e => { console.error(e); failed = true }) }   // not one byte of the block world before the film runs
+    if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
     if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
     if (film.t > DIVE - RUSH) $('skip').hidden = true   // nothing left to skip
     if (rush && !opened) {   // the film races to the eye, and is at its own pace when it starts and when it gets there
@@ -119,7 +127,7 @@ async function start() {
     }
     last = now
     if (!intro.ready && film.t > HOLD) film.t = HOLD   // a slow line: wait in the tunnel
-    if (failed && (opened || film.t === HOLD)) return openSite(true)
+    if (failed && (opened || film.t === HOLD)) return restart(failed)
     if (film.t >= DURATION) openSite()
     if (film.t >= LAND) {
       film.t = LAND
@@ -135,11 +143,11 @@ async function start() {
   begin = () => {
     $('gate').classList.add('off')
     $('gate').inert = true
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return openSite()   // no film, straight to the world
     film.play(asked)
   }
   if (again && !opened) { asked = again === 'sound'; openSite() }
   if (asked !== undefined && !opened) begin()
 }
 
-// no WebGL, or a file failed: the site must still open
-start().catch(e => { console.error(e); openSite(true) })
+start().catch(restart)

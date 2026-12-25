@@ -1,27 +1,19 @@
-// The gate of the island, as it opens in the white world: its frame of dark blocks grows out of the floor, and the island is behind it.
+// The purple gate: a whirl in the air. One throws us out into the white world, see white.js; another draws us in when we go home, and in its middle one sees the island.
 import * as THREE from 'three'
-import { PLASMA } from '../game/plasma.js'
-import { PORTAL } from '../world/spot.js'
-import { glass, smooth } from './stage.js'
+import { NOISE, glass } from './stage.js'
 
-const WIDE = PORTAL.w - 2, HIGH = PORTAL.h - 2
+/** GLSL: the whirl at p, its rim at 1. open: how far it is; t: seconds. Colour as light, and how much of it is there. */
+export const SWIRL = `${NOISE} vec4 swirl(vec2 p, float open, float t) {
+  float r = length(p) / max(open, 0.001), a = atan(p.y, p.x), n = noise(vec3(cos(a) * 3.0, sin(a) * 3.0, t * 1.6)), rim = 1.0 + (n - 0.5) * 0.12; if (r > rim + 0.22) return vec4(0.0);
+  float w = a * 3.0 + 5.0 / (r + 0.16) - t * 4.0, s = pow(0.5 + 0.5 * sin(w), 1.6), k = fbm(vec3(cos(a + 1.6 / (r + 0.2)) * 2.0, sin(a + 1.6 / (r + 0.2)) * 2.0, 1.8 / (r + 0.12) + t * 2.0));
+  vec3 c = mix(vec3(0.05, 0.0, 0.16), vec3(0.42, 0.1, 0.85), s * 0.7 + k * 0.4) + vec3(0.9, 0.6, 1.0) * pow(k, 5.0) * 2.0; c = mix(c, vec3(0.9, 0.8, 1.0), smoothstep(0.35, 0.0, r));
+  float edge = smoothstep(0.16, 0.0, abs(r - rim)); return vec4(mix(c, vec3(0.78, 0.36, 1.0), edge), r < rim ? 1.0 : edge * edge); }`
+
+const R = 3
 export function createHatch(stage) {
-  const group = new THREE.Group(), u = { uOpen: { value: 0 }, uT: { value: 0 } }
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, HIGH), glass(stage, { uniforms: u, head: `uniform float uOpen, uT; ${PLASMA}`, fragment: `
-    vec2 p = (vUv - 0.5) * vec2(${WIDE}.0, ${HIGH}.0); float edge = min(${WIDE / 2}.0 - abs(p.x), ${(HIGH / 2).toFixed(1)} - abs(p.y)), wild = pnoise(vec3(p * 1.7, uT * 0.9)) * 0.6 + pnoise(vec3(p * 5.0, uT * 1.6)) * 0.4;
-    float seen = uOpen * 1.5 - length(p) / 3.2 - wild * 0.3, fire = smoothstep(0.8, 0.0, edge + (wild - 0.5) * 1.2), hot = smoothstep(0.3, 0.0, edge + (wild - 0.5) * 0.5);
-    vec3 far = pow(plasma(vec3(p * 0.5, uT * 0.3), 1.0) * 1.7, vec3(0.4545));
-    c = mix(far, c, smoothstep(0.0, 0.18, seen)) + vec3(0.4, 0.12, 0.9) * fire * fire * 0.8 + vec3(0.9, 0.5, 0.9) * hot * hot * (0.4 + wild);` }))
-  pane.position.y = HIGH / 2; group.add(pane)
-  const spots = []; for (let y = 0; y < HIGH; y++) for (const x of [-1, 1]) spots.push([x * (WIDE + 1) / 2, y + 0.5]); for (let x = 0; x < WIDE + 2; x++) spots.push([x - (WIDE + 1) / 2, HIGH + 0.5])
-  const frame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#1b1428', roughness: 0.5 }), spots.length), M = new THREE.Matrix4(), S = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion()
-  frame.castShadow = true; frame.frustumCulled = false; group.add(frame); group.visible = false
-  return {
-    group, WIDE, HIGH,
-    /** k: 0 shut, 1 open. */
-    set(k, time) {
-      group.visible = k > 0; u.uT.value = time % 1000; u.uOpen.value = smooth(k, 0.45, 1); pane.visible = k > 0.35
-      spots.forEach(([x, y], i) => { const s = Math.max(1e-3, smooth(k, y / HIGH * 0.3, y / HIGH * 0.3 + 0.2)); frame.setMatrixAt(i, M.compose(P.set(x, y, 0), Q, S.setScalar(s))) }); frame.instanceMatrix.needsUpdate = true
-    },
-  }
+  const u = { uOpen: { value: 0 }, uSee: { value: 0 }, uT: { value: 0 } }, group = new THREE.Mesh(new THREE.PlaneGeometry(R * 2.6, R * 2.6), glass(stage, { uniforms: u, head: `uniform float uOpen, uSee, uT; ${SWIRL}`, fragment: `
+    vec2 p = (vUv - 0.5) * 2.6; vec4 s = swirl(p, uOpen, uT); if (s.a < 0.5) discard;
+    float seen = smoothstep(0.0, 0.3, uSee * 1.6 - length(p) - 0.25 * noise(vec3(p * 4.0, uT * 2.0))); c = mix(pow(s.rgb, vec3(0.4545)), c, seen); open = seen;` }))
+  group.visible = false
+  return { group, R, /** open: how far it is, see: how much of what lies behind it one sees. */ set(open, see, time) { group.visible = open > 0; u.uOpen.value = open; u.uSee.value = see; u.uT.value = time % 1000 } }
 }

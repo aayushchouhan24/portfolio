@@ -34,10 +34,20 @@ export function createArrival(hit, to, size = 1, mid = to.at) {
   return s => { const o = drone(s); o[0] /= SMALL; o[1] /= SMALL; o[2] /= SMALL; return o }
 }
 
+/** Into the white world we come back the way one comes there: the drone sees the purple gate throw us out, and swings in behind us while we land. at: where we are right now. THROWN: the second it does, SWING: when the drone lets go. */
+export const THROWN = 3.1, SWING = 4.5
+export function createThrow({ at: gate }, at) {
+  const way = new THREE.CatmullRomCurve3([[-46, 30, -14], [-34, 20, 2], [-24, 11, 14], [-15, 6.5, 22], [-11, 4, 23], [-9, 3, 22]].map(p => new THREE.Vector3(...p))), p = new THREE.Vector3(), eye = new THREE.Vector3()
+  return s => {
+    way.getPoint(1 - (1 - Math.min(1, s / LONG)) ** 1.6, p); eye.set(0, 1.4, 4).lerp(gate, smooth(s, 0.5, 2.3)); if (s > THROWN) eye.lerp(at, smooth(s, THROWN, THROWN + 0.35)); eye.sub(p).normalize()
+    return [...p.toArray(), ...eye.toArray(), 72 - 14 * smooth(s, 1, LONG), 0.16 * sin(s * 1.1) * (1 - smooth(s, 1.5, THROWN))]
+  }
+}
+
 /** Puts the camera where the drone is after s seconds; at the end that is exactly where the camera was anyway. */
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), D = new THREE.Vector3(), O = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0)
-export function follow(path, s, camera) {
-  const [x, y, z, dx, dy, dz, fov, roll] = path(s), k = 1 - smooth(s, LONG - 0.5, LONG)
+export function follow(path, s, camera, from = LONG - 0.5) {
+  const [x, y, z, dx, dy, dz, fov, roll] = path(s), k = 1 - smooth(s, from, LONG)
   Q.setFromRotationMatrix(M.lookAt(O, D.set(dx, dy, dz), UP)).multiply(new THREE.Quaternion().setFromAxisAngle(P.set(0, 0, 1), roll))
   camera.position.lerp(P.set(x, max(0.4, y), z), k); camera.quaternion.slerp(Q, k); camera.fov += (fov - camera.fov) * k
 }

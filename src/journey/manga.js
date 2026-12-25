@@ -261,7 +261,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const roar = keep(printed(keep(sheet(512, 512, g => { g.clearRect(0, 0, 512, 512); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.translate(256, 262); g.transform(1, -0.12, -0.16, 1, 0, 0); g.font = `900 340px ${HEAVY}`; g.lineWidth = 92; g.strokeStyle = '#fff'; g.strokeText('ゴ', 0, 0); g.lineWidth = 50; g.strokeStyle = g.fillStyle = '#0b0b0f'; g.strokeText('ゴ', 0, 0); g.fillText('ゴ', 0, 0) })), { fragmentShader: 'uniform sampler2D uMap; varying vec2 vUv; void main() { vec4 c = texture2D(uMap, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }' }))   // no haze: it is a sound
   const roars = [[-74, 27, 30], [-88, 1, 24], [-72, -20, 18], [73, 29, 28], [87, 4, 23], [73, -18, 17]].map(at => { const o = add(scene, plane, roar, 0, 0, 0); o.visible = false; o.at = at; return o })
 
-  let soar = null, robe = AAYUSH, time = 0, slow = 0, shake = 0, close = null, seen = 0, using = false, blurs = 0, auto = null, punch = 0, asleep = true, leaving = null, camIn = false, wasGap = 9, release = null
+  let fresh = false, low = 0, soar = null, robe = AAYUSH, time = 0, slow = 0, shake = 0, close = null, seen = 0, using = false, blurs = 0, auto = null, punch = 0, asleep = true, leaving = null, camIn = false, wasGap = 9, release = null
   const view = { yaw: 0, pitch: -0.12, far: 5.4, now: 5.4, up: 0 }, eye = new THREE.Vector3(), look = new THREE.Vector3(0, 6, 0), pick = [], carry = createCarry(), A = new THREE.Vector3(), B = new THREE.Vector3(), other = new THREE.PerspectiveCamera(62, 1, 0.1, 420), old = new THREE.Vector3(), vel = new THREE.Vector3()
   /** The streets as a ring for two, see duel.js. */
   const ring = {
@@ -294,7 +294,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     },
     /** As if nobody had been here. */
     reset() {
-      open(null); CLIP.value.set(0, 0, 0, 1); inside = leaving = auto = close = soar = null; using = camIn = false; asleep = true; slow = shake = blurs = punch = 0; wasGap = 9; walls.forEach(w => { if (w.on) strip(w) })
+      open(null); CLIP.value.set(0, 0, 0, 1); inside = leaving = auto = close = soar = null; using = camIn = false; asleep = true; slow = shake = blurs = punch = 0; wasGap = 9; fresh = false; low = 0; walls.forEach(w => { if (w.on) strip(w) })
       hero.pos.set(0, 9, 9); hero.v.set(0, 0, 0); Object.assign(hero, { turn: 0, act: null, next: false, fast: 0, floor: false, hurt: 0, flip: 0 }); Object.assign(view, { yaw: 0, pitch: -0.12, now: 5.4, up: 0 }); look.set(0, 6, 0); eye.set(0, 0, 0); drops.forEach(d => { d.life = 0 })
       ship.group.visible = ship.beam.visible = crack.visible = shards.visible = rocks.visible = false; roars.forEach(o => { o.visible = false }); riftU.uCrack.value = riftU.uOpen.value = 0; portU.uOpen.value = 1; crew.matrix.identity(); crew.matrixWorldNeedsUpdate = true
     },
@@ -309,7 +309,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       shake = hard ? 0.35 : 0.14; P.copy(h.pos).setY(h.pos.y + 1.4); splash(P, hard ? 36 : 12, hard ? 7 : 4); cry(P.setY(P.y + 0.7), hard ? 2.9 : 1.7); tone(hard ? 'kapow' : 'hit', 0.8)
     },
     /** We fall in through the page. */
-    arrive() { asleep = false; hero.pos.copy(PORT.at).setY(PORT.at.y - 0.95); hero.v.set(0, 1.6, 0); hero.fast = 11; hero.turn = view.yaw = 0; view.pitch = -0.16; hero.jumps = 2; hero.floor = false; look.copy(hero.pos).setY(hero.pos.y + 0.6) },
+    arrive() { fresh = true; portU.uOpen.value = 1.6; splash(PORT.at, few ? 24 : 50, 9, 0.2); tone('shatter', 0.5); asleep = false; hero.pos.copy(PORT.at).setY(PORT.at.y - 0.95); hero.v.set(0, 1.6, 0); hero.fast = 11; hero.turn = view.yaw = 0; view.pitch = -0.16; hero.jumps = 2; hero.floor = false; look.copy(hero.pos).setY(hero.pos.y + 0.6) },
     take(pose, v, long = 1.25) { carry.take(pose, v, camera, long) },
     /** At which station of the streets we stand, or -1: the square is the first, then come the gates of the streets. */
     get stop() { return inside || leaving || asleep || soar || hero.pos.y > 0.2 ? -1 : stopAt(hero.pos.x, hero.pos.z) },
@@ -377,12 +377,12 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
         view.pitch = ease(view.pitch, -0.2, 5, real); h.flip = (1 - way.slope(t)) * PI / -2 * 0.94
         if (t >= way.long) { soar = null; h.pos.y = 0; h.v.set(0, 0, 0); h.flip = h.jumps = h.fast = 0; h.floor = true; splash(h.pos, 30, 6); cry(V.copy(h.pos).setY(1.2), 2.6, 0); tone('land', 0.9); shake = 0.2 }
       } else if (!asleep && !leaving?.up && !duel) {
-        const speed = h.hurt > 0 ? 0 : h.dash > 0 ? 24 : h.act ? 1.5 : l * (input.run && !auto ? 12.5 : 8.6) * (inside ? 0.55 : 1)
+        low -= dt; const speed = h.hurt > 0 || low > 0 ? 0 : h.dash > 0 ? 24 : h.act ? 1.5 : l * (input.run && !auto ? 12.5 : 8.6) * (inside ? 0.55 : 1)
         h.fast = ease(h.fast, speed, h.dash > 0 ? 40 : h.floor ? 10 : 1.6, dt)
         if (l > 0.05 && h.dash <= 0 && h.hurt <= 0) h.turn += Math.atan2(sin(way - h.turn), cos(way - h.turn)) * (1 - Math.exp(-(h.act ? 5 : 13) * dt))
         h.pos.x -= sin(h.turn) * h.fast * dt; h.pos.z -= cos(h.turn) * h.fast * dt
         h.v.y -= (h.v.y > 0 ? 22 : 30) * dt; h.pos.y += h.v.y * dt
-        if (h.pos.y <= 0) { if (!h.floor && h.v.y < -9) { splash(h.pos, 16, 3.5); shake = 0.12; if (h.v.y < -13) cry(V.copy(h.pos).setY(1.2), 2.6, 0); tone('land', 0.7) } h.pos.y = 0; h.v.y = 0; h.jumps = 0; h.floor = true; h.flip = 0 } else h.floor = false
+        if (h.pos.y <= 0) { if (!h.floor && h.v.y < -9) { splash(h.pos, 16, 3.5); shake = 0.12; if (h.v.y < -13) cry(V.copy(h.pos).setY(1.2), 2.6, 0); tone('land', 0.7); if (fresh) { low = 0.75; shake = 0.4; slow = 0.06; h.fast = 0; splash(h.pos, few ? 30 : 70, 9, 0.16) } fresh = false } h.pos.y = 0; h.v.y = 0; h.jumps = 0; h.floor = true; h.flip = 0 } else h.floor = false
         if (hold(h.pos, was)) cross()
       }
       if (h.act) { h.act.t += dt; if (!h.act.done && h.act.t > h.act.long * 0.3) { strike(h.act); if (close && !inside && wasGap < 2.8) punch = 1 } if (h.act.t > h.act.long) { h.act = null; if (h.next) { h.next = false; hit() } } }
@@ -392,7 +392,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       if (h.floor && h.fast > 1 && floor(before / PI) !== floor(h.phase / PI)) tone('step', 0.4)
       if (duel) self.duel.update(real, input)
       else {
-      const pose = soar ? 'soar' : leaving?.up ? 'float' : h.hurt > 0 ? 'hurt' : h.act ? h.act.name : h.dash > 0 ? 'dash' : !h.floor ? h.v.y > 0 ? 'up' : 'down' : h.fast > 0.4 ? fighters.run(h.phase, min(1, h.fast / 8), smooth(h.fast, 9.2, 11.8)) : h.since < 3 ? 'guard' : null
+      const pose = soar ? 'soar' : leaving?.up ? 'float' : h.hurt > 0 ? 'hurt' : low > 0 ? 'duck' : h.act ? h.act.name : h.dash > 0 ? 'dash' : !h.floor ? h.v.y > 0 ? 'up' : 'down' : h.fast > 0.4 ? fighters.run(h.phase, min(1, h.fast / 8), smooth(h.fast, 9.2, 11.8)) : h.since < 3 ? 'guard' : null
       h.does = Math.max(0, ACTS.indexOf(pose))
       fighters.pose(h, pose, h.act ? 28 : leaving?.up ? 5 : 15, dt)
       h.now.flip = h.flip || 0

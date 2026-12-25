@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { READER } from '../world/looks.js'
 import { createCrew } from './crew.js'
 import { seen } from './duel.js'
+import { SWIRL } from './hatch.js'
 import { createHero, stride, strideOf } from './hero.js'
 import { OPENS, SHEET, createPages } from './pages.js'
 import { NOISE, createCarry, createLook, ease, glass, smooth } from './stage.js'
@@ -14,9 +15,9 @@ const SIT = t => ({ legL: [1.52, 0.1, 0, 1.5, 0.05], legR: [1.6, 0.06, 0, 1.36 +
 const IDLE = t => ({ hips: [0, -0.12 + sin(t * 1.7) * 0.07, 0], armL: [0.03 + sin(t * 1.7) * 0.03, 0.1, 0, 0.2], armR: [0.02 - sin(t * 1.7) * 0.02, 0.1, 0, 0.24], legL: [0.06, 0.07, 0, 0.1, 0.02], legR: [-0.05, 0.07, 0, 0.06, 0], spine: [0.03 + sin(t * 1.7) * 0.015, 0, 0], head: [0.02, sin(t * 0.45) * 0.16, 0] })
 const LAND = { legR: [-0.32, 0.12, 0, 1.72, -0.5], legL: [1.5, 0.3, 0, 1.75, 0.16], spine: [0.78, 0.22, 0], head: [0.2, -0.1, 0], armR: [1.05, 0.12, 0, 0.12], armL: [-1.05, 0.62, 0, 0.25] }
 const FALL = { legR: [0.7, 0.16, 0, 1.5, -0.4], legL: [0.95, 0.2, 0, 1.2, 0], spine: [0.2, 0, 0], head: [0.25, 0, 0], armR: [2.7, 0.3, 0, 0.5], armL: [-0.7, 1, 0, 0.3] }
-const BRACE = { legR: [-0.55, 0.12, 0, 0.35, 0.2], legL: [0.75, 0.12, 0, 0.5, -0.2], spine: [-0.18, 0.15, 0], head: [0.2, 0, 0], armR: [1.75, -0.25, 0.3, 1.55], armL: [-0.3, 0.75, 0, 0.5] }
+export const BRACE = { legR: [-0.55, 0.12, 0, 0.35, 0.2], legL: [0.75, 0.12, 0, 0.5, -0.2], spine: [-0.18, 0.15, 0], head: [0.2, 0, 0], armR: [1.75, -0.25, 0.3, 1.55], armL: [-0.3, 0.75, 0, 0.5] }
 const JUMP = { legL: [1.15, 0.05, 0, 1.5, -0.3], legR: [-0.15, 0.06, 0, 0.5, -0.6], armL: [-0.5, 0.5, 0, 0.5], armR: [2.3, 0.25, 0, 0.5], spine: [0.12, 0, 0], head: [-0.15, 0, 0] }, DROP = { legL: [0.6, 0.12, 0, 0.85, 0], legR: [-0.2, 0.14, 0, 0.7, -0.3], armL: [0.5, 1.25, 0, 0.35], armR: [0.5, 1.25, 0, 0.35], spine: [0.14, 0, 0], head: [0.15, 0, 0] }, TUCK = { legL: [1.9, 0.05, 0, 2.1, 0], legR: [1.9, 0.05, 0, 2.1, 0], armL: [1.2, 0.1, 0, 1.6], armR: [1.2, 0.1, 0, 1.6], spine: [0.6, 0, 0], head: [0.5, 0, 0] }
-const PULLED = t => ({ legR: [-0.35 + sin(t * 9) * 0.12, 0.2, 0, 0.8, -0.8], legL: [0.1 - sin(t * 8) * 0.15, 0.25, 0, 0.5, -0.8], spine: [-0.25, 0, 0], head: [-0.5, 0, 0], armR: [2.5 + sin(t * 10) * 0.15, 0.35, 0, 0.2], armL: [2.2 - sin(t * 9) * 0.15, 0.5, 0, 0.35] })
+export const PULLED = t => ({ legR: [-0.35 + sin(t * 9) * 0.12, 0.2, 0, 0.8, -0.8], legL: [0.1 - sin(t * 8) * 0.15, 0.25, 0, 0.5, -0.8], spine: [-0.25, 0, 0], head: [-0.5, 0, 0], armR: [2.5 + sin(t * 10) * 0.15, 0.35, 0, 0.2], armL: [2.2 - sin(t * 9) * 0.15, 0.5, 0, 0.35] })
 
 export async function createWhite(renderer, few, stage, projects, pause) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.05, 260), trash = [], keep = o => (trash.push(o), o), look = createLook({ plain: 1, clear: new THREE.Color('#ffffff') })
@@ -52,11 +53,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
 
   // the opening we come out of
   const gu = { uT: fu.uT, uOpen: { value: 0 } }, gate = new THREE.Mesh(keep(new THREE.PlaneGeometry(17, 17)), keep(new THREE.ShaderMaterial({ uniforms: gu, transparent: true, side: THREE.DoubleSide, vertexShader: 'varying vec2 vP; void main() { vP = position.xy / 6.6; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vP; uniform float uT, uOpen; ${NOISE} void main() {
-      float r = length(vP) / max(uOpen, 0.001), a = atan(vP.y, vP.x), n = noise(vec3(cos(a) * 3.0, sin(a) * 3.0, uT * 1.6)), rim = 1.0 + (n - 0.5) * 0.12; if (r > rim + 0.22 || !gl_FrontFacing) discard;   // from the slide there is no ring, only the white
-      float w = a * 3.0 + 5.0 / (r + 0.16) - uT * 4.0, s = pow(0.5 + 0.5 * sin(w), 1.6), k = fbm(vec3(cos(a + 1.6 / (r + 0.2)) * 2.0, sin(a + 1.6 / (r + 0.2)) * 2.0, 1.8 / (r + 0.12) + uT * 2.0));
-      vec3 c = mix(vec3(0.05, 0.0, 0.16), vec3(0.42, 0.1, 0.85), s * 0.7 + k * 0.4) + vec3(0.9, 0.6, 1.0) * pow(k, 5.0) * 2.0; c = mix(c, vec3(0.9, 0.8, 1.0), smoothstep(0.35, 0.0, r));
-      float edge = smoothstep(0.16, 0.0, abs(r - rim)); c = mix(c, vec3(0.78, 0.36, 1.0), edge); gl_FragColor = vec4(c, r < rim ? 1.0 : edge * edge); }` })))
+    fragmentShader: `varying vec2 vP; uniform float uT, uOpen; ${SWIRL} void main() { if (!gl_FrontFacing) discard; gl_FragColor = swirl(vP, uOpen, uT); if (gl_FragColor.a == 0.0) discard; }` })))
   gate.position.copy(DOOR.at); gate.lookAt(DOOR.at.x + DOOR.way.x, DOOR.at.y + DOOR.way.y, DOOR.at.z + DOOR.way.z)
   scene.add(gate)
 
@@ -115,16 +112,16 @@ export async function createWhite(renderer, few, stage, projects, pause) {
   const me = { pos: new THREE.Vector3(0, -50, 0), yaw: 0, pitch: -0.1, turn: 0, phase: 0, fast: 0, run: 0, lean: 0, vx: 0, vz: 0, y: 0, vy: 0, jumps: 0, air: 0, want: 0, flip: 0, bend: 0, blow: 0, side: 0, sore: 0 }, eye = new THREE.Vector3(), aim = new THREE.Vector3(0, 1.5, 0), carry = createCarry(), old = new THREE.Vector3(), vel = new THREE.Vector3(), P = new THREE.Vector3(), V = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), stand = new THREE.Quaternion(), q0 = new THREE.Vector3(), q1 = new THREE.Vector3(), q2 = new THREE.Vector3(), head = new THREE.Vector3(0, 1, 0)
   const p0 = DOOR.at, p1 = p0.clone().addScaledVector(DOOR.way, 14), p2 = LANDS.clone().add(V.set(0, 9.5, 2.6)), land = LANDS.clone(), from = new THREE.Vector3(), dir = new THREE.Vector3()
   const JABS = [{ armR: [1.62, -0.05, 0, 0.02], armL: [0.7, 0.15, 0, 2.1], spine: [0.16, 0.6, 0], legL: [0.5, 0.06, 0, 0.6, 0], legR: [-0.5, 0.08, 0, 0.2, -0.3] }, { armL: [1.62, -0.05, 0, 0.02], armR: [0.7, 0.15, 0, 2.1], spine: [0.16, -0.6, 0], legR: [0.5, 0.06, 0, 0.6, 0], legL: [-0.5, 0.08, 0, 0.2, -0.3] }], HURT = { spine: [-0.5, 0.15, 0], head: [-0.35, 0, 0], armL: [0.9, 0.75, 0, 0.4], armR: [0.7, 0.85, 0, 0.5], legL: [0.55, 0.08, 0, 0.6, 0], legR: [-0.1, 0.1, 0, 0.5, 0] }
-  let part = 'empty', t = 0, time = 0, shake = 0, shown = 0, lastStep = 0, calm = 0
+  let burst = 0, part = 'empty', t = 0, time = 0, shake = 0, shown = 0, lastStep = 0, calm = 0
   const bezier = (k, a, b, c, d, out) => { const m = 1 - k; return out.set(0, 0, 0).addScaledVector(a, m * m * m).addScaledVector(b, 3 * m * m * k).addScaledVector(c, 3 * m * k * k).addScaledVector(d, k * k * k) }
   const shot = keep(new THREE.WebGLRenderTarget(768, 768, { samples: 4 })), still = new THREE.PerspectiveCamera(46, 1, 0.3, 260)
   const FRESH = structuredClone({ ...me, pos: null })
   const self = {
-    scene, camera, look, me, hero, vel, DOOR, crew, tell() {}, leaving: false, close: 0, duel: null,   // duel: see duel.js, set by the journey
+    scene, camera, look, me, hero, vel, DOOR, crew, tell() {}, leaving: false, out: null, duel: null,   // duel: see duel.js, set by the journey
     /** The camera is ours again. */
     loose() { shown = 0 },
     /** As if nobody had been here. */
-    reset() { part = 'empty'; self.leaving = false; self.close = 0; t = shake = shown = calm = 0; hero.group.visible = false; Object.assign(me, FRESH, { pos: me.pos.set(0, -50, 0), off: null }); land.copy(LANDS); self.dive = null; self.book.on = false; aim.set(0, 1.5, 0); fu.uCrack.value = du.uOpen.value = 0; door.visible = false; book.visible = true; hero.u.uPull.value = 0; hero.group.scale.setScalar(1); crew.reset() },
+    reset() { part = 'empty'; self.leaving = false; self.out = null; t = shake = shown = calm = 0; hero.group.visible = false; Object.assign(me, FRESH, { pos: me.pos.set(0, -50, 0), off: null }); land.copy(LANDS); self.dive = null; self.book.on = false; aim.set(0, 1.5, 0); fu.uCrack.value = du.uOpen.value = 0; door.visible = false; book.visible = true; hero.u.uPull.value = 0; hero.group.scale.setScalar(1); crew.reset() },
     /** One panel of the open book as an opening: where, which way one goes, and the step is big enough. */
     book: { at: new THREE.Vector3(), way: new THREE.Vector3(), up: new THREE.Vector3() }, pages: pages.map,
     get part() { return part }, get open() { return part === 'pull' ? du.uOpen.value : 0 }, get gone() { return part === 'pull' && t > GONE }, sound: () => {},
@@ -154,7 +151,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
     landed(pos, hard) { self.sound('hit'); shake = hard ? 0.5 : 0.28; for (let i = 0; i < (hard ? 16 : 7); i++) smoke(pos.x, pos.z, 1, 3, 0.5) },
     punch() {}, aimed: () => null,   // set by the journey: a blow is on its way; whom we would hit
     /** We are through: from here on we fly in this world. */
-    arrive() { if (part !== 'empty') return; part = 'air'; t = 0; hero.group.visible = true },
+    arrive() { if (part !== 'empty') return; part = 'air'; t = 0; burst = 1; hero.group.visible = true },
     /** The camera comes after us. */
     take(pose, v, long = 0.85) { carry.take(pose, v, camera, long) },
     lens: null,   // where the camera is, while it is not behind us
@@ -172,6 +169,10 @@ export async function createWhite(renderer, few, stage, projects, pause) {
     /** input: { x, y, run, dx, dy } */
     update(dt, input) {
       time += dt; t += dt; fu.uT.value = time; shake = max(0, shake - dt * 1.9)
+      if (self.out) {   // on the way home: the journey moves us and the camera
+        self.out(dt); eye.copy(camera.position); camera.near = 0.05; if (dt > 0) vel.copy(eye).sub(old).divideScalar(dt); old.copy(eye)
+        fu.uMe.value.copy(hero.group.position); crew.update(dt, me, false); return self.dress(dt)
+      }
       if (part === 'air') {
         // out of the sky: a roll round our own way, over, and down on one knee
         land.x = max(-5, min(5, land.x + input.x * 5 * dt))
@@ -184,7 +185,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         if (k >= 1) { part = 'land'; t = 0; shake = 1; fu.uHit.value.copy(land); self.sound('land'); smoke(land.x, land.z, few ? 26 : 60, 6, 1.5); bit.forEach((b, i) => { const a = i * 2.4, r = 0.4 + Math.random() * 1.6; b.p.set(land.x + cos(a) * r, 0.05, land.z + sin(a) * r); b.v.set(cos(a) * (1 + Math.random() * 3.5), 3 + Math.random() * 6.5, sin(a) * (1 + Math.random() * 3.5)); b.s = 0.05 + Math.random() ** 2 * 0.26 }) }
       }
       if (part === 'land') {
-        me.yaw -= input.dx; me.pitch = max(-1.15, min(0.6, me.pitch - input.dy))
+        if (t > 1.05) { me.yaw -= input.dx; me.pitch = max(-1.15, min(0.6, me.pitch - input.dy)) }   // the camera comes down behind us first
         fu.uCrack.value = 1 - exp(-t * 16); hero.body.rotation.set(0, 0, 0)
         const rise = smooth(t, 1.05, 1.9)
         hero.pose(t < 1.05 ? { ...LAND, head: [t > 0.6 ? -0.5 : 0.25, -0.1, 0] } : IDLE(time), t < 1.05 ? 34 : 5.5, dt)
@@ -222,12 +223,12 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         const b = self.book, n = V.copy(b.way).negate(), g = min(1, max(0, t - IN) / (GONE - IN)), slide = smooth(t, 0.1, IN), lift = smooth(g, 0, 0.3)
         q0.copy(from).addScaledVector(dir, 0.55 * slide).setY(from.y * (1 - slide) + 0.9)
         if (t < IN) { hero.pose(BRACE, 9, dt); me.turn += Math.atan2(sin(Math.atan2(-dir.x, -dir.z) - me.turn), cos(Math.atan2(-dir.x, -dir.z) - me.turn)) * (1 - exp(-8 * dt)); hero.group.rotation.set(0, me.turn, 0); hero.body.rotation.set(0, 0, 0); hero.group.position.copy(q0).setY(q0.y - 0.9); hero.ground(1); me.pos.copy(q0); if (Math.random() < 0.4) smoke(q0.x, q0.z, 1, 0.8, 0.4) } else {
-          if (!me.off) { me.off = q0.clone(); self.sound('off') }
-          const w = g ** 1.55, way = (k, out) => { bezier(k, me.off, P.copy(me.off).addScaledVector(UP, 2.6).addScaledVector(dir, -0.5), W.copy(b.at).addScaledVector(n, 2.6), b.at, out); const a = k * 11, r = 0.55 * sin(min(1, k * 1.05) * PI) * (1 - k * 0.6); return out.addScaledVector(P.set(cos(a), 0, sin(a)), r) }
+          if (!me.off) { me.off = q0.clone(); shake = 0.7; smoke(q0.x, q0.z, few ? 12 : 26, 3.5, 0.9); self.sound('off') }
+          const w = g ** 1.55, way = (k, out) => { bezier(k, me.off, P.copy(me.off).addScaledVector(UP, 1.1), W.copy(b.at).addScaledVector(n, 1.5), b.at, out); const a = k * 6, r = 0.4 * sin(min(1, k * 1.05) * PI) * (1 - k * 0.6); return out.addScaledVector(P.set(cos(a), 0, sin(a)), r) }
           way(w, q1); way(min(1, w + 0.03), q2); if (g < 0.97) head.copy(q2).sub(q1).normalize()
           const size = 1 + (0.125 - 1) * smooth(g, 0.4, 0.98); Q.setFromAxisAngle(UP, me.turn).slerp(stand.setFromUnitVectors(UP, head), lift); hero.group.quaternion.copy(Q); hero.group.scale.setScalar(size); hero.group.position.copy(q1).sub(P.set(0, 0.9 * size, 0).applyQuaternion(Q)); me.pos.copy(q1)
-          hero.body.rotation.set(0, g * g * 12, 0); hero.pose(PULLED(time), 8, dt)
-          hero.u.uPull.value = 0.85 * smooth(g, 0.12, 0.6); hero.u.uWay.value.copy(head).negate(); hero.u.uFrom.value.copy(q1).addScaledVector(head, 0.95 * size); hero.u.uT.value = time
+          hero.body.rotation.set(0, g * g * 5, 0); hero.pose(PULLED(time), 8, dt)
+          hero.u.uPull.value = 0.16 * smooth(g, 0.3, 0.8); hero.u.uWay.value.copy(head).negate(); hero.u.uFrom.value.copy(q1).addScaledVector(head, 0.95 * size); hero.u.uT.value = time
           hero.group.visible = g < 1
         }
       }
@@ -241,22 +242,22 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         aim.copy(me.pos).addScaledVector(DOOR.way, 5 * (1 - d)); aim.x += 0.3 * d; aim.y += 0.2 + d * 0.7
         camera.fov = 72 - 14 * d
       } else if (part === 'pull') {
-        // over the reader's knees and down into the page. The lens may come very near: the book is small
-        const b = self.book, k = smooth(t, 0, 1), f = min(1.2, max(0, t - 0.45) / 2.65), w = f * f * (2.6 - 1.6 * f), late = smooth(t, 1.2, 2.3); camera.near = t > 1.2 ? 0.006 : 0.05
-        self.dive ??= eye.clone(); P.copy(self.dive).addScaledVector(UP, 2.1).addScaledVector(dir, 0.6); W.copy(b.at).addScaledVector(b.way, -2.9); q2.copy(b.at).addScaledVector(b.way, 0.12)
+        // after us, up and over and down into the page: one move, level, no roll. The lens may come very near: the book is small
+        const b = self.book, k = smooth(t, 0, 1), f = min(1.2, max(0, t - 0.45) / 2.65), w = f * f * (2.6 - 1.6 * f), late = smooth(t, 0.95, 2.3); camera.near = t > 1.2 ? 0.006 : 0.05
+        self.dive ??= eye.clone(); P.copy(self.dive).addScaledVector(UP, 1.3).addScaledVector(dir, 0.8); W.copy(b.at).addScaledVector(b.way, -2.4); q2.copy(b.at).addScaledVector(b.way, 0.12)
         if (w < 1) bezier(w, self.dive, P, W, q2, eye); else eye.addScaledVector(b.way, dt * 1.5)
         P.copy(me.pos).setY(max(0.9, me.pos.y)).lerp(W.copy(b.at).addScaledVector(b.way, 1.2), late); aim.lerp(P, 1 - exp(-(5 + 60 * late) * dt))
-        camera.fov = ease(camera.fov, 54 + 14 * k, 3, dt)
+        camera.fov = ease(camera.fov, 54 + 9 * k, 2.5, dt)
       } else if (part === 'walk' && self.duel?.on) { camera.near = 0.05; self.duel.film(eye, aim, camera, dt) }
       else {
         camera.near = 0.05; const high = part === 'land' ? 1 - smooth(t, 0.35, 1.7) : 0, near = smooth(hypot(me.pos.x, me.pos.z), 9, 4.5)
         aim.set(ease(aim.x, me.pos.x + cos(me.yaw) * 0.62, 7 + 7 * shown, dt), ease(aim.y, 1.62 - 0.5 * high + me.y * 0.75, me.air ? 9 : 5, dt), ease(aim.z, me.pos.z - sin(me.yaw) * 0.62, 14, dt))
-        const far = (4.4 - 0.7 * near + 0.5 * me.run) * (1 - 0.5 * self.close); P.set(aim.x + sin(me.yaw) * c * far, max(0.22, aim.y - sin(me.pitch) * far + 1.3 * high), aim.z + cos(me.yaw) * c * far)
+        const far = (4.4 - 0.7 * near + 0.5 * me.run); P.set(aim.x + sin(me.yaw) * c * far, max(0.22, aim.y - sin(me.pitch) * far + 1.3 * high), aim.z + cos(me.yaw) * c * far)
         shown = part === 'land' ? 0 : ease(shown, 1, 3, dt); eye.lerp(P, 1 - exp(-(4.5 + 52 * shown) * dt))
         camera.fov = ease(camera.fov, 54 + 12 * me.run, 5, dt)
       }
       camera.position.copy(eye).add(P.set(sin(time * 61), sin(time * 73 + 1), sin(time * 57 + 2)).multiplyScalar(shake * shake * 0.16)); if (part === 'pull') camera.position.add(P.set(sin(time * 43), sin(time * 37 + 1), 0).multiplyScalar(0.02 * smooth(t, 0.2, 1) * (1 - smooth(t, 1.4, 2.2))))
-      camera.up.set(0, 1, 0); if (part === 'pull') camera.up.lerp(self.book.up, smooth(t, 1.5, 2.7)).normalize(); camera.lookAt(aim); if (part === 'pull') camera.rotateZ(sin(smooth(t, 0.9, 3) * PI) * -0.45)
+      camera.up.set(0, 1, 0); if (part === 'pull') camera.up.lerp(self.book.up, smooth(t, 0.8, 2.6)).normalize(); camera.lookAt(aim)
       carry.apply(camera, dt)
       if (dt > 0) vel.copy(camera.position).sub(old).divideScalar(dt); old.copy(camera.position)
       look.blur = part === 'air' ? 0.07 * (1 - smooth(t, 0.9, AIR)) : part === 'pull' ? 0.05 * smooth(t, 1.1, 2) * (1 - smooth(t, 2.5, 3)) : 0; look.shift = 0; look.bloom = 0
@@ -264,7 +265,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
     },
     /** What lives here by itself: who reads, the leaves, the pages on the air, dust. */
     dress(dt) {
-      gu.uOpen.value = 1   // the way we came stays open
+      burst = ease(burst, 0, 2.6, dt); gu.uOpen.value = 1 + 0.45 * burst * cos((1 - burst) * 9)   // the way we came stays open; it swells and trembles when it throws us out
       const pull = part === 'pull' ? t : 0, b = self.book
       if (part !== 'walk') crew.update(dt, me, false)
       const sit = SIT(time), up = crew.greet; if (up > 0.01) sit.head = [sit.head[0] * (1 - up) - 0.12 * up, sit.head[1] * (1 - up) + up * max(-1, min(1, Math.atan2(me.pos.x, me.pos.z))), 0.08 * up * sin(time * 2.2)]
@@ -282,8 +283,11 @@ export async function createWhite(renderer, few, stage, projects, pause) {
       })
       lamp.intensity = 0.7; lamp.position.set(0, 0.4, 0).applyQuaternion(book.quaternion).add(book.position)
       for (let i = 0; i < LOOSE; i++) {   // pages on the air, far from us and from the lens
-        const [p, q, r, s, v] = dice[i]; drift(i, at[i])
-        E.set(time * (0.25 + q) * 0.6 + p * 9, time * (0.2 + s) * 0.6 + r * 9, time * 0.2 * v); loose.setMatrixAt(i, M.compose(at[i], Q.setFromEuler(E), S.setScalar(1.72 * smooth(at[i].distanceTo(self.lens || eye), 2.5, 6))))
+        const [p, q, r, s, v] = dice[i], o = drift(i, at[i])
+        // the book draws them in too, the near ones first: a ring of them flies close round it, then one after the other they go into the page
+        const e = pull ? min(1, max(0, pull - 0.1 - r * 0.7 - v * 0.2) / 1.55) : 0, ring = smooth(e, 0, 0.6), down = smooth(e, 0.55, 1)
+        if (e) { const a = Math.atan2(o.z - b.at.z, o.x - b.at.x) + e * e * 7, far = (hypot(o.x - b.at.x, o.z - b.at.z) * (1 - ring) + (0.9 + s * 0.9) * ring) * (1 - down); o.set(b.at.x + cos(a) * far, b.at.y + ((o.y - b.at.y) * (1 - ring) + (0.5 + q * 1.3) * ring) * (1 - down), b.at.z + sin(a) * far) }
+        E.set(time * (0.25 + q) * 0.6 + p * 9 + e * 7, time * (0.2 + s) * 0.6 + r * 9 + e * 9, time * 0.2 * v); const near = o.distanceTo(self.lens || eye); loose.setMatrixAt(i, M.compose(o, Q.setFromEuler(E), S.setScalar((1.72 - 1.1 * ring) * (1 - 0.92 * down) * (e >= 1 ? 0 : e ? smooth(near, 0.4, 1.3) : smooth(near, 2.5, 6)))))
       }
       loose.instanceMatrix.needsUpdate = true
       bit.forEach((b, i) => { if (b.s) { b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); b.r += dt * 5; if (b.p.y < b.s * 0.5) { b.p.y = b.s * 0.5; b.v.multiplyScalar(0.3); b.v.y = Math.abs(b.v.y) > 0.6 ? Math.abs(b.v.y) : 0; b.r -= dt * 5 } } bits.setMatrixAt(i, M.compose(b.p, Q.setFromEuler(E.set(b.r + i, b.r * 0.7 + i, 0)), S.setScalar(b.s || 0))) }); bits.instanceMatrix.needsUpdate = true

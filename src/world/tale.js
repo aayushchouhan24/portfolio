@@ -5,7 +5,7 @@ import { PORTAL, SPAWN, VILLAGE } from './spot.js'
 export const TELLERS = [
   { id: 'aayush', name: 'Aayush', skin: 'me', at: [SPAWN[0] - 5.5, SPAWN[2] - 5], says: [
     'Hey! You came in through my eye. I am Aayush Chouhan, and this island is my portfolio.',
-    'I am a creative developer, a software developer and a security person. I build things, and I break things to see how they work.',
+    'I am a creative developer, a software developer and a reverse engineer. I build things, and I break things to see how they work.',
     'Seven years, more than 300 projects: 3D for the web, AI tools, Android apps, Discord bots and small electronics.',
     'You carry my book. Open it when you are lost. One road runs around the whole island. Twelve places lie on it, and each one is a chapter of my story.',
     'My work is not here, though. Go straight north, through the village. At its end stands a purple gate. Walk in.' ] },
@@ -34,8 +34,8 @@ const GITHUB = 'https://github.com/aayushchouhan24', LINKEDIN = 'https://www.lin
  */
 export const SECRETS = [
   { id: 'start', hint: 'Under the statue, straight up the road', area: 'About me', title: 'I build things, and I break things',
-    text: 'I am Aayush, a creative developer, software developer and security researcher from Bhopal. I do not stick to one field: I take a problem apart, prototype fast, then polish it.',
-    facts: [['7+', 'years building'], ['300+', 'projects'], ['11', 'npm packages']], chips: ['Creative developer', 'Software developer', 'Security researcher', 'Hardware tinkerer'], pics: ['effectshow', 'head-tracking', 'immersive-g', 'peachworld'], links: [['GitHub', GITHUB], ['LinkedIn', LINKEDIN]] },
+    text: 'I am Aayush, a creative developer, software developer and reverse engineer from Bhopal. I do not stick to one field: I take a problem apart, prototype fast, then polish it.',
+    facts: [['7+', 'years building'], ['300+', 'projects'], ['11', 'npm packages']], chips: ['Creative developer', 'Software developer', 'Reverse engineer', 'Hardware tinkerer'], pics: ['effectshow', 'head-tracking', 'immersive-g', 'peachworld'], links: [['GitHub', GITHUB], ['LinkedIn', LINKEDIN]] },
   { id: 'well', hint: 'On the deck over the pond, among the cherry trees', area: 'Off the screen', title: 'Mountains, anime and late nights',
     text: 'Home is Bhopal, the city of lakes. When I close the laptop I travel across India, and I watch far too much anime. You will notice that behind the gate.',
     facts: [['7', 'journeys so far'], ['1', 'city of lakes']], chips: ['Leh Ladakh', 'Spiti Valley', 'Kashmir', 'Sikkim', 'Goa', 'Kashi', 'Mahakumbh'], pics: ['text-from-shader', 'particle-video', 'limitless-reign'], links: [['Instagram', 'https://www.instagram.com/aayushchouhan_24/']] },
@@ -66,8 +66,8 @@ export const SECRETS = [
     text: 'My first library that people really used: shader images, magnets, followers and gooey sliders in a few lines. I wrote it alone and gave it away. Ten more packages followed.',
     facts: [['314', 'stars for Shery.js'], ['42k', 'npm downloads last year'], ['11', 'packages']], pics: ['sheryjs2', 'shader3', 'prism-drape'], links: [['Shery.js on GitHub', GITHUB + '/SHERYJS'], ['All packages', 'https://www.npmjs.com/~aayushchouhan24']] },
   { id: 'south', hint: 'At the foot of the lighthouse', area: 'Say hello', title: 'Let us build something. Or break it.',
-    text: 'You looked where most people do not look. That is how I work too. I am open to interesting projects, creative work and security research.',
-    chips: ['Open to projects', 'Collaborations', 'Creative work', 'Security research'], pics: ['aliens-tattoo', 'ticket', 'cloth-waving'], links: [['LinkedIn', LINKEDIN], ['GitHub', GITHUB], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']] },
+    text: 'You looked where most people do not look. That is how I work too. I am open to interesting projects, creative work and reverse engineering.',
+    chips: ['Open to projects', 'Collaborations', 'Creative work', 'Reverse engineering'], pics: ['aliens-tattoo', 'ticket', 'cloth-waving'], links: [['LinkedIn', LINKEDIN], ['GitHub', GITHUB], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']] },
 ]
 
 export const LINKS = [['GitHub', 'https://github.com/aayushchouhan24'], ['LinkedIn', 'https://www.linkedin.com/in/aayushchouhan24/'], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']]

@@ -56,7 +56,7 @@ export async function drawSign(above, touch) {
   // ---- who
   write('Aayush Chouhan', L, 206, `150px ${SWASH}`)
   write('Creative developer, software developer', L, 288, `${TEXT} 52px ${body}`)
-  write('and security researcher in Bhopal, India', L, 350, `${TEXT} 52px ${body}`);
+  write('and reverse engineer in Bhopal, India', L, 350, `${TEXT} 52px ${body}`);
   [['7+', 'years building'], ['300+', 'projects'], ['11', 'npm packages']].forEach(([n, what], i) => {
     const x = L + [0, 330, 600][i]
     write(n, x, 480, `100px ${SWASH}`, RED)

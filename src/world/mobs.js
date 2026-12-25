@@ -25,7 +25,7 @@ export const KINDS = {
   chicken: { hp: 4, half: 0.2, tall: 0.7, pace: 1.5, food: ['seeds'], sound: 'hen', xp: 2, tame: true, loot: () => [['chicken', 1], ['feather', some(0, 2)]] },
   villager: { hp: 20, half: 0.3, tall: 1.95, pace: 1.5, sound: 'villager', xp: 0, folk: true, loot: () => [] },
   golem: { hp: 100, half: 0.7, tall: 2.7, pace: 1.6, hit: 14, xp: 0, sound: 'golem', folk: true, guards: 14, called: 'an iron golem', loot: () => [['iron', some(3, 5)], ['poppy', some(0, 2)]] },   // guards: how far it sees a monster
-  copper: { hp: 30, half: 0.4, tall: 1.4, pace: 2.6, xp: 0, folk: true, safe: true, works: true, loot: () => [] },   // it repairs the island: repair.js
+  copper: { hp: 30, half: 0.4, tall: 1.4, pace: 2.6, xp: 0, folk: true, safe: true, works: true, hit: 7, chase: 5.2, called: 'a copper golem', loot: () => [] },   // it repairs the island: repair.js
   teller: { hp: 20, half: 0.3, tall: 1.95, pace: 1.2, xp: 0, folk: true, safe: true, loot: () => [] },   // they tell the story: tale.js
   cod: { hp: 3, half: 0.2, tall: 0.35, pace: 1.6, swims: true, xp: 1, loot: () => [['cod', 1]] },
   salmon: { hp: 3, half: 0.25, tall: 0.45, pace: 1.9, swims: true, xp: 1, loot: () => [['salmon', 1]] },
@@ -162,7 +162,7 @@ export function createMobs(game) {
   // ---- what one does
   function live(m, dt) {
     if (m.kind.boat) return drift(m, dt)
-    const { kind, pos, v } = m, p = game.near(pos), me = p.me, far = pos.distanceTo(me.pos), water = wet(world, pos, 0.3), cell = cellOf(world, pos, 0.2)
+    const { kind, pos, v } = m, p = m.foe ?? game.near(pos), me = p.me, far = pos.distanceTo(me.pos), water = wet(world, pos, 0.3), cell = cellOf(world, pos, 0.2)
     m.sore -= dt; m.swing = Math.max(0, m.swing - dt * 3); m.wait -= dt; m.rest -= dt; m.love -= dt; m.scared -= dt
     if (m.baby > 0) m.baby -= dt
     if (m.bare > 0) m.bare -= dt
@@ -176,7 +176,7 @@ export function createMobs(game) {
 
     // whom does it mind?
     let pace = 0, goal = null
-    const prey = p.awake && !p.life.dead && !p.life.god && (kind.sees || kind.guards)
+    const prey = p.awake && !p.life.dead && !p.life.god && (kind.sees || kind.guards || m.foe && 40)
     if (kind.stares) {
       const open = game.sky.rain > 0.5 && !roofed(pos.x, pos.y + 2, pos.z)
       if ((water || open) && (m.damp = (m.damp || 0) - dt) < 0) { m.damp = 0.5; m.angry = false; mobs.hurt(m, 1); if (m.dying) return }
@@ -191,7 +191,7 @@ export function createMobs(game) {
     if (kind.guards) for (const o of list) if (o.kind.sees && !o.dying && o.name !== 'creeper' && Math.abs(o.pos.y - pos.y) < 4 && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : kind.guards)) foe = o
     if (m.angry) {
       const flat = Math.hypot(me.pos.x - pos.x, me.pos.z - pos.z), level = Math.abs(me.pos.y - pos.y) < 1.6, clear = kind.shoots || m.name === 'creeper' ? sees(world, a.copy(pos).setY(pos.y + 1.6), p.head) : level
-      goal = toward(m, p); pace = kind.pace
+      goal = toward(m, p); pace = kind.chase || kind.pace
       const face = Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z))
       if (kind.shoots && clear) {
         if (flat < 5) { goal = face + Math.PI; pace *= 0.8 } else if (flat < 11) pace = 0

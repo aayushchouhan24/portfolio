@@ -76,7 +76,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], crew: [], resetAt: 0, stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -191,6 +191,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (you.stats) Object.assign(game.stats, you.stats)
     if (you.who) game.who = you.who
     if (you.folk) { game.folk = you.folk; online.told() }
+    if (you.crew) { game.crew = you.crew; const n = you.crew.length; $('crew').hidden = !n; $('crew').textContent = `${n} golem${n === 1 ? '' : 's'}${touch ? '' : ' at work'}` }
     if (you.sky) { const [time, days, raining] = you.sky, off = Math.abs(sky.time - time); if (off > 0.008 && off < 0.992) sky.time = time; sky.days = days; sky.next = raining === sky.raining ? Infinity : -1 }
     if (you.life) {
       const [hp, food, sat, air, fire, xp, level, god, , effects] = you.life, was = life.god
@@ -603,7 +604,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Who has only the name the world made up for them is asked for theirs, once, before they are really here. */
   const askName = () => { if (!player.away && !trip && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
   const online = game.online = createOnline(game, () => player.away)
-  game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area), here: stationAt(pos) }, pick)
+  game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, crew: game.crew, names: SECRETS.map(s => s.area), here: stationAt(pos) }, pick)
   { const { memories: m } = world.land; SECRETS.forEach((s, i) => Object.assign(s, { x: m[i * 3], y: m[i * 3 + 1], z: m[i * 3 + 2] })) }   // the island is built in a worker: here nobody has written down yet where its stations are
   /** Where one can fly from: the station we stand at, or -1, and the nearest one with the blocks to it. */
   game.station = () => { const near = stationAt(pos, Infinity), s = stationOf(near); return { here: stationAt(pos), near, far: Math.round(Math.hypot(s.x - pos.x, s.z - pos.z)) } }
@@ -1107,7 +1108,7 @@ export function createPlayer(world, canvas, camera, from) {
       world.bodies.begin()
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
       world.bodies.end()
-      minimap(pos, yaw, online.others(crowd.people), relics.marks)
+      minimap(pos, yaw, online.others(crowd.people), relics.marks, game.crew)
       bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }

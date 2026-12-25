@@ -144,7 +144,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   /** Everything about the world, as plain data. */
   const keep = () => ({ epoch: stamp(), cells: Uint32Array.from([...changed].filter(c => !ores.has(c) && !repair.poles.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
   if (memory && memory.epoch === stamp()) {
-    for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id]) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
+    for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id] && id !== ID.scaffold) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
     for (const [c, when, who] of memory.broken || []) if (changed.has(c)) repair.broken.set(c, [when, who])
     for (const k of ['chests', 'ovens', 'signs']) for (const [a, b] of memory[k] || []) ground[k].set(a, b)
     sky.time = memory.time; sky.days = memory.days; world.sign.visible = repair.whole()
@@ -597,6 +597,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         life: [l.hp, l.food, r2(l.sat), Math.ceil(l.air * 2) / 2, Math.ceil(l.fire), l.xp, l.level, l.god, p.asleep ? 1 : 0, [...l.effects].map(([n, e]) => [n, Math.ceil(e.left), e.strength])],
         sky: [Math.round(sky.time * 200) / 200, sky.days, sky.raining], stats: p.once('stats', 2) ? p.stats : undefined, known: p.known.size, who: players.length,
         folk: p.once('folk', 1) ? players.filter(o => o !== p).map(o => { const where = o.gone ? 1 : o.menu === 2 || o.life.dead ? 2 : 0; return [o.id, o.name, where, ...where ? [] : [Math.round(o.me.pos.x), Math.round(o.me.pos.z)]] }) : undefined,   // everybody, for the list and the maps
+        crew: p.once('crew', 0.5) ? repair.crew.map(g => [Math.round(g.pos.x), Math.round(g.pos.z)]) : undefined,   // the copper golems at work
       }, you = {}
       let any = false
       for (const k in own) { if (own[k] === undefined) continue; const text = JSON.stringify(own[k]); if (p.last[k] !== text) { p.last[k] = text; you[k] = k === 'known' ? [...p.known] : own[k]; any = true } }

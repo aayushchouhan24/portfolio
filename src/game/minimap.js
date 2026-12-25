@@ -17,7 +17,7 @@ export function drawRoad(g, color, wide, dash) {
   g.stroke(); g.setLineDash([])
 }
 /** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. */
-export function bigMap(world, { pos, yaw, people, marks, names, here }, go) {
+export function bigMap(world, { pos, yaw, people, marks, names, here, crew = [] }, go) {
   const root = document.createElement('div'), canvas = document.createElement('canvas'), K = 4, { from, low, size } = LAND, side = size * K, g = canvas.getContext('2d')
   root.className = here < 0 ? 'chart afoot' : 'chart'; canvas.width = canvas.height = side
   g.imageSmoothingEnabled = false
@@ -34,18 +34,19 @@ export function bigMap(world, { pos, yaw, people, marks, names, here }, go) {
   const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > LAND.from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
   root.append(canvas)
   const at = (i, name) => i === here ? { cls: ' here', name, more: { disabled: true, ariaLabel: `${name}: you are here` } } : { cls: '', name, more: { onclick: () => go(i), ariaLabel: here < 0 ? `Show the way to ${name}` : `Fly to ${name}` } }
+  crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
   for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
   marks.forEach((m, i) => { const { cls, name, more } = at(i, names[i]); pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}${cls}`, [['b', i + 1], ['span', name]], more) })
   const gate = at(GATE, 'My projects'); pin(PORTAL.x + 3, PORTAL.z - 2, 'button', `pin gate${gate.cls}`, [['b', ''], ['span', gate.name]], gate.more); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
   return root
 }
 
-/** The corner map: north is up, we are the arrow in the middle. Returns draw(pos, yaw, people, marks). marks: { x, z, has, to } the stations; the one we are led to stays at the rim. */
+/** The corner map: north is up, we are the arrow in the middle. Returns draw(pos, yaw, people, marks, crew). crew: [x, z] of every copper golem. marks: { x, z, has, to } the stations; the one we are led to stays at the rim. */
 export function createMinimap(world) {
   const canvas = document.querySelector('#map canvas'), g = canvas.getContext('2d'), cells = [...document.querySelectorAll('#map b')]
   const size = canvas.width = canvas.height = ACROSS * DOTS
   g.imageSmoothingEnabled = false
-  return (pos, yaw, people = [], marks = []) => {
+  return (pos, yaw, people = [], marks = [], crew = []) => {
     if (!world.above) return
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.fillStyle = '#5b86a8'
@@ -59,6 +60,10 @@ export function createMinimap(world) {
     for (const m of marks) if (m.to || Math.max(Math.abs(m.x - pos.x), Math.abs(m.z - pos.z)) < ACROSS / 2 - 3) {   // only what is near, and the next one at the rim
       const half = ACROSS / 2 - 4, k = m.to ? Math.min(1, half / Math.max(Math.abs(m.x - pos.x), Math.abs(m.z - pos.z), 1)) : 1, r = m.to ? 2.6 : 1.4
       diamond(g, pos.x + (m.x - pos.x) * k, pos.z + (m.z - pos.z) * k, r, m.has ? '#ffc24a' : m.to ? '#fff36b' : '#c78bff')
+    }
+    for (const [x, z] of crew) {   // whoever is far off is at the rim
+      const dx = x + 0.5 - pos.x, dz = z + 0.5 - pos.z, k = Math.min(1, (ACROSS / 2 - 3) / Math.max(Math.abs(dx), Math.abs(dz), 1)), a = pos.x + dx * k, b = pos.z + dz * k
+      g.fillStyle = '#000'; g.fillRect(a - 2, b - 2, 4, 4); g.fillStyle = '#ff8a4c'; g.fillRect(a - 1.4, b - 1.4, 2.8, 2.8)
     }
     for (const p of people) {   // their heads; who is farther off is at the rim, and paler
       const dx = p.pos.x - pos.x, dz = p.pos.z - pos.z, k = Math.min(1, (ACROSS / 2 - 4) / Math.max(Math.abs(dx), Math.abs(dz), 1)), x = pos.x + dx * k, z = pos.z + dz * k

@@ -21,10 +21,10 @@ function lines(g, text, wide) { const out = ['']; for (const w of text.split(' '
 /** The name that floats over a station. */
 const nameplate = text => { const g = document.createElement('canvas').getContext('2d'); g.font = '64px Pixel, monospace'; const w = Math.ceil(g.measureText(text).width) + 40; return [w / 88, painted(w, 88, g => { g.fillStyle = '#0d0718c0'; g.fillRect(0, 0, w, 88); g.fillStyle = '#ffd97a'; g.fillRect(0, 82, w, 6); g.font = '64px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, 20, 44) })] }
 const WIDE = 1540, HIGH = 1.5, BROAD = HIGH * WIDE / 640   // a board: its picture's width, and how large it stands in the world
-/** What a station says at a glance, as a window of the game. */
-function board(s, touch) {
+/** What a station says at a glance, as a window of the game. film: the plane before it on which its picture moves. That has a small texture of its own: to send the whole board to the graphics card with every picture made phones stutter. */
+function board(s, touch, film) {
   const W = WIDE, H = 640, END = H - 84, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
-  let g, name = '', size = '', stop = null, file = ''
+  let g, name = '', size = '', at = null, stop = null, file = ''
   const write = (text, x, y, size, color) => { g.font = `${size}px Pixel, monospace`; g.fillStyle = color; g.fillText(text, x, y) }
   /** A sunken field, as a slot has it. */
   const slot = (x, y, w, h, fill = '#8b8b8b') => { g.fillStyle = '#373737'; g.fillRect(x, y, w, h); g.fillStyle = '#fff'; g.fillRect(x + 6, y + 6, w - 6, h - 6); g.fillStyle = fill; g.fillRect(x + 6, y + 6, w - 12, h - 12) }
@@ -32,7 +32,18 @@ function board(s, touch) {
   const put = (image, wide, tall) => {
     const k = Math.min(792 / wide, 495 / tall), w = Math.round(wide * k), h = Math.round(tall * k), x = 46 + (792 - w >> 1), y = 46 + (495 - h >> 1)
     if (size !== (size = `${w} ${h}`)) { g.fillStyle = '#c6c6c6'; g.fillRect(40, 40, 804, 565); slot(x - 6, y - 6, w + 12, h + 70, '#100010'); write(name, x + 16, y + h + 13, 32, '#fff') }
-    g.drawImage(image, x, y, w, h); t.needsUpdate = true
+    at = [x, y, w, h]; g.drawImage(image, x, y, w, h); t.needsUpdate = true
+  }
+  const move = (image, wide, tall, first) => {
+    const video = image instanceof HTMLVideoElement, m = film.material
+    if (first) {
+      if (Math.abs(at[2] / at[3] - wide / tall) > 0.01) put(image, wide, tall)   // another shape than the still picture
+      const [x, y, w, h] = at
+      film.position.set(((x + w / 2) / W - 0.5) * BROAD, (0.5 - (y + h / 2) / H) * HIGH, 0.002); film.scale.set(w / W * BROAD, h / H * HIGH, 1)
+      m.map = video ? new THREE.VideoTexture(image) : painted(w, h, () => {}); m.map.colorSpace = THREE.SRGBColorSpace; m.map.generateMipmaps = false; m.map.minFilter = THREE.LinearFilter; m.map.needsUpdate = true; m.needsUpdate = !video
+      film.visible = true
+    }
+    if (!video) { const c = m.map.image; c.getContext('2d').drawImage(image, 0, 0, c.width, c.height); m.map.needsUpdate = true }   // a video brings its pictures itself
   }
   const t = painted(W, H, on => {
     g = on
@@ -58,7 +69,7 @@ function board(s, touch) {
   shot.onload = () => { still = true; put(shot, shot.width, shot.height) }
   project(s.pics[0]).then(p => { name = p.title; file = p.anim; shot.src = p.shot })
   /** Plays only while somebody looks. */
-  t.run = on => { if (!on) { stop?.(); stop = null } else if (!stop && still && file) stop = play(file, put) }
+  t.run = on => { if (!on) { if (stop) { stop(); stop = null; if (film.visible) film.material.map.dispose(); film.visible = false } } else if (!stop && still && file) stop = play(file, move) }
   return t
 }
 
@@ -97,6 +108,7 @@ export function createRelics(game, touch) {
   const map = signs(), outer = frame(0.62, 0.055), inner = frame(0.44, 0.045), core = new THREE.OctahedronGeometry(0.21), ring = new THREE.CylinderGeometry(0.72, 0.72, 0.13, 48, 1, true), beam = new THREE.CylinderGeometry(0.16, 0.16, BEAM, 12, 1, true).translate(0, BEAM / 2, 0), halo = new THREE.PlaneGeometry(2.6, 2.6)
   const motes = new THREE.BufferGeometry(), N = 26
   motes.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from({ length: N * 3 }, Math.random), 3))
+  const blank = new THREE.Texture(), dark = new THREE.VideoTexture(document.createElement('video')); dark.colorSpace = THREE.SRGBColorSpace   // so that the shaders of the boards are made while the page loads, not when we first stand before one
   const all = SECRETS.map((s, i) => {
     const { id } = s
     const g = new THREE.Group(), u = { uT: { value: 0 }, uColor: { value: new THREE.Color() }, uLight: { value: 1 }, uMap: { value: map }, uSize: { value: 1 }, uBeam: { value: 0 } }
@@ -113,12 +125,13 @@ export function createRelics(game, touch) {
         vec4 p = modelViewMatrix * vec4(cos(a) * r, k * 1.7 - 0.6, sin(a) * r, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = 0.022 * length(modelMatrix[0].xyz) * uSize * projectionMatrix[1][1] / -p.z; }`))
     for (const m of [band, ray, glow, dust]) m.renderOrder = 2
     g.add(a, b, heart, band, glow, dust); world.group.add(ray)
-    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })), card = new THREE.Mesh(new THREE.PlaneGeometry(BROAD, HIGH), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: blank, transparent: true, depthWrite: false })), card = new THREE.Mesh(new THREE.PlaneGeometry(BROAD, HIGH), new THREE.MeshBasicMaterial({ map: blank, transparent: true, depthWrite: false })), film = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dark, transparent: true, depthWrite: false }))
+    film.renderOrder = 4; card.add(film)
     plate.renderOrder = card.renderOrder = 3
     ray.visible = g.visible = plate.visible = card.visible = false
     g.traverse(o => { o.frustumCulled = false })
     world.group.add(g, plate, card)
-    return { s, id, plate, card, near: 0, g, a, b, heart, band, ray, glow, u, turn: i * 1.7, rest: 0, set: false }
+    return { s, id, plate, card, film, board: null, near: 0, g, a, b, heart, band, ray, glow, u, turn: i * 1.7, rest: 0, set: false }
   })
   const fresh = new THREE.Color('#a566ff'), read = new THREE.Color('#ffc24a'), q = new THREE.Quaternion()
   const to = new THREE.Vector3(), quest = document.getElementById('quest')
@@ -153,15 +166,15 @@ export function createRelics(game, touch) {
       r.near = Math.max(0, Math.min(1, r.near + (far < 6.5 ? dt : -dt) * 3.2))
       plate.visible = far < (r.id === game.guide ? FAR : 34) && r.near < 0.5
       if (plate.visible) {
-        if (!plate.material.map) { [plate.wide, plate.material.map] = nameplate(`${i + 1}. ${r.s.area}`); plate.material.needsUpdate = true }
+        if (!plate.wide) [plate.wide, plate.material.map] = nameplate(`${i + 1}. ${r.s.area}`)
         plate.position.copy(r.g.position); plate.position.y += 0.75 + 0.3 * bigger
         plate.scale.set(0.34 * bigger * plate.wide, 0.34 * bigger, 1)
         plate.material.opacity = 1 - r.near * 2
       }
       card.visible = r.near > 0.01
-      card.material.map?.run(card.visible && far < 9)
+      r.board?.run(card.visible && far < 9)
       if (card.visible) {
-        if (!card.material.map) { card.material.map = board(r.s, touch); card.material.needsUpdate = true }
+        if (!r.board) { r.film.visible = false; r.board = card.material.map = board(r.s, touch, r.film) }
         const k = 1 - (1 - r.near) ** 3
         card.position.copy(r.g.position); card.position.y = memories[i * 3 + 1] + 1.86 + Math.sin(time * 1.1) * 0.03
         card.quaternion.setFromAxisAngle(UP, Math.atan2(game.eye.x - card.position.x, game.eye.z - card.position.z)); card.rotateX(-0.05)

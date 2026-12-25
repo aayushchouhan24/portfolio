@@ -33,6 +33,11 @@ assert.match((await old.ask('new', 'ADA', 'long enough'))[1], /taken/); assert.m
 const again = await old.ask('in', 'ADA', 'long enough'); assert.equal(again[0], 'key'); assert.notEqual(again[1], word)
 const c = await come(again[1]); assert.equal(c.name, 'Ada')
 assert.deepEqual((await c.ask('out')).slice(0, 2), ['key', '']); const d = await come(again[1]); assert.equal(d.as, '', 'logged out is logged out')
+{   // logged out without a line: whoever has the word may end it later, from any line
+  const e = await come(null, '10.0.0.7'), f = await e.ask('in', 'ada', 'long enough'), g = await come(null, '10.0.0.7'), said = []; g.ws.on('message', m => said.push(...JSON.parse(m)))
+  assert.equal((await come(f[1], '10.0.0.7')).as, 'ada'); g.ws.send(JSON.stringify(['account', 'end', { $ne: 1 }])); g.ws.send(JSON.stringify(['account', 'end', f[1]]))
+  assert.deepEqual(await wait(() => said.find(n => n[0] === 'ended')), ['ended', f[1]]); assert.equal((await come(f[1], '10.0.0.7')).as, '', 'ended is logged out')
+}
 {   // the guest becomes the account, one and the same player; whoever logs out is the guest of before
   const mine = (await kept.holder({ id: 'ada' })), guests = async () => (await kept.find('Guest')).map(d => d.key).sort()
   assert.equal(mine._id, createHash('sha256').update(a.word).digest('hex'), 'no second player'); assert.equal(mine.name, 'Ada'); assert(mine.slots && mine.account.print, 'things and account in one place')

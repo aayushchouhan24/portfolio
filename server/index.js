@@ -154,6 +154,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
     let entering = false, session = null   // the print of their word, once logged in
     /** Logs in, makes an account or logs out. After it the page comes in anew, as who it is then. */
     async function account([, kind, a, b]) {
+      if (kind === 'end') { if (typeof a === 'string' && /^[\w-]{43}$/.test(a)) try { await store.endSession(digest(a)); p.tell('ended', a) } catch {} return }   // they logged out while we were away: whoever has the word may end it
       if (entering) return
       entering = true
       try {

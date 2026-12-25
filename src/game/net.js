@@ -15,12 +15,13 @@ export function createLink(on) {
   let hang = null, answers = false   // ends the line from our side; whether this one answers our pings
   let cut = null, since = 0   // why the line broke last, as a number of the browser
   const pings = []   // { at, back: ms until the answer, gone: its line broke }, the last half minute
+  const gone = () => kept('gone').split(' ').filter(Boolean)   // logins that the world still has to end
   const go = (to, why) => { if (to !== where) { where = to; on.state(to, why) } }
   /** We play alone and may stay there: the shared world does not take us away without asking. */
   const settled = () => !!own && on.landed() && !want?.() && performance.now() > from + FRESH
   const link = {
     /** How we are known: { as: '' for a guest, 'google' or our ID, google: the id of the site at Google or '', nonce, linked: whether Google opens our account }. */
-    me: { as: '', google: '', nonce: '', linked: false },
+    me: { as: kept('realm') && kept('as'), google: '', nonce: '', linked: false },   // as: from the last time, until the world says it
     get where() { return where },
     /** How good the line is: { ping: ms there and back, loss: percent of the last half minute that came late, by more than a second, or never; cut: why it broke last }. */
     get line() {
@@ -36,6 +37,13 @@ export function createLink(on) {
     name(text) { link.send(['name', text]) },
     /** What we are called when we come again; '' if we never chose. */
     get called() { return kept('name') }, set called(name) { kept('name', name) },
+    /** Logs out. Without the world this browser forgets the login at once, and the world ends it when it answers. */
+    out() {
+      if (where === 'shared' && ws.readyState === 1) return link.send(['account', 'out'])
+      if (link.me.as) kept('gone', [...gone(), kept('realm')].join(' '))
+      kept('realm', kept('guest')); kept('guest', ''); kept('name', ''); kept('as', '')
+      link.me = { ...link.me, as: '', linked: false }
+    },
     /** Our own world is written down, now. */
     save() { own?.postMessage(['save']) },
     /** Goes in as soon as the shared world answers. still: whether they want that then. */
@@ -67,6 +75,7 @@ export function createLink(on) {
         if (e[0] === 'bye') return end({ code: e[1] })
         if (e[0] === 'pong') { answers = true; const p = pings.find(p => !p.back && !p.gone); if (p) p.back = performance.now() - p.at; continue }   // they come back in order
         if (e[0] === 'wait') { if (!own) { clearTimeout(patience); patience = setTimeout(() => alone(), COMING) } continue }
+        if (e[0] === 'ended') { kept('gone', gone().filter(w => w !== e[1]).join(' ')); continue }
         if (e[0] !== 'key') { on.hear(e); continue }
         const sent = kept('realm'), guest = kept('guest')   // guest: who we are when nobody is logged in here, kept only while somebody is
         if (!e[2]) {   // we go out and come in again as somebody else
@@ -74,7 +83,9 @@ export function createLink(on) {
           kept('realm', e[1] || guest); kept('name', ''); continue
         }
         if (!e[2].as && guest && e[1] !== sent) { kept('realm', guest); kept('guest', ''); return end({ code: 4011 }) }   // the login has run out
-        kept('realm', e[1])
+        if (gone().includes(e[1])) return end({ code: 4011 })   // logged out while this line was on its way
+        kept('realm', e[1]); kept('as', e[2].as)
+        for (const word of gone()) s.send(JSON.stringify(['account', 'end', word]))
         link.me = e[2]
         mine = landed = true; stay = STAY; since = performance.now()
         clearTimeout(patience)

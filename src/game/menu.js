@@ -2,6 +2,7 @@
 import { createBook } from './book.js'
 import { withGoogle } from './google.js'
 import { S, reset, set } from './settings.js'
+import { stationOf } from '../world/stations.js'
 
 const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
@@ -86,7 +87,10 @@ export function createMenu(go, game, touch, trip) {
     if (!touch) setTimeout(() => (id.value ? pass : id).focus(), 20)
     return list
   }
-  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', `${touch ? 'Tap' : 'Click'} anywhere to go there, or follow the yellow road.`), button('Close', () => go()))) }
+  const chart = () => {
+    const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }), { here, near, far } = game.station(), name = i => stationOf(i).area, tap = touch ? 'Tap' : 'Click'
+    return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another station to fly there.`), button('Close', () => go())))
+  }
   const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const PAGES = {
     pause: ['Game Menu', () => [

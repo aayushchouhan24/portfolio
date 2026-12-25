@@ -7,6 +7,7 @@ import { ITEMS } from '../src/world/items.js'
 import { SEA, SPAWN, PORTAL } from '../src/world/spot.js'
 import { SECRETS } from '../src/world/tale.js'
 import { landing } from '../src/world/landing.js'
+import { GATE, STOPS, course, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
 import { createRealm, DAY_HALF } from '../src/world/realm.js'
 
 let now = 5 * DAY_HALF + 1000
@@ -198,11 +199,29 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
 }
 // a memory is found once, and counts
 { const s = SECRETS[0]; a.me.pos.set(s.x + 1.5, s.y, s.z + 0.5); a.head.set(s.x + 1.5, s.y + 1.62, s.z + 0.5); run(0.2); const side = 0; realm.hear(a, ['use', [s.x, s.y, s.z, side], true, false, 7]); run(0.1); assert(last(a, 'memory')?.[2], 'found'); assert(a.found.has(s.id)) }
-// the map takes us to a chapter, but not out of a fight
-{ const s = SECRETS[5]; a.calm = 0; realm.hear(a, ['visit', 5]); assert(a.me.pos.distanceTo(s) > 20); a.calm = 99; realm.hear(a, ['visit', 5]); assert(a.me.pos.distanceTo(s) < 6); realm.hear(a, ['ok', a.pin]); a.firm = false; a.air = 0.5; realm.hear(a, ['visit', 2]); assert(a.me.pos.distanceTo(s) < 6, 'not in mid-air'); a.air = 0; realm.hear(a, ['visit', 2]); assert(a.me.pos.distanceTo(SECRETS[2]) < 6, 'out of the water too'); realm.hear(a, ['ok', a.pin]); a.calm = 99; realm.hear(a, ['visit', 5]); realm.hear(a, ['ok', a.pin]); realm.hear(a, ['visit', 99]); realm.hear(a, ['visit', 'x']); run(0.2) }
-// or to any point: dry, with room to stand; the sea takes nobody, and nonsense nothing
-for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) { a.calm = 99; a.air = 0; run(0.4); realm.hear(a, ['visit', [x, z]]); const q = a.me.pos; assert(Math.hypot(q.x - x, q.z - z) < 13, `near ${x} ${z}: ${q.toArray()}`); assert(!blocked(realm.game.world, q, 0.3, 1.8) && blocked(realm.game.world, { x: q.x, y: q.y - 0.2, z: q.z }, 0.3, 0.2), `stands at ${q.toArray()}`); realm.hear(a, ['ok', a.pin]) }
-{ const was = a.me.pos.clone(); for (const no of [[3, 3], [NaN, 5], ['1', 2], [], [1e9, -1e9]]) { a.calm = 99; a.air = 0; run(0.4); was.copy(a.me.pos); realm.hear(a, ['visit', no]); assert.deepEqual(a.me.pos.toArray(), was.toArray()) } }
+// from station to station one flies, from nowhere else and to nowhere else, and not out of a fight
+{
+  const spots = Array.from({ length: GATE + 1 }, (_, i) => landing(get, stationOf(i)).at), stand = i => { a.me.pos.set(...spots[i]); a.head.copy(a.me.pos).y += 1.62; a.base = a.high = a.me.pos.y; a.air = 0; a.firm = true; a.calm = 99; a.pose = 'stand'; run(0.4) }, wish = i => { a.mail.length = 0; realm.hear(a, ['visit', i]) }, said = () => (run(0.1), last(a, 'say'))?.[1] || ''
+  for (const [i, at] of spots.entries()) { assert.equal(stationAt({ x: at[0], y: at[1], z: at[2] }), i, `one lands at station ${i}`); assert(skyOver(get, { x: at[0], y: at[1], z: at[2] }), `open sky at ${i}`) }
+  for (const no of [[60, 60], [NaN, 5], [], 99, -1, 1.5, 'x', null, undefined]) { stand(3); wish(no); assert(!a.soar, `nowhere: ${no}`); assert.deepEqual(a.me.pos.toArray(), spots[3]) }
+  stand(3); a.me.pos.set(128.5, 40, 170.5); run(0.4); wish(5); assert(!a.soar, 'not from just anywhere'); assert.match(said(), /from one station/)
+  stand(3); wish(3); assert(!a.soar, 'not to where one is')
+  stand(3); a.calm = 0; wish(5); assert(!a.soar, 'not out of a fight'); assert.match(said(), /hurt/)
+  stand(3); a.air = 0.5; wish(5); assert(!a.soar, 'not in mid-air')
+  stand(3); { const [x, y, z] = spots[3].map(Math.floor); set(x, y + 4, z, ID.stone); wish(5); assert(!a.soar, 'not through a roof'); assert.match(said(), /roof/); set(x, y + 4, z, ID.air) }
+  // it takes its time, everybody sees it, nothing hurts, and the page has no say in it
+  stand(3); b.me.pos.set(...spots[3]); b.me.pos.x += 3; run(0.4); wish(5); assert(a.soar, 'off'); assert.deepEqual(last(a, 'soar')[2], spots[5]); assert.deepEqual(a.me.pos.toArray(), spots[3], 'not at once')
+  run(0.6); assert(a.me.pos.y > spots[3][1] + 10, 'high up'); assert(a.spared); assert(!a.life.hurt(5, 'fell')); const hp = a.life.hp; assert(!a.struck(9, 'Bo', b.me.pos, 1, null, b)); assert.equal(a.life.hp, hp)
+  const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
+  { const was = a.me.pos.clone(); realm.hear(a, ['go', 1, 40, 1, 0, 0, 0, 0]); realm.hear(a, ['gate', 1]); realm.hear(a, ['visit', 7]); assert.deepEqual(a.me.pos.toArray(), was.toArray()); assert(!a.gone); assert.deepEqual(a.soar.to, spots[5]); assert.deepEqual(realm.profile(a).pos, spots[5], 'a line that breaks: they are where they were going') }
+  run(4); assert(!a.soar); assert.deepEqual(a.me.pos.toArray(), spots[5]); assert(a.spared, 'and a moment to look around'); assert.equal(last(a, 'back')[4], a.pin); realm.hear(a, ['ok', a.pin]); assert(step(a, 0, 0, 0)); a.safe = 0
+  // over everything on the way, from each to each
+  for (const [i, from] of spots.entries()) for (const [k, to] of spots.entries()) if (i !== k) { const way = course(from, to, over(get, from, to)); assert(way.long < 4.5); assert.deepEqual(way.at(0), from); way.at(way.long).forEach((v, n) => assert(Math.abs(v - to[n]) < 1e-6)); for (let t = 0; t < way.long; t += 0.04) { const [x, y, z] = way.at(t); assert(!blocked(realm.game.world, { x, y: y + 0.1, z }, 0.2, 0.5) || /leaves|blossom/i.test(L.BLOCKS[get(Math.floor(x), Math.floor(y + 0.1), Math.floor(z))].name) || Math.hypot(x - from[0], z - from[2]) < 1 || Math.hypot(x - to[0], z - to[2]) < 1, `${i} to ${k}: through a wall at ${[x, y, z].map(v => v.toFixed(1))}`) } }
+  // the streets of the drawn world: the same, but there the page moves
+  stand(3); realm.hear(a, ['gate', 1]); const at = (x, y, z) => { now += 100; realm.hear(a, ['trip', 2, 0, x, y, z, 0, 0]); return a.trip[1][0] === Math.round(x * 100) / 100 && a.trip[1][2] === Math.round(z * 100) / 100 }, hop = i => { a.mail.length = 0; run(0.4); realm.hear(a, ['soar', i]); return last(a, 'soar')?.[1] === i }
+  assert(at(9, 0, 9), 'whoever comes in is where they say'); assert(!hop(2), 'between the stations'); run(1); assert(at(0, 0, 4)); assert(!at(...[STOPS[2][0], 0, STOPS[2][1] - 90]), 'nobody leaps'); assert(!hop(0)); assert(!hop(9)); assert(!hop('x')); a.bruised = realm.game.time; assert(!hop(2), 'just hit'); a.bruised = -9
+  assert(hop(2)); assert(at(STOPS[2][0] / 2, 16, STOPS[2][1] / 2), 'on the way'); assert(!at(-60, 5, 60), 'and nowhere else'); assert.deepEqual(realm.profile(a).trip, [2000, [STOPS[2][0], 0, STOPS[2][1], 0]]); assert(at(STOPS[2][0], 0, STOPS[2][1])); assert(!a.soar); assert(hop(5)); run(9); assert(!a.soar, 'a page that went silent'); realm.hear(a, ['back']); realm.hear(a, ['ok', a.pin]); stand(3)
+}
 // everybody has the map, and once the things to begin with
 { const c = come(null, 'Cy'), n = l => l.filter(Boolean).length; assert.equal(c.slots[6].id, 'map'); assert(c.ender.some(s => s?.id === 'stone_pickaxe')); assert.equal(n(c.ender), 12); c.ender.fill(null); const kept = realm.profile(c); realm.leave(c); const d = come(kept, 'Cy'); assert.equal(n(d.ender), 0, 'only once'); assert.equal(d.slots.filter(s => s?.id === 'map').length, 1); realm.leave(d) }
 // the chat: everybody reads it, without tricks, and not too much of it

@@ -1,5 +1,4 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
-import { onLand } from './minimap.js'
 import { COOK, ITEMS, RECIPES, WORN, usesOf } from '../world/items.js'
 import { icon } from './tiles.js'
 import { TRADES } from '../world/trade.js'
@@ -130,8 +129,7 @@ export function createScreens(game) {
       const body = make('div', 'body')
       if (typeof data === 'function') body.append(data())   // a menu
       else if (what === 'map') {
-        const { canvas, links, island: [x, y, w, h] } = game.paper(), land = make('div', 'land'), view = make('div', 'paper', canvas, land)
-        land.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`; land.title = 'Click to go there'; land.onclick = e => onLand(e, to => { game.sfx('click', 0.6); game.visit(to); screens.close() })
+        const { canvas, links } = game.paper(), view = make('div', 'paper', canvas)
         for (const [href, l, t, r, b] of links) { const a = make('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.ariaLabel = new URL(href).hostname; a.style.cssText = `left:${l * 100}%;top:${t * 100}%;width:${(r - l) * 100}%;height:${(b - t) * 100}%`; view.append(a) }
         body.append(view)
       } else if (what === 'sign') {

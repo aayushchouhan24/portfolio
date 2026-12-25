@@ -24,8 +24,8 @@ export function createMates() {
         let m = all.get(id)
         if (m && m.name !== name) { drop(id); m = null }
         if (!m) { const pos = new THREE.Vector3(x, y, z); all.set(id, m = { id, name, pos, from: pos.clone(), to: pos.clone(), t: 1, turn, turned: turn, act, fast: 0, phase: 0, age: 0, sore: 0, look: lookOf(name), tone: 0.03 + id % 4 * 0.09, thick: 1, sign: label(name, '#fff', '#0b0b0f') }) }
-        m.from.copy(m.pos); m.to.set(x, y, z); m.t = 0; m.turned = turn; m.act = act
-        if (m.from.distanceTo(m.to) > 6) m.pos.copy(m.from.copy(m.to))
+        m.from.copy(m.pos); m.to.set(x, y, z); m.t = 0; m.turned = turn; m.act = act   // 9: they fly from station to station, see ACTS in manga.js
+        if (m.from.distanceTo(m.to) > (act === 9 ? 24 : 6)) m.pos.copy(m.from.copy(m.to))
       }
     },
     /** parent: what their names hang in. tall: how high above their feet. */

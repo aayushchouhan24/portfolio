@@ -28,7 +28,7 @@ export function createCrowd(game) {
   const LIST = { p: people, m: mobs.list, i: drops.items, o: drops.orbs, a: drops.arrows }
   const unname = e => { if (e.sign) { world.group.remove(e.sign); e.sign.material.map.dispose(); e.sign.material.dispose() } }
   function drop(key) { const e = all.get(key); if (!e) return; all.delete(key); unname(e); const list = LIST[key[0]], i = list.indexOf(e); if (i >= 0) list.splice(i, 1) }
-  function head(e, x, y, z) { e.from.copy(e.real); e.to.set(x, y, z); e.t = 0; if (e.from.distanceTo(e.to) > 6) { e.from.copy(e.to); if (e.flight) { e.flight = null; e.real = e.pos } } }
+  function head(e, x, y, z, most = 6) { e.from.copy(e.real); e.to.set(x, y, z); e.t = 0; if (e.from.distanceTo(e.to) > most) { e.from.copy(e.to); if (e.flight) { e.flight = null; e.real = e.pos } } }
   function take(row) {
     const [t, id] = row, key = t + id, at = { p: 3, m: 4, i: 4, o: 3, a: 2 }[t]
     let e = all.get(key)
@@ -41,7 +41,7 @@ export function createCrowd(game) {
       all.set(key, e)
       LIST[t].push(e)
     }
-    head(e, row[at], row[at + 1], row[at + 2])
+    head(e, row[at], row[at + 1], row[at + 2], t === 'p' && row[8] === 4 ? 24 : 6)   // who flies from station to station is fast
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }

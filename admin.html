@@ -21,56 +21,57 @@
   </form>
   <main id="all" hidden>
     <header>
-      <h1>All worlds</h1>
-      <nav id="worlds" aria-label="Worlds"><a class="stone" href="#island">Island <b></b></a><a class="stone" href="#white">White <b></b></a><a class="stone" href="#drawn">Drawn <b></b></a></nav>
+      <h1 id="count">My worlds</h1>
+      <p id="world"></p>
       <nav><a class="stone" href="/">Play</a><button id="out" type="button">Log out</button></nav>
     </header>
     <div id="left">
-      <article id="island">
-        <h2>The island</h2>
-        <p id="clock"></p>
-        <p id="world"></p>
+      <div class="tabs" id="worlds" role="tablist" aria-label="Worlds">
+        <button type="button" role="tab" id="to-island" aria-controls="island">Island <b></b></button>
+        <button type="button" role="tab" id="to-white" aria-controls="white">White <span>World</span> <b></b></button>
+        <button type="button" role="tab" id="to-drawn" aria-controls="drawn">Drawn <span>World</span> <b></b></button>
+      </div>
+      <div id="island" role="tabpanel" aria-labelledby="to-island">
         <div class="map"><canvas role="img" aria-label="The island from above"></canvas></div>
-        <div class="row" id="quick" role="group" aria-label="The island"></div>
-      </article>
-      <article id="white">
-        <h2>The White World</h2>
-        <div class="map"><canvas role="img" aria-label="The White World from above"></canvas></div>
-      </article>
-      <article id="drawn">
-        <h2>The Drawn World</h2>
-        <div class="map"><canvas role="img" aria-label="The Drawn World from above"></canvas></div>
-      </article>
+        <div class="row" id="quick"><div class="row" id="time" role="group" aria-label="Time of day"></div><div class="row" id="sky" role="group" aria-label="Weather"></div></div>
+      </div>
+      <div id="white" role="tabpanel" aria-labelledby="to-white"><div class="map"><canvas role="img" aria-label="The White World from above"></canvas></div></div>
+      <div id="drawn" role="tabpanel" aria-labelledby="to-drawn"><div class="map"><canvas role="img" aria-label="The Drawn World from above"></canvas></div></div>
     </div>
     <div id="right">
-      <section><h2 id="count">Players</h2><ul id="here"></ul></section>
-      <section>
-        <h2>Find a player</h2>
-        <form class="row" id="search"><input name="text" maxlength="16" placeholder="Name" aria-label="Name" required><button>Find</button></form>
-        <ul id="found"></ul>
-      </section>
-      <section><h2>Operators and banned</h2><ul id="roles"></ul></section>
-      <section>
-        <h2>Commands</h2>
+      <div class="tabs" id="parts" role="tablist" aria-label="Parts of this page">
+        <button type="button" role="tab" id="to-players" aria-controls="players">Players</button>
+        <button type="button" role="tab" id="to-came" aria-controls="came">Visits</button>
+        <button type="button" role="tab" id="to-commands" aria-controls="commands">Commands</button>
+        <button type="button" role="tab" id="to-settings" aria-controls="settings">Settings</button>
+      </div>
+      <div class="part" id="players" role="tabpanel" aria-labelledby="to-players">
+        <form class="row" id="search"><input type="search" name="text" maxlength="16" placeholder="Find a player" aria-label="Name of a player" autocomplete="off" required><button>Find</button></form>
+        <ul id="found" aria-label="Found"></ul>
+        <h2>Here now</h2>
+        <ul id="here"></ul>
+        <h2>Admins, operators and banned</h2>
+        <ul id="roles"></ul>
+      </div>
+      <div class="part" id="came" role="tabpanel" aria-labelledby="to-came">
+        <p class="none">Only you see this. Address and device are deleted after 90 days.</p>
+        <div id="visits"><p class="none">Loading.</p></div>
+        <button id="older" type="button" hidden>Older visits</button>
+      </div>
+      <div class="part" id="commands" role="tabpanel" aria-labelledby="to-commands">
         <pre id="log" role="log" tabindex="0" aria-label="Answers">Type /help to see them all.
 </pre>
         <form class="row" id="type"><input name="text" maxlength="200" placeholder="/" aria-label="Command" autocomplete="off" spellcheck="false" required><button>Run</button></form>
-      </section>
-      <section>
-        <h2>Settings</h2>
-        <label class="row"><span>Copper golem comes after</span><select name="golem"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
-        <div class="row"><p id="broken" role="status"></p><button id="mend" type="button">Send him now</button></div>
-        <label class="row"><span>New ore grows every</span><select name="ore"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option></select></label>
-        <div class="row"><p>Ore under the island</p><button id="ore" type="button">Grow it now</button></div>
-        <label class="row"><span>Monsters</span><select name="monsters"><option value="0">None</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option></select></label>
-      </section>
-      <section>
-        <h2>Visits</h2>
-        <p class="none">Address and device are deleted after 90 days. Only you see this.</p>
-        <ul id="visits"></ul>
-        <div class="row"><button id="older" type="button" hidden>Older visits</button></div>
-      </section>
-      <section><h2>Sounds</h2><div class="row"><p id="sounds"></p><button id="swap" type="button"></button></div></section>
+      </div>
+      <div class="part" id="settings" role="tabpanel" aria-labelledby="to-settings">
+        <label class="set"><span>Monsters</span><select name="monsters"><option value="0">None</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option></select></label>
+        <label class="set"><span>New ore grows every</span><select name="ore"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option></select></label>
+        <div class="set"><p>Ore under the island</p><button id="ore" type="button">Grow it now</button></div>
+        <label class="set"><span>Copper golem comes after</span><select name="golem"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
+        <div class="set"><p id="broken" role="status"></p><button id="mend" type="button">Send him now</button></div>
+        <div class="set"><p id="sounds"></p><button id="swap" type="button"></button></div>
+        <div class="set"><p>Make the island new<small>What people built there and put into chests is gone. What they carry stays.</small></p><button class="bad" id="renew" type="button">New island</button></div>
+      </div>
     </div>
   </main>
   <p id="note" role="alert"></p>

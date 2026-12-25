@@ -1,5 +1,6 @@
 {
   "framework": "vite",
   "cleanUrls": true,
+  "rewrites": [{ "source": "/realm", "destination": "/api/realm" }, { "source": "/realm/admin", "destination": "/api/realm" }],
   "redirects": [{ "source": "/:path*", "has": [{ "type": "host", "value": "www.aayushchouhan.in" }], "destination": "https://aayushchouhan.in/:path*", "permanent": false }]
 }

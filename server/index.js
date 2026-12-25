@@ -58,8 +58,8 @@ export async function openStore(uri) {
   }
 }
 
-/** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. */
-export async function attach(http, { uri = process.env.MONGODB_URI, client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
+/** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. stay: ms after which a line is ended for the browser to make a new one, where a machine allows none longer. */
+export async function attach(http, { uri = process.env.MONGODB_URI, client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, stay = 0, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map()   // present: key -> { p, ws }
   let store = null, realm = null, accounts = null
   const keyOf = p => [...present].find(([, v]) => v.p === p)?.[0]
@@ -150,6 +150,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
     }
     let p = null, key = null, tokens = TALK, at = Date.now(), greeted = false
     ws.alive = true
+    if (stay) { const over = setTimeout(() => part(ws, 1012, 'come back'), stay); ws.once('close', () => clearTimeout(over)) }
     ws.on('pong', () => { ws.alive = true })
     ws.on('error', () => {})
     const late = setTimeout(() => { if (!greeted) part(ws, 4001, 'no greeting') }, 10000)

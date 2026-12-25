@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = f => fileURLToPath(new URL(f, import.meta.url))
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'))
+if (process.env.VERCEL_ENV === 'preview') process.env.VITE_REALM = ''   // a preview has a world of its own beside the page, see api/realm.js
 process.env.DB ??= 'portfolio-dev'   // a world of its own at home: two servers on one would overwrite each other
 
 /** Runs api/sounds.js at home, as Vercel does on the live site. */

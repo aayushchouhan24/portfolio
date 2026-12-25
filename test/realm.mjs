@@ -127,6 +127,14 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   look(false); run(0.6); assert(!e.angry, 'it lets us be'); for (let i = 0; i < 12; i++) { const was = e.angry; if (!was) look(true); run(0.05); if (e.angry) break } assert(e.angry, 'not when we stare')
   mobs.list.splice(mobs.list.indexOf(e), 1); mobs.add = () => ({}); a.slots[0] = null; a.life.hp = 20; run(1)
 }
+// the buildings give fakes; what a player builds of the real thing stays real, also after a restart; a chest that is broken does not come back full
+{
+  const now = 1e12, own = createRealm({ clock: () => now }), { world, ground } = own.game, p = own.join(null, () => {}, 'Muskan'), pick = { id: 'diamond_pickaxe', n: 1 }, find = id => { const c = world.land.blocks.indexOf(id); return [c % L.W, Math.floor(c / L.W / L.W), Math.floor(c / L.W) % L.W] }, got = c => { own.game.drops.clear(); ground.dig([c], pick, false, p); return own.game.drops.items.map(d => d.stack.id) }
+  for (const name of ['diamondblock', 'goldblock', 'ironblock', 'copperblock', 'rawironblock']) { assert(!world.land.blocks.includes(ID[name]), name); assert.deepEqual(got(find(ID[`fake${name}`])), [`fake${name}`]) }
+  const mine = [20, 60, 20]; world.set([[...mine, ID.diamondblock]]); const later = createRealm({ clock: () => now, memory: own.keep() }); assert.equal(later.game.world.get(...mine), ID.diamondblock); assert.deepEqual(got(mine), ['diamondblock'])
+  const chest = find(world.land.blocks.find(id => /^Chest/.test(L.BLOCKS[id].name))), look = { x: chest[0], y: chest[1], z: chest[2], id: world.get(...chest) }, full = () => ground.opens(look)[1].filter(Boolean).length
+  for (let i = 0; i < 50 && !full(); i++) ground.chests.clear(); assert(full()); ground.dig([chest], null, false, p); world.set([[...chest, look.id]]); assert.equal(full(), 0)
+}
 // everything can be broken; ten minutes later a copper golem comes, puts it back and swears at whoever did it
 {
   let now = 0

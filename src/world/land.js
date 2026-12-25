@@ -85,7 +85,11 @@ export const BLOCKS = [
   ...'Lilac Purple Red Orange Yellow Lime Blue Cyan Black Gray Skinny Brown Pink'.split(' ').map(name => ({ name, tiles: [name.toLowerCase()] })),   // dyed wool
   { name: 'Cherry', tiles: ['cherry'], see: true }, { name: 'Needles', tiles: ['needles'], see: true }, { name: 'StoneBricks', tiles: ['stonebricks'] }, { name: 'Neon', tiles: ['neon'], glow: 14 }, { name: 'NeonPink', tiles: ['neonpink'], glow: 14 }, cut('StoneSlab', ['stonebricks'], [[0, 0, 0, 16, 8, 16]]),
 ]
+/** What the buildings on the island are made of instead of the real thing: it looks the same and is good for nothing. [name of the real block, what the fake is called] */
+export const FAKES = [['IronBlock', 'Fake iron'], ['GoldBlock', 'Fake gold'], ['DiamondBlock', 'Fake diamond'], ['EmeraldBlock', 'Fake emerald'], ['RedstoneBlock', 'Fake redstone'], ['LapisBlock', 'Fake lapis lazuli'], ['CopperBlock', 'Fake copper'], ['CoalBlock', 'Fake coal'], ['RawIronBlock', 'Fake raw iron'], ['RawCopperBlock', 'Fake raw copper'], ['RawGoldBlock', 'Fake raw gold'], ['Obsidian', 'Fake obsidian']]
+for (const [name] of FAKES) BLOCKS.push({ ...BLOCKS.find(b => b.name === name), name: 'Fake' + name })   // new blocks go to the end: a kept world knows them by number
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b.name.toLowerCase(), i]))
+const FAKE = new Map(FAKES.map(([name]) => [ID[name.toLowerCase()], ID['fake' + name.toLowerCase()]]))
 export const AIR = ID.air
 const { water: WATER, bedrock: BEDROCK } = ID
 /** What grows on trees: light falls through it, dimmed. */
@@ -210,7 +214,7 @@ export function generate() {
       blocks[at(x, y, z)] = b
     }
   }
-  settle({ get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID })
+  settle({ get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (id !== ID.obsidian || y > SEA) id = FAKE.get(id) ?? id; if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID })
   for (let i = 0; i < W * W * 13; i++) if (blocks[i] === ID.stone && floor(i / W / W) < 8 + hash(i % W, 11, i) * 4) blocks[i] = ID.deepslate   // the deep
   /** How much room there is around: 0 on the road or on level ground. */
   const clear = (x, z) => min(road[x + z * W] - 3, pad[x + z * W], x > SIGN.x - 8 && x < SIGN.x + SIGN.w + 4 && z > SIGN.z - 5 && z < SPAWN[2] + 9 ? 0 : 99)
@@ -413,7 +417,7 @@ export function mesh(land, cx, cz) {
 
 // ---- seen from above
 const GROUND = { grass: [118, 158, 74], dirt: [134, 96, 67], sand: [219, 199, 142], snow: [240, 244, 246], leaves: [66, 108, 48], log: [96, 70, 42], planks: [176, 138, 84], brick: [156, 82, 66], lamp: [250, 208, 110], glass: [196, 222, 228], wall: [150, 60, 40], post: [150, 60, 40], water: [122, 160, 164], lava: [226, 98, 28], farmland: [104, 72, 48], wool: [236, 236, 236], table: [150, 110, 64], chest: [160, 112, 50], gravel: [150, 142, 136], tnt: [200, 60, 44], bookshelf: [176, 138, 84], lilac: [183, 163, 224], purple: [122, 62, 190], red: [190, 44, 40], orange: [232, 128, 40], yellow: [244, 204, 62], lime: [112, 190, 50], blue: [58, 84, 176], cyan: [40, 160, 170], black: [30, 30, 36], gray: [92, 96, 104], skinny: [214, 162, 124], brown: [92, 62, 40], pink: [238, 140, 178], cherry: [244, 176, 206], needles: [44, 84, 58], stonebricks: [132, 132, 134], stoneslab: [140, 140, 142], neon: [90, 240, 255], neonpink: [255, 110, 220], portalx: [150, 70, 220], ironblock: [220, 220, 220], goldblock: [246, 208, 64], diamondblock: [95, 226, 218], logx: [96, 70, 42], logz: [96, 70, 42], clay: [160, 166, 178], sandstone: [216, 203, 155], ice: [150, 190, 245], cactus: [84, 128, 50], pumpkin: [214, 122, 28], melon: [110, 146, 40], slab: [176, 138, 84], stairs: [176, 138, 84], stairs1: [176, 138, 84], stairs2: [176, 138, 84], stairs3: [176, 138, 84], fence: [176, 138, 84], sponge: [200, 196, 74], deepslate: [80, 80, 84], obsidian: [28, 20, 40], memory: [190, 120, 255], enderchest: [24, 44, 48], portalx: [110, 40, 190], portalz: [110, 40, 190], ironblock: [220, 220, 220], goldblock: [248, 212, 70], diamondblock: [110, 230, 224] }
-const COLOR = BLOCKS.map((b, i) => GROUND[FLUID[i] ? ['', 'water', 'lava'][FLUID[i]] : b.name.toLowerCase()] || [140, 140, 136])
+const COLOR = BLOCKS.map((b, i) => GROUND[FLUID[i] ? ['', 'water', 'lava'][FLUID[i]] : b.name.toLowerCase().replace(/^fake/, '')] || [140, 140, 136])
 /** The highest block of a column that is not a plant. */
 export const summit = (blocks, x, z) => { let y = H - 1; while (y && (!blocks[at(x, y, z)] || PLANT[blocks[at(x, y, z)]] || THIN[blocks[at(x, y, z)]])) y--; return y }
 /** Colour of a column on a map: a step up from the north is lit, a step down in shade. */

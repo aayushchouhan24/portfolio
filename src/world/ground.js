@@ -121,7 +121,7 @@ export function createGround(game) {
       gone.set(k, [x, y, z, id])
       if (stands(world.get(x, y + 1, z)) || /^door[ac]$/.test(kindOf(world.get(x, y + 1, z)))) queue.push([x, y + 1, z])   // what stood on it
       if (/^door/.test(kindOf(id))) queue.push([x, y + (/[ac]$/.test(kindOf(id)) ? 1 : -1), z])   // its other half
-      if (id === ID.obsidian || id === ID.portalx || id === ID.portalz) for (const c of around(x, y, z)) { const n = world.get(...c); if (n === ID.portalx && c[2] === z || n === ID.portalz && c[0] === x) queue.push(c) }   // a portal goes with its frame
+      if (id === ID.obsidian || id === ID.fakeobsidian || id === ID.portalx || id === ID.portalz) for (const c of around(x, y, z)) { const n = world.get(...c); if (n === ID.portalx && c[2] === z || n === ID.portalz && c[0] === x) queue.push(c) }   // a portal goes with its frame
       if (kindOf(id) === 'tallgrassb') queue.push([x, y - 1, z])
       if (/^bed/.test(kindOf(id))) { const [i, , j] = SIDES[BLOCKS[id].face].n, way = kindOf(id) === 'beda' ? 1 : -1; if (/^bed/.test(kindOf(world.get(x + i * way, y, z + j * way)))) queue.push([x + i * way, y, z + j * way]) }
       for (const side of FACING) { const [i, , j] = SIDES[side].n, l = world.get(x + i, y, z + j); if (/^(ladder|vine)$/.test(kindOf(l)) && BLOCKS[l].face === side) queue.push([x + i, y, z + j]) }   // what hung on it
@@ -134,7 +134,8 @@ export function createGround(game) {
       const xp = RULES[id].xp
       if (xp && !blast && !free && loot(id, stack).length) game.drops.xp(xp[0] + floor(Math.random() * (xp[1] - xp[0] + 1)), mid(x, y, z))
       for (const store of [kindOf(id) === 'chest' && chestAt(x, y, z), ovens.get(k)?.slots]) for (const s of store || []) if (s) game.drops.item(s, mid(x, y, z))
-      chests.delete(k); ovens.delete(k); crops.delete(k); fires.delete(k); fuses.delete(k); signs.delete(k)
+      if (kindOf(id) === 'chest' && world.built(x, y, z)) chests.set(k, Array(27).fill(null)); else chests.delete(k)   // the golem brings the chest back, not what was in it
+      ovens.delete(k); crops.delete(k); fires.delete(k); fuses.delete(k); signs.delete(k)
     }
     if (!blast) { world.burst(first[0], first[1], first[2], first[3], 26); game.sfx.block(first[3], 0.8, 'break', mid(...first)) }
     blame(who, edits)

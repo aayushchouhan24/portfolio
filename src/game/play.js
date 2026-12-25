@@ -43,7 +43,7 @@ const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'bac
 
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
-  let withSound = false, given = null, met; const live = new Promise(r => { met = r })   // given: where the world has us standing; live: it has told us how it looks
+  let withSound = false, given = null, gaze = null, met; const live = new Promise(r => { met = r })   // given: where the world has us standing, gaze: and looking, [yaw, pitch], if it knows; live: it has told us how it looks
   const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
@@ -83,7 +83,7 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- the line to the world
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
-  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where, why) {
+  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM || player.seen, state(where, why) {
     if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
     if (where === 'lost') setTimeout(() => { if (link.where === 'lost') say('The line is broken. Trying again') }, 2500)   // mostly it is back before anybody notices
     if (where === 'elsewhere') say('You are playing in another window')
@@ -99,7 +99,7 @@ export function createPlayer(world, canvas, camera, from) {
   const HEAR = {
     hello(h) {
       crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
-      ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
+      gaze = h.look; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
       Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
@@ -107,8 +107,8 @@ export function createPlayer(world, canvas, camera, from) {
       for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
       for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
       if (cells.length) world.set(cells)
-      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       link.send(['slot', slot])
+      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met()
     },
@@ -116,7 +116,7 @@ export function createPlayer(world, canvas, camera, from) {
     account(text) { game.refused?.(text) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
-      if (player.away === FILM) given = [x, y, z]
+      if (player.away === FILM) { given = [x, y, z]; pos.set(x, y, z) }
       else if (!soft || Math.hypot(pos.x - x, pos.z - z) > 6 || Math.abs(pos.y - y) > 4) { pos.set(x, y, z); v.set(0, 0, 0); high = y }
       link.send(['ok', pin]); told = ''
     },
@@ -555,7 +555,7 @@ export function createPlayer(world, canvas, camera, from) {
       const { createJourney } = await import('../journey/journey.js')
       return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
     },
-    go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
@@ -869,7 +869,9 @@ export function createPlayer(world, canvas, camera, from) {
       while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
       if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
       away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
-    get spot() { return given },
+    /** Where the world has us, and which way we look there: { at, look }, or null while it has not said so. The film ends there, see intro.js. */
+    get spot() { return given && { at: given, look: gaze } },
+    seen: false,   // the film shows the world already: from then on it is not changed for another
     away: FILM,   // where we are instead: still in the film, or on the journey through the gate
     live,
     /** One frame of the film. from: where it looks from, in blocks, if it sees the world: then draw() between begin and end of the bodies. */

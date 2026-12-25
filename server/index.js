@@ -60,14 +60,14 @@ export async function openStore(uri) {
 
 /** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. stay: ms after which a line is ended for the browser to make a new one, where a machine allows none longer. */
 export async function attach(http, { uri = process.env.MONGODB_URI, client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, stay = 0, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map()   // present: key -> { p, ws }
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map(), leaving = new Map()   // present: key -> { p, ws }; leaving: key -> what is theirs, until it is written down
   let store = null, realm = null, accounts = null
   const keyOf = p => [...present].find(([, v]) => v.p === p)?.[0]
   /** Takes somebody out of the world, at once, and writes down what is theirs. name: what they are called from now on. */
   function release(key, name) {
     const { p } = present.get(key), kept = { ...realm.profile(p), ...name && { name } }
-    realm.leave(p); present.delete(key)
-    return store.savePlayer(key, kept)
+    realm.leave(p); present.delete(key); leaving.set(key, kept)
+    return store.savePlayer(key, kept).finally(() => { if (leaving.get(key) === kept) leaving.delete(key) })
   }
   const lost = e => console.error('[realm] not kept:', e.message)
   /** Sends somebody out. code: 4013 they may come back, 4014 they may not. */
@@ -171,6 +171,8 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         let known = given && await store.player(on ? on.player : digest(given))
         const stale = !on && known?.account   // a guest who has an account by now: only logging in opens it
         if (stale) known = null
+        const late = given && !stale && leaving.get(on ? on.player : digest(given))   // back before it was written down: what was read is older
+        if (late) known = { ...known, ...late }
         const word = on || known || !stale && present.has(given && digest(given)) ? given : randomBytes(32).toString('base64url')
         key = on ? on.player : digest(word)
         const { role, op, banned, account = {} } = known || {}, owner = !!on && role === 'admin', linked = !!(account.google || account.mail)

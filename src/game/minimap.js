@@ -32,7 +32,7 @@ export function bigMap(world, { pos, yaw, people, marks, names }, go) {
   g.setTransform(K, 0, 0, K, -from * K, -low * K)
   drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
   g.save(); g.translate(pos.x, pos.z); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
-  const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
+  const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > LAND.from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
   canvas.onclick = e => onLand(e, go); root.append(canvas)
   for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
   marks.forEach((m, i) => pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}`, [['b', i + 1], ['span', names[i]]], { onclick: () => go(i) }))

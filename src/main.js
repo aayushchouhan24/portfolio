@@ -10,7 +10,6 @@ let opened
 /** Phones play in full screen, and that needs a finger: call it in a tap. */
 const phone = matchMedia('(pointer: coarse)').matches
 const full = async () => { if (phone && !document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) }
-const hold = async () => { if (phone && innerWidth < innerHeight) await screen.orientation.lock(screen.orientation.type) }   // the camera rolls onto its side (lying.js): the phone must not turn the picture a second time
 
 function fadeOut() {
   const step = setInterval(() => {
@@ -28,7 +27,6 @@ function openSite(plain) {
   opened = true
   $('skip').hidden = true
   if (!plain) try { localStorage.film = 1 } catch {}   // from the next visit on the film can be skipped
-  if (!plain) hold().catch(() => {})
   if (!theme.paused) fadeOut()
   document.body.classList.remove('loading')
   $('gate').classList.add('off')

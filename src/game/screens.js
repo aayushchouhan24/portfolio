@@ -1,5 +1,4 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
-import { point } from './lying.js'
 import { onLand } from './minimap.js'
 import { COOK, ITEMS, RECIPES, WORN, usesOf } from '../world/items.js'
 import { icon } from './tiles.js'
@@ -203,7 +202,7 @@ export function createScreens(game) {
     },
   }
 
-  const follow = e => { const [x, y] = point(e.clientX, e.clientY); screens.mouse.x = x; screens.mouse.y = y; hand.style.translate = `${x}px ${y}px`; tip.style.translate = `${Math.min(x + 16, $('hud').clientWidth - 240)}px ${Math.max(8, y - 30)}px` }
+  const follow = e => { const { clientX: x, clientY: y } = e; screens.mouse.x = x; screens.mouse.y = y; hand.style.translate = `${x}px ${y}px`; tip.style.translate = `${Math.min(x + 16, $('hud').clientWidth - 240)}px ${Math.max(8, y - 30)}px` }
   const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.slot')
   root.addEventListener('pointerdown', e => {
     follow(e)

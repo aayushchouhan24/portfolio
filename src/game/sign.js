@@ -7,7 +7,7 @@ const WIDE = 2560, TALL = 1280, INK = '#38230f', RED = '#a3271b'
 const SWASH = '"Berkshire Swash"', TEXT = 'italic 800'
 const LINKS = [['GitHub', 'https://github.com/aayushchouhan24'], ['LinkedIn', 'https://www.linkedin.com/in/aayushchouhan24/'], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']]
 const KEYS = [['W A S D', 'walk'], ['Space', 'jump, swim'], ['Ctrl', 'sprint'], ['Left click', 'mine, hit'], ['Right click', 'build, use'], ['Hold right', 'eat, bow'], ['E', 'bag, craft'], ['1 to 9, wheel', 'pick item'], ['Q', 'drop'], ['F', 'swap hands'], ['Shift', 'sneak'], ['Shift (boat)', 'get out'], ['M', 'big map'], ['F5', 'change view'], ['F1', 'hide bars'], ['F6', 'free camera'], ['Esc', 'menu'], ['T', 'chat']]
-const FINGERS = [['Left thumb', 'walk'], ['Right thumb', 'look'], ['Tap', 'build, hit'], ['Hold', 'mine, eat'], ['Bag', 'craft'], ['View', 'change view'], ['Small map', 'big map'], ['Sneak', 'leave boat'], ['II', 'menu, log in']]
+const FINGERS = [['Left thumb', 'walk'], ['Right thumb', 'look'], ['Mine', 'dig, hit'], ['Use', 'build, open, eat'], ['Three dots', 'bag, craft'], ['Camera', 'change view'], ['Small map', 'big map'], ['Sneak', 'leave boat'], ['II', 'menu, log in']]
 
 const beat = () => new Promise(requestAnimationFrame)   // the film is running: a little in each frame
 

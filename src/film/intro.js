@@ -8,7 +8,6 @@ import { EYES, EYE_SIZE, R0, ballGeometry, eyeGeometry } from './eye.js'
 import { unpackShape } from './pack.js'
 import { fly } from './drone.js'
 import { CENTRE, createTouch } from '../game/touch.js'
-import { lying } from '../game/lying.js'
 import { createPace, inner } from '../game/pace.js'
 import { S } from '../game/settings.js'
 import { SmoothPass } from '../game/smooth.js'
@@ -25,7 +24,7 @@ const SCALE = 0.055, DOOR = [SPAWN[0], 58, SPAWN[2] + 77.5]   // the size of a b
 const there = (x, y, z) => MOUTH.clone().addScaledVector(RIGHT, (x - DOOR[0]) * SCALE).addScaledVector(AHEAD, (DOOR[2] - z) * SCALE).add(new THREE.Vector3(0, (y - DOOR[1]) * SCALE, 0)).toArray()
 const EYES_UP = SPAWN[1] + 1.62
 // where we stand when the film is over, and what we look at: wide screens with the map and the mountain both in view, tall ones right in front of the map
-const post = aspect => aspect < 1 && !lying() ? [[SIGN.x + SIGN.w / 2, EYES_UP, SIGN.z + 10.5], [SIGN.x + SIGN.w / 2, 31.4, SIGN.z]] : [[SPAWN[0], EYES_UP, SPAWN[2]], [SPAWN[0] + 1.6, 32.1, SIGN.z]]
+const post = aspect => aspect < 1 ? [[SIGN.x + SIGN.w / 2, EYES_UP, SIGN.z + 10.5], [SIGN.x + SIGN.w / 2, 31.4, SIGN.z]] : [[SPAWN[0], EYES_UP, SPAWN[2]], [SPAWN[0] + 1.6, 32.1, SIGN.z]]
 const along = d => EYE.clone().addScaledVector(EYE_N, d).toArray()
 
 const { smoothstep: smooth, clamp, degToRad, radToDeg } = THREE.MathUtils
@@ -423,7 +422,7 @@ export async function createIntro(canvas, shape) {
     const fov = s[6]   // the player's own is put on it below
     at.fromArray(s, 0)
     dir.fromArray(s, 3)
-    const landed = smooth(t, DURATION, LAND), roll = lying() ? smooth(t, DURATION + 0.15 * (LAND - DURATION), LAND) : 0
+    const landed = smooth(t, DURATION, LAND)
     if (player) {
       player.update(dt)
       at.copy(player.eye).applyMatrix4(world.group.matrixWorld)
@@ -432,7 +431,7 @@ export async function createIntro(canvas, shape) {
     // tall screens: widen so the same width of the subject stays in frame
     const lens = Math.min(130, player?.watch?.fov ?? fov * (player?.zoom ?? 1))
     if (player) player.lens = lens
-    camera.fov = camera.aspect < 1 ? 2 * radToDeg(Math.atan(Math.tan(degToRad(lens / 2)) * THREE.MathUtils.lerp(Math.min(1.75 - 0.45 * landed, 1 / camera.aspect), 1 / camera.aspect, roll))) : lens
+    camera.fov = camera.aspect < 1 ? 2 * radToDeg(Math.atan(Math.tan(degToRad(lens / 2)) * Math.min(1.75 - 0.45 * landed, 1 / camera.aspect))) : lens
     camera.position.copy(at)
     camera.up.set(0, 1, 0)
     if (player) camera.quaternion.multiplyQuaternions(world.group.quaternion, player.turn)
@@ -446,7 +445,6 @@ export async function createIntro(canvas, shape) {
       }
     }
     if (guest && ready && !player) { if (t > DURATION && t < LAND) flown = true; const still = aim(t > DURATION - 0.3 ? dt : 0); if (t > DURATION) { guest.seen = true; settle(t, dt) } calm = still }
-    camera.rotateZ(roll * Math.PI / 2)
     camera.near = t > DIVE ? clamp(-near * 0.04, 0.0004, SCALE * 0.05) : 0.003
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()

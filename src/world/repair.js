@@ -150,7 +150,7 @@ export function createRepair(game, { plain, built, clock, wait }) {
       looked = true; g.target = c; g.way = route([fx, fy, fz], c); g.slow = 0; g.at = null
       if (g.way?.length) return
       if (g.way && !(xyz(c)[0] === fx && xyz(c)[2] === fz)) return   // somebody stands where the block belongs: we wait
-      if (++g.fails > 3) { g.fails = 0; mend(c) }   // no way leads there, not even with scaffolding: it is put back all the same
+      if (++g.fails > 3) { g.fails = 0; if (!mend(c)) leave(g) }   // no way leads there, not even with scaffolding: it is put back all the same. Whoever has walled himself in goes, and the hole is closed after him
       return
     }
     // all is whole: the scaffolding comes down, from above

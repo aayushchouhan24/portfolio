@@ -149,7 +149,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   let ground = L.H - 1; while (!L.BLOCKS[cell(40, ground, 128)].name.match(/Grass|Dirt|Sand|Stone/) || cell(40, ground, 128) === ID.tallgrassa) ground--
   const far = [40, ground, 128], was = cell(...far); own.game.blast([far.slice()], 'a creeper')
   p.life.god = true; go(5); assert(!golem(), 'not at once'); const kept = own.keep(); assert(kept.broken.length > 10)
-  now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= golem().says } }
+  now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= own.repair.crew.map(g => g.says).find(Boolean) } }
   assert.deepEqual(wall.filter(c => cell(...c) !== c[3]), [], 'all is back'); assert(worked > 2, 'the golem did it'); assert.match(said || '', /Muskan/)
   go(40); assert.equal(cell(...far), was); assert(!golem(), 'and off he goes'); assert.equal(own.keep().broken.length, 0)
   {   // the wait can be set, and he can be sent at once

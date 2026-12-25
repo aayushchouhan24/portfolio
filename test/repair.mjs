@@ -35,4 +35,9 @@ function island() {
   const w = island(), top = (x, z) => { let y = L.H - 2; while (!w.world.get(x, y, z) || L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y }, holes = [[118, 200], [118, 160]].map(([x, z]) => [x, top(x, z), z]), had = holes.map(c => w.world.get(...c))
   w.stand(128, 40, 180); w.run(1); w.dig(holes); const all = () => holes.every((c, i) => w.world.get(...c) === had[i]), long = w.run(120, all); assert(all()); assert.equal(w.seen.most, 2, 'one for each place'); console.log(`two holes: ${long.toFixed(0)} s`, w.seen); assert(w.seen.step < 1.3 && w.seen.reach < 5)
 }
+{   // one who has walled himself in does not keep the last hole open
+  const w = island(), [x, y, z] = [124, 18, 200], niche = [[x, y, z], [x, y + 1, z]]
+  w.stand(x, 36, z + 12); w.run(1); w.dig([[SIGN.x, Math.floor(SIGN.y), SIGN.z - 1]]); w.run(30, () => w.crew().length); const [g] = w.crew(); assert(g)
+  w.dig(niche); assert(w.realm.repair.broken.size >= 2); g.pos.set(x + 0.5, y, z + 0.5); g.way = null; w.realm.repair.hurry(); w.run(8); assert(!w.crew().includes(g), 'he goes, and it is closed after him')
+}
 console.log('repair ok'); process.exit(0)

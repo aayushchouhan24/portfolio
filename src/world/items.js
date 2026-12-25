@@ -1,5 +1,5 @@
 // The rules of survival as plain data: things, what breaks into what, recipes, and how stacks move. No picture, no page, so node can test it.
-import { BLOCKS, FACING, ID } from './land.js'
+import { BLOCKS, FACING, FAKES, ID } from './land.js'
 
 // ---- things. A stack is { id, n, wear }. max: how many in one slot. art: its tile, if it is not a block.
 export const ITEMS = {}
@@ -16,6 +16,7 @@ block('clay', 'Clay'); block('sandstone', 'Sandstone'); block('ice', 'Ice'); blo
 // solid blocks of what comes out of the ground: [made of, name, seconds, level of the pickaxe]
 const SOLID = [['iron', 'Block of iron', 5, 1], ['gold', 'Block of gold', 3, 2], ['diamond', 'Block of diamond', 5, 2], ['emerald', 'Block of emerald', 5, 2], ['redstone', 'Block of redstone', 5, 0], ['lapis', 'Block of lapis lazuli', 3, 1], ['copper', 'Block of copper', 3, 1], ['coal', 'Block of coal', 5, 0], ['rawiron', 'Block of raw iron', 5, 1], ['rawcopper', 'Block of raw copper', 5, 1], ['rawgold', 'Block of raw gold', 5, 2]]
 for (const [of, name] of SOLID) block(`${of}block`, name, of === 'coal' ? { fuel: 800 } : {})
+for (const [real, name] of FAKES) block(`fake${real.toLowerCase()}`, name)   // no recipe, no furnace and no villager takes these
 block('cactus', 'Cactus'); block('pumpkin', 'Pumpkin'); block('melon', 'Melon'); block('snowlayer', 'Snow'); block('sponge', 'Sponge'); block('wetsponge', 'Wet sponge'); block('lantern', 'Lantern')
 for (const [id, name, at = id] of [['fence', 'Oak fence'], ['gate', 'Oak fence gate'], ['stairs', 'Oak stairs'], ['slab', 'Oak slab'], ['trapdoor', 'Oak trapdoor'], ['sign', 'Oak sign']]) block(id, name, { block: ID[at], fuel: 15 })
 block('bed', 'Bed', { block: ID.beda, art: 'bedItem', max: 1 })
@@ -148,6 +149,7 @@ const BREAK = {
   weed: { hard: 0, drop: () => { const r = Math.random(); return r < 0.14 ? [{ id: 'seeds', n: 1 }] : r < 0.17 ? [{ id: 'carrot', n: 1 }] : r < 0.2 ? [{ id: 'potato', n: 1 }] : r < 0.22 ? [{ id: 'beetrootseeds', n: 1 }] : [] } }, poppy: { hard: 0, drop: drop('poppy') }, dandelion: { hard: 0, drop: drop('dandelion') },
   ...Object.fromEntries([...crops('wheat', 'wheat', 'seeds'), ...crops('beets', 'beetroot', 'beetrootseeds'), ...all('stairs', { hard: 2, tool: 'axe', drop: drop('stairs') }), ...all('trapdoor', { hard: 3, tool: 'axe', drop: drop('trapdoor') }), ...all('trapdooropen', { hard: 3, tool: 'axe', drop: drop('trapdoor') }), ...all('beda', { hard: 0.2, drop: drop('bed') }), ...all('bedb', { hard: 0.2, drop: none }), ...all('vine', { hard: 0.2, tool: 'axe', shear: 'vine', drop: none }), ...crops('carrots', 'carrot', 'carrot'), ...crops('potatoes', 'potato', 'potato'), ...all('furnace', { hard: 3.5, tool: 'pickaxe', need: 0, drop: drop('furnace') }), ...all('lit', { hard: 3.5, tool: 'pickaxe', need: 0, drop: drop('furnace') }), ...all('chest', { hard: 2.5, tool: 'axe', drop: drop('chest') }), ...all('doora', { hard: 3, tool: 'axe', drop: drop('door') }), ...all('doorb', { hard: 3, tool: 'axe', drop: none }), ...all('doorc', { hard: 3, tool: 'axe', drop: drop('door') }), ...all('doord', { hard: 3, tool: 'axe', drop: none }), ...all('ladder', { hard: 0.4, tool: 'axe', drop: drop('ladder') })]),
 }
+for (const [real] of FAKES) { const id = real.toLowerCase(); BREAK[`fake${id}`] = { ...BREAK[id], drop: drop(`fake${id}`) } }   // as hard as the real one
 /** The rule for every block, by its number. Undefined: it cannot be broken. */
 export const RULES = BLOCKS.map(b => BREAK[b.name.toLowerCase()])
 const fits = (rule, tool) => rule.need === undefined || (tool?.kind === rule.tool && tool.level >= rule.need)

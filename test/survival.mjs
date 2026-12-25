@@ -40,6 +40,19 @@ for (const [, id] of L.scatter(blocks, [1, 2, 3])) n[L.BLOCKS[id].name] = (n[L.B
 assert(n.Iron > 200); assert(L.BLOCKS.length < 256)
 assert(L.mesh(land, 5, 6).solid.length % L.STRIDE === 0)
 console.log('ok', n)
+// what the buildings are made of looks like riches and is worth nothing; the real thing lies in the ground
+{
+  const riches = L.FAKES.map(([name]) => name).filter(name => name !== 'Obsidian'); for (const name of riches) assert(!n[name], `${name} in a building`)
+  assert(n.FakeIronBlock > 1000 && n.FakeGoldBlock > 100 && n.FakeDiamondBlock > 10 && n.FakeCopperBlock && n.FakeRawIronBlock && n.FakeObsidian > 50)
+  blocks.forEach((id, c) => { if (id === L.ID.obsidian) assert(!L.built[c], 'real obsidian only in the caves') })
+  for (const [name] of L.FAKES) {
+    const real = name.toLowerCase(), id = `fake${real}`, pick = { id: 'diamond_pickaxe' }
+    assert.deepEqual(L.TILES[L.ID[id]], L.TILES[L.ID[real]], 'looks the same'); assert.deepEqual(loot(L.ID[id], pick), [{ id, n: 1 }]); assert.equal(loot(L.ID[id], null).length, 0); assert.equal(breakTime(L.ID[id], pick), breakTime(L.ID[real], pick)); assert(!RULES[L.ID[id]].xp)
+    assert.match(ITEMS[id].name, /^Fake /); assert(!RECIPES.some(r => r.id === id || r.shape.flat().includes(id))); assert(!SMELT[id] && !ITEMS[id].fuel && !Object.values(SMELT).some(([to]) => to === id)); assert.equal(loot(L.ID[real], pick)[0].id, real, 'what players build themselves stays real')
+    for (let k = 1; k <= 9; k++) assert(!match(Array.from({ length: 9 }, (_, i) => i < k ? id : null), 3))
+  }
+  const { TRADES } = await import('../src/world/trade.js'); assert(!JSON.stringify(TRADES).includes('fake'))
+}
 // life: food heals, hunger starves but does not kill, air runs out, armour helps
 {
   const { createLife } = await import('../src/world/life.js')

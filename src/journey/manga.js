@@ -306,6 +306,14 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     /** We fall in through the page. */
     arrive() { asleep = false; hero.pos.copy(PORT.at).setY(PORT.at.y - 0.95); hero.v.set(0, 1.6, 0); hero.fast = 11; hero.turn = view.yaw = 0; view.pitch = -0.16; hero.jumps = 2; hero.floor = false; look.copy(hero.pos).setY(hero.pos.y + 0.6) },
     take(pose, v) { carry.take(pose, v, camera, 1.25) },
+    /** To a place of the town at once, chosen on the map: there, or in the street next to it. */
+    visit(x, z) {
+      if (asleep || leaving || using || self.duel?.on) return
+      const h = hero, k = nearest(V.set(x, 0, z)); open(null); inside = auto = close = null; camIn = false; camera.near = 0.1; look2.near = 1
+      if (hypot(x, z) > R - 1) { toStreet(V, k, L); L.x = max(1 - HALF, min(HALF - 1, L.x)); L.z = max(4 - streets[k].long, min(-R - 2, L.z)); V.copy(L.applyAxisAngle(UP, -k * PI / 4)); view.yaw = streets[k].turn } else V.set(x, 0, z)
+      h.pos.copy(V).setY(0); h.v.set(0, 0, 0); Object.assign(h, { turn: view.yaw, act: null, next: false, fast: 0, floor: true, hurt: 0, flip: 0, jumps: 0, dash: 0 }); view.pitch = -0.12; view.now = view.far; look.copy(h.pos).setY(1.65)
+      splash(h.pos, 16, 3.5); tone('land', 0.7)
+    },
     /** The ship comes for us. */
     depart() { if (leaving || asleep) return; if (inside) { self.leave(); auto.then = true; return } leaving = { t: 0, at: null }; hero.act = null; tone('call', 0.8) },
     /** The other side of the opening, if one can see it: the scene and its camera. */

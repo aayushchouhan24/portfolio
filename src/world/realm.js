@@ -405,7 +405,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         if (place !== (p.trip?.[0] ?? 0)) p.mates.clear()   // their page starts afresh there as well
         const was = p.trip
         if (place === 2000 && was?.[0] === 2000 && !stepped(p, was, a.slice(2, 5))) return   // nobody leaps from one end of the town to the other
-        p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; p.stood = game.time; if (place) { p.been = p.trip.slice(0, 2); landed(p) }
+        p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; p.stood = game.time; if (place) { p.been = p.trip.slice(0, 2); landed(p); if (p.fresh) { p.fresh = false; p.safe = game.time + SPARED } }   // who comes back there tells it once they have the controls
         if (p.soar) { const { stop: [x, z] } = p.soar; if (place !== 2000 || hypot(a[2] - x, a[4] - z) < 1 && a[3] < 0.1) p.soar = null; else p.been = [2000, [x, 0, z, p.trip[1][3]]] }   // a line that breaks on the way: then they are where they were going
         if (place && !p.duel) duels.back(p)   // a fight may still wait for them
         const o = p.duel?.who.find(o => o !== p); duels.moved(p, was)
@@ -414,14 +414,14 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       return
     }
     if (what === 'soar') return hop(p, a[0])
-    if (what === 'dare') return p.soar || players.some(o => o.id === a[0] && o.soar) ? undefined : duels.dare(p, players.find(o => o.id === a[0]))
+    if (what === 'dare') return p.soar || players.some(o => o.id === a[0] && (o.soar || o.fresh)) ? undefined : duels.dare(p, players.find(o => o.id === a[0]))
     if (what === 'strike') return duels.strike(p, a[0])
     if (what === 'aside') return duels.step(p, a[0])
     if (what === 'here') return duels.awake(p)
     if (what === 'yield') return duels.yield(p)
     if (what === 'blow') {   // a fight behind the gate: nobody dies there, the fifth blow throws one off one's feet
       const o = players.find(o => o.id === a[0] && o !== p && o.gone && o.trip), at = p.gone && p.trip
-      if (!o || !at || p.duel || o.duel || p.soar || o.soar || o.trip[0] !== at[0] || game.time - p.struckAt < 0.2 || hypot(at[1][0] - o.trip[1][0], at[1][1] - o.trip[1][1], at[1][2] - o.trip[1][2]) > 5) return
+      if (!o || !at || o.fresh || game.time < o.safe || p.duel || o.duel || p.soar || o.soar || o.trip[0] !== at[0] || game.time - p.struckAt < 0.2 || hypot(at[1][0] - o.trip[1][0], at[1][1] - o.trip[1][1], at[1][2] - o.trip[1][2]) > 5) return
       p.struckAt = game.time; if (game.time - o.bruised > 6) o.fit = 5
       o.bruised = game.time; const hard = --o.fit <= 0; if (hard) o.fit = 5
       o.tell('blow', p.id, hard)

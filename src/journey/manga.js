@@ -320,6 +320,15 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       const from = h.pos.toArray(), way = course(from, [x, 0, z], 11.5)   // over the gates, and under the hole in the sky
       soar = { way, t: 0, turn: i ? streets[i - 1].turn : way.yaw }; splash(h.pos, 26, 6); cry(V.copy(h.pos).setY(1.4), 2.4, 1); tone('dash', 0.8); shake = 0.14
     },
+    /** Whether something stands there, for who flies through: walls, the beams of the gates, the town behind the streets, the hole in the sky. middle: the middle of the street beside us. */
+    get middle() { if (hypot(hero.pos.x, hero.pos.z) < R) return hero.pos; const k = nearest(hero.pos), p = toStreet(hero.pos, k, new THREE.Vector3()); p.x = 0; return p.applyAxisAngle(UP, -k * PI / 4) },
+    solid(x, y, z) {
+      if (hypot(x, y - PORT.at.y, z - PORT.at.z) < 9.5) return true
+      const r = hypot(x, z); if (r < R - 0.6) return false
+      const k = nearest(P2.set(x, y, z)); toStreet(P2, k, L); const wide = abs(L.x), far = -L.z, long = streets[k].long
+      if (wide < WALL - 0.4) return abs(far - 20.4) < 1.6 ? y > 6.4 && y < 10.6 || wide > 4.7 : abs(far - long) < 1.5 && y < 8 || far > long + 1.5 && y < 36
+      return y < (r < 29 ? 11 : wide < WALL + 1.5 ? 9 : 38)
+    },
     /** We are here already. room: we were in one; then we stand before its picture. */
     stand(x, z, turn, room) {
       const w = walls[room - 1]; asleep = false; hero.pos.set(x, 0, z); if (w) { hero.pos.copy(w.at).addScaledVector(w.out, 6).setY(0); turn = Math.atan2(w.out.x, w.out.z) }

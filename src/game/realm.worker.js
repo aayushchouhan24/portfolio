@@ -16,7 +16,7 @@ async function save() { if (!realm || saving) return; saving = true; await box('
 async function begin(name, spot, landed) {
   const old = await box('readonly', s => s.get('world')), make = memory => createRealm({ hard: () => hard, memory })
   let me = old?.me
-  try { realm = make(old?.world); p = realm.join(me || null, news => postMessage(news), name || me?.name || 'Player', landed || !me?.pos ? spot : null) } catch (e) { console.error(e); realm = make(); p = realm.join(null, news => postMessage(news), name || 'Player', spot) }   // kept by an older version
+  try { realm = make(old?.world); p = realm.join(me || null, news => postMessage(news), name || me?.name || `Guest${1000 + Math.floor(Math.random() * 9000)}`, landed || !me?.pos ? spot : null) } catch (e) { console.error(e); realm = make(); p = realm.join(null, news => postMessage(news), name || 'Player', spot) }   // kept by an older version
   last = performance.now()
   setInterval(() => { const now = performance.now(), dt = (now - last) / 1000; last = now; if (!still) realm.update(dt); if (++n % 2) realm.post(); if (n % 200 === 0) save() }, 50)
   for (const wish of early.splice(0)) hear(wish)

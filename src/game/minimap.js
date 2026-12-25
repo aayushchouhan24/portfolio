@@ -1,12 +1,11 @@
 import { head, headOf } from './head.js'
 import { PORTAL, SIGN, VILLAGE } from '../world/spot.js'
+import { GATE } from '../world/stations.js'
 import { ROADS, follow } from '../world/island.js'
 import { H, LEVEL } from '../world/land.js'
 
 /** What the maps show of the world: blocks from the west, from the north, across. */
 export const LAND = { from: 20, low: 7, size: 222 }
-/** A click on a picture of the island: go([x, z]). */
-export const onLand = (e, go) => { const r = e.currentTarget.getBoundingClientRect(); go([(e.clientX - r.left) / r.width * LAND.size + LAND.from, (e.clientY - r.top) / r.height * LAND.size + LAND.low]) }
 const ACROSS = 56, DOTS = 4   // blocks from edge to edge, pixels to a block
 
 const diamond = (g, x, z, r, color) => { for (const [s, c] of [[r + r / 3, '#000'], [r, color]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x, z - s); g.lineTo(x + s, z); g.lineTo(x, z + s); g.lineTo(x - s, z); g.fill() } }
@@ -17,10 +16,10 @@ export function drawRoad(g, color, wide, dash) {
   for (const way of ROADS.slice(0, -3)) { let first = true; follow(way, 2, (x, z) => { if (first) g.moveTo(x, z); else g.lineTo(x, z); first = false }) }
   g.stroke(); g.setLineDash([])
 }
-/** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. go(id): somebody chose a chapter, go([x, z]): a point. */
-export function bigMap(world, { pos, yaw, people, marks, names }, go) {
+/** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. */
+export function bigMap(world, { pos, yaw, people, marks, names, here }, go) {
   const root = document.createElement('div'), canvas = document.createElement('canvas'), K = 4, { from, low, size } = LAND, side = size * K, g = canvas.getContext('2d')
-  root.className = 'chart'; canvas.width = canvas.height = side
+  root.className = here < 0 ? 'chart afoot' : 'chart'; canvas.width = canvas.height = side
   g.imageSmoothingEnabled = false
   // one sees the world through it: the land thinly, the sea barely
   const thin = Object.assign(document.createElement('canvas'), { width: size, height: size }), t = thin.getContext('2d')
@@ -33,10 +32,11 @@ export function bigMap(world, { pos, yaw, people, marks, names }, go) {
   drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
   g.save(); g.translate(pos.x, pos.z); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
   const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > LAND.from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
-  canvas.onclick = e => onLand(e, go); root.append(canvas)
+  root.append(canvas)
+  const at = (i, name) => i === here ? { cls: ' here', name, more: { disabled: true, ariaLabel: `${name}: you are here` } } : { cls: '', name, more: { onclick: () => go(i), ariaLabel: here < 0 ? `Show the way to ${name}` : `Fly to ${name}` } }
   for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
-  marks.forEach((m, i) => pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}`, [['b', i + 1], ['span', names[i]]], { onclick: () => go(i) }))
-  pin(PORTAL.x + 3, PORTAL.z - 2, 'button', 'pin gate', [['b', ''], ['span', 'My projects']], { onclick: () => go(marks.length) }); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
+  marks.forEach((m, i) => { const { cls, name, more } = at(i, names[i]); pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}${cls}`, [['b', i + 1], ['span', name]], more) })
+  const gate = at(GATE, 'My projects'); pin(PORTAL.x + 3, PORTAL.z - 2, 'button', `pin gate${gate.cls}`, [['b', ''], ['span', gate.name]], gate.more); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
   return root
 }
 

@@ -1,15 +1,15 @@
-// The maps of the drawn world: a small one in the corner, where north is up and we are the arrow in the middle, and the whole town, where one can choose a place to go to. Both show who else is here.
+// The maps of the drawn world: a small one in the corner, where north is up and we are the arrow in the middle, and the whole town, where one chooses the station to fly to. Both show who else is here.
 import { lookOf } from '../world/looks.js'
-import { point } from '../game/lying.js'
-import { INK, RED, drawChart, nameAt, outOf, paintTown, pointAt, spotOn, streets, walls } from './chart.js'
+import { INK, RED, drawChart, nameAt, outOf, paintTown, spotOn, streets, walls } from './chart.js'
 import { WALL, titleOf } from './plan.js'
+import { STOPS, stopAt } from '../world/stations.js'
 
 const ACROSS = 74, DOTS = 4, SIDE = 1080, { abs, max, min } = Math   // the small map: metres from edge to edge, pixels to a metre; the large one: pixels
 const looks = new Map(), scarf = name => { if (!looks.has(name)) looks.set(name, lookOf(name).mark); return looks.get(name) }
 const arrow = (g, r) => { g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.72, r * 0.8); g.lineTo(0, r * 0.4); g.lineTo(-r * 0.72, r * 0.8); g.closePath(); g.lineJoin = 'round'; g.lineWidth = r * 0.6; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = RED; g.fill() }
 
-/** open(): the large one is wanted; go(x, z): somebody chose a place there. */
-export function createTown({ manga, mates, make, open, go }) {
+/** open(): the large one is wanted; fly(i): somebody chose another station, see STOPS in stations.js. */
+export function createTown({ manga, mates, make, open, fly }) {
   const sheet = (w, h = w) => { const c = make('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')] }
   const reach = max(...streets.map(s => s.long)) + 8, [land, l] = sheet(2 * reach * DOTS), [small, g] = sheet(ACROSS * DOTS), name = make('span'), kbd = make('kbd', { textContent: 'M' }); kbd.dataset.pad = 'Up'
   l.setTransform(DOTS, 0, 0, DOTS, reach * DOTS, reach * DOTS); paintTown(l)
@@ -38,6 +38,7 @@ export function createTown({ manga, mates, make, open, go }) {
     if (!here) g.rotate(-hero.turn)
     arrow(g, 19)
   }
+  const stations = ['The square', ...streets.map(s => s.name)]
   const put = (e, [u, v]) => { e.style.left = `${u * 100}%`; e.style.top = `${v * 100}%` }
   /** The people on the large one. Those in one room share a pin. */
   function pins() {
@@ -53,6 +54,14 @@ export function createTown({ manga, mates, make, open, go }) {
     const us = show('us', spotOn(here, hero.pos.x, hero.pos.z), 'You', '', 'us'); us.firstChild.style.rotate = `${here ? 0 : -hero.turn}rad`
     for (const [key, e] of page.pins) if (!seen.has(key)) { e.remove(); page.pins.delete(key) }
     const text = rows.length ? `${rows.length} other ${rows.length === 1 ? 'player' : 'players'} here` : 'Nobody else is here right now'; if (page.count.textContent !== text) page.count.textContent = text
+    stops(here)
+  }
+  /** The stations: from one of them one can fly to any other, from elsewhere to none. */
+  function stops(room) {
+    const { stop, hero: { pos } } = manga, near = stopAt(pos.x, pos.z, Infinity)
+    const text = stop >= 0 ? `You are at ${stations[stop]}. Choose another station to fly there` : room ? 'You can only fly from station to station. Leave the room first' : `You can only fly from station to station. The nearest is ${stations[near]}, ${Math.round(Math.hypot(pos.x - STOPS[near][0], pos.z - STOPS[near][1]))} steps away`
+    if (page.how.textContent !== text) page.how.textContent = text
+    page.ways.forEach((b, i) => { const here = i === stop; b.disabled = stop < 0 || here; b.classList.toggle('here', here) })
   }
   return {
     mini,
@@ -62,11 +71,12 @@ export function createTown({ manga, mates, make, open, go }) {
     page(shut) {
       const [paper, p] = sheet(SIDE); drawChart(p, SIDE)
       const map = make('div', { className: 'plan' }, paper), count = make('p', { role: 'status' })
-      // measured in the picture's own box, which may lie on its side
-      paper.onclick = e => { const r = paper.getBoundingClientRect(), [a, b] = point(r.left, r.top), [c, d] = point(r.right, r.bottom), [x, y] = point(e.clientX, e.clientY); go(...pointAt((x - min(a, c)) / abs(c - a), (y - min(b, d)) / abs(d - b))) }
-      streets.forEach((s, k) => { const b = make('button', { type: 'button', className: k ? 'way' : 'way red', textContent: s.name, onclick: e => { e.stopPropagation(); go(...outOf(k, 0, -23)) } }), [u, v, left, above] = nameAt(k); put(b, [u, v]); b.style.translate = `${-100 * left}% ${-100 * above}%`; map.append(b) })
-      page = { map, count, shut, pins: new Map() }; pins()
-      return make('div', { className: 'town' }, map, make('footer', {}, count, make('span', { textContent: 'Choose a street or any place to go there' }), make('button', { type: 'button', textContent: 'Close', onclick: e => { e.stopPropagation(); shut() } })))
+      const how = make('span'), ways = stations.map((name, i) => {
+        const b = make('button', { type: 'button', className: i === 1 ? 'way red' : i ? 'way' : 'way mid', textContent: name, onclick: e => { e.stopPropagation(); fly(i) } }), [u, v, left, above] = i ? nameAt(i - 1) : [...spotOn(0, 0, 0), 0.5, 0.5]
+        put(b, [u, v]); b.style.translate = `${-100 * left}% ${-100 * above}%`; map.append(b); return b
+      })
+      page = { map, count, how, ways, shut, pins: new Map() }; pins()
+      return make('div', { className: 'town' }, map, make('footer', {}, count, how, make('button', { type: 'button', textContent: 'Close', onclick: e => { e.stopPropagation(); shut() } })))
     },
     /** Each frame we are here. busy: a fight has begun, the large one goes. */
     tick(busy) { beat++; if (busy && page?.map.isConnected) page.shut(); if (!mini.hidden && beat % 2) corner(); if (page?.map.isConnected && beat % 6 === 0) pins() },

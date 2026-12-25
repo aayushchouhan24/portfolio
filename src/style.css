@@ -134,8 +134,7 @@ body:not(.touch) .shut:not(:focus-visible){position:absolute;clip-path:inset(50%
 @container (max-width:700px) and (orientation:portrait){.body{flex-direction:column;align-items:center}.recipes{width:calc(176*var(--u));height:calc(66*var(--u));grid-template-columns:repeat(6,calc(25*var(--u)))}}
 .paper{position:relative;width:min(1180px,calc(100cqw - 40px),calc((100cqh - 110px)*2))}
 .paper canvas{display:block;width:100%}
-.paper a,.paper .land{position:absolute}
-.paper .land,.chart canvas{cursor:crosshair}
+.paper a{position:absolute}
 #tip{position:fixed;left:0;top:0;z-index:3;max-width:230px;padding:8px 10px;background:#100010f0;box-shadow:inset 0 0 0 2px #28007f;color:#fff;font:16px/1.4 var(--pixel);display:grid}
 #tip b{font-weight:400}
 #tip span{color:#a8a8a8}
@@ -250,7 +249,7 @@ body:not(.touch) .finger{display:none}
 .touch #chat:not(.open) ol{max-height:84px}
 .bare>#chat.open{visibility:visible}
 #talk{position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none;font:16px/1 var(--pixel);transition:opacity .3s}
-#hud[hidden]~#talk{display:none}
+#hud[hidden]~#talk,#hud:has(.atlas)~#talk{display:none}
 #talk button{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px;border:0;background:#0d0718c0;color:#fff;font:inherit;white-space:pre}
 #talk button:hover{background:#2a1a4ae0}
 #talk button:focus-visible{outline:2px solid #ffe07a;outline-offset:2px}
@@ -381,6 +380,9 @@ body:not(.touch) .finger{display:none}
 .chart .pin.has b{background:#a8741a;box-shadow:0 0 0 2px #000,inset 2px 2px #ffd97a}
 .chart .pin.to b{background:#fff36b;color:#000;text-shadow:none}
 .chart .pin.gate b{background:#b04cf0;box-shadow:0 0 0 2px #000,inset 0 0 8px #fff}
+.chart .pin.here b{background:#fff;color:#000;text-shadow:none;box-shadow:0 0 0 2px #000,0 0 0 5px #fff36b}
+.chart .pin.here span{color:#fff36b}
+.chart.afoot button.pin b{opacity:.6}
 .chart .pin.plain{opacity:.85;transform:translate(-50%,-50%)}
 .chart button.pin:is(:hover,:focus-visible) span{color:#fff36b}
 .chart button.pin:hover{z-index:2}

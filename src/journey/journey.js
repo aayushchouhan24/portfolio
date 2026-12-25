@@ -32,7 +32,7 @@ const HELP = {
   flight: [['W A S D, mouse', 'Drag', 'Left stick', 'Steer'], ['Shift', '', '', 'Faster'], ['Space', '', 'A', 'Roll']],
   white: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for a flip'], ['Click', 'Tap', 'X', 'Hit'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near']],
   paper: [],
-  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near'], ['M', 'The small map', 'Up', 'Map: see who is here, go anywhere'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
+  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', 'Menu', 'Y', 'Ask for a fight, or practise when nobody is near'], ['M', 'The small map', 'Up', 'Map: see who is here, fly from station to station'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, door(): the way in on foot, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
@@ -69,7 +69,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const fit = (...some) => { for (const b of pads.children) if (b.hidden === some.includes(b.name)) b.hidden = !b.hidden }
   const esc = make('div', { className: 'esc', hidden: true, tabIndex: -1, role: 'dialog', ariaLabel: 'Menu' })
   const cross = make('i', { className: 'cross', hidden: true })
-  const town = createTown({ manga, mates, make, open: () => go('town'), go(x, z) { go(); manga.visit(x, z) } })
+  const town = createTown({ manga, mates, make, open: () => go('town'), fly(i) { go(); send(['soar', i]) } })   // whether we may is for the world to say
   root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
   const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { hit() { once.hit = true }, kick() { once.dash = true }, jump() { once.jump = true }, grab() { once.grab = true }, side() { once.side = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
   let news = '', until = 0
@@ -347,6 +347,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     lead(at, speed) { flight.lead(at, speed) },
     /** Another visitor hit us. hard: that was the last we could take. */
     struck(id, hard) { const m = mates.list.find(m => m.id === id); if (m) (part === 'white' ? white : manga).struck(m.pos, hard) },
+    /** The world lets us fly to another station. */
+    soar(i) { if (part === 'manga') manga.soar(i) },
     /** Who is elsewhere in the drawn world. */
     town: rows => town.hear(rows),
     news(text) { news = text; until = performance.now() + 4000 },
@@ -434,7 +436,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         const near = manga.near, go = manga.leaving
         if (near) fit('dash', 'jump', 'enter', 'hit'); else fit('dash', 'jump', 'hit')
         town.mini.hidden = duel.on || manga.using || !!go; town.tick(duel.on)
-        say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
+        say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : manga.stop > 0 ? touch ? 'A station. Open the map to fly to another one' : `A station. ${padded() ? 'Up' : 'M'} opens the map: fly to another one` : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
         live.style.opacity = manga.camIn ? 1 : 0
         if (go?.window) {   // the sky has a crack, and the island is behind it
           if (!sky) { arrange(island.back()) }

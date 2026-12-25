@@ -34,11 +34,13 @@
 #trip:has(.duel:not([hidden])) .mini{display:none}
 #trip .town{display:grid;gap:12px;justify-items:center;max-height:100cqh}
 #trip .plan{position:relative;width:min(96cqw,100cqh - 150px);aspect-ratio:1;border:5px solid #0b0b0f;box-shadow:10px 10px 0 #e4122f;background:#fff;box-sizing:border-box}
-#trip .plan canvas{display:block;width:100%;height:100%;cursor:pointer}
+#trip .plan canvas{display:block;width:100%;height:100%}
 #trip .plan .way{position:absolute;min-height:32px;padding:0 10px;font-size:15px;background:#0b0b0f;color:#fff;border-width:2px;box-shadow:none}
 #trip .plan .way:active{box-shadow:none}
 #trip .plan .way.red{background:#e4122f}
-#trip .plan .way:hover{background:#ffcf33;color:#0b0b0f}
+#trip .plan .way:hover:enabled{background:#ffcf33;color:#0b0b0f}
+#trip .plan .way:disabled{cursor:default;opacity:.62}
+#trip .plan .way.here{opacity:1;background:#ffcf33;color:#0b0b0f}
 #trip .plan .one{position:absolute;margin:0;translate:-9px -50%;display:flex;align-items:center;gap:5px;pointer-events:none;white-space:nowrap;transition:left .1s linear,top .1s linear}
 #trip .plan .one i{flex:none;box-sizing:border-box;width:16px;height:16px;border:3.5px solid #0b0b0f;border-radius:50%;outline:2px solid #fff}
 #trip .plan .one span{padding:2px 6px;background:#fff;border:2px solid #0b0b0f;font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis}

@@ -4,7 +4,7 @@ import { head } from './head.js'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** game: { folk: [id, name, where, x, z] of the others, name, me }. away(): whether we are behind the gate. where: 0 on the island, 1 behind the gate, 2 not to be seen just now. */
 export function createOnline(game, away) {
-  const box = document.getElementById('online'), line = document.getElementById('folks'), signal = document.getElementById('line'), touch = document.body.classList.contains('touch')
+  const box = document.getElementById('online'), line = document.getElementById('folks'), signal = document.getElementById('line'), touch = matchMedia('(pointer: coarse)').matches
   const shared = () => game.link.where === 'shared', count = () => `${game.folk.length + 1} online`
   const far = ([, , where, x, z]) => where === 1 ? 'At the projects' : where === 2 ? 'Away' : away() ? 'On the island' : (n => `${n} block${n === 1 ? '' : 's'} away`)(Math.round(Math.hypot(x - game.me.pos.x, z - game.me.pos.z)))
   const row = (name, where) => make('li', '', head(name), make('b', '', name || 'Guest'), make('span', '', where))

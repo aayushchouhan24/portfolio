@@ -1,9 +1,11 @@
 // The button for talking, and who is near enough to hear. What does the talking (voice.js) is only fetched when somebody near talks, or we do. We hear them from the start: whoever does not want to clicks their name, or turns the voices down in the options.
+import { icon } from './icons.js'
+
 const make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 
 /** game: { send(wish), shared(), say(text), far(id), typing() }. */
 export function createTalk(game, touch) {
-  const word = make('span'), button = make('button', { type: 'button' }, make('i'), word), list = make('ul'), root = make('div', { id: 'talk' }, button, list)
+  const word = make('span'), button = make('button', { type: 'button' }, ...touch ? [icon('talk')] : [], make('i'), word), list = make('ul'), root = make('div', { id: 'talk' }, button, list)
   let voice = null, loading = null, asking = false
   const draw = () => { root.dataset.on = voice?.on ? voice.open ? 'open' : 'shut' : 'off'; button.ariaPressed = !!voice?.open; word.textContent = asking ? 'Asking...' : voice?.on ? voice.open ? 'You are heard' : 'Muted' : touch ? 'Talk' : 'V  Talk' }
   const show = people => list.replaceChildren(...people.map(p => make('li', {}, make('button', { type: 'button', className: `${p.talks ? 'talks' : ''} ${p.mute ? 'mute' : ''}`, textContent: p.name, title: p.mute ? 'Hear them again' : 'Do not hear them', onclick() { voice?.mute(p.id) } }))))

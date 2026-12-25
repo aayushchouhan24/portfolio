@@ -13,6 +13,7 @@ import { createRepair } from './repair.js'
 import { COMMANDS, OPERATOR, createCommands } from './commands.js'
 import { createHands } from './hands.js'
 import { createLife, obituary } from './life.js'
+import { knock } from './knock.js'
 import { createMobs } from './mobs.js'
 import { createSky } from './sky.js'
 
@@ -185,7 +186,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       /** Nothing can hurt them: they are on their way in and have no hands yet, or got them just now. fresh: until their page says that they have the controls, or they do something. */
       get spared() { return p.fresh || p.menu === 2 || game.time < p.safe },
       get awake() { return !p.gone && !p.fresh && p.menu !== 2 && !(p.menu && p.calm > 8) },
@@ -207,8 +208,12 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
           if (mob) mobs.hurt(mob, 0.01, t1.clone().negate(), 0.5)
           return false
         }
-        if (!p.life.hurt(hit, `was ${how} by ${who}`, from)) return false
-        if (push > 1) p.tell('push', 0, 4, 0)
+        p.blow = by && { by, hard: push > 1 }
+        const hurt = p.life.hurt(hit, `was ${how} by ${who}`, from)
+        p.blow = null
+        if (!hurt) return false
+        if (push > 1 && !by) p.tell('push', 0, 4, 0)
+        if (by) flush(p)
         if (by && p.life.dead) by.stats.killed++
         return true
       },
@@ -263,6 +268,11 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         p.calm = 0
         if (p.asleep) rise(p)
         let v = 0
+        if (p.blow) {   // from another player: who is struck and who sees it hear of it now, not with the next post
+          v = knock(from, p.me.pos, p.blow.hard); p.knock = 1.2; p.tell('hurt', v); flush(p)
+          near(p.head, 40, o => { if (o !== p && !o.gone) { o.tell('struck', p.id, v); flush(o) } })
+          return
+        }
         if (from) { t2.copy(p.me.pos).sub(from).setY(0).normalize(); v = [r2(t2.x * 7), 5, r2(t2.z * 7)]; p.knock = 1.2 }
         p.tell('hurt', v)
         near(p.head, 24, o => { if (o !== p) o.tell('sfx', 'hurt', 1, r2(p.head.x), r2(p.head.y), r2(p.head.z)) })
@@ -353,6 +363,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (p.boat) { p.boat.pos.set(x, y, z); if (num(course)) p.boat.yaw = course % (Math.PI * 2) }
     p.head.set(x, y + EYE[p.pose], z)
     p.aim.set(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch))
+    if (p.knock > 0 && game.now() - p.flew > 0.025) { p.flew = game.now(); near(pos, 40, o => { if (o !== p && !o.gone && o.told.has(`p${p.id}`)) { o.tell('spot', p.id, r2(x), r2(y), r2(z)); flush(o) } }) }   // thrown back: everybody near sees every step of it at once
   }
   game.now = () => clock() / 1000
 
@@ -425,7 +436,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       case 'use': if (p.once('use', 0.05)) { if (!hands.use(p, a[0], !!a[1], !!a[2]) && a[0]) fix(p, a[0]) } else if (a[0]) fix(p, a[0]); if (p.swung !== game.time) wave(p); break
       case 'touch': if (p.once('use', 0.05)) hands.touch(p, a[0]); break
       case 'alight': p.alight(); break
-      case 'hit': wave(p); hands.hit(p, a[0], a[1] === 'p'); break
+      case 'hit': wave(p); if (!hands.hit(p, a[0], a[1] === 'p') && a[1] === 'p') { p.tell('miss', a[0]); flush(p) } break   // their page shows a blow before we have said yes
       case 'wave': wave(p); break
       case 'start': hands.start(p, a[0]); break
       case 'stop': hands.stop(p); break
@@ -493,7 +504,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   const flag = (...on) => on.reduce((n, v, i) => n + (v ? 1 << i : 0), 0)
   function rows() {
     const out = []
-    for (const p of players) if (!p.gone && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
+    for (const p of players) if (!p.gone && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4, p.spared || p.life.god), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
     for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0]])
     for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])

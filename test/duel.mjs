@@ -34,6 +34,8 @@ run(2); { stand(1.4); const was = hp()[1]; duels.strike(a, 3); run(0.25); assert
 a.duel.till = t + ROUND; run(6); { const was = hp()[1], kick = () => { stand(1.4, GUARD); duels.strike(a, 1); run(0.7) }; kick(); kick(); assert.equal(last('hit')[4], 1); assert.deepEqual(last('hit').at(-1), [100, 32]); kick(); assert.equal(last('hit')[4], 2); assert.equal(hp()[1], was); duels.strike(a, 0); run(0.2); assert.equal(was - hp()[1], 6, 'open'); run(6); kick(); assert.equal(last('hit')[4], 1); assert.equal(last('hit').at(-1)[1], 66) }
 // a punch that lands goes on into another blow at once, but not into the next punch, and only when it lands
 run(2); { stand(1.4); const was = hp()[1]; duels.strike(a, 0); run(0.15); duels.strike(a, 0); run(0.15); assert.equal(was - hp()[1], 6); run(2); duels.strike(a, 0); run(0.15); duels.strike(a, 3); run(0.15); assert.equal(was - hp()[1], 23) }
+// the next blow of a chain may come a moment before our own clock has landed the first
+run(2); { stand(1.4); const was = hp()[1]; duels.strike(a, 0); t += 0.09; duels.strike(a, 3); run(0.15); assert.equal(was - hp()[1], 17) }
 run(3); { stand(3); const was = hp()[1]; duels.strike(a, 0); run(0.15); stand(1.4); duels.strike(a, 1); run(0.2); assert.equal(hp()[1], was) }
 // a flying kick needs a jump, finds who crouches, and is guarded standing
 a.duel.till = t + ROUND; run(2); { const fly = (y, does) => { run(2); stand(1.4, does); a.trip[1][1] = y; const was = hp()[1]; duels.strike(a, FLY); run(0.2); return was - hp()[1] }; a.duel.f[1].hp = 100; assert.equal(fly(0, STAND), 0); assert.equal(fly(0.6, STAND), 9); assert.equal(fly(0.6, LOW), 9); assert.equal(fly(0.6, GUARD), 0) }

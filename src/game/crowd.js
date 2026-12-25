@@ -2,6 +2,7 @@
 import { wet } from '../world/body.js'
 import * as THREE from 'three'
 import { H } from '../world/land.js'
+import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
 import { modelOf } from './bodies.js'
 
@@ -27,6 +28,7 @@ export function createCrowd(game) {
   const LIST = { p: people, m: mobs.list, i: drops.items, o: drops.orbs, a: drops.arrows }
   const unname = e => { if (e.sign) { world.group.remove(e.sign); e.sign.material.map.dispose(); e.sign.material.dispose() } }
   function drop(key) { const e = all.get(key); if (!e) return; all.delete(key); unname(e); const list = LIST[key[0]], i = list.indexOf(e); if (i >= 0) list.splice(i, 1) }
+  function head(e, x, y, z) { e.from.copy(e.real); e.to.set(x, y, z); e.t = 0; if (e.from.distanceTo(e.to) > 6) { e.from.copy(e.to); if (e.flight) { e.flight = null; e.real = e.pos } } }
   function take(row) {
     const [t, id] = row, key = t + id, at = { p: 3, m: 4, i: 4, o: 3, a: 2 }[t]
     let e = all.get(key)
@@ -34,16 +36,16 @@ export function createCrowd(game) {
       const pos = new THREE.Vector3(row[at], row[at + 1], row[at + 2])
       e = { uid: id, pos, from: pos.clone(), to: pos.clone(), t: 1, v: new THREE.Vector3(), age: 0, turn: Math.random() * 6, walk: 0, stride: 0, swing: 0, squash: 1, look: [0, 0], aim: [0, 0], yaw: 0 }
       if (t === 'm') { const kind = KINDS[row[2]]; Object.assign(e, { name: row[2], kind, half: kind.half, tall: kind.tall, yaw: row[7], dying: 0, sore: 0 }) }
-      if (t === 'p') Object.assign(e, { half: 0.3, tall: 1.8, yaw: row[6] })
+      if (t === 'p') Object.assign(e, { half: 0.3, tall: 1.8, yaw: row[6], red: -9, soon: 0, flight: null })
+      e.real = e.pos   // where the news has them: another place than where we show them only while they fly from a blow
       all.set(key, e)
       LIST[t].push(e)
     }
-    e.from.copy(e.pos); e.to.set(row[at], row[at + 1], row[at + 2]); e.t = 0
-    if (e.from.distanceTo(e.to) > 6) e.from.copy(e.to)
+    head(e, row[at], row[at + 1], row[at + 2])
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
-      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), hand, off, worn: worn.map(id => id ? { id } : null) })
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, worn: worn.map(id => id ? { id } : null) })
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, called] = row, teller = e.name === 'teller'
       Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), fuse, [teller ? 'skin' : 'job']: skin || undefined })
@@ -63,15 +65,30 @@ export function createCrowd(game) {
       for (const k of gone) drop(k); rows.forEach(take)
     },
     clear() { for (const k of [...all.keys()]) drop(k) },
+    /** They were struck: they turn red and fly, before their own page can tell us that they do. Returns false if we show it already. */
+    struck(id, push) {
+      const e = all.get(`p${id}`)
+      if (!e || e.red > 0.4 - SPARE) return false
+      const own = new THREE.Vector3().subVectors(e.to, e.from).setY(0).divideScalar(glide).multiplyScalar(e.t < 1 ? 1 : 0).clampLength(0, 5.8)
+      e.red = 0.4; e.real = e.real.clone(); e.flight = flight(world, e, own, push)
+      return true
+    },
+    /** The world says no: it did not hurt them. */
+    miss(id) { const e = all.get(`p${id}`); if (e?.flight && !e.flight.late) { e.flight.miss(); e.red = 0 } },
+    /** Whether a blow of ours would hurt them, as far as we can see. eye: where it comes from. */
+    open: (e, eye) => !e.spared && e.red <= 0.4 - SPARE && !(e.guard && (e.pos.x - eye.x) * Math.sin(e.turned) + (e.pos.z - eye.z) * Math.cos(e.turned) > 0),
+    /** A step of their flight, sooner than the usual news. */
+    spot(id, x, y, z) { const e = all.get(`p${id}`); if (e) { head(e, x, y, z); e.soon = 0.4 } },
     wave(id) { const e = all.get(`p${id}`); if (e) e.swing = 1 },
     update(dt) {
       for (const [key, e] of all) {
         e.age += dt
         if (e.t < 1) {
           M.copy(e.pos)
-          e.t = Math.min(1, e.t + dt / glide)
-          e.pos.lerpVectors(e.from, e.to, e.t)
+          e.t = Math.min(1, e.t + dt / (e.soon > 0 ? 0.06 : glide))
+          e.real.lerpVectors(e.from, e.to, e.t)
         } else M.copy(e.pos)
+        if (key[0] === 'p') { e.red -= dt; e.soon -= dt; if (e.flight && !e.flight.update(dt, e.real, e.pos)) { e.pos.copy(e.real); e.real = e.pos; e.flight = null } }
         if (key[0] !== 'm' && key[0] !== 'p') continue
         const pace = dt ? Math.min(12, Math.hypot(e.pos.x - M.x, e.pos.z - M.z) / dt) : 0, k = Math.min(1, dt * 12)
         e.walk += (e.kind?.swims ? 9 : pace * (e.kind?.boat ? 0.9 : e.tall < 1 ? 4.5 : 2.66)) * dt
@@ -96,7 +113,7 @@ export function createCrowd(game) {
     draw(time) {
       for (const e of people) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.sore ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, dive: e.pitch, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, dive: e.pitch, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
       }
     },
   }

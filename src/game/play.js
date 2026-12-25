@@ -9,6 +9,7 @@ import { icon } from './icons.js'
 import { createArrange, rotate } from './arrange.js'
 import { REACH as THUMB, RUN, createStick } from './stick.js'
 import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
+import { knock as blow, thrown as hurl } from '../world/knock.js'
 import { createRelics } from './relics.js'
 import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
@@ -56,7 +57,7 @@ export function createPlayer(world, canvas, camera, from) {
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, up1 = 0   // what our hand shows, and how far it is up
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
-  let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
+  let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
@@ -146,7 +147,10 @@ export function createPlayer(world, canvas, camera, from) {
     say: text => say(text),
     line: (text, loud) => chat.line(text, loud),
     commands(all) { chat.commands = all },
-    hurt(push) { land(); sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { v.x += push[0]; v.z += push[2]; v.y = Math.max(v.y, push[1]) } },
+    hurt(push) { land(); sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { hurl(v, push); flew = clock; running = false } },
+    struck(id, push) { const o = crowd.people.find(o => o.uid === id); if (o && crowd.struck(id, push)) sfx('hurt', 1, o.pos, eye) },
+    miss: id => crowd.miss(id),
+    spot: (...at) => crowd.spot(...at),
     ride(id, course) {
       if (id) { ride = { id, yaw: course, turn: 0, beat: 0 }; me.half = 0.6; me.tall = TALL.sit; pose = 'sit'; crawl = crawling = running = false; keys.sneak = false; say(touch ? 'Tap Sneak to get out' : 'Press Shift to get out') } else if (ride) { ride = null; me.half = 0.3; pose = 'stand'; high = pos.y }
     },
@@ -191,7 +195,7 @@ export function createPlayer(world, canvas, camera, from) {
     const idle = player.away || screens.kind === 'name' ? 2 : +!game.awake   // 2: in the film, still choosing a name or on the way back from another world, not on the island yet: nobody sees or touches us
     if (idle !== away) { away = idle; link.send(['menu', idle]) }
     if (player.away && player.away !== FILM) { if (!returning && (toldAt += dt) > 2) { toldAt = 0; act('gate', 1) } return }   // nobody of us stays behind on the island, not even after the line broke
-    if ((toldAt += dt) >= 0.08) tellSpot()
+    if ((toldAt += dt) >= (clock - flew < 0.6 ? 0.03 : 0.08)) tellSpot()   // in the air from a blow more often: the others watch
   }
   function tellSpot() {
     if (life.dead || asleep || player.away) return
@@ -390,9 +394,11 @@ export function createPlayer(world, canvas, camera, from) {
   const spotOf = t => t && [t.x, t.y, t.z, Math.max(0, SIDES.findIndex(({ n }) => n.every((v, i) => v === t.face?.[i])))]
   function attack() {
     if (asleep || free) return
+    const full = since * (ITEMS[slots[slot]?.id]?.tool?.pace || 4) > 0.9
     swing = 1; since = 0
     if (!prey) { sfx('swing'); act('wave'); return }
     act('hit', prey.uid, prey.kind ? 'm' : 'p')
+    if (!prey.kind && crowd.open(prey, head) && crowd.struck(prey.uid, blow(pos, prey.pos, running && full))) sfx('hurt', 1, prey.pos, eye)   // seen and heard at once; the world still decides
     running = false
   }
   function mine(dt) {

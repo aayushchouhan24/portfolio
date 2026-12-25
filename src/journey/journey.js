@@ -305,7 +305,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     enter(from, speed) {
       part = 'flight'; t = 0; dress(); top.hidden = !touch; top.classList.add('few')
       document.getElementById('intro').append(root); document.body.classList.add('trip'); listen(); held = document.pointerLockElement === canvas
-      sfx.hush(true); sfx.mine('portal', 0.5); portal(0.7)
+      sfx.hush(true); sfx.mine('portal', 0.5); portal(0.7); tone.load()
       flight.enter(from, speed)
     },
     render(dt) {

@@ -225,6 +225,7 @@ body:not(.touch) .finger{display:none}
   .touch #bar .slot.off{right:auto;left:0;top:auto;bottom:calc(100% + 34*var(--u))}
   .touch #quest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px}
   .touch #guest{top:118px}
+  .touch #name{position:absolute;bottom:calc(100% + 158px);width:92cqw;text-align:center}
   .touch #chat:not(.open){top:172px;width:64cqw}
 }
 /* talking to who is near: talk.js */

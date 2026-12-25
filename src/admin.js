@@ -12,7 +12,7 @@ new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), FROM = [20, 7], SIDE = 222, K = 4   // the part of the world the map shows, and its pixels to a block
 const $ = id => document.getElementById(id), mapOf = world => $(world).querySelector('.map'), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const box = (where, name, value) => { try { if (value === '') where.removeItem(name); else if (value) where.setItem(name, value); return where.getItem(name) } catch { return null } }   // private windows may refuse
-let word = '', state = null, found = [], noted = 0, island = null, beat = 0
+let word = '', state = null, found = [], missing = '', noted = 0, island = null, beat = 0
 
 async function ask(what, more, patience = 70e3) {
   let last = new Error('The server does not answer.')
@@ -25,11 +25,23 @@ async function ask(what, more, patience = 70e3) {
   }
   throw last
 }
-const note = text => { $('note').textContent = text; clearTimeout(noted); noted = setTimeout(() => { $('note').textContent = '' }, 6000) }
+const note = (text, bad = true) => { $('note').textContent = text; $('note').className = bad ? 'no' : ''; clearTimeout(noted); noted = setTimeout(() => { $('note').textContent = '' }, 6000) }
 /** Does something and shows how things are then. */
 const act = async (what, more) => { try { const d = await ask(what, more); if (d.world) show(d); return d } catch (e) { if (e.code === 401) leave('You were logged out.'); else note(e.message) } }
 const button = (text, does, cls = '') => make('button', { type: 'button', textContent: text, className: cls, async onclick() { this.disabled = true; await does(); this.disabled = false } })
-const run = async text => { const d = await act('run', { text }); if (!d) return; $('log').append(`> ${text}\n${d.lines.map(l => `${l}\n`).join('')}`); $('log').scrollTop = $('log').scrollHeight }
+const run = async text => { const d = await act('run', { text }); if (!d) return; $('log').append(make('b', { textContent: `> ${text}\n` }), d.lines.map(l => `${l}\n`).join('')); toEnd() }
+const toEnd = () => { $('log').scrollTop = $('log').scrollHeight }
+
+/** A row of tabs, of which one shows what it controls. Returns choose(id of what to show). */
+function tabs(list, then) {
+  const all = [...list.children], choose = b => { for (const t of all) { const on = t === b; t.ariaSelected = on; t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !on } then?.() }
+  list.onclick = e => { const b = e.target.closest('button'); if (b) choose(b) }
+  list.onkeydown = e => { const to = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!to) return; const b = all.at((all.indexOf(document.activeElement) + to) % all.length); choose(b); b.focus() }
+  choose(all[0])
+  return id => choose(all.find(t => t.getAttribute('aria-controls') === id))
+}
+const toWorld = tabs($('worlds'))
+tabs($('parts'), toEnd)   // what is hidden cannot be scrolled
 
 // ---- pictures: heads of people, dirt behind it all, the island from above
 {   // the one who logs in here
@@ -41,7 +53,7 @@ const run = async text => { const d = await act('run', { text }); if (!d) return
 {
   const c = make('canvas', { width: 16, height: 16 }), g = c.getContext('2d'); let s = 7
   for (let i = 0; i < 256; i++) { s = s * 16807 % 2147483647; g.fillStyle = ['#2b1f16', '#241a12', '#1d150f', '#33251a', '#261b13'][s % 5]; g.fillRect(i % 16, i >> 4, 1, 1) }
-  document.body.style.backgroundImage = `url(${c.toDataURL()})`
+  $('login').style.backgroundImage = `url(${c.toDataURL()})`
 }
 async function chart() {
   const { size, map } = await ask('map', {}, 9000), raw = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
@@ -63,7 +75,7 @@ function whereIs(p) {
 const signs = new Map()
 function place(here) {
   const all = here.map(p => ({ p, ...whereIs(p) }))
-  for (const a of document.querySelectorAll('#worlds a')) a.lastChild.textContent = all.filter(o => `#${o.world}` === a.hash).length
+  for (const t of $('worlds').children) { const n = all.filter(o => o.world === t.getAttribute('aria-controls')).length, b = t.querySelector('b'); b.textContent = n; b.className = n ? 'some' : '' }
   for (const [k, e] of signs) if (!all.some(o => o.p.key === k && o.world === e.world && o.p.name === e.lastChild.textContent)) { e.remove(); signs.delete(k) }
   for (const { p, world, spot } of all) if (world) {
     let e = signs.get(p.key)
@@ -71,12 +83,18 @@ function place(here) {
     const at = i => `${Math.max(2, Math.min(98, spot[i] * 100))}%`; e.style.left = at(0); e.style.top = at(1)
   }
 }
+/** Turns to the map somebody is on and marks them there for a while. */
+function seek(key) {
+  const p = state.here.find(o => o.key === key), { world } = p ? whereIs(p) : {}, e = signs.get(key)
+  if (!world || !e) return note('They are between two worlds right now.')
+  toWorld(world); e.classList.add('sought'); setTimeout(() => e.classList.remove('sought'), 5000); mapOf(world).scrollIntoView({ block: 'nearest' })
+}
 
 // ---- lists
 function person(p, small, here) {
   const { op = false, banned = false, admin = p.owner } = state.roles.find(r => r.key === p.key) || {}, set = more => () => act('role', { key: p.key, op, banned, ...more })
-  const text = make('div', {}, make('b', {}, p.name || 'No name', ...(admin ? [make('i', { textContent: 'Admin' })] : op ? [make('i', { textContent: 'Operator' })] : []), ...(banned ? [make('i', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small }))
-  return make('li', {}, head(p.name), text, ...(admin ? [] : [make('div', { className: 'row' },
+  const text = make('div', {}, make('b', {}, p.name || 'No name', ...(admin ? [make('i', { textContent: 'Admin' })] : op ? [make('i', { textContent: 'Operator' })] : []), ...(banned ? [make('i', { textContent: 'Banned', className: 'no' })] : [])), make('small', { textContent: small })), find = here ? [button('Find on map', () => seek(p.key))] : []
+  return make('li', {}, head(p.name), text, ...(admin ? find : [make('div', { className: 'row' }, ...find,
     ...(banned ? [] : [button(op ? 'Not operator' : 'Operator', set({ op: !op }))]), ...(here ? [button('Send out', () => act('kick', { key: p.key }))] : []),
     button(banned ? 'Let in' : 'Ban', banned ? set({ banned: false }) : () => confirm(`Ban ${p.name}? They cannot come back until you let them in.`) && set({ op: false, banned: true })(), banned ? '' : 'bad'))]))
 }
@@ -89,12 +107,12 @@ function fill(list, rows, empty) {
 function show(d) {
   state = d
   const { time, days, raining, reset, creatures } = d.world, m = Math.floor((time * 24 + 6) % 24 * 60), left = Math.ceil(reset / 60e3), two = n => String(n).padStart(2, '0')
-  $('clock').textContent = `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}`
-  $('world').textContent = `${creatures} creatures. New island in ${Math.floor(left / 60)}h ${left % 60}m`
-  $('count').textContent = d.here.length === 1 ? '1 player' : `${d.here.length} players`
-  fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Nobody is here right now.')
+  $('world').replaceChildren(make('b', { textContent: `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}` }), `. ${creatures} creatures. New island in ${Math.floor(left / 60)}h ${left % 60}m.`)
+  $('count').textContent = !d.here.length ? 'Nobody here' : d.here.length === 1 ? '1 player' : `${d.here.length} players`
+  for (const [i, b] of [...$('sky').children].entries()) b.ariaPressed = raining === !i
+  fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Whoever comes in shows up here and on the map.')
   fill($('roles'), d.roles.map(r => [r, d.here.some(p => p.key === r.key) ? 'Here now' : 'Not here']), 'Nobody yet.')
-  fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : 'Here now']), '')
+  fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : 'Here now']), missing)
   $('sounds').textContent = d.wiki ? 'Visitors hear the sounds of minecraft.wiki.' : 'Visitors hear our own free sounds.'
   $('swap').textContent = d.wiki ? 'Use our own' : 'Use minecraft.wiki'
   for (const s of document.querySelectorAll('select')) {
@@ -103,7 +121,7 @@ function show(d) {
     if (!s.disabled) s.value = v
   }
   const { broken, golem, working } = d.world, wait = Math.ceil(golem / 1000)
-  $('broken').textContent = !broken ? 'Nothing is broken.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
+  $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
   place(d.here)
 }
 // ---- who came. Names and devices come from strangers: only ever as text
@@ -112,26 +130,34 @@ const long = s => s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 6
 const deviceOf = s => { const by = list => list.find(([, r]) => r.test(s))?.[0]; const a = by([['Edge', /Edg/], ['Opera', /OPR/], ['Samsung Internet', /Samsung/], ['Firefox', /Firefox|FxiOS/], ['Chrome', /Chrome|CriOS/], ['Safari', /Safari/]]), b = by([['iPhone', /iPhone/], ['iPad', /iPad/], ['Android', /Android/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux/]]); return a && b ? `${a} on ${b}` : a || b || s.slice(0, 60) }
 function visit(v) {
   const line = text => make('small', { textContent: text }), been = Object.entries(PLACES).filter(([k]) => v.worlds[k] >= 1).map(([k, name]) => `${name} ${long(v.worlds[k])}`)
-  return make('li', {}, head(v.name), make('div', {}, make('b', {}, v.name, make('i', { textContent: v.account ? 'Account' : 'Guest' })),
-    line(`${new Date(v.came).toLocaleString()} to ${v.left ? `${new Date(v.left).toLocaleTimeString()}, ${long((v.left - v.came) / 1000)}` : 'now'}`),
+  return make('li', {}, head(v.name), make('div', {}, make('b', {}, v.name, make('i', { textContent: v.account ? 'Account' : 'Guest', className: v.account ? '' : 'guest' })),
     line([...been, ...(v.deaths ? [`died ${v.deaths} time${v.deaths > 1 ? 's' : ''}`] : []), ...(v.at ? [`last at ${v.at.slice(1).join(' ')} (${PLACES[v.at[0]]})`] : [])].join(', ')),
-    ...(v.ip ? [line([v.ip, deviceOf(v.device), v.language.split(',')[0]].filter(Boolean).join(', '))] : [])))
+    ...(v.ip ? [line([v.ip, deviceOf(v.device), v.language.split(',')[0]].filter(Boolean).join(', '))] : [])),
+    make('p', {}, `${clock(v.came)} to ${v.left ? clock(v.left) : 'now'}`, line(long(((v.left || Date.now()) - v.came) / 1000))))
 }
+const clock = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), dayOf = t => new Date(t).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })
 let oldest = 0, paged = false
 async function visits(older) {
   const d = await ask('visits', older ? { before: oldest } : {}, 9000)
-  $('visits')[older ? 'append' : 'replaceChildren'](...(d.visits.length ? d.visits.map(visit) : older ? [] : [make('li', { className: 'none', textContent: 'Nobody yet.' })]))
+  if (!older) $('visits').replaceChildren(...(d.visits.length ? [] : [make('p', { className: 'none', textContent: 'Nobody yet.' })]))
+  for (const v of d.visits) {   // under the day they came
+    const day = dayOf(v.came)
+    if ($('visits').lastChild?.day !== day) $('visits').append(make('h2', { textContent: day === dayOf(Date.now()) ? 'Today' : day }), make('ul', { day }))
+    $('visits').lastChild.append(visit(v))
+  }
   oldest = d.visits.at(-1)?.came ?? oldest; paged = !!older; $('older').hidden = !d.more
 }
 $('older').onclick = async () => { $('older').disabled = true; await visits(true).catch(e => note(e.message)); $('older').disabled = false }
 for (const s of document.querySelectorAll('select')) s.onchange = async () => { const v = +s.value; s.disabled = true; await act('tune', { rules: { [s.name]: v } }); s.disabled = false; s.value = state.rules[s.name] }
 $('mend').onclick = () => act('mend')
-$('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.') }
-for (const [text, command] of [['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night'], ['Rain', '/weather rain'], ['Clear', '/weather clear']]) $('quick').append(button(text, () => run(command)))
-$('quick').append(button('New island', () => confirm('Make the island new? Everything people built or put into chests on it is gone. What they carry stays.') && act('renew').then(() => chart().catch(() => {})), 'bad'))
+$('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.', false) }
+for (const [row, ...all] of [['time', ['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night']], ['sky', ['Rain', '/weather rain'], ['Clear', '/weather clear']]]) $(row).append(...all.map(([text, command]) => button(text, () => run(command))))
+$('renew').onclick = async () => { if (confirm('Make the island new? Everything people built or put into chests on it is gone. What they carry stays.') && await act('renew')) { note('The island is new.', false); chart().catch(() => {}) } }
 $('swap').onclick = () => act('sounds', { wiki: !state.wiki })
 $('type').onsubmit = e => { e.preventDefault(); const t = e.target.text; run(t.value.trim()); t.value = '' }
-$('search').onsubmit = async e => { e.preventDefault(); const d = await act('find', { text: e.target.text.value }); if (!d) return; found = d.found; show(state); if (!found.length) { $('found').key = ''; $('found').replaceChildren(make('li', { className: 'none', textContent: 'Nobody of that name was ever here.' })) } }
+const seen = (list, text) => { found = list; missing = text; $('found').key = ''; show(state) }
+$('search').onsubmit = async e => { e.preventDefault(); const d = await act('find', { text: e.target.text.value }); if (!d) return; seen(d.found, d.found.length ? '' : 'Nobody of that name was ever here.') }
+$('search').oninput = e => { if (!e.target.value) seen([], '') }
 
 // ---- in and out. Whoever plays in this browser as an admin is in at once, and the other way round: one login for both
 async function open() {
@@ -139,7 +165,7 @@ async function open() {
   const was = box(localStorage, 'realm'); if (was && was !== word && !box(localStorage, 'guest')) box(localStorage, 'guest', was)   // who logs out is that guest again, as in game/net.js
   box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
   const map = () => { chart().catch(() => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
-  beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.') }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
+  beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.'); else $('world').replaceChildren(make('span', { className: 'no', textContent: 'The server does not answer. What you see may be old.' })) }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }
 $('out').onclick = async () => { await ask('leave').catch(() => {}); if (box(localStorage, 'realm') === word) { box(localStorage, 'realm', box(localStorage, 'guest') || ''); for (const name of ['guest', 'name']) box(localStorage, name, '') } leave(); google() }

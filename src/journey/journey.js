@@ -20,7 +20,7 @@ import { createWhite } from './white.js'
 import { tilts } from '../tilt.js'
 
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run' }
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'run', ShiftRight: 'run', KeyL: 'guard' }
 const frame = () => new Promise(r => requestAnimationFrame(r))
 const SHOWCASE = 'https://projects.aayushchouhan.in', ALLOW = 'autoplay; fullscreen; camera; microphone; xr-spatial-tracking; cross-origin-isolated; gamepad'
 // the menu in each world: its name, and what goes on
@@ -68,7 +68,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const esc = make('div', { className: 'esc', hidden: true, tabIndex: -1, role: 'dialog', ariaLabel: 'Menu' })
   const cross = make('i', { className: 'cross', hidden: true })
   root.append(cross, live, hint, street, top, pads, bar, list, esc)
-  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, act: { hit() { once.hit = true }, kick() { once.dash = true } } })
+  const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { hit() { once.hit = true }, kick() { once.dash = true }, jump() { once.jump = true }, guard(held) { keys.guard = held } } })
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
   // browsers refuse the mouse for a while after Esc: we keep asking, as in play.js
@@ -87,7 +87,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const pageOf = createMenu(go, {
     title: () => WHERE[part][0], keys: () => { const by = padded() ? 2 : touch ? 1 : 0; return [...HELP[part].filter(r => r[by]).map(r => [r[by], r[3]]), [['Esc', 'Menu', 'Start'][by], 'This menu']] },
     first: button => [button(WHERE[part][1], () => go(), true),
-      ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit() }, true)] : [],
+      ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit(true) }, true)] : [],
       ...part === 'manga' && !duel.on ? [button('All Projects', () => { esc.hidden = true; openList() }, true)] : [],
       button('Back to the Island', () => { go(); away() }, true)],
   })
@@ -186,13 +186,13 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   at(window, 'pointermove', e => {
     if (e.pointerId !== stick.id && e.pointerId !== turn.id) return
     const [x, y] = point(e.clientX, e.clientY)
-    if (e.pointerId === stick.id) { const dx = (x - stick.x) / 46, dy = (y - stick.y) / 46, k = Math.max(1, Math.hypot(dx, dy)); stick.dx = dx / k; stick.dy = dy / k; stick.far = k } else { turn.dx += (x - turn.x) * 0.006; turn.dy += (y - turn.y) * 0.006; turn.far += Math.hypot(x - turn.x, y - turn.y); turn.x = x; turn.y = y }
+    if (e.pointerId === stick.id) { const dx = (x - stick.x) / 46, dy = (y - stick.y) / 46, k = Math.max(1, Math.hypot(dx, dy)); stick.dx = dx / k; stick.dy = dy / k; stick.far = k; if (duel.on) { stick.x = x - stick.dx * 46; stick.y = y - stick.dy * 46 } } else { turn.dx += (x - turn.x) * 0.006; turn.dy += (y - turn.y) * 0.006; turn.far += Math.hypot(x - turn.x, y - turn.y); turn.x = x; turn.y = y }
   })
-  for (const what of ['pointerup', 'pointercancel']) at(window, what, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0 } if (e.pointerId === turn.id) { if (turn.far < 10 && what === 'pointerup') once.hit = true; turn.id = null } })
+  for (const what of ['pointerup', 'pointercancel']) at(window, what, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0 } if (e.pointerId === turn.id) { if (turn.far < 10 && what === 'pointerup' && !duel.on) once.hit = true; turn.id = null } })
   }
   const skip = () => { if (been && flight.s > 20 && flight.s < flight.LONG - 90) flight.s = flight.LONG - 90 }
   const input = () => {
-    const k = Math.max(0.05, options.speed / 100), i = { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.dx, y: (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + stick.dy, run: keys.run || stick.id !== null && stick.far > 1.5, dx: turn.dx * k, dy: turn.dy * k * (options.invert ? -1 : 1), ...once }
+    const k = Math.max(0.05, options.speed / 100), i = { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.dx, y: (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + stick.dy, run: keys.run || stick.id !== null && (duel.on ? Math.abs(stick.dx) > 0.9 : stick.far > 1.5), guard: keys.guard, dx: turn.dx * k, dy: turn.dy * k * (options.invert ? -1 : 1), ...once }
     turn.dx = turn.dy = 0; for (const j in once) once[j] = false
     return open() ? i : { x: 0, y: 0, dx: 0, dy: 0 }
   }

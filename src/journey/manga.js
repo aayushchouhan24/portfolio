@@ -262,7 +262,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const ring = {
     get free() { return !asleep && !inside && !leaving && !using && !auto && !camIn }, get pos() { return hero.pos },
     sound(what) { tone({ swing: 'swish', off: 'jump' }[what] || what, 0.6) },
-    landed(at, hard) { splash(at, hard ? 30 : 12, hard ? 6 : 4); cry(at.setY(at.y + 0.6), hard ? 2.5 : 1.5); tone(hard ? 'kapow' : 'hit', 0.8); shake = hard ? 0.25 : 0.1 },
+    landed(at, hard) { splash(at, hard ? 30 : 12, hard ? 6 : 4); cry(at.setY(at.y + 1.2), hard ? 1.7 : 1.1); tone(hard ? 'kapow' : 'hit', 0.8); shake = hard ? 0.25 : 0.1 },
     begin() { hero.act = null; hero.next = false; hero.v.set(0, 0, 0); hero.flip = hero.hurt = hero.dash = hero.fast = 0; open(null) },
     done() { hero.pos.y = 0; hero.v.set(0, 0, 0); hero.fast = hero.flip = hero.hurt = hero.jumps = 0; hero.floor = true; view.yaw = hero.turn; view.pitch = -0.12; release = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov }; look.copy(hero.pos).setY(1.65) },
     put(who, name, { at, turn, y, tip, down, walk, run, gone }, speed, dt) {

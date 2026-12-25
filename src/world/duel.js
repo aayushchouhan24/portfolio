@@ -1,14 +1,19 @@
 // Two in the white world or on the streets of the manga world, one against the other, seen from the side. The page moves its own fighter and says which blow it starts; whether it lands, and what it costs, is decided here.
 const { abs, hypot, max, min } = Math
-/** wind: seconds until it lands; long: until one can do something else; far: how far it reaches; hurt: of 100; stun: how long who is hit can do nothing; push: how fast they slide back. A high blow goes over who crouches, a low one has to be guarded crouching or jumped over. */
+/** wind: seconds until it lands; long: until one can do something else; far: how far it reaches; hurt: of 100; stun: how long who is hit can do nothing; push: how fast they slide back; wear: what it takes from a guard of 100. A high blow goes over who crouches, a low one has to be guarded crouching or jumped over, one from above has to be guarded standing. */
 export const MOVES = [
-  { wind: 0.12, long: 0.36, far: 1.95, hurt: 6, stun: 0.27, push: 2.4, at: 'high' },              // punch
-  { wind: 0.27, long: 0.68, far: 2.4, hurt: 13, stun: 0.42, push: 5, at: 'mid' },                  // kick
-  { wind: 0.26, long: 0.66, far: 2.2, hurt: 8, stun: 0.36, push: 2.6, at: 'low' },                   // sweep: crouch and kick
-  { wind: 0.2, long: 0.82, far: 1.8, hurt: 11, stun: 0.95, push: 2.2, at: 'mid', up: true },       // uppercut: crouch and punch. Throws them up, and they can be hit on the way down
+  { wind: 0.12, long: 0.36, far: 1.95, hurt: 6, stun: 0.27, push: 2.4, wear: 12, at: 'high' },              // punch
+  { wind: 0.27, long: 0.68, far: 2.4, hurt: 13, stun: 0.42, push: 5, wear: 34, at: 'mid' },                  // kick
+  { wind: 0.26, long: 0.66, far: 2.2, hurt: 8, stun: 0.36, push: 2.6, wear: 22, at: 'low' },                   // sweep: crouch and kick
+  { wind: 0.2, long: 0.82, far: 1.8, hurt: 11, stun: 0.95, push: 2.2, wear: 40, at: 'mid', up: true },       // uppercut: crouch and punch. Throws them up, and they can be hit on the way down
+  { wind: 0.12, long: 0.5, far: 2.2, hurt: 9, stun: 0.42, push: 3.4, wear: 26, at: 'above' },        // flying kick: jump and strike
 ]
+export const FLY = 4   // the blow that is struck in the air
 export const STAND = 20, GUARD = 21, CROUCH = 22, LOW = 23, LEAP = 24   // what a fighter does, as the page tells it
 export const WIDE = 5, START = 1.6, FIRST = 2.6, ROUND = 45, WINS = 2, NEAR = 6   // half the ring, where they begin, seconds before the first blow, a round, rounds to win, from how far one can ask
+/** What a guard is worth again, `since` seconds after it was worn down to v. */
+export const guardOf = (v, since) => min(100, v + max(0, since - 0.8) * 25)
+const BROKEN = 1.1, CHAIN = 0.45, QUICK = 0.12   // how long who lost their guard stands open; how long a punch that landed may go on into another blow, and how much sooner that one lands
 const WHITE = 1000, STREETS = 2000, READY = 1.8, OVER = 2.8, PATIENCE = 12, FAST = 7.5, HEAVY = 0.7, LYING = 0.55
 
 /** players: all who are here; now(): seconds; send(p, ...): tells one of them at once; news(text, place): tells all who are in the same place. */
@@ -17,7 +22,7 @@ export function createDuels({ players, now, send, news }) {
   const here = p => players.includes(p) && p.gone && [WHITE, STREETS].includes(p.trip?.[0])
   const both = (d, ...m) => d.who.forEach(p => { if (players.includes(p)) send(p, 'duel', ...m) })
   const spot = (d, i) => { const [x, , z] = d.who[i].trip[1]; return max(-WIDE, min(WIDE, (x - d.x) * d.dx + (z - d.z) * d.dz)) }
-  const fresh = () => ({ hp: 100, free: 0, stun: 0, up: 0, down: 0, blow: null, juggled: 0 })
+  const fresh = () => ({ hp: 100, free: 0, stun: 0, up: 0, down: 0, blow: null, juggled: 0, guard: 100, kept: 0, chain: 0 })
   function begin(a, b) {
     // where they stand, but never at the book; the one who reads sits in the background
     let x = (a.trip[1][0] + b.trip[1][0]) / 2, z = (a.trip[1][2] + b.trip[1][2]) / 2, far = hypot(x, z)
@@ -44,13 +49,15 @@ export function createDuels({ players, now, send, news }) {
     if (abs(spot(d, i) - spot(d, 1 - i)) > m.far + 0.15 || o.down > t && !flying) return
     const crouched = act === CROUCH || act === LOW, able = o.stun <= t && o.free <= t && !flying
     if (!flying && (m.at === 'high' && crouched || m.at === 'low' && y > 0.45)) return
-    const guarded = able && (act === GUARD && m.at !== 'low' || act === LOW && m.at === 'low')
-    if (!guarded) {
+    let guarded = able && (act === GUARD && m.at !== 'low' || act === LOW && m.at === 'low') ? 1 : 0
+    if (guarded) { o.guard = guardOf(o.guard, t - o.kept) - m.wear; o.kept = t; if (o.guard <= 0) { guarded = 2; o.guard = 100; o.stun = t + BROKEN } }   // nobody hides behind their arms for ever
+    else {
       if (flying && ++o.juggled > 3) return
       o.hp = max(0, o.hp - (flying ? Math.ceil(m.hurt / 2) : m.hurt)); o.blow = null; o.stun = t + m.stun
       if (m.up || flying) { o.up = t + HEAVY; o.down = o.stun = o.up + LYING; if (!flying) o.juggled = 0 }
+      if (!kind) f.chain = t + CHAIN
     }
-    both(d, 'hit', 1 - i, d.f.map(f => f.hp), guarded ? 1 : 0, !guarded && (m.up || flying) ? 1 : 0, kind)
+    both(d, 'hit', 1 - i, d.f.map(f => f.hp), guarded, !guarded && (m.up || flying) ? 1 : 0, kind, d.f.map(f => Math.round(guardOf(f.guard, t - f.kept))))
     if (!o.hp) over(d, i, 'ko')
   }
   return {
@@ -66,8 +73,9 @@ export function createDuels({ players, now, send, news }) {
     /** p starts a blow. */
     strike(p, kind) {
       const d = p.duel, m = MOVES[kind], i = d?.who.indexOf(p), t = now(), f = d?.f[i]
-      if (!d || !m || d.part !== 'fight' || t < max(f.free, f.stun, f.down) - 0.06) return   // a little is given to who is far away
-      f.free = t + m.long; f.blow = { kind, at: t + m.wind }; send(d.who[1 - i], 'duel', 'move', i, kind)
+      const chained = kind && kind !== FLY && t < f?.chain
+      if (!d || !m || d.part !== 'fight' || t < max(chained ? 0 : f.free, f.stun, f.down) - 0.06 || kind === FLY && !(p.trip?.[1][1] > 0)) return   // a little is given to who is far away
+      f.free = t + m.long; f.chain = 0; f.blow = { kind, at: t + m.wind - (chained ? QUICK : 0) }; send(d.who[1 - i], 'duel', 'move', i, kind)
     },
     /** Where p says they are: no faster than legs go. was: the place before, or null. */
     moved(p, was) {

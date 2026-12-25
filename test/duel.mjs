@@ -1,6 +1,6 @@
 // node test/duel.mjs: the rules of a fight between two, and what a cheat cannot do.
 import assert from 'node:assert/strict'
-import { CROUCH, FIRST, GUARD, LEAP, LOW, MOVES, ROUND, STAND, createDuels } from '../src/world/duel.js'
+import { CROUCH, FIRST, FLY, GUARD, LEAP, LOW, MOVES, ROUND, STAND, createDuels } from '../src/world/duel.js'
 
 let t = 100
 const players = [], heard = [], news = []
@@ -30,6 +30,13 @@ run(2); { stand(1.4); const was = hp(); duels.strike(b, 1); duels.strike(a, 0); 
 run(2); { stand(1.4); const was = hp()[1]; duels.strike(a, 3); run(0.25); assert.equal(was - hp()[1], 11); run(0.6); duels.strike(a, 0); run(0.05); stand(1.4); run(0.35); assert(was - hp()[1] <= 14) }
 // nobody jumps across the ring
 { stand(8); run(1); const was = a.trip; duels.moved(a, was); a.trip = [1000, b.trip[1].slice(), STAND]; t += 0.05; duels.moved(a, was); assert(Math.hypot(a.trip[1][0] - was[1][0], a.trip[1][2] - was[1][2]) < 0.8) }
+// a guard wears down: the third kick in a row breaks it, who loses it stands open, and it comes back by itself
+a.duel.till = t + ROUND; run(6); { const was = hp()[1], kick = () => { stand(1.4, GUARD); duels.strike(a, 1); run(0.7) }; kick(); kick(); assert.equal(last('hit')[4], 1); assert.deepEqual(last('hit').at(-1), [100, 32]); kick(); assert.equal(last('hit')[4], 2); assert.equal(hp()[1], was); duels.strike(a, 0); run(0.2); assert.equal(was - hp()[1], 6, 'open'); run(6); kick(); assert.equal(last('hit')[4], 1); assert.equal(last('hit').at(-1)[1], 66) }
+// a punch that lands goes on into another blow at once, but not into the next punch, and only when it lands
+run(2); { stand(1.4); const was = hp()[1]; duels.strike(a, 0); run(0.15); duels.strike(a, 0); run(0.15); assert.equal(was - hp()[1], 6); run(2); duels.strike(a, 0); run(0.15); duels.strike(a, 3); run(0.15); assert.equal(was - hp()[1], 23) }
+run(3); { stand(3); const was = hp()[1]; duels.strike(a, 0); run(0.15); stand(1.4); duels.strike(a, 1); run(0.2); assert.equal(hp()[1], was) }
+// a flying kick needs a jump, finds who crouches, and is guarded standing
+a.duel.till = t + ROUND; run(2); { const fly = (y, does) => { run(2); stand(1.4, does); a.trip[1][1] = y; const was = hp()[1]; duels.strike(a, FLY); run(0.2); return was - hp()[1] }; a.duel.f[1].hp = 100; assert.equal(fly(0, STAND), 0); assert.equal(fly(0.6, STAND), 9); assert.equal(fly(0.6, LOW), 9); assert.equal(fly(0.6, GUARD), 0) }
 // two rounds and it is won
 const beat = () => { while (a.duel?.part === 'fight') cost(1, 1.4, STAND) }
 beat(); assert.deepEqual(last('over').slice(2), [0, [1, 0], 'ko']); run(2.9); assert.equal(a.duel.part, 'ready'); assert.deepEqual(hp(), [100, 100]); run(2); beat(); run(3)

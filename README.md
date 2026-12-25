@@ -36,13 +36,15 @@ No setup is needed: without a `.env` the shared world runs beside the page and f
 ```
 browser ── site and /admin ─────────── Vercel
    │
-   └── wss: the shared world ── AWS (main) ──┬── MongoDB  players with their accounts, the island
-                             └─ Render (spare) ┴── Redis  who runs the world now
+   └── wss: the shared world ── Render (main) ───┬── MongoDB  players with their accounts, the island
+                             └─ Render (spare) ──┴── Redis  who runs the world now
 ```
 
 Only one machine may run the world at a time. The right to do so lies in Redis for 15 seconds and is renewed all the time. If the main machine goes silent, players land on the spare one with their things; when it comes back, the spare one saves, hands over and sends everybody back.
 
-A push to `main` tests everything and then deploys: Vercel and Render by themselves, AWS through `.github/workflows/deploy.yml`.
+A push to `main` tests everything and then deploys: Vercel and both Render servers, each by itself.
+
+The main server can also move to a machine on AWS. `deploy/setup.sh` and the last job in `.github/workflows/deploy.yml` are written for that, but have not run yet: the job is skipped until `AWS_ROLE` is set.
 
 ## Sounds
 

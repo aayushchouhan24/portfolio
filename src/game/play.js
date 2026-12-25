@@ -71,6 +71,7 @@ export function createPlayer(world, canvas, camera, from) {
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
     move(op) { const done = bag.move(op); act('move', op); return done },
     closed(kind, more) {
+      if (kind === 'name' && !more) link.called = game.name
       if (bag.kind) { bag.close(); if (!shut) act('shut') }
       if (kind === 'chest' || kind === 'ender') sfx('shut')
       if (!more && !touch && !life.dead) grab()
@@ -107,12 +108,13 @@ export function createPlayer(world, canvas, camera, from) {
       for (let i = 0; i < h.cells.length; i += 4) want[h.cells[i] + h.cells[i + 2] * W + h.cells[i + 1] * W * W] = h.cells[i + 3]
       for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
       if (cells.length) world.set(cells)
-      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       link.send(['slot', slot])
+      if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1) }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
-      met()
+      met(); askName()
     },
-    named(name) { game.name = name },
+    named(name) { game.name = link.called = name; if (screens.kind === 'name') go(); else if (screens.kind === 'account') go('pause') },
+    unnamed(why) { if (screens.kind === 'name' || screens.kind === 'account') game.unnamed?.(why); else say(why) },
     account(text) { game.refused?.(text) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
@@ -179,7 +181,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   /** Where we are and how we look, about twelve times a second. */
   function report(dt) {
-    const idle = player.away ? 2 : +!game.awake   // 2: in the film or on the way back from another world, not on the island yet: nobody sees or touches us
+    const idle = player.away || screens.kind === 'name' ? 2 : +!game.awake   // 2: in the film, still choosing a name or on the way back from another world, not on the island yet: nobody sees or touches us
     if (idle !== away) { away = idle; link.send(['menu', idle]) }
     if (player.away && player.away !== FILM) { if (!returning && (toldAt += dt) > 2) { toldAt = 0; act('gate', 1) } return }   // nobody of us stays behind on the island, not even after the line broke
     if ((toldAt += dt) >= 0.08) tellSpot()
@@ -544,6 +546,8 @@ export function createPlayer(world, canvas, camera, from) {
     setTimeout(ask, esc ? 50 : 300)
   }
   const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
+  /** Who has only the name the world made up for them is asked for theirs, once, before they are really here. */
+  const askName = () => { if (!player.away && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
   const online = game.online = createOnline(game, () => player.away)
   game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
   game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }
@@ -552,14 +556,14 @@ export function createPlayer(world, canvas, camera, from) {
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await import('../journey/journey.js')
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0 } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0; askName() } })
     },
     go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
   game.talk = createTalk({
-    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'account'),
+    send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'account' || screens.kind === 'name'),
     far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
   }, touch)
   const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
@@ -884,6 +888,7 @@ export function createPlayer(world, canvas, camera, from) {
       yaw = body = lag.x = at.yaw; pitch = lag.y = at.pitch
       $('hud').hidden = false
       if (link.where === 'alone') say(ALONE)
+      askName()
     },
     get zoom() { return zoom * S.fov / 70 },
     /** Lives dt seconds. Afterwards eye and turn say where we look from, in blocks. */

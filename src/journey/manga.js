@@ -4,11 +4,11 @@ import * as THREE from 'three'
 import { AAYUSH } from '../world/looks.js'
 import { CLIP, HEAVY, POSES, createFighters, createGear, createScarf, fit, hang, inked, pictured, printed, run, sheet, wrap } from './ink.js'
 import { DOES } from './duel.js'
+import { CHAPTERS, FIRST, R, ROW, WALL, longOf, streetOf } from './plan.js'
 import { createShip } from './ship.js'
 import { NOISE, createCarry, createLook, ease, glass, smooth, through } from './stage.js'
 
-export const CHAPTERS = [['best', 'The best of', '最強'], ['3d', '3D and shaders', '立体'], ['apps', 'Apps and sites', '創造'], ['ai', 'Artificial minds', '知能'], ['lib', 'Libraries', '技'], ['hw', 'Hardware', '機械'], ['prod', 'Live products', '本番'], ['sec', 'Security', '侵入']]
-const BEST = 12, R = 19.4, HALF = 5.3, WALL = 6, HIGH = 7, FIRST = 28, ROW = 7.8, WIDE = 6.4, TALL = 4, MID = 2.06, ROOM = { x: 8, z: 8, high: 7.6 }, SCREEN = { w: 9.6, h: 5.4, y: 4.5 }
+const HALF = 5.3, HIGH = 7, WIDE = 6.4, TALL = 4, MID = 2.06, ROOM = { x: 8, z: 8, high: 7.6 }, SCREEN = { w: 9.6, h: 5.4, y: 4.5 }
 const { sin, cos, hypot, min, max, floor, random, PI, sign, abs } = Math
 const WORDS = [['ドン!', '#ff1f3d'], ['BOOM', '#ffb400'], ['धड़ाम', '#ff5a1f'], ['POW!', '#ff1f3d'], ['バキッ', '#00a8ff']]
 const ACTS = ['', 'up', 'down', 'dash', 'jab', 'cross', 'kick', 'float', 'hurt']   // what we do, as the others are told: its place in here
@@ -34,7 +34,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const walls = [], frames = [], streets = []
   for (const [k, [id, name, sound]] of CHAPTERS.entries()) {
     await pause()
-    const list = id === 'best' ? projects.slice(0, BEST) : projects.filter(p => p.cat === id), rows = Math.ceil(list.length / 2), turn = -k * PI / 4, long = FIRST + (rows - 1) * ROW + 10, g = new THREE.Group()
+    const list = streetOf(id), turn = -k * PI / 4, long = longOf(list.length), g = new THREE.Group()
     g.rotation.y = turn
     scene.add(g)
     for (const s of [-1, 1]) add(g, box, paper, s * (WALL + 0.3), HIGH / 2, -(20 + long) / 2, 0.6, HIGH, long - 20)

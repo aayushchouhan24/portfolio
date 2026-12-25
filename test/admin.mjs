@@ -36,6 +36,14 @@ assert.equal((await ask('look', {}, 'x'.repeat(43))).code, 401); assert.equal((a
 let d = await ask('look'); assert.equal(d.code, 200); assert.deepEqual(d.here.map(p => p.name).sort(), ['Ada', 'Bo']); assert(!JSON.stringify(d).includes(a.word), 'no session word leaves the server')
 const key = n => d.here.find(p => p.name === n).key, ada = key('Ada'), bo = key('Bo')
 
+{   // where everybody is, behind the gate as well
+  const of = async (...wish) => { b.ws.send(JSON.stringify(wish)); await wait(150); const { at, trip } = (await ask('look')).here.find(p => p.name === 'Bo'); return { at, trip } }
+  let is = await of('menu', 0); assert.equal(is.at.length, 3); assert.equal(is.trip, null)
+  assert.deepEqual(await of('gate', 1), { at: null, trip: null }, 'between the worlds')
+  assert.deepEqual(await of('trip', 1, 0, 4, 0, -6.5, 0, 0), { at: null, trip: [1000, 4, -6.5] }); assert.deepEqual(await of('trip', 2, 7, 1.5, 0, 3, 0.5, 0), { at: null, trip: [2007, 1.5, 3] })
+  is = await of('back'); assert.equal(is.at.length, 3); assert.equal(is.trip, null); assert.equal((await ask('look', {}, a.word)).here, undefined, 'only an admin hears of it')
+}
+
 // an operator, now and when they come back
 d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find(p => p.key === ada).op); assert.deepEqual(d.roles.map(r => [r.name, r.admin]).sort(), [['Aayush', true], ['Ada', false]])
 a.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(a.lines().some(l => /time is noon/.test(l)))

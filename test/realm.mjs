@@ -315,6 +315,12 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   realm.hear(a, ['voice', 1]); realm.hear(c, ['voice', 1]); run(1.2); assert(!said(a), 'nobody else talks here'); realm.hear(a, ['rtc', b.id, 'x']); run(0.2); assert(!last(b, 'rtc'))
   realm.hear(b, ['voice', 1]); run(1.2); assert.deepEqual(said(a), [[b.id, 'Bo', 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0]], 'one of the two calls')
   realm.hear(a, ['rtc', b.id, 'x']); realm.hear(a, ['rtc', c.id, 'x']); realm.hear(a, ['rtc', b.id, 'y'.repeat(9000)]); realm.hear(a, ['rtc', b.id, { x: 1 }]); run(0.2); assert.deepEqual(b.mail.filter(m => m[0] === 'rtc'), [['rtc', a.id, 'x']]); assert(!last(c, 'rtc'))
+  {   // a voice through the world: at once, and only to those near who are meant
+    const got = p => p.mail.filter(m => m[0] === 'said'), say = (p, ...w) => realm.hear(p, ['said', ...w])
+    say(a, [b.id, b.id, c.id, 999], 'abc'); assert.deepEqual(got(b), [['said', a.id, 'abc']]); assert.deepEqual(got(c), [])
+    for (const odd of [[b.id, 'x'], [[b.id], 'y'.repeat(701)], [[b.id], 5], [Array(8).fill(b.id), 'x'], []]) say(a, ...odd); assert.equal(got(b).length, 1)
+    realm.hear(a, ['voice', 2]); say(a, [b.id], 'x'); assert.equal(got(b).length, 1, 'who only listens says nothing'); realm.hear(a, ['voice', 1])
+  }
   b.me.pos.set(200, 40, 200); run(1.2); assert.deepEqual(said(a), [], 'too far'); b.me.pos.set(140, 40, 200); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 2]); run(1.2); assert.equal(said(a).length, 1, 'who only listens hears them'); realm.hear(a, ['voice', 2]); run(1.2); assert.deepEqual(said(a), [], 'nobody talks'); realm.hear(a, ['voice', 1]); run(1.2); assert.equal(said(a).length, 1); realm.hear(b, ['voice', 0]); run(1.2); assert.deepEqual(said(a), []); realm.leave(c); realm.hear(a, ['voice', 0])
 }
 // fresh ore every hour, a fresh island every twelve; what people carry stays

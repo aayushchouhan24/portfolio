@@ -1,6 +1,6 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
-import { BLOCKS, H, HEAT, ID, LEVEL, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
+import { BLOCKS, H, HEAT, ID, LEVEL, SEEN, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
 import { ITEMS, breakTime } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
@@ -150,6 +150,7 @@ export function createPlayer(world, canvas, camera, from) {
     news: text => player.away?.news?.(text),
     near: people => game.talk.near(people),
     rtc: (id, text) => game.talk.hear(id, text),
+    said: (id, text) => game.talk.said(id, text),
     ship: (id, row) => ships.now(id, row),
     wave: id => crowd.wave(id),
     you: adopt,
@@ -616,7 +617,15 @@ export function createPlayer(world, canvas, camera, from) {
   game.leave = () => act('gate', 1)
   game.talk = createTalk({
     send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'name' || LOGIN.includes(screens.kind)),
-    far(id) { const j = player.away; if (j?.mates) { const m = j.mates.list.find(m => m.id === id); return m && j.mates.me && m.pos.distanceTo(j.mates.me) } return crowd.people.find(o => o.id === id)?.pos.distanceTo(pos) },
+    /** Where somebody is, seen from us: see voice.js. */
+    where(id) {
+      const { mates } = player.away || {}, o = mates ? mates.list.find(o => o.id === id) : crowd.people.find(o => o.uid === id), us = mates ? mates.me : pos, way = mates ? mates.way : yaw
+      if (!o || !us) return null
+      const x = o.pos.x - us.x, y = o.pos.y - us.y, z = o.pos.z - us.z, s = Math.sin(way), c = Math.cos(way), l = Math.hypot(x, y, z)
+      let walls = 0, within = false
+      if (!mates && l > 1 && l < 30) walk([us.x, us.y + EYE.stand, us.z], [x / l, y / l, z / l], l, (i, j, k) => { const solid = !SEEN[world.get(i, j, k)]; if (solid && !within) walls++; within = solid; return walls > 1 })   // however thick, it is one wall
+      return { x: x * c - z * s, y, z: x * s + z * c, walls }
+    },
   }, touch)
   const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
   /** The line for commands. */

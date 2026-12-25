@@ -13,7 +13,7 @@ import { createVisits } from './visits.js'
 
 /** Ends a line. The reason goes ahead as news: Render hands on neither the code nor, for 20 seconds, the end itself. */
 function part(ws, code, why) { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify([['bye', code]])); ws.close(code, why) }
-const MOST = 40, EACH = 6, TALK = 90, COMING = 12e3   // players at once, from one address, and messages a second from one of them; ms the first visitor waits until another machine has handed the world over
+const MOST = 40, EACH = 6, TALK = 90, VOICE = 50, COMING = 12e3   // players at once, from one address, and messages a second from one of them; pieces of their voice, 25 a second when all is well; ms the first visitor waits until another machine has handed the world over
 const digest = s => createHash('sha256').update(s).digest('hex'), log = (...a) => console.log('[realm]', ...a)
 const clean = s => String(s ?? '').replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim()
 /** Why nobody may be called that, or ''. */
@@ -178,14 +178,15 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
       if (why) return p.tell('unnamed', why)
       p.name = n; p.tell('named', n); visits.named(key, n)
     }
-    let p = null, key = null, tokens = TALK, at = Date.now(), greeted = false
+    let p = null, key = null, tokens = TALK, breath = VOICE, at = Date.now(), greeted = false
     ws.alive = true
     ws.on('pong', () => { ws.alive = true })
     ws.on('error', () => {})
     const late = setTimeout(() => { if (!greeted) part(ws, 4001, 'no greeting') }, 10000)
     ws.on('message', async (data, binary) => {
       const now = Date.now()
-      tokens = Math.min(TALK, tokens + (now - at) / 1000 * TALK); at = now
+      tokens = Math.min(TALK, tokens + (now - at) / 1000 * TALK); breath = Math.min(VOICE, breath + (now - at) / 1000 * VOICE); at = now
+      if (!binary && data.subarray(0, 7).toString() === '["said"') { if (--breath < 0) return; tokens++ }   // a voice that comes too fast loses pieces: after a stall much of it comes at once, and nobody is sent out for that
       if (--tokens < 0) return part(ws, 4008, 'too much')
       if (binary) return part(ws, 4002, 'odd')
       let wish; try { wish = JSON.parse(data) } catch { return part(ws, 4002, 'odd') }
@@ -215,7 +216,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); part(old.ws, 4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? account.id || 'google' : '', google: client, nonce, linked }]]))
-        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner)
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN && !(news[0][0] === 'said' && ws.bufferedAmount > 2e4)) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner)
         if (wish[5] === 1 && known?.trip) realm.resume(p, known.trip)
         if (second) p.tell('line', 'You were still playing on another device. It has been disconnected', 1)
         present.set(key, { p, ws, account: !!on, owner, came: Date.now() })

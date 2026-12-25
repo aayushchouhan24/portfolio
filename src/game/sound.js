@@ -119,6 +119,7 @@ export function createSound() {
     out.connect(loud).connect(audio.destination)
     for (const g of ['blocks', 'creatures', 'weather', 'you']) { groups[g] = audio.createGain(); groups[g].connect(out) }
     sfx.levels()
+    if (audio.state === 'suspended') for (const what of ['pointerdown', 'keydown']) addEventListener(what, () => audio.resume(), { once: true })   // the page started itself anew: no finger has touched it yet
     document.addEventListener('visibilitychange', () => document.hidden ? audio.suspend() : audio.resume())
     wiki = await loadSounds()
     on = true

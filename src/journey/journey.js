@@ -7,6 +7,7 @@ import { lying, point } from '../game/lying.js'
 import { BACK } from '../game/menu.js'
 import { createDuel } from './duel.js'
 import { createFlight } from './flight.js'
+import { createHatch } from './hatch.js'
 import { createHero } from './hero.js'
 import { lookOf } from '../world/looks.js'
 import { createMates } from './mates.js'
@@ -34,7 +35,7 @@ const HELP = {
   manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', '', 'Y', 'Ask for a fight'], ['M', 'The small map', 'Up', 'Map: see who is here, go anywhere'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
-/** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
+/** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, door(): the way in on foot, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
 export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, send, menu: createMenu, onEnd }) {
   const tone = createTones(sfx), few = touch, keys = {}, once = {}, root = make('div', { id: 'trip', className: touch ? 'touch dark' : 'dark' }), hint = make('p', { className: 'hint', hidden: true })
   hint.setAttribute('role', 'status')
@@ -91,15 +92,52 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     first: button => [button(WHERE[part][1], () => go(), true),
       ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit(true) }, true)] : [],
       ...part === 'manga' && !duel.on ? [button('Map', () => go('town')), button('All Projects', () => { esc.hidden = true; openList() })] : [],
-      button('Back to the Island', () => { go(); if (part === 'manga') home(); else away() }, true)],
+      button('Back to the Island', () => { go(); homeward = true; if (duel.on) duel.quit(true) }, true)],
   })
-  /** Home at once, without the ship: the picture fades out, and in again on the island. */
-  function away() {
-    if (!WHERE[part]) return
-    const veil = make('div', { className: `veil in-${part}` }); document.getElementById('intro').append(veil)
-    veil.animate({ opacity: [0, 1] }, 300)
-    setTimeout(() => { part = 'away'; island.back(); setTimeout(() => { end(); veil.animate({ opacity: [1, 0] }, { duration: 600, fill: 'forwards' }).finished.then(() => veil.remove()) }, 700) }, 290)
+  // ---- home from the white world: the gate of the island opens before us, and we walk through it
+  let homeward = false, exit = null
+  const hatch = createHatch(stage), AHEAD = 6.5; white.scene.add(hatch.group)
+  /** Somebody wants to go home: as soon as they can. Between two worlds they come to the next one first. */
+  function goHome() {
+    if (duel.on) return
+    if (part === 'flight') skip()
+    else if (part === 'manga' && !manga.busy && swoop <= 0) { homeward = false; home() }
+    else if (part === 'white' && white.part === 'walk' && !exit && swoop <= 0 && !white.me.air) {
+      homeward = false
+      const { at, way, far, stop } = island.door(), { pos, yaw } = white.me, long = AHEAD + far + 1, near = Math.min(7, Math.hypot(pos.x, pos.z) * 0.98), dir = new THREE.Vector3()
+      // straight on, unless the book or the end of the world is in the way
+      let turn = Math.atan2(-pos.x, -pos.z)
+      for (let i = 0; i < 16; i++) {
+        const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, x = -Math.sin(a), z = -Math.cos(a), k = Math.max(0, Math.min(long, -(pos.x * x + pos.z * z)))
+        if (Math.hypot(pos.x + x * k, pos.z + z * k) >= near && Math.hypot(pos.x + x * long, pos.z + z * long) < 58) { turn = a; break }
+      }
+      dir.set(-Math.sin(turn), 0, -Math.cos(turn)); const from = pos.clone().setY(0), door = from.clone().addScaledVector(dir, AHEAD), to = new THREE.Vector3(...stop.at)
+      exit = { from, at: door, way: dir, up: UP, turn, far, stop, to, off: to.clone().sub(at).addScaledVector(way, -far), t: 0, wait: 0, open: 0, gone: 0, out: false, stood: false }
+      exit.step = through(exit, { at, way, up: UP }); white.leaving = true
+      hatch.group.position.copy(door); hatch.group.rotation.y = turn; fallen.group.visible = saucer.group.visible = dent.visible = false; fallen.u.uGone.value = 0; island.group.add(cast); top.hidden = true; sfx.mine('portal', 0.5)
+    }
   }
+  /** Our steps are ours, only the way is set. */
+  function walkOut(dt) {
+    const e = exit, { me } = white, askew = Math.abs(Math.atan2(Math.sin(e.turn - me.yaw), Math.cos(e.turn - me.yaw))); e.wait += dt; if (askew < 0.03 || e.wait > 2) e.t += dt   // first we turn to where it will be
+    e.open = Math.min(1, e.t / 1.3); hatch.set(e.open, time); portal(0.45 * e.open * (part === 'out' ? 0.4 : 1))
+    const k = 1 - Math.exp(-4 * dt), late = Math.atan2(Math.sin(e.turn - me.yaw), Math.cos(e.turn - me.yaw)); me.yaw += late * k; me.pitch += (-0.04 - me.pitch) * k
+    v.copy(me.pos).sub(e.from); e.gone = v.x * e.way.x + v.z * e.way.z
+    white.close = smooth(e.gone, AHEAD, AHEAD + e.far)   // the lens keeps up, however few steps there are
+    if (e.t > 1.1) { me.pos.x -= (v.x - e.way.x * e.gone) * k; me.pos.z -= (v.z - e.way.z * e.gone) * k }
+    const left = AHEAD + e.far - e.gone; if (left < 0.5) e.stood = true
+    return { x: 0, y: e.t > 1.2 && !e.stood ? -1 : 0, dx: 0, dy: 0 }
+  }
+  /** What of us is through the gate is on the island. From the first step on we are there for everybody. */
+  function emerge() {
+    const e = exit, through = e.gone - AHEAD, g = fallen.group; g.visible = through > -1.2
+    fallen.copy(white.hero, e.step); g.visible = through > -1.2; g.position.addScaledVector(e.off, smooth(through, 0, e.far)); fallen.u.uFlat.value.setRGB(...island.light(Math.floor(g.position.x), Math.floor(g.position.y + 1), Math.floor(g.position.z)))
+    if (through < 0) return
+    if (!e.out) { e.out = true; tell(0, null); island.back(e.stop); sfx.mine('portal', 0.4) }
+    island.fall(e.stood && part === 'out' && e.rest > 0.3 ? e.to : g.position)
+  }
+  /** How far off the opening is, by its nearest corner. */
+  const depth = (camera, { at, way }) => { let d = 99; w0.set(0, 0, -1).applyQuaternion(camera.quaternion); for (const x of [-1, 1]) for (const y of [0, hatch.HIGH]) d = Math.min(d, v.copy(at).sub(camera.position).add(w.set(-way.z * x * hatch.WIDE / 2, y, way.x * x * hatch.WIDE / 2)).dot(w0)); return Math.max(0.05, d) }
 
   // ---- the showcase itself, as it is
   list.append(make('header', {}, make('span', { textContent: 'All projects' }), key('Esc', 'Back to the street', () => shut())))
@@ -193,7 +231,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   })
   for (const what of ['pointerup', 'pointercancel']) at(window, what, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0 } if (e.pointerId === turn.id) { if (turn.far < 10 && what === 'pointerup' && !duel.on) once.hit = true; turn.id = null } })
   }
-  const skip = () => { if (been && flight.s > 20 && flight.s < flight.LONG - 90) flight.s = flight.LONG - 90 }
+  const skip = () => { if ((been || homeward) && flight.s > 20 && flight.s < flight.LONG - 90) flight.s = flight.LONG - 90 }
   const SWOOP = 3.8, w0 = new THREE.Vector3(); let swoop = 0   // seconds until the camera is down with us
   const input = () => {
     if (swoop > 0) { turn.dx = turn.dy = 0; for (const j in once) once[j] = false; return { x: 0, y: 0, dx: 0, dy: 0 } }
@@ -217,7 +255,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (manga.using) use(false)
     duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
-    part = 'gate'; swoop = 0; came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
+    part = 'gate'; swoop = 0; exit = null; homeward = false; hatch.set(0, 0); came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
     root.className = touch ? 'touch dark' : 'dark'; town.reset(); top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
     tell(0, null); flight.reset(); white.reset(); paper.reset(); manga.reset()
   }
@@ -254,7 +292,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const HOVER = 23, JUMP = 2.7, HIT = JUMP + 1.3, RISE = HIT + 1.05, IN = RISE + 0.55, DONE = IN + 1.15
   const SPREAD = { legL: [0.5, 0.14, 0, 0.9, -0.3], legR: [-0.25, 0.14, 0, 0.7, -0.5], armL: [0.4, 1.35, 0, 0.3], armR: [0.4, 1.35, 0, 0.3], spine: [0.05, 0, 0], head: [0.3, 0, 0] }, SURF = { hips: [0, -3.4, 0], legL: [0.75, 0.3, 0, 1.0, 0.25], legR: [-0.1, 0.3, 0, 0.85, 0.35], armL: [0.5, 1.15, 0, 0.5], armR: [-0.35, 1.0, 0, 0.45], spine: [0.4, 0.2, 0], head: [-0.2, -0.15, 0] }, CROUCH = { hips: [0, -5, 0], legL: [1.0, 0.12, 0, 1.6, 0.4], legR: [0.7, 0.12, 0, 1.5, 0.4], armL: [-1.1, 0.35, 0, 0.3], armR: [-1.1, 0.35, 0, 0.3], spine: [0.7, 0, 0], head: [-0.4, 0, 0] }, DIVE = { legR: [0.7, 0.16, 0, 1.5, -0.4], legL: [0.95, 0.2, 0, 1.2, 0], spine: [0.2, 0, 0], head: [0.25, 0, 0], armR: [2.7, 0.3, 0, 0.5], armL: [-0.7, 1, 0, 0.3] }, KNEE = { legR: [-0.32, 0.12, 0, 1.72, -0.5], legL: [1.5, 0.3, 0, 1.75, 0.16], spine: [0.78, 0.22, 0], head: [0.2, -0.1, 0], armR: [1.05, 0.12, 0, 0.12], armL: [-1.05, 0.62, 0, 0.25] }, STAND = { armL: [0.05, 0.1, 0, 0.2], armR: [0.02, 0.1, 0, 0.2] }
   /** We stand on the rim of the ship, on its right, and look ahead. */
-  function ride(s, dt, pose = SURF) { const g = fallen.group; g.visible = true; s.updateMatrixWorld(); g.position.set(6.4, 3, -1.5).applyQuaternion(s.quaternion).add(s.position); g.quaternion.copy(s.quaternion); fallen.body.rotation.set(0, 0, 0); island.fall(g.position); fallen.pose(pose, 10, dt); fallen.u.uFlat.value.copy(saucer.lit.value) }
+  function ride(s, dt, pose = SURF) { const g = fallen.group; g.visible = true; s.updateMatrixWorld(); g.position.set(6.4, 3, -1.5).applyQuaternion(s.quaternion).add(s.position); g.quaternion.copy(s.quaternion); fallen.body.rotation.set(0, 0, 0); island.fall(g.position, s); fallen.pose(pose, 10, dt); fallen.u.uFlat.value.copy(saucer.lit.value) }
   /** After the ship over the island; before the gate it stops and we jump off its rim. The camera stays behind us all the way: down, on the knee, up again, and forward into our own head, as at the end of the film. */
   function drop(dt) {
     const f = fall, T = f.t += dt, goal = island.home(sky.to), s = saucer.group, g = fallen.group, on = sky.ahead, side = sky.side, k = Math.min(1, T / (JUMP - 0.35)), e = 1 - (1 - k) ** 2.2, m = 1 - e, off = Math.max(0, T - JUMP)
@@ -271,7 +309,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       us.copy(f.off).lerp(F, 1 - (1 - q) ** 1.3); us.y = F.y + (f.off.y - F.y) * (1 - q ** 1.9) + 9 * q * (1 - q) ** 2; g.position.copy(us); g.quaternion.slerp(LEVEL.setFromAxisAngle(UP, sky.yaw), 1 - Math.exp(-6 * dt))
       fallen.body.rotation.set(hit ? 0 : -6.283 * smooth(q, 0.18, 0.66), 0, 0); fallen.pose(!hit ? q > 0.62 ? DIVE : SPREAD : up ? STAND : KNEE, !hit ? 11 : up ? 5 : 36, dt); if (hit) fallen.ground(1)
     }
-    if (T >= JUMP) island.fall(hit ? F : us)   // it is we who fall: the island has us where this body is
+    if (T >= JUMP) island.fall(hit ? F : us, s.visible ? s : null)   // it is we who fall: the island has us where this body is
     if (hit && !f.hit) { f.hit = true; f.shake = 1; dent.visible = true; dent.position.copy(F).y += 0.03; sfx('boom', 0.8); sfx('grass.step', 1); island.burst(F) }
     hitU.uT.value = T - HIT; f.shake = Math.max(0, (f.shake || 0) - dt * 1.6)
     // the camera
@@ -295,7 +333,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   dress()
   // everything is drawn once now, unseen and a little at a time, or each world would stop us for a moment when it comes
   renderer.shadowMap.enabled = true   // the island throws its own, see shine.js
-  await stage.warm(flight.scene, flight.camera, frame); await stage.warm(white.scene, white.camera, frame); await frame(); white.portrait(0); white.reset()
+  await stage.warm(flight.scene, flight.camera, frame); hatch.set(1, 0); await stage.warm(white.scene, white.camera, frame); hatch.set(0, 0); await frame(); white.portrait(0); white.reset()
   await stage.warm(paper.scene, paper.camera, frame); await manga.warm(frame); await stage.warm(cast, manga.camera, frame); fallen.group.visible = dent.visible = false
   return {
     get part() { return part }, manga, white, paper, flight, stage, end, home, mates, duel,
@@ -332,6 +370,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       if (!list.hidden || part === 'away') return   // the showcase covers it all
       if (!esc.hidden) { if (shownIn !== part) { if (WHERE[part]) go('pause'); else esc.hidden = true } if (part === 'flight' || part === 'paper') return }   // where we are alone all stands still
       dt = Math.min(dt, 0.05); t += dt; time += dt; swoop -= dt
+      if (homeward) goHome()
       if (part === 'flight') {
         const i = input(); flight.update(dt, i)
         say(t < 1.2 ? '' : t < 7.5 ? touch ? 'Drag to steer' : padded() ? 'Steer with a stick, A rolls' : 'Steer: mouse or W A S D. Shift: faster. Space: roll' : been && flight.s > 20 && flight.s < flight.LONG - 90 && t < 12 ? touch ? '' : padded() ? 'Y: skip' : 'Enter: skip' : '')
@@ -347,19 +386,31 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           draw(white.scene, white.camera, white.look)
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
-        white.update(dt, input()); tell(1, white.gone ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
-        pads.hidden = !touch || white.part !== 'walk'; fit('jump', 'hit')
-        duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on; cross.classList.toggle('on', white.crew.near)
-        say(duel.on ? duel.hint : white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
+        white.update(dt, exit ? walkOut(dt) : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
+        pads.hidden = !touch || white.part !== 'walk' || !!exit; fit('jump', 'hit')
+        duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on || !!exit; cross.classList.toggle('on', white.crew.near)
+        say(duel.on ? duel.hint : exit || white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
         if (white.open > 0) {   // in the page, eight times smaller than it is to who goes in: the paper tunnel
           step = through(white.book, paper.MOUTH, SMALL)
           if (white.gone && !came) { came = true; duel.stop(); paper.start(white.hero); portal(0); tone('page', 0.8); tone.loop('wind', 0.35) }
           paper.update(dt, NONE); step.pose(white.camera, paper.camera); draw(paper.scene, paper.camera, paper.look, true)
         }
+        if (exit && exit.open > 0.35) {   // the island, through its own gate
+          emerge(); exit.step.pose(white.camera, pose); pose.near = depth(white.camera, exit); stage.u.uWin.value = island.view(pose, dt); pose.near = 0
+          if (past(white.camera, exit, 0.06)) { part = 'out'; sfx.hush(false); root.classList.add('dark'); top.hidden = pads.hidden = cross.hidden = true; say(''); stage.u.uWin.value = stage.beyond.texture; island.show(pose, dt); return }
+        }
         if (came && past(white.camera, white.book, 0.012)) {
           step.pose(white.camera, pose); part = 'paper'; t = 0; pads.hidden = true
           paper.update(0, NONE); paper.take(pose, v.copy(white.vel).applyQuaternion(step.q).multiplyScalar(SMALL)); paper.update(1e-4, NONE); draw(paper.scene, paper.camera, paper.look)
         } else draw(white.scene, white.camera, white.look)
+        if (exit) stage.u.uWin.value = stage.beyond.texture
+      } else if (part === 'out') {   // on the island, on our own feet: the last steps, and the camera comes into our head
+        white.update(dt, walkOut(dt)); emerge(); exit.step.pose(white.camera, pose)
+        if (exit.stood) exit.rest = (exit.rest || 0) + dt
+        const goal = island.home(exit.to), k = smooth(exit.rest || 0, 0.15, 1.25); pose.position.lerp(goal.position, k); pose.quaternion.slerp(goal.quaternion, smooth(k, 0, 0.8)); pose.fov += (goal.fov - pose.fov) * k
+        if (goal.third) { const gone = smooth(exit.rest || 0, 0.15, 0.95); island.me(gone > 0); fallen.u.uGone.value = gone; fallen.group.visible = gone < 1 }
+        const gap = pose.position.distanceTo(goal.head); fallen.joints.head.scale.setScalar(Math.max(0.001, smooth(gap, 0.5, 1))); if (gap < 0.45) fallen.group.visible = false
+        island.show(pose, dt); if (k >= 1) end()
       } else if (part === 'paper') {
         const i = input(); paper.update(dt, i); say(''); tell(0, null, dt)
         if (paper.s > paper.LONG - 30) {

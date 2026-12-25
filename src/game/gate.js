@@ -1,14 +1,14 @@
-// The gate to the projects. What stands behind it is really there: the journey is made once we come near, for in the film it would cost frames, and then drawn from our own eye and shown in the frame, so that walking in is only walking.
+// The gate to the projects. What stands behind it is really there: the journey is made as soon as we have settled in, for in the film it would cost frames, and then drawn from our own eye and shown in the frame, so that walking in is only walking.
 import { inner } from './pace.js'
 import * as THREE from 'three'
 import { ID } from '../world/land.js'
 import { PLASMA } from './plasma.js'
 import { PORTAL } from '../world/spot.js'
 
-const NEAR = 40, LOOK = 24, RIM = 0.16
+const SETTLE = 1.5, LOOK = 24, RIM = 0.16
 const MID = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + PORTAL.h / 2, PORTAL.z + 0.5), WIDE = PORTAL.w - 2, HIGH = PORTAL.h - 2
-/** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in }. fetch(): makes the journey. go(from, v): we are through. */
-export function createGate({ world, player, fetch, go, say }) {
+/** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in }. fetch(): makes the journey. renew(): starts the page again where we stand; false: it just did. go(from, v): we are through. */
+export function createGate({ world, player, fetch, renew, go, say }) {
   const u = { uPic: { value: null }, uRes: { value: new THREE.Vector2() }, uReal: { value: 0 }, uT: { value: 0 }, uShape: { value: new THREE.Vector2(WIDE, HIGH) }, uRound: { value: 0 }, uShow: world.uniforms.uShow }
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -43,9 +43,15 @@ export function createGate({ world, player, fetch, go, say }) {
       vL = 0.75 + 0.35 * normal.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(at + q, 1.0); }`,
     fragmentShader: 'varying float vL; uniform float uShow; void main() { gl_FragColor = vec4(vec3(1.0, 0.5, 1.25) * vL * uShow, 1.0); }' }))
   sparks.position.copy(MID); sparks.frustumCulled = false; world.group.add(pool, sparks)
-  let journey = null, making = null, there = false, look = 0, real = 0, sweep = 0, before = null, time = 0
+  let journey = null, making = null, there = false, look = 0, real = 0, sweep = 0, before = null, time = 0, here = 0, failed = 0, outdated = false   // here: seconds we have been on the island; outdated: the site is there but our page cannot get this part of it any more, for a newer one took its place
   const pose = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 70 }, back = new THREE.Quaternion(), v = new THREE.Vector3(), old = new THREE.Vector3(), aim = new THREE.Vector3(), AROUND = new THREE.Quaternion(0, 1, 0, 0), at = new THREE.Vector3()
-  const make = () => making ??= fetch().then(j => { journey = j; u.uPic.value = j.beyond }).catch(e => { console.error(e); setTimeout(() => { making = null }, 4000) })
+  const make = () => making ??= fetch().then(j => { journey = j; outdated = false; u.uPic.value = j.beyond }).catch(async e => {
+    console.error(e); failed++
+    outdated = await window.fetch('/', { method: 'HEAD', cache: 'no-store' }).then(r => r.ok, () => false)
+    setTimeout(() => { making = null }, Math.min(30, 2 ** failed) * 1000)
+  })
+  /** We stand before it and there is nothing behind it. */
+  const wait = () => { if (!outdated || !renew()) say(failed ? 'The gate does not answer. It opens as soon as it does' : 'The gate is opening') }
   /** Our eye, as the journey counts: the opening at its origin, we go toward -z. */
   const from = () => { back.copy(pane.quaternion).invert(); pose.position.copy(player.eye).sub(pane.position).applyQuaternion(back); pose.quaternion.copy(back).multiply(player.turn); pose.fov = player.lens; return pose }
   const local = p => p.clone().sub(pane.position).applyQuaternion(back.copy(pane.quaternion).invert())
@@ -58,15 +64,15 @@ export function createGate({ world, player, fetch, go, say }) {
     /** The worlds behind it, made; nothing if they did not load. */
     async made() { await make(); return journey },
     /** Opens before us, wherever we are, and comes over us. */
-    async open() { if (sweep || player.away) return; sweep = 1e-4; await make(); if (!journey) { sweep = 0; say('The gate is asleep. Try again') } },
+    async open() { if (sweep || player.away) return; sweep = 1e-4; await make(); if (!journey) { sweep = 0; wait() } },
     /** After the player moved: the eye is where it will look from. */
     update(dt, renderer) {
       time += dt; u.uT.value = time % 1000
-      const { eye } = player; if (dt > 0) v.copy(eye).sub(old).divideScalar(dt).clampLength(0, 12); old.copy(eye)
+      const { eye } = player; if (!player.away) here += dt; if (dt > 0) v.copy(eye).sub(old).divideScalar(dt).clampLength(0, 12); old.copy(eye)
       if ((look -= dt) < 0) { look = 0.4; there = world.get(PORTAL.x + 2, PORTAL.y + 2, PORTAL.z) === ID.portalx }
       const far = eye.distanceTo(MID)
       pool.visible = there; sparks.visible = there && far < 60
-      if (there && far < NEAR && !player.away) make()
+      if (here > SETTLE && !player.away) make()
       let see = false
       if (sweep && journey) {
         sweep = Math.min(1, sweep + dt / 1.25); aim.set(0, 0, -1).applyQuaternion(player.turn)
@@ -77,7 +83,7 @@ export function createGate({ world, player, fetch, go, say }) {
       } else {
         const c = player.chase, who = player.third ? player.head : eye, side = c ? c.side : Math.sign(who.z - MID.z) || 1
         rest(); pane.position.setZ(MID.z + side * 0.03); if (side < 0) pane.quaternion.copy(AROUND)
-        aim.set(0, 0, -1).applyQuaternion(player.turn); see = there && !!journey && far < LOOK && at.copy(MID).sub(eye).dot(aim) > -3
+        aim.set(0, 0, -1).applyQuaternion(player.turn); see = there && !!journey && !player.away && far < LOOK && at.copy(MID).sub(eye).dot(aim) > -3
         real = Math.max(0, Math.min(1, real + (see ? dt : -dt) * 1.6))
         const gap = (who.z - MID.z) * side, inside = Math.abs(who.x - MID.x) < WIDE / 2 && Math.abs(who.y - MID.y) < HIGH / 2
         if (c) {   // faster and faster, and straight in
@@ -88,7 +94,7 @@ export function createGate({ world, player, fetch, go, say }) {
             if (!player.third || (eye.z - MID.z) * side < RIM) return enter()
             lead(who, who.clone().setZ(MID.z - side * 0.1)); Object.assign(player.chase, { side, end: side > 0 ? new THREE.Quaternion() : AROUND })
           }
-          if (!journey && gap < 0.6) say('The gate is waking up')
+          if (!journey && gap < 0.6) wait()
         }
         before = inside ? gap : null
       }

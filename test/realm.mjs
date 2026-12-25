@@ -235,11 +235,20 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   const at = landing(get, SECRETS[2]).at, [x, y, z] = at, old = b.me.pos.clone(), seen = () => { run(0.2); return b.told.has(`p${a.id}`) }
   const up = () => { a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['menu', 0]); realm.hear(a, ['gate']); realm.hear(a, ['menu', 2]); run(0.2); realm.hear(a, ['back', ...at]); realm.hear(a, ['ok', a.pin]); b.me.pos.set(x + 3, y, z) }
   up(); assert(!seen(), 'not before they are over the rim')
-  for (const no of [[x + 60, y + 20, z, 0], [x, y - 5, z, 0], [x, y + 90, z, 0], [NaN, y, z, 0], [x, y + 9, z]]) { realm.hear(a, ['fall', ...no]); assert.deepEqual(a.me.pos.toArray(), at) }
+  for (const no of [[x + 410, y + 20, z, 0], [x, y - 5, z, 0], [x, y + 190, z, 0], [NaN, y, z, 0], [x, y + 9, z]]) { realm.hear(a, ['fall', ...no]); assert.deepEqual(a.me.pos.toArray(), at) }
   for (const h of [24, 16, 8, 2]) { realm.hear(a, ['fall', x + h / 4, y + h, z, 1]); assert(seen()); assert.deepEqual(a.me.pos.toArray(), [x + h / 4, y + h, z]); const was = a.life.hp; a.life.hurt(9, 'fell'); assert(a.life.hp === was && a.spared && !a.awake); assert.deepEqual(realm.profile(a).pos, at, 'kept: where they will stand') }
-  realm.hear(a, ['menu', 0]); assert.deepEqual(a.me.pos.toArray(), at); assert(seen() && a.spared); run(5.2); assert(!a.spared && a.life.hp === 20, 'no fall, no harm')
+  // the ship is there for everybody on the island, however far, and gone when it has flown off
+  const ship = () => last(b, 'ship')?.slice(1), hull = [x + 290, y + 90, z, 0, 0.6, 0, 0.8]; b.me.pos.set(20, 60, 20); realm.hear(a, ['fall', x + 285, y + 93, z, 1, ...hull]); run(0.2); assert.deepEqual(ship(), [a.id, hull]); assert(b.told.has(`p${a.id}`), 'and who rides it'); assert(!last(a, 'ship'), 'their own page has its own')
+  for (const no of [[...hull.slice(0, 6), 'x'], hull.slice(1), [9999, 0, 0, 0, 0, 0, 1]]) { realm.hear(a, ['fall', x, y + 20, z, 1, ...hull]); run(0.2); realm.hear(a, ['fall', x, y + 20, z, 1, ...no]); run(0.2); assert.deepEqual(ship(), [a.id, 0]) }
+  realm.hear(a, ['fall', x, y + 20, z, 1, ...hull]); run(0.2); assert.deepEqual(ship(), [a.id, hull]); b.me.pos.set(x + 3, y, z)
+  realm.hear(a, ['menu', 0]); run(0.2); assert.deepEqual(ship(), [a.id, 0]); assert.deepEqual(a.me.pos.toArray(), at); assert(seen() && a.spared); run(5.2); assert(!a.spared && a.life.hp === 20, 'no fall, no harm')
   realm.hear(a, ['fall', x, y + 20, z, 0]); assert.deepEqual(a.me.pos.toArray(), at, 'nobody flies without a ship')
   up(); realm.hear(a, ['fall', x, y + 20, z, 0]); run(15); realm.hear(a, ['fall', x, y + 10, z, 0]); run(15); assert.equal(a.me.pos.y, y + 10, 'a slow machine'); run(6); assert.deepEqual(a.me.pos.toArray(), at, 'nobody hangs in the air'); realm.hear(a, ['menu', 0]); b.me.pos.copy(old)
+}
+// on foot out of the gate: anywhere firm right before it, not farther
+{
+  const go = to => { a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); realm.hear(a, ['menu', 2]); realm.hear(a, ['back', ...to]); realm.hear(a, ['ok', a.pin]); const at = a.me.pos.toArray(); realm.hear(a, ['menu', 0]); return at }
+  const out = [PORTAL.x + 3.5, PORTAL.y + 1, PORTAL.z + 4]; assert.deepEqual(go(out), out); const far = [PORTAL.x + 3.5, PORTAL.y + 1, PORTAL.z + 14]; assert.notDeepEqual(go(far), far)
 }
 // whoever leaves us in another world is still there when they come again: one body, and never on the island at the same time
 {

@@ -12,6 +12,7 @@ import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../
 import { createRelics } from './relics.js'
 import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
+import { createShips } from './ships.js'
 import { createOnline } from './online.js'
 import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
@@ -86,6 +87,7 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- the line to the world
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
+  const ships = createShips(world)   // of the others, on their way home
   const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM || player.seen, state(where, why) {
     if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
     if (where === 'lost') setTimeout(() => { if (link.where === 'lost') say('The line is broken. Trying again') }, 2500)   // mostly it is back before anybody notices
@@ -101,7 +103,7 @@ export function createPlayer(world, canvas, camera, from) {
   addEventListener('pagehide', () => link.save())
   const HEAR = {
     hello(h) {
-      crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
+      crowd.clear(); ships.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
       gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
       Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
       if (life.dead) back2life()
@@ -138,6 +140,7 @@ export function createPlayer(world, canvas, camera, from) {
     news: text => player.away?.news?.(text),
     near: people => game.talk.near(people),
     rtc: (id, text) => game.talk.hear(id, text),
+    ship: (id, row) => ships.now(id, row),
     wave: id => crowd.wave(id),
     you: adopt,
     say: text => say(text),
@@ -555,13 +558,24 @@ export function createPlayer(world, canvas, camera, from) {
   const online = game.online = createOnline(game, () => player.away)
   game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
   game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }
+  /** The journey as a file, long before anybody comes to the gate: a newer version of the site may take it away from under us at any time. */
+  const code = () => import('../journey/journey.js')
+  let renewing = false
+  /** Starts the page again, right where we stand and without the film, see main.js. Not twice in a minute: then it is not the page. */
+  function renew() {
+    if (renewing) return true
+    try { if (Date.now() - (+sessionStorage.renewed || 0) < 60000) return false; sessionStorage.renewed = Date.now(); sessionStorage.again = withSound ? 'sound' : 'mute' } catch { return false }
+    renewing = true; still(); link.save(); say('The gate is opening'); setTimeout(() => location.reload(), 400)
+    return true
+  }
   /** The gate takes us: seen from behind first, then the journey has the picture until it brings us back. */
   const gate = createGate({
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
-      const { createJourney } = await import('../journey/journey.js')
+      const { createJourney } = await code()
       return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
+    renew,
     go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
@@ -607,7 +621,7 @@ export function createPlayer(world, canvas, camera, from) {
   document.addEventListener('fullscreenchange', () => { if (/^(pause|options|video)$/.test(screens.kind)) go(screens.kind) })
   addEventListener('blur', () => { still(); online.show(false) })
   addEventListener('keyup', e => { if (e.code === 'Tab') online.show(false) })
-  addEventListener('beforeunload', e => { if (held) e.preventDefault() })   // Ctrl to run and W to walk is also how a browser closes a tab
+  addEventListener('beforeunload', e => { if (held && !renewing) e.preventDefault() })   // Ctrl to run and W to walk is also how a browser closes a tab
 
   addEventListener('keydown', e => {
     wake()
@@ -893,13 +907,30 @@ export function createPlayer(world, canvas, camera, from) {
     to.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - to.height, to.width, to.height, 0, 0, to.width, to.height)
   }
 
+  /** One of the places of the story, another one each time, and where one can stand beside it. */
+  function pick() {
+    const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
+    while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
+    return stop
+  }
+  /** The way out of another world on foot: through the gate, and a few steps on. If its two sides are built up, the opening is beside a place of the story. Returns { at: the middle of its sill, way, far: how many steps, stop: { at, yaw } }. */
+  function doorway() {
+    const X = PORTAL.x + PORTAL.w / 2, Y = PORTAL.y + 1, Z = PORTAL.z + 0.5, free = (x, y, z) => !blocked(world, { x, y, z }, 0.3, 1.8)
+    for (const side of [1, -1]) for (const far of [4.5, 5.5, 3.5, 2.5]) for (const x of [X + 0.5, X - 0.5]) for (const y of [Y, Y - 1, Y + 1]) {
+      const z = Z + side * far; if (!free(x, y, z) || !blocked(world, { x, y: y - 0.2, z }, 0.3, 0.2) || HEAT[cellOf(world, { x, y: y + 0.1, z })] >= 0) continue
+      let open = true; for (let d = 0.5; d < far && open; d += 0.5) open = free(X + (x - X) * d / far, Math.max(Y, y), Z + side * d)
+      if (open) return { at: new THREE.Vector3(X, Y, Z + side * 0.2), way: new THREE.Vector3(0, 0, side), far: far - 0.2, stop: { at: [x, y, z], yaw: side > 0 ? Math.PI : 0 } }
+    }
+    const stop = pick() || { at: pos.toArray(), yaw }, way = new THREE.Vector3(-Math.sin(stop.yaw), 0, -Math.cos(stop.yaw))
+    return { at: new THREE.Vector3(...stop.at).addScaledVector(way, -3.4), way, far: 3.4, stop }
+  }
   const player = {
     portrait, say,
-    eye, turn, game, gate, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
+    eye, turn, game, gate, code, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
     /** Where our own eye will be when we stand at `at`, whoever watches. */
     own(out, at) { const e = eye.clone(), q = turn.clone(), h = head.clone(); head.copy(at).y += EYE.stand; headTurn.setFromEuler(euler.set(pitch, yaw, 0)); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head.clone(); out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); head.copy(h); return out },
     /** On the ship and down from it: this is where we are, for everybody. */
-    fall(at) { falling = true; pos.copy(at); v.set(0, 0, 0); high = pos.y; if (clock - toldAt > 0.08 || clock < toldAt) { toldAt = clock; link.send(['fall', ...pos.toArray().map(k => Math.round(k * 1000) / 1000), Math.round(yaw * 1000) / 1000]) } },
+    fall(at, ship) { falling = true; pos.copy(at); v.set(0, 0, 0); high = pos.y; if (clock - toldAt > 0.08 || clock < toldAt) { toldAt = clock; link.send(['fall', ...pos.toArray().map(k => Math.round(k * 1000) / 1000), Math.round(yaw * 1000) / 1000, ...ship ? [...ship.position.toArray(), ...ship.quaternion.toArray()].map(k => Math.round(k * 1000) / 1000) : []]) } },
     /** The world we are in instead of the island, as it was kept: [place, [x, y, z, turn]], or null. */
     get trip() { return trip },
     /** We go on there. Without a journey (it did not load) we come back to the gate. */
@@ -907,9 +938,8 @@ export function createPlayer(world, canvas, camera, from) {
     shown: false,   // the island draws us although the journey has the camera
     chase: null,   // { position, quaternion }: we went through the gate and the camera follows on its own, see gate.js
     /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
-    comeBack() { returning = true; if (view === 2) view = 1; 
-      const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
-      while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
+    doorway,
+    comeBack(stop = pick()) { returning = true; if (view === 2) view = 1
       if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
       away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
     /** Where the world has us, and which way we look there: { at, look }, or null while it has not said so. The film ends there, see intro.js. */
@@ -918,7 +948,7 @@ export function createPlayer(world, canvas, camera, from) {
     away: FILM,   // where we are instead: still in the film, or on the journey through the gate
     live,
     /** One frame of the film. from: where it looks from, in blocks, if it sees the world: then draw() between begin and end of the bodies. */
-    wait(dt, from) { clock += dt; report(dt); crowd.update(dt); if (from) eye.copy(from); sky.update(dt, eye); sky.next = Infinity },
+    wait(dt, from) { clock += dt; report(dt); crowd.update(dt); ships.update(dt, clock); if (from) eye.copy(from); sky.update(dt, eye); sky.next = Infinity },
     draw(dt) { mobs.draw(clock); drops.draw(clock); crowd.draw(clock); relics(clock, dt) },
     /** The film is over: from here on it is us. at: { eye, yaw, pitch }, exactly where it ended. */
     arrive(at, sound) {
@@ -967,7 +997,7 @@ export function createPlayer(world, canvas, camera, from) {
         nearby(dt)
       } else { sfx.loop('stream', 0); sfx.loop('portal', 0) }
       sfx.loop('rain', flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
-      crowd.update(flow)
+      crowd.update(flow); ships.update(flow, clock)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)
       if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it
       if (life.dead || screens.kind || asleep || free) { target = prey = null; mining = false; stage = -1 } else { find(); hands(dt); feel(dt) }

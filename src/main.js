@@ -5,7 +5,8 @@ import { feel } from './tilt.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
-let opened
+let opened, again = null   // again: 'sound' or 'mute', when the page started itself anew in the middle of the game (see play.js): no film then
+try { again = sessionStorage.again || null; sessionStorage.removeItem('again') } catch {}   // no storage: never
 
 /** Phones play in full screen, and that needs a finger: call it in a tap. */
 const phone = matchMedia('(pointer: coarse)').matches
@@ -136,6 +137,7 @@ async function start() {
     $('gate').inert = true
     film.play(asked)
   }
+  if (again && !opened) { asked = again === 'sound'; openSite() }
   if (asked !== undefined && !opened) begin()
 }
 

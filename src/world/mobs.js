@@ -105,7 +105,7 @@ export function createMobs(game) {
     for (let i = 0; i < 5; i++) world.burst(c.x + rnd(-1.5, 1.5) - 0.5, c.y + rnd(-1, 1), c.z + rnd(-1.5, 1.5) - 0.5, ID.stone, 14, () => { const g = rnd(0.5, 1); return [g, g, g] })
     for (const p of game.players) {
       const far = c.distanceTo(b.copy(p.me.pos).setY(p.me.pos.y + 0.9))
-      if (far < wide) p.struck(Math.round((1 - far / wide) * 28 * (sees(world, c, b) ? 1 : 0.35)), who, c, 1.6)
+      if (far < wide) p.struck(Math.round((1 - far / wide) * 28 * (sees(world, c, b) ? 1 : 0.35)), who, c, 1.6, null, null, 'blown up')
     }
     for (const o of list) if (!o.dying && o.pos.distanceTo(c) < wide - 1) mobs.hurt(o, 14 * (1 - o.pos.distanceTo(c) / wide), b.copy(o.pos).sub(c).normalize(), 1.2)
   }

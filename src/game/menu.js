@@ -6,7 +6,7 @@ import { S, reset, set } from './settings.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options' }
+export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Turn the phone', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
@@ -48,16 +48,27 @@ export function createMenu(go, game, touch, trip) {
   const time = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(n => String(n).padStart(2, '0')).join(':')
   const shared = () => game.link.where === 'shared', left = () => { const m = Math.max(0, Math.ceil((game.resetAt - performance.now()) / 60e3)); return `${Math.floor(m / 60)}h ${m % 60}m` }
   const book = createBook(go, game, touch)
+  const field = (name, more) => Object.assign(make('input'), { placeholder: name, ariaLabel: name, required: true, ...more }), NAME = { maxLength: 16, pattern: '[A-Za-z0-9_ ]{2,16}', title: 'Two to sixteen letters or numbers' }
+  /** Before the first step into a world: who are we? Closing it keeps the name we were given. */
+  const christen = () => {
+    const note = make('p', 'wide note'), text = field('Your name', { ...NAME, value: game.typed || '', autocomplete: 'nickname', autocapitalize: 'words', spellcheck: false, enterKeyHint: 'go' }), form = make('form', 'write wide', text)
+    note.role = 'status'
+    game.unnamed = why => { note.textContent = why; text.select() }
+    form.onsubmit = e => { e.preventDefault(); note.textContent = 'One moment...'; game.link.name(game.typed = text.value.trim()) }
+    if (!touch) setTimeout(() => text.focus(), 20)
+    return [make('p', 'wide', 'This is how others see you.'), form, button('Join World', () => form.requestSubmit(), true), button(`Play as ${game.name}`, () => go(), true), note]
+  }
   /** Who we are: with an ID and a password or with Google our things are ours on every device. */
   const account = () => {
-    const { me } = game.link, { as, google, linked } = me, note = make('p', 'wide note'), field = (name, more) => Object.assign(make('input'), { placeholder: name, ariaLabel: name, required: true, ...more })
+    const { me } = game.link, { as, google, linked } = me, note = make('p', 'wide note')
     note.role = 'status'
     if (!shared()) return [make('p', 'wide', 'The shared world is asleep. You can log in when it is awake.')]
     const ask = (...what) => { note.textContent = 'One moment...'; game.link.send(['account', ...what]) }
     game.refused = text => { note.textContent = text }
     if (as) {
-      const text = field('Your name', { value: game.name, maxLength: 16, pattern: '[A-Za-z0-9_ ]{2,16}', title: 'Two to sixteen letters or numbers' }), form = make('form', 'write wide', text)
-      form.onsubmit = e => { e.preventDefault(); game.link.name(text.value.trim()); go('pause') }
+      const text = field('Your name', { value: game.name, ...NAME }), form = make('form', 'write wide', text)
+      form.onsubmit = e => { e.preventDefault(); note.textContent = 'One moment...'; game.link.name(text.value.trim()) }
+      game.unnamed = why => { note.textContent = why }
       return [make('p', 'wide', as === 'google' ? 'Logged in with Google' : `Logged in as ${as}${linked ? '. Google is connected' : ''}`), form, ...(google && !linked ? [withGoogle('Connect Google', me, note, word => ask('link', word), () => game.sfx('click', 0.6))] : []), button('Save Name', () => form.requestSubmit()), button('Log Out', () => { go(); game.link.send(['account', 'out']) }), note]
     }
     const id = field('ID', { maxLength: 16, minLength: 3, pattern: '[A-Za-z0-9_ ]{3,16}', title: 'Letters, numbers or _', autocomplete: 'username', autocapitalize: 'none', spellcheck: false }), pass = field('Password', { type: 'password', maxLength: 128, autocomplete: 'current-password' }), form = make('form', 'write wide', id, pass)
@@ -83,6 +94,7 @@ export function createMenu(go, game, touch, trip) {
       quit(),
     ]],
     account: ['Account', account],
+    name: ['Enter Your Name', christen],
     online: ['Players', () => [make('p', 'wide', game.online.count()), Object.assign(game.online.list(), { className: 'folk wide' })]],
     options: ['Options', () => trip ? [button('Sounds...', () => go('sounds')), button('Controls...', () => go('controls')), ...full()] : [
       slider('fov', v => `FOV: ${v === 70 ? 'Normal' : v === 110 ? 'Quake Pro' : v}`, 30, 110), shared() ? Object.assign(button('Difficulty: Normal', () => {}), { disabled: true, title: 'The shared world has one for everybody' }) : cycle('difficulty', 'Difficulty', [[0, 'Peaceful'], [1, 'Easy'], [2, 'Normal'], [3, 'Hard']]),

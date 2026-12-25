@@ -6,6 +6,7 @@ import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
 import { icon } from './icons.js'
+import { createArrange, rotate } from './arrange.js'
 import { REACH as THUMB, RUN, createStick } from './stick.js'
 import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
 import { createRelics } from './relics.js'
@@ -566,13 +567,15 @@ export function createPlayer(world, canvas, camera, from) {
   const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
   /** The line for commands. */
   const command = start => { if (!playing()) return; still(); chat.show(start); if (held) document.exitPointerLock() }
+  const arrange = touch ? createArrange($('hud'), sfx) : null
+  game.arrange = () => { still(); arrange.start() }
   game.command = command; game.float = float
   const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
   const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; stick.id = null; ring?.up(); release() }
   const openBag = () => { act('bag'); bag.open('bag'); show('bag') }
   function show(kind, data) { still(); screens.open(kind, data); if (held) document.exitPointerLock() }
   function die(cause) {
-    land(); chat.hide()
+    land(); chat.hide(); arrange?.stop()
     life.dead = cause; life.hp = 0
     shut = true; screens.close(true); shut = false
     still()
@@ -588,7 +591,7 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- the mouse: free, it clicks the links on the map; any other click takes hold of it to look around
   const pointed = e => cursor.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).normalize().applyQuaternion(turn)
   const visit = (d, at = eye) => { const to = world.link(at, d); if (to) open(to, '_blank', 'noopener'); return !!to }
-  const playing = () => !life.dead && !screens.kind && !player.away && !chat.open
+  const playing = () => !life.dead && !screens.kind && !player.away && !chat.open && !arrange?.open
   document.addEventListener('pointerlockchange', () => { const had = held
     held = document.pointerLockElement === canvas
     if (held) { until = 0; wanted = false; if (chat.open) document.exitPointerLock(); return }
@@ -645,7 +648,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Turns our look: to the left and up, in radians. */
   const face = (left, up) => { if (life.dead || asleep) return; const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
   const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100); face(-x * k, (S.invert ? y : -y) * k) }
-  tilts((yaw, pitch) => { if (touch && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
+  tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
   addEventListener('mousemove', e => {
     if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
     else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
@@ -712,14 +715,14 @@ export function createPlayer(world, canvas, camera, from) {
     const b = $(id)
     let x = 0, y = 0, on = null
     b.prepend(icon(id))
-    b.onpointerdown = e => { if (on !== null || !playing()) return; wake(); on = e.pointerId; x = e.clientX; y = e.clientY; b.setPointerCapture(on); b.classList.add('down'); down() }
+    b.onpointerdown = e => { if (on !== null || !playing()) return; wake(); on = e.pointerId; x = e.clientX; y = e.clientY; b.setPointerCapture(on); b.classList.add('down'); down(e.timeStamp) }
     b.onpointermove = e => { if (e.pointerId !== on) return; steer(e.clientX - x, e.clientY - y, 0.006); x = e.clientX; y = e.clientY }
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId !== on) return; on = null; b.classList.remove('down'); up() }
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId !== on) return; on = null; b.classList.remove('down'); up(e.timeStamp) }
   }
-  const hovers = () => flying || !!free   // there Sneak goes down as long as it is held; on the ground it is on or off
-  let low = false
+  const hovers = () => flying || !!free
+  let was = false, pressed = 0
   thumb('jump', () => { hop(); keys.jump = true }, () => { keys.jump = false })
-  thumb('sneak', () => { low = keys.sneak; keys.sneak = hovers() || !low }, () => { if (hovers()) keys.sneak = false })
+  thumb('sneak', t => { was = keys.sneak; pressed = t; keys.sneak = true }, t => { keys.sneak = !!keys.sneak && !hovers() && !was && t - pressed < 250 })   // a tap: on or off; held: as long as it is
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
   const words = { mine: '', use: '' }, OPEN = [[/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
@@ -733,10 +736,12 @@ export function createPlayer(world, canvas, camera, from) {
     for (const k in now) if (words[k] !== now[k]) $(k).lastElementChild.textContent = words[k] = now[k]
   }
   $('map').onclick = e => { if (playing()) go(e.target.id === 'folks' ? 'online' : 'chart') }
-  for (const id of ['open', 'view', 'pause']) $(id).append(icon(id))
+  for (const id of ['open', 'view', 'pause', 'write', 'turn']) $(id).append(icon(id))
   $('guest').onclick = () => { if (playing()) go('account') }
   $('open').onclick = () => { if (playing()) openBag() }
   $('view').onclick = look3
+  $('write').onclick = () => command('')
+  $('turn').onclick = async () => { if (!await rotate()) say('Turn the phone itself: this browser does not do it') }
   $('pause').onclick = pause
 
   watch(key => {
@@ -915,7 +920,7 @@ export function createPlayer(world, canvas, camera, from) {
     get zoom() { return zoom * S.fov / 70 },
     /** Lives dt seconds. Afterwards eye and turn say where we look from, in blocks. */
     update(dt) {
-      const real = Math.min(dt, 0.1), stop = screens.kind in BACK   // a menu stops the world
+      const real = Math.min(dt, 0.1), stop = screens.kind in BACK || !!arrange?.open   // a menu stops the world
       dt = stop ? 0 : Math.min(dt, 0.1)
       clock += dt
       game.awake = !stop && (ours() || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us

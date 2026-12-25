@@ -22,7 +22,7 @@ async function come(name, word = null) {
   is.word = is.news.find(n => n[0] === 'key')?.[1]
   return is
 }
-const a = await come('Ada'), b = await come('Bo')
+const a = await come('Ada'); let b = await come('Bo')
 
 // only the owner's account opens it, and only the owner has that ID
 assert.equal((await ask('look')).code, 401); assert.equal((await enter('aayush', 'wrong one')).code, 401); assert.equal((await ask('look', {}, a.word)).code, 401, 'a guest does not get in')
@@ -41,6 +41,14 @@ d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find
 a.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(a.lines().some(l => /time is noon/.test(l)))
 b.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(b.lines().some(l => /Only operators/.test(l)))
 a.ws.close(); await wait(150); const a2 = await come('Ada', a.word); assert(a2.news.findLast(n => n[0] === 'commands')[1].some(c => c[0] === 'ban'), 'still an operator')
+{   // the game mode outlives a cut line and a second window, but not the role: b plays as the admin page says
+  const mode = async n => (await ask('look')).here.find(p => p.name === n)?.creative, role = op => ask('role', { key: bo, op, banned: false })
+  await role(true); b.ws.send(JSON.stringify(['cmd', '/gamemode creative', 1])); await wait(300); assert(await mode('Bo'))
+  b.ws.terminate(); await wait(150); let c = await come('Bo', b.word); assert(await mode('Bo'), 'after a cut line')
+  const d = await come('Bo', b.word); await wait(100); assert.equal(c.code, 4009); assert(await mode('Bo'), 'in a second window')
+  d.ws.close(); await wait(150); await role(false); c = await come('Bo', b.word); assert.equal(await mode('Bo'), false, 'lost the role while away')
+  c.ws.close(); await wait(150); b = await come('Bo', b.word)
+}
 assert.equal((await ask('role', { key: 'x', op: true, banned: false })).code, 500); assert.equal((await ask('role', { key: ada, op: 'yes', banned: false })).code, 500)
 
 // out, back in, out for good, and let in again

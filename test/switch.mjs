@@ -1,5 +1,6 @@
 // Two machines, one world: the spare one steps in when the main one goes, and gives it back. Needs REDIS_URL.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { WebSocket } from 'ws'
@@ -18,11 +19,13 @@ const come = ({ port }, word = null) => new Promise(done => {
   ws.on('message', d => { for (const e of JSON.parse(d)) { is.all.push(e); if (e[0] === 'key') is.word = e[1]; if (e[0] === 'back') ws.send(JSON.stringify(['ok', e[4]])); if (e[0] === 'hello') { is.hello = e[1]; done(is) } } })
   ws.on('close', code => { is.code = code; done(is) }); ws.on('error', () => {})
 })
+const creative = is => is.all.findLast(e => e[0] === 'you' && e[1].life)?.[1].life[7]
 const until = async (f, ms = 12000) => { const t = Date.now(); while (!f()) { assert(Date.now() - t < ms, `waited too long: ${f}`); await wait(50) } return Date.now() - t }
 
 let main = await start(false); const spare = await start(true)
 await until(() => main.world.runs)
-const a = await come(main); assert(a.hello, 'the main machine lets us in')
+let a = await come(main); assert(a.hello, 'the main machine lets us in')
+a.ws.close(); await wait(200); await store.mark(createHash('sha256').update(a.word).digest('hex'), { op: true }); a = await come(main, a.word); a.ws.send(JSON.stringify(['cmd', '/gamemode creative', 1]))   // an operator, in creative mode
 assert.equal((await come(spare)).code, 4012, 'the spare one does not, while the main one runs')
 a.ws.send(JSON.stringify(['name', 'Harsh'])); await wait(300)
 await main.world.save()
@@ -30,13 +33,13 @@ await main.world.save()
 // the main one dies without a word: no farewell, no release
 main.http.close(); main.http.closeAllConnections(); a.ws.terminate(); clearIntervals(main)
 let b, t = Date.now(); do { b = await come(spare, a.word); if (!b.hello) await wait(300) } while (!b.hello && Date.now() - t < 15000)
-assert(b.hello, 'the spare one steps in'); assert.equal(b.word, a.word, 'and knows us'); console.log(`spare took over after ${((Date.now() - t) / 1000).toFixed(1)} s`)
+assert(b.hello, 'the spare one steps in'); assert.equal(b.word, a.word, 'and knows us'); await until(() => creative(b)); console.log(`spare took over after ${((Date.now() - t) / 1000).toFixed(1)} s`)
 
 // it comes back: the spare one writes everything down, sends us off, and refuses from then on
 main = await start(false); console.log(`main had it back after ${(await until(() => main.world.runs) / 1000).toFixed(1)} s`)
 await until(() => b.code); assert.equal(b.code, 1012); assert(!spare.world.runs)
 assert.equal((await come(spare, a.word)).code, 4012)
-const c = await come(main, a.word); assert(c.hello); assert.equal(c.word, a.word); assert.equal(c.hello.name, b.hello.name, 'still the same person')
+const c = await come(main, a.word); assert(c.hello); assert.equal(c.word, a.word); assert.equal(c.hello.name, b.hello.name, 'still the same person'); await until(() => creative(c))
 
 // ---- the page's side: src/game/net.js with these two machines as its homes
 const { readFileSync } = await import('node:fs'), store_ = new Map(), heard = [], states = []

@@ -485,7 +485,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     if (t > 2 && !b.in) {
       b.up = true; const r = t - 2; hero.v.set(0, 0, 0); hero.floor = false; hero.turn += real * 3.2 * r; hero.pos.x = ease(hero.pos.x, b.at.x, 6, real); hero.pos.z = ease(hero.pos.z, b.at.z, 6, real); hero.pos.y = 5.6 * r * r + 0.7 * r * smooth(r, 0, 0.6)
       if (random() < 0.4) splash(V.copy(hero.pos).setY(hero.pos.y + random()), 1, 1.2, 0.06)
-      if (hero.pos.y > high - 1.2) { b.in = true; hero.pos.y = 16; tone('aboard', 0.7); shake = 0.1 }
+      if (hero.pos.y > high - 1.2) { b.in = true; hero.pos.y = 16; tone('taken', 0.7); shake = 0.1 }
     }
     if (z && !b.off) { b.off = true; tone('zoom', 0.7); tone.loop('hum', 0.7); shake = 0.3; splash(V.copy(g.position), 40, 12, 0.3) }
     b.rush = z > 0.05; b.spin = b.turn + z * 5 - view.yaw

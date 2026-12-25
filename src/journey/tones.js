@@ -1,9 +1,9 @@
-// The sounds of the drawn world: soft blows, paper, and the bells of the ship. All are cut into one file by tools/tones.py, see SOUNDS.md. The slide and the white floor sound like the block world, see journey.js.
+// The sounds of the drawn world: soft blows, paper, and the engines of the ship. All are cut into one file by tools/tones.py, see SOUNDS.md. The slide and the white floor sound like the block world, see journey.js.
 import CLIPS from './tones.json'
 import FILE from './tones.mp3?url'
 
 const { abs, floor, max, random } = Math, MARK = 0.05   // where the click at the start of the file belongs
-const TUNED = /^(page|leave|call|beam|aboard|zoom|shatter|slam)$/   // bells: always at their own pitch, or they no longer fit each other
+const SHIP = /^(call|beam|taken|crack|zoom|shatter)$/   // always at the same pace: they follow each other closely
 
 /** sfx: sound.js, which owns the speaker. Returns tone(name, volume), tone.loop(name, volume) and tone.load(). */
 export function createTones(sfx) {
@@ -21,7 +21,7 @@ export function createTones(sfx) {
     let i = floor(random() * takes.length)
     if (i === last[name]) i = (i + 1) % takes.length   // never the same one twice
     last[name] = i
-    s.buffer = ready[0]; if (!TUNED.test(name)) s.playbackRate.value = 0.95 + random() * 0.1
+    s.buffer = ready[0]; if (!SHIP.test(name)) s.playbackRate.value = 0.95 + random() * 0.1
     g.gain.value = volume; s.connect(g).connect(out); s.start(0, takes[i][0] + ready[1], takes[i][1])
   }
   const tone = (name, volume = 1) => {

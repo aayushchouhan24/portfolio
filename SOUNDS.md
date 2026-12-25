@@ -36,9 +36,9 @@ From BigSoundBank by Joseph Sardin (https://bigsoundbank.com/licenses.html), `ht
 
 ## The drawn world behind the gate
 
-The world of the stick fighters and the ship that takes us home have a set of their own, whatever the switch says. `python tools/tones.py <folder>` cuts it into `src/journey/tones.mp3` and writes `src/journey/tones.json`; both belong to the site and are built with it. The bells and the sleigh bells are made in that script. The recordings are CC0 (public domain) and come from two npm packages (`npm pack <name>`):
+The world of the stick fighters and the ship that takes us home have a set of their own, whatever the switch says. `python tools/tones.py <folder>` cuts it into `src/journey/tones.mp3` and writes `src/journey/tones.json`; both belong to the site and are built with it. The recordings are CC0 (public domain) and come from two npm packages (`npm pack <name>`):
 
 | folder | package | what we take |
 |---|---|---|
 | kit | `@fastmotion/sfx@0.7.0`, folder `package` (SFX Kit by Wyzowl, CC0) | whooshes, pops, deep booms, paper |
-| kenney | `game-sound-effects@0.2.5`, folder `package/public/sounds` (only the packs of https://kenney.nl, CC0) | blows, steps, cloth, glass |
+| kenney | `game-sound-effects@0.2.5`, folder `package/public/sounds` (only the packs of https://kenney.nl, CC0) | blows, steps, cloth, glass, engines, explosions |

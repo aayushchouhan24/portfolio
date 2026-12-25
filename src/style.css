@@ -335,3 +335,6 @@ body:not(.touch) .finger{display:none}
 #map{pointer-events:auto;cursor:pointer}
 #hud .atlas footer button{min-height:40px;padding:0 22px;border:0;font:16px/1 var(--pixel);color:#1a0d30;background:#ffd97a;cursor:pointer}
 /* the gate closes around us */
+/* asked for a name on a phone: in the upper half, clear of the keyboard */
+@container (max-height:560px){.touch #screen:has([data-kind=name]){align-content:start}}
+@container (orientation:portrait){.touch #screen:has([data-kind=name]){align-content:start;padding-top:10cqh}}

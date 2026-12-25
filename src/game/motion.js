@@ -1,6 +1,9 @@
 // Moving pictures for the 3D worlds: video loops, and animated images, which no canvas plays by itself.
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
+/** The address of a picture just as it was uploaded. Without this ImageKit sends whatever does not come from an <img> as GIF or JPEG: several times larger, and worse to look at. */
+export const whole = file => /^https:\/\/ik\.imagekit\.io\/[^?]+\.webp$/.test(file) ? `${file}?tr=orig-true` : file
+
 /**
  * Plays a file. show(image, width, height, first) is called with every new picture. Returns what stops it.
  * A browser that cannot take an animated image apart (no ImageDecoder) shows nothing: keep the still picture until the first call.
@@ -17,7 +20,7 @@ export function play(file, show) {
   const stop = new AbortController()
   ;(async () => {
     if (!('ImageDecoder' in window)) return
-    const r = await fetch(file, { signal: stop.signal })
+    const r = await fetch(whole(file), { signal: stop.signal })
     if (!r.ok) return
     const decoder = new ImageDecoder({ data: r.body, type: r.headers.get('content-type').split(';')[0] })
     await decoder.tracks.ready

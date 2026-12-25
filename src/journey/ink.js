@@ -1,7 +1,7 @@
 // What the manga world is drawn with: ink that stage.js turns into dots and lines (alpha 0), and pictures that may come out in colour (alpha 1).
 import * as THREE from 'three'
 import { AAYUSH } from '../world/looks.js'
-import { play } from '../game/motion.js'
+import { play, whole } from '../game/motion.js'
 
 const VERTEX = more => /* glsl */ `
   varying vec2 vUv; varying vec3 vN, vAt; varying float vTone; ${more.head || ''}
@@ -47,7 +47,7 @@ export function hang(material, file) {
     const v = Object.assign(document.createElement('video'), { crossOrigin: 'anonymous', muted: true, loop: true, playsInline: true, src: file })
     v.onloadeddata = () => { put(new THREE.VideoTexture(v), v.videoWidth, v.videoHeight); v.play().catch(() => {}) }
     off = () => { v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load() }
-  } else fetch(file).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null }; put(t, b.width, b.height) }).catch(() => {})   // read off the main thread: a large photo would cost us a frame
+  } else fetch(whole(file)).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null }; put(t, b.width, b.height) }).catch(() => {})   // read off the main thread: a large photo would cost us a frame
   return () => { gone = true; off(); u.uHas.value = 0; u.uMap.value?.dispose(); u.uMap.value = null }
 }
 /** Lets a moving picture run in a frame that already hangs. Returns what stops it and brings the still one back. */

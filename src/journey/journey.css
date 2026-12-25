@@ -1,5 +1,6 @@
 /* what lies over the picture on the way through the gate, and in the manga world */
-.trip #hud{visibility:hidden}
+#hud{transition:opacity .45s}
+.trip #hud{visibility:hidden;opacity:0;transition:opacity .45s,visibility 0s .45s}
 .trip #gl{touch-action:none}   /* or the browser takes the finger away from the stick after a few pixels, to scroll */
 .trip #chat ol{visibility:visible}/* who comes, goes and dies is told in every world */
 .touch.trip #chat{top:calc(max(14px,env(safe-area-inset-top)) + 60px)}

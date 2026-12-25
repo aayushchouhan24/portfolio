@@ -262,6 +262,7 @@ export function createMobs(game) {
     m.walk += (kind.swims ? 9 : going * (m.tall < 1 ? 4.5 : 2.66)) * dt
     m.stride += ((m.ground ? Math.min(1, going / 4.4) : 0.1) - m.stride) * Math.min(1, dt * 10)
     // it looks at us when we are near
+    if (kind.works && m.at != null && m.eyes) { m.look[0] += -m.look[0] * dt * 8; m.look[1] += (Math.max(-0.9, Math.min(0.9, -Math.atan2(m.eyes[1] - pos.y - 1, Math.hypot(m.eyes[0] - pos.x, m.eyes[2] - pos.z)))) - m.look[1]) * dt * 8; return }   // his eyes are on his work
     const seen = far < (m.home ? 16 : 8) && (m.angry || m.home || Math.sin(m.walk + m.yaw * 9) > -0.4), n = seen ? Math.atan2(-(p.head.x - pos.x), -(p.head.z - pos.z)) - m.yaw : 0, turn = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(n), Math.cos(n))))
     m.look[0] += (turn - m.look[0]) * dt * 5; m.look[1] += ((seen ? -Math.atan2(p.head.y - pos.y - m.tall * 0.85, far) : 0) - m.look[1]) * dt * 5
   }
@@ -367,7 +368,7 @@ export function createMobs(game) {
         const shiver = m.kind.stares && m.angry ? 0.04 : 0
         bodies.figure(m.bare > 0 ? 'shorn' : m.skin || m.job || m.kind.model || m.name, shiver ? { x: m.pos.x + rnd(-shiver, shiver), y: m.pos.y, z: m.pos.z + rnd(-shiver, shiver) } : m.pos, m.fire > 0 ? [Math.max(look[0], 1), Math.max(look[1], 0.7), Math.max(look[2], 0.4)] : look, {
           yaw: m.yaw, head: [m.look[0], m.look[1]], walk: m.walk, stride: m.stride, age: time, swing: m.swing, both: m.kind.guards, size: (baby ? 0.55 : 1) * (m.kind.size || 1) * puff, big: baby ? 1.5 : 1, squash: m.kind.hops ? m.squash : 0,
-          arms: m.name === 'zombie' ? 'out' : m.name === 'skeleton' && m.angry ? 'aim' : null, hold: m.name === 'skeleton' ? 'bow' : null, flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
+          arms: m.name === 'zombie' || m.name === 'copper' && m.hold ? 'out' : m.name === 'skeleton' && m.angry ? 'aim' : null, hold: m.name === 'skeleton' ? 'bow' : m.hold || null, flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
           tilt: m.dying ? Math.min(1, m.dying * 1.6) * Math.PI / 2 : 0, flash: m.dying || m.sore > 0.1 ? -0.55 : m.fuse && Math.sin(m.fuse * m.fuse * 22) > 0 ? 0.6 : 0,
         })
       }

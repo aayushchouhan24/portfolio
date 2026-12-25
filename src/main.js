@@ -8,6 +8,11 @@ const theme = new Audio()   // gets its file when the picture has loaded: that n
 let asked, opened, again = null   // again: 'sound' or 'mute', when the page started itself anew in the middle of the game (see play.js): no film then
 try { again = sessionStorage.again || null; sessionStorage.removeItem('again') } catch {}   // no storage: never
 
+// Ctrl is how one runs and the wheel picks an item: together they would zoom the page. F5 changes the camera and would start it anew. The page without a picture keeps both
+const game = () => !document.body.classList.contains('plain')
+addEventListener('wheel', e => { if (e.ctrlKey && game()) e.preventDefault() }, { passive: false, capture: true })
+addEventListener('keydown', e => { if (e.code === 'F5' && game()) e.preventDefault() }, true)
+
 /** Phones play in full screen, and that needs a finger: call it in a tap. */
 const phone = matchMedia('(pointer: coarse)').matches
 const full = async () => { if (phone && !document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) }
@@ -102,6 +107,8 @@ async function start() {
     $('speed').classList.add('on')
     clearTimeout(hush); hush = setTimeout(() => $('speed').classList.remove('on'), 900)
   }, { passive: true })
+  let hurry = false   // somebody presses a key or clicks while the camera still comes down on the island: it is there at once, and we are in control
+  for (const what of ['keydown', 'pointerdown']) addEventListener(what, () => { if (opened && film.t >= DURATION) { hurry = true; intro.hurry() } })
   const loop = now => {
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
     if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
@@ -114,7 +121,7 @@ async function start() {
       if (k === 1) { rush = null; sound = false; theme.volume = 1 }   // from here the film no longer waits for the music: a slow line would hold it at the eye
     } else if (film.running) {
       // The music leads, but its clock ticks unevenly. Following it tick by tick shakes the picture, so only our pace bends toward it.
-      const goal = opened ? 1 : Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
+      const goal = opened ? hurry ? 5 : 1 : Math.abs(Math.log2(wanted)) < 0.12 ? 1 : wanted
       speed = Math.abs(goal - speed) < 0.01 ? goal : speed + (goal - speed) * Math.min(1, (now - last) / 120)
       if (theme.playbackRate !== speed) theme.playbackRate = speed
       let pace = 1

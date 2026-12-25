@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { AAYUSH, apart } from '../world/looks.js'
 import { NOISE, ease, smooth } from './stage.js'
+import { buildSuit } from './suit.js'
 
 const PX = 1 / 16, D = 2   // D: painted dots in a sixteenth of a block
 // joint: parent, where it turns (sixteenths, facing +z, left is +x)
@@ -115,13 +116,14 @@ export function createHero(look = AAYUSH) {
 
   // ---- the joints
   const joints = {}, list = NAMES.map(n => { const [up, x, y, z] = BONES[n], b = joints[n] = new THREE.Bone(), p = up ? BONES[up] : [0, 0, 0, 0]; b.position.set(x - p[1], y - p[2], z - p[3]); if (up) joints[up].add(b); return b })
-  const u = { uPull: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWay: { value: new THREE.Vector3(0, 0, 1) }, uThin: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) }, uT: { value: 0 }, uReal: { value: 1 }, uFlat: { value: new THREE.Color(1, 1, 1) }, uGone: { value: 0 } }   // uThin: black goo covers us and tightens round our bones; uGone: we dissolve; uReal 0: a plain block figure lit by uFlat; the change runs up from the feet
-  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0 })
-  material.onBeforeCompile = s => {
+  const u = { uPull: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uWay: { value: new THREE.Vector3(0, 0, 1) }, uThin: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) }, uT: { value: 0 }, uReal: { value: 1 }, uFlat: { value: new THREE.Color(1, 1, 1) }, uPlain: { value: 0 }, uSuit: { value: 0 }, uEyes: { value: 0 } }   // uThin: black goo covers us and tightens round our bones; uReal 0: a plain block figure lit by uFlat; the change runs up from the feet; uEyes 1: we look out of this head, so it is not drawn, but our arms are; uSuit 1: above it we are the body of the island, see suit.js; uPlain 1: below it too we are lit by uFlat, where there are no lamps
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.78, metalness: 0 }), cloth = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide })
+  cloth.defines.SUIT = 1
+  material.onBeforeCompile = cloth.onBeforeCompile = s => {
     Object.assign(s.uniforms, u)
-    s.vertexShader = `uniform float uPull, uT, uReal, uThin; uniform vec3 uFrom, uWay; varying vec3 vOwn, vSlick; varying float vThin, vLate; ${NOISE}\n${s.vertexShader}`
+    s.vertexShader = `uniform float uPull, uT, uReal, uThin; uniform vec3 uFrom, uWay; attribute float aMine; varying vec3 vOwn, vSlick; varying float vThin, vLate, vMine; ${NOISE}\n${s.vertexShader}`
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vOwn = position; vThin = vLate = 0.0; vSlick = vec3(0.0);
+        vOwn = position; vMine = aMine; vThin = vLate = 0.0; vSlick = vec3(0.0);
         if (uThin > 0.0) {   // like Venom: it climbs from hands and feet over all of us, smooth and wet, and then tightens round the bones
           float x = position.x, y = position.y; int who = int(skinIndex.x + 0.5);
           vec3 mid = vec3(0.0, y, 0.0); float thick = 0.85, fat = 3.3, wait = 0.62;
@@ -145,13 +147,22 @@ export function createHero(look = AAYUSH) {
         }
         vec4 mvPosition = viewMatrix * placed;
         gl_Position = projectionMatrix * mvPosition;`)
-    s.fragmentShader = `uniform float uReal, uT, uThin, uGone; uniform vec3 uRim, uFlat; varying vec3 vOwn, vSlick; varying float vThin, vLate; ${NOISE}\n${s.fragmentShader}`
+    s.fragmentShader = `uniform float uReal, uT, uThin, uPlain, uSuit, uEyes; uniform vec3 uRim, uFlat; varying vec3 vOwn, vSlick; varying float vThin, vLate, vMine; ${NOISE}\n${s.fragmentShader}`
       .replace('#include <opaque_fragment>', /* glsl */ `
         outgoingLight += uRim * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
         float front = uReal * 46.0 - 6.0 + (noise(vOwn * 0.7) - 0.5) * 5.0;
-        if (vOwn.y > front) { vec3 up = (vec4(normalize(normal), 0.0) * viewMatrix).xyz; vec3 plain = floor(sqrt(diffuseColor.rgb) * 14.0 + 0.5) / 14.0; plain *= plain; outgoingLight = plain * uFlat * (0.72 + 0.28 * up.y + 0.1 * abs(up.x)); }
+        if (uEyes > 0.5 && (uSuit > 0.5 ? vMine < 0.5 : abs(vOwn.x) < 4.2 || vOwn.y > 23.9)) discard;   // looking out of this head: only the arms and what they hold
+        #ifdef SUIT
+          if (vOwn.y <= front) discard;
+        #else
+          if (uSuit > 0.5 && vOwn.y > front) discard;
+        #endif
+        if (vOwn.y > front || uPlain > 0.5) { vec3 up = (vec4(normalize(normal), 0.0) * viewMatrix).xyz, plain = diffuseColor.rgb;
+          #ifndef SUIT
+            plain = floor(sqrt(plain) * 14.0 + 0.5) / 14.0; plain *= plain;
+          #endif
+          outgoingLight = plain * uFlat * (0.72 + 0.28 * up.y + 0.1 * abs(up.x)); }
         if (uReal > 0.0 && uReal < 1.0) outgoingLight += vec3(1.9, 0.7, 3.0) * smoothstep(4.0, 0.0, abs(vOwn.y - front)) * (0.4 + step(0.5, hash(floor(vOwn * 1.2) + floor(uT * 12.0))));
-        if (uGone > 0.0 && hash(floor(vOwn * 1.3)) < uGone) discard;
         if (uThin > 0.0) {   // the edge runs ahead in fingers; it shines
           float run = uThin * 1.9 - vLate - 0.34 * (noise(vec3(vOwn.x * 1.1, vOwn.y * 0.22 - uT * 0.5, vOwn.z * 1.1)) - 0.25);
           if (run > 0.0) {
@@ -168,6 +179,7 @@ export function createHero(look = AAYUSH) {
   mesh.scale.setScalar(PX); mesh.rotation.y = Math.PI
   body.position.y = 0.9; mesh.position.y = -0.9   // it turns round its middle
   body.add(mesh); group.add(body)
+  let suit = null, worn = ''
 
   const now = structuredClone(REST), P = new THREE.Vector3(), HAND = { L: new THREE.Vector3(6, 12, 1), R: new THREE.Vector3(-6, 12, 1) }
   build(look).used++
@@ -175,8 +187,16 @@ export function createHero(look = AAYUSH) {
     group, body, joints, u, now, material,
     /** Puts on another look. */
     wear(to) { if (to === look) return; build(look).used--; look = to; const it = build(to); it.used++; mesh.geometry = it.geometry; material.map = it.map },
+    /** The body we came with, over the same joints: { key, boxes }. Seen where the change (uReal) has not been yet. */
+    suit(to) {
+      if (to.key === worn) return
+      worn = to.key; const { geometry, map } = buildSuit(to.boxes, NAMES); cloth.map?.dispose(); cloth.map = map; cloth.needsUpdate = true; u.uSuit.value = 1
+      if (suit) { suit.geometry.dispose(); suit.geometry = geometry; return }
+      suit = new THREE.SkinnedMesh(geometry, cloth); suit.position.copy(mesh.position); suit.rotation.copy(mesh.rotation); suit.scale.copy(mesh.scale); suit.frustumCulled = false; suit.bind(mesh.skeleton, mesh.bindMatrix); body.add(suit)
+    },
     /** Moves toward a pose. Angles: arms and legs [forward, outward, twist, bent elbow or knee, toes up], spine and head [forward, left, sideways], hips: moved (sixteenths), turn: the whole body. What it does not name goes back to rest. */
     pose(to, speed, dt) {
+      if (suit) suit.visible = u.uReal.value < 1
       for (const j in REST) { const a = now[j], b = to[j] || REST[j]; for (let i = 0; i < a.length; i++) a[i] = speed === Infinity ? b[i] ?? 0 : ease(a[i], b[i] ?? REST[j][i], speed, dt) }
       joints.hips.position.set(now.hips[0], 12 + now.hips[1], now.hips[2]); joints.hips.rotation.set(...now.turn)
       joints.spine.rotation.set(...now.spine); joints.head.rotation.set(...now.head)
@@ -203,7 +223,7 @@ export function createHero(look = AAYUSH) {
       return out
     },
     hand(S, out) { mesh.updateWorldMatrix(true, true); return out.copy(HAND[S]).sub(P.set(...BONES[`fore${S}`].slice(1))).applyMatrix4(joints[`fore${S}`].matrixWorld) },
-    dispose() { build(look).used--; material.dispose(); mesh.skeleton.dispose() },
+    dispose() { build(look).used--; material.dispose(); cloth.map?.dispose(); cloth.dispose(); suit?.geometry.dispose(); mesh.skeleton.dispose() },
   }
 }
 

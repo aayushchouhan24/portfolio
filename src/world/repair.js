@@ -1,15 +1,17 @@
-// What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. They walk, climb on scaffolding they bring along, set one block after the other, take the scaffolding down again, and swear at whoever did it.
+// What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it.
 import { BLOCKS, H, HEAT, ID, LEVEL, W, at } from './land.js'
+import { ITEMS } from './items.js'
 import { SIGN } from './spot.js'
 import { blocked } from './body.js'
 
-const { ceil, floor, hypot, max, min, random } = Math, REACH = 4.6, ONCE = 500   // how far their arms go, how many blocks they look at together
+const { ceil, floor, hypot, max, min, random } = Math, REACH = 3.6, FAR = 18, ONCE = 500   // how far their arms go, how far where nobody can get any nearer, how many blocks they look at together
 const CREW = 6, EACH = 30, PLACE = 20   // golems at once, blocks for each of them (three at most in one place), how far apart two places are
-const PACE = 0.35, LOOK = 6000   // seconds from block to block; cells a way is looked for in
+const PACE = 0.45, LOOK = 6000   // seconds from block to block; cells a way is looked for in
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 const xyz = c => [c % W, floor(c / W / W), floor(c / W) % W], any = list => list[floor(random() * list.length)]
 const lost = id => !id || id === ID.fire || id === ID.scaffold || LEVEL[id] >= 0 || HEAT[id] >= 0, source = id => !LEVEL[id] || !HEAT[id]
 const halves = id => /^(Door|Bed|Tallgrass)/i.test(BLOCKS[id].name), loose = id => BLOCKS[id].soft || BLOCKS[id].plant || BLOCKS[id].stands
+const ITEM = BLOCKS.map(({ name }, id) => { const plain = name.toLowerCase().replace(/([abcd]?\d|open|x|z)+$/, ''); return id && (Object.keys(ITEMS).find(k => ITEMS[k].block === id) || { wall: 'planks', post: 'log' }[name.toLowerCase()] || ITEMS[plain]?.block && plain) || null })   // what a block is in the hand; one that is turned looks like one that is not
 const CURSES = [
   who => `Curse you, ${who}! I had just swept here!`, who => `${who} broke this. Shame, shame, shame!`, who => `May your boots fill with sand, ${who}!`,
   who => `${who} breaks. I repair. Every single time!`, who => `May a creeper follow you home, ${who}!`, who => `I am made of copper, ${who}, not of patience!`,
@@ -21,13 +23,18 @@ export const curse = who => { const text = any(CURSES)(!who ? 'you vandal' : who
 /** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until they come. */
 export function createRepair(game, { plain, built, clock, wait }) {
   const { world, mobs } = game, broken = new Map(), poles = new Map()   // cell: [when, who], the oldest first; cell of scaffolding: what was there before
-  let crew = [], beat = 0, due = [], places = []
+  let crew = [], beat = 0, pause = 0, missed = 0, due = [], places = []
   const near = (x, y, z, far) => game.players.some(p => !p.gone && hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
   const inCell = ({ pos, half, tall }, x, y, z) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall
   const grounded = g => g.v.y < 2 && blocked(world, { x: g.pos.x, y: g.pos.y - 0.12, z: g.pos.z }, g.half, 0.1)   // firm ground under the feet: the flag of the body flickers while it rests
   const spark = p => world.burst(p.x - 0.5, p.y + 0.7, p.z - 0.5, 0, 22, () => [1, 0.55, 0.3], 1.2)
   const cellOf = ({ pos }) => [floor(pos.x), floor(pos.y + 0.5), floor(pos.z)]   // on a slab too
   const far = (g, c) => { const [x, y, z] = xyz(c); return hypot(x + 0.5 - g.pos.x, y + 0.5 - g.pos.y - 0.7, z + 0.5 - g.pos.z) }
+
+  /** Whether a player looks that way. */
+  const watched = (x, y, z) => game.players.some(p => { if (p.gone) return false; const a = x - p.head.x, b = y - p.head.y, c = z - p.head.z, l = hypot(a, b, c); return l < 7 || l < 60 && (a * p.aim.x + b * p.aim.y + c * p.aim.z) / l > 0.35 })
+  /** Something this block can be set against. */
+  const holdsOn = c => { const [x, y, z] = xyz(c); return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([i, j, k]) => { const id = world.get(x + i, y + j, z + k); return !lost(id) && !BLOCKS[id].plant }) }
 
   // ---- blocks
   const thump = (x, y, z, id) => { if (near(x, y, z, 24)) { world.burst(x, y, z, id, 5); if (!lost(id) || id === ID.scaffold) game.sfx.block(id, 0.6, 'break', { x: x + 0.5, y: y + 0.5, z: z + 0.5 }) } }
@@ -65,12 +72,12 @@ export function createRepair(game, { plain, built, clock, wait }) {
   const holds = (x, y, z) => { const id = world.get(x, y, z); return !id || LEVEL[id] >= 0 }
   const stands = (x, y, z) => firm(x, y - 1, z) && open(x, y, z) && open(x, y + 1, z)
   /** From a cell to where the arms reach cell c without standing in it: [[x, y, z, what has to be propped up first], ...], or null. build: whether scaffolding may be used. */
-  function route([sx, sy, sz], c, build = true) {
-    const [tx, ty, tz] = xyz(c), off = (x, y, z) => hypot(tx - x, ty - y - 0.2, tz - z), there = (x, y, z) => off(x, y, z) < REACH - 0.4 && !(x === tx && z === tz && (y === ty || y + 1 === ty))
+  function route([sx, sy, sz], c, build = true, arm = REACH) {
+    const [tx, ty, tz] = xyz(c), off = (x, y, z) => hypot(tx - x, ty - y - 0.2, tz - z), there = (x, y, z) => off(x, y, z) < arm - 0.4 && !(x === tx && z === tz && (y === ty || y + 1 === ty))
     const cost = new Map(), from = new Map(), rows = [], add = (x, y, z, n, back, put) => {
       if (x < 1 || z < 1 || x > W - 2 || z > W - 2 || y < 1 || y > H - 4) return
       const k = at(x, y, z); if (cost.get(k) <= n) return
-      cost.set(k, n); from.set(k, [back, put]); (rows[floor(n + max(0, off(x, y, z) - REACH) * 1.3)] ??= []).push([k, n])
+      cost.set(k, n); from.set(k, [back, put]); (rows[floor(n + max(0, off(x, y, z) - arm) * 1.3)] ??= []).push([k, n])
     }
     add(sx, sy, sz, 0, -1, null)
     let seen = 0
@@ -103,10 +110,10 @@ export function createRepair(game, { plain, built, clock, wait }) {
       if (up) {   // straight up: a jump, and something under the feet
         if (off > 0.12 && grounded(g)) { g.to = [x + 0.5, y, z + 0.5]; return true }
         g.to = null; g.v.x = g.v.z = 0
-        if (g.pos.y >= y) { if (prop(a, h, b)) { g.pos.y = y + 1e-3; g.v.y = 0; g.swing = 1; next() } } else if (grounded(g)) g.v.y = 9.2
+        if (g.pos.y >= y) { if (prop(a, h, b)) { g.pos.y = y + 1e-3; g.v.y = 0; g.swing = 1; g.hold = 'stick'; next() } } else if (grounded(g)) g.v.y = 9.2
         return true
       }
-      if (!firm(a, h, b)) { g.to = null; g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); if ((g.rest -= dt) > 0) return true; g.rest = PACE; g.swing = 1; if (!prop(a, h, b)) return true }
+      if (!firm(a, h, b)) { g.to = null; g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); g.eyes = [a + 0.5, h + 0.5, b + 0.5]; g.hold = 'stick'; if ((g.rest -= dt) > 0) return true; g.rest = PACE; g.swing = 1; if (!prop(a, h, b)) return true }
     }
     if (!put && !firm(x, y - 1, z)) { g.way = g.to = null; return false }
     g.to = [x + 0.5, y, z + 0.5]
@@ -115,75 +122,74 @@ export function createRepair(game, { plain, built, clock, wait }) {
   }
 
   // ---- the crew
-  /** A new one comes, some steps from what is broken, where one can walk from. */
-  function come(c) {
+  /** A new one comes, some steps from what is broken, where one can walk from and nobody looks. arm: how far it has to reach. */
+  function come(c, arm) {
     const [x, y, z] = xyz(c), kind = { half: 0.4, tall: 1.4 }
     let tries = 3
     for (let i = 0; i < 80 && tries; i++) {
-      const wide = i < 50 ? 6 + random() * 6 : 1 + random() * 5, turn = random() * 6.283, a = floor(x + Math.cos(turn) * wide), b = floor(z + Math.sin(turn) * wide)
-      let h = min(H - 5, y + 5); const low = max(2, y - 14); while (h > low && !stands(a, h, b)) h--
-      if (h <= low || a < 2 || b < 2 || a > W - 3 || b > W - 3 || blocked(world, { x: a + 0.5, y: h, z: b + 0.5 }, kind.half, kind.tall)) continue
+      const wide = i < 50 ? 9 + random() * 9 : 1 + random() * 8, turn = random() * 6.283, a = floor(x + Math.cos(turn) * wide), b = floor(z + Math.sin(turn) * wide)
+      let h = min(H - 5, y + max(5, floor(arm))); const low = max(2, y - 14); while (h > low && !stands(a, h, b)) h--
+      if (h <= low || a < 2 || b < 2 || a > W - 3 || b > W - 3 || blocked(world, { x: a + 0.5, y: h, z: b + 0.5 }, kind.half, kind.tall) || i < 65 && watched(a + 0.5, h + 0.7, b + 0.5)) continue
       tries--
-      const way = route([a, h, b], c); if (!way) continue
+      const way = route([a, h, b], c, true, arm); if (!way) continue
       const g = mobs.add('copper', a + 0.5, h, b + 0.5)
-      Object.assign(g, { way, target: c, slow: 0, fails: 0, rest: 0, idle: 0, speech: crew.length * 3, who: broken.get(c)[1] }); crew.push(g)
-      spark(g.pos); game.sfx('open', 0.7, g.pos)
+      Object.assign(g, { arm, way, target: c, hold: ITEM[plain[c]], tread: 0, past: null, slow: 0, fails: 0, rest: 0, idle: 0, speech: crew.length * 3, who: broken.get(c)[1] }); crew.push(g)
+      spark(g.pos); game.sfx('copperup', 0.8, g.pos)
       return true
     }
     return false
   }
-  function leave(g) { spark(g.pos); const i = mobs.list.indexOf(g); if (i >= 0) mobs.list.splice(i, 1); crew = crew.filter(o => o !== g); if (!crew.length) for (const c of [...poles.keys()]) unprop(c) }
+  function leave(g) { spark(g.pos); game.sfx('copperup', 0.6, g.pos); const i = mobs.list.indexOf(g); if (i >= 0) mobs.list.splice(i, 1); crew = crew.filter(o => o !== g); if (!crew.length) for (const c of [...poles.keys()]) unprop(c) }
   // what stands on something comes after it, and they build from below
-  const order = (g, c) => (loose(plain[c]) ? 1e3 : 0) + floor(c / W / W) * 3 + far(g, c)
+  const order = (g, c) => (loose(plain[c]) ? 1e3 : 0) + (holdsOn(c) ? 0 : 500) + floor(c / W / W) * 3 + far(g, c)
   let looked = false   // one search for a way in a moment is enough
   function work(g, dt) {
     if (go(g, dt)) { g.at = null; g.idle = 0; return }
     if ((g.rest -= dt) > 0 || !grounded(g)) return
-    g.rest = PACE
-    const act = c => { const [x, , z] = xyz(c); g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); g.swing = 1; g.idle = g.fails = 0 }
-    const mine = due.filter(c => broken.has(c) && far(g, c) < 45), hand = mine.filter(c => far(g, c) < REACH).sort((a, b) => order(g, a) - order(g, b)), [fx, fy, fz] = cellOf(g)
-    for (const c of hand) { const [x, y, z] = xyz(c), who = broken.get(c)[1]; if (x === fx && z === fz && (y === fy || y === fy + 1)) continue; if (mend(c)) { g.who = who; g.target = null; return act(c) } }
+    g.rest = PACE * (0.8 + random() * 0.5)
+    const act = c => { const [x, y, z] = xyz(c); g.eyes = [x + 0.5, y + 0.5, z + 0.5]; g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); g.swing = 1; g.idle = g.fails = 0 }
+    const mine = due.filter(c => broken.has(c) && far(g, c) < 45), some = mine.some(holdsOn), hand = mine.filter(c => far(g, c) < g.arm && (!some || holdsOn(c))).sort((a, b) => order(g, a) - order(g, b)), [fx, fy, fz] = cellOf(g)
+    for (const c of hand) { const [x, y, z] = xyz(c), who = broken.get(c)[1]; if (x === fx && z === fz && (y === fy || y === fy + 1)) continue; if (mend(c)) { g.who = who; g.target = null; g.hold = ITEM[plain[c]]; return act(c) } }
     if (looked) { g.rest = 0; return }
     if (mine.length) {
+      g.off = false
       const taken = crew.filter(o => o !== g && o.target).map(o => xyz(o.target)), crowd = c => { const [x, y, z] = xyz(c); return taken.some(t => hypot(t[0] - x, t[1] - y, t[2] - z) < 4) ? 8 : 0 }
       let c = null, best = Infinity; for (const o of mine) { const n = order(g, o) + crowd(o); if (n < best) { best = n; c = o } }
-      looked = true; g.target = c; g.way = route([fx, fy, fz], c); g.slow = 0; g.at = null
+      looked = true; g.target = c; g.hold = ITEM[plain[c]]; g.way = route([fx, fy, fz], c, true, g.arm); g.slow = 0; g.at = null
       if (g.way?.length) return
       if (g.way && !(xyz(c)[0] === fx && xyz(c)[2] === fz)) return   // somebody stands where the block belongs: we wait
-      if (++g.fails > 3) { g.fails = 0; if (!mend(c)) leave(g) }   // no way leads there, not even with scaffolding: it is put back all the same. Whoever has walled himself in goes, and the hole is closed after him
+      if (++g.fails > 3) { g.fails = 0; if (g.way || g.arm >= FAR) leave(g); else g.arm = min(FAR, g.arm * 2) }   // no way leads there, not even with scaffolding: he reaches as far as he must. Whoever has walled himself in goes, and the next one closes the hole after him
       return
     }
     // all is whole: the scaffolding comes down, from above
+    g.hold = null
     let c = null, high = -1; for (const o of poles.keys()) if (far(g, o) < REACH + 0.6 && floor(o / W / W) > high) { high = floor(o / W / W); c = o }
     if (c !== null) { unprop(c); act(c); g.rest = PACE / 2; return }
     for (const o of poles.keys()) if (far(g, o) < 45 && (c === null || far(g, o) < far(g, c))) c = o
     if (c !== null) { looked = true; g.way = route([fx, fy, fz], c, false); g.slow = 0; if (!g.way?.length) unprop(c); return }
-    g.at = null; if ((g.idle += PACE) > 6) leave(g)
+    if (!g.off) { g.off = looked = true; for (let i = 0; i < 12; i++) { const turn = random() * 6.283, a = floor(fx + Math.cos(turn) * 16), b = floor(fz + Math.sin(turn) * 16); let h = min(H - 5, fy + 5); while (h > max(2, fy - 8) && !stands(a, h, b)) h--; if (a > 2 && b > 2 && a < W - 3 && b < W - 3 && stands(a, h, b) && (g.way = route([fx, fy, fz], at(a, h, b), false))) { g.slow = 0; return } } }   // his work is done: off he walks
+    g.at = null; if ((g.idle += PACE) > 6 && !watched(g.pos.x, g.pos.y + 0.7, g.pos.z) || g.idle > 25) leave(g)   // he goes when nobody looks
   }
   /** What is due, by place, and whether there are hands enough. */
   function plan() {
     const now = clock(); due = []; places = []
-    for (const [c, [when]] of broken) { if (now - when < wait() || due.length >= ONCE) break; due.push(c) }
+    for (const [c, [when]] of broken) { if (now - when < wait() || due.length >= ONCE) break; const [x, y, z] = xyz(c); if (near(x, y, z, 60)) due.push(c) }   // where nobody is it stays broken until somebody comes, and then a golem does
     for (const c of due) {
       const [x, y, z] = xyz(c); let p = places.find(p => hypot(p.x - x, p.y - y, p.z - z) < PLACE)
       if (!p) places.push(p = { x, y, z, cells: [] }); p.cells.push(c)
     }
-    let quick = 40
-    for (const p of places) if (!near(p.x, p.y, p.z, 60)) for (const c of p.cells) if (quick-- > 0) mend(c)   // nobody looks: it is done quickly
     for (const g of crew) if (!near(...g.pos.toArray(), 70)) leave(g)
-    due = due.filter(c => broken.has(c))
     let next = null, most = 0
-    for (const p of places) { if (!near(p.x, p.y, p.z, 60)) continue; const n = p.cells.filter(c => broken.has(c)).length, lack = min(3, ceil(n / EACH)) - crew.filter(g => hypot(g.pos.x - p.x, g.pos.y - p.y, g.pos.z - p.z) < PLACE + 14).length; if (n && lack > most) { most = lack; next = p } }
-    if (next && crew.length < CREW) { const c = next.cells.filter(c => broken.has(c)).sort((a, b) => a - b)[0]; if (!come(c) && !crew.length) mend(c) }   // nowhere to stand
+    for (const p of places) { const n = p.cells.length, lack = min(3, ceil(n / EACH)) - crew.filter(g => hypot(g.pos.x - p.x, g.pos.y - p.y, g.pos.z - p.z) < PLACE + 14).length; if (n && lack > most) { most = lack; next = p } }
+    if (next && crew.length < CREW && now >= pause) { const low = next.cells.sort((a, b) => a - b), c = missed ? any(low) : low[0]; if (come(c, missed > 3 ? FAR : REACH)) missed = 0; else { missed++; pause = now + 1500 } }   // nowhere to stand: somewhere else in a moment, and in the end from farther away
   }
   /** The map hangs on its wall whenever that is whole, whoever made it so. */
-  function rehang() {
-    if (world.sign.visible) return
-    for (let i = SIGN.x; i < SIGN.x + SIGN.w; i++) for (let j = floor(SIGN.y); j < SIGN.y + SIGN.h; j++) { const id = world.get(i, j, SIGN.z - 1); if (BLOCKS[id].soft || BLOCKS[id].plant || id === ID.scaffold) return }
-    world.hang()
+  const whole = () => {
+    for (let i = SIGN.x; i < SIGN.x + SIGN.w; i++) for (let j = floor(SIGN.y); j < SIGN.y + SIGN.h; j++) { const id = world.get(i, j, SIGN.z - 1); if (BLOCKS[id].soft || BLOCKS[id].plant || id === ID.scaffold) return false }
+    return true
   }
   return {
-    broken, poles, get golem() { return crew[0] ?? null }, get crew() { return crew },
+    broken, poles, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
     /** A cell is something else now. */
     note(c, id) {
       if (id === ID.scaffold) return
@@ -193,9 +199,9 @@ export function createRepair(game, { plain, built, clock, wait }) {
     },
     update(dt) {
       crew = crew.filter(g => mobs.list.includes(g))
-      if ((beat -= dt) <= 0) { beat = max(0, beat + 0.25); rehang(); plan() }
+      if ((beat -= dt) <= 0) { beat = max(0, beat + 0.25); if (!world.sign.visible && whole()) world.hang(); plan() }
       looked = false
-      for (const g of [...crew]) { work(g, dt); talk(g, dt) }
+      for (const g of [...crew]) { work(g, dt); talk(g, dt); tread(g) }
     },
     /** ms until they come, or null when nothing is broken. */
     get next() { const [first] = broken.values(); return first ? max(0, first[0] + wait() - clock()) : null },
@@ -203,11 +209,17 @@ export function createRepair(game, { plain, built, clock, wait }) {
     hurry() { for (const b of broken.values()) b[0] = 0 },
     clear() { broken.clear(); poles.clear(); crew = [] },
   }
+  /** Copper feet are heard. */
+  function tread(g) {
+    const { x, z } = g.pos; if (g.past && grounded(g)) g.tread += hypot(x - g.past[0], z - g.past[1]); g.past = [x, z]
+    if (g.tread > 0.8) { g.tread = 0; game.sfx('copperstep', 0.35, g.pos) }
+  }
   /** Somebody is near: he tells them what he thinks of whoever did it. */
   function talk(g, dt) {
     const { x, y, z } = g.pos
     if (!near(x, y, z, 11)) { g.says = ''; return }
-    if ((g.speech -= dt) > 0) return
-    g.speech = 8; g.says = curse(g.who); game.sfx('villager', 0.6, g.pos)
+    if ((g.speech -= dt) < 4) g.says = ''
+    if (g.speech > 0 || crew.some(o => o.says)) return   // one at a time
+    g.speech = 8 + random() * 6; g.says = curse(g.who); game.sfx('copper', 0.6, g.pos)
   }
 }

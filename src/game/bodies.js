@@ -167,10 +167,11 @@ export function createBodies(make) {
   mesh.userData.shadow = make(shape, 'precision highp sampler2DArray; uniform sampler2DArray uTiles; varying vec3 vUv; void main() { if (texture(uTiles, vUv).a < 0.5) discard; gl_FragColor = vec4(1.0); }')
   mesh.count = 0
   const M = new THREE.Matrix4(), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), root = new THREE.Matrix4(), joint = new THREE.Matrix4(), hand = new THREE.Matrix4()
-  let n = 0
+  let n = 0, caught = null, limb = ''   // caught: boxes go into this list instead of the picture; limb: what carries them
   const dyed = [0, 0, 0], dye = ([r, g, b], t) => { dyed[0] = r * t[0]; dyed[1] = g * t[1]; dyed[2] = b * t[2]; return dyed }
   const place = (out, base, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => out.multiplyMatrices(base, T.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)))
   const add = (m, [top, side, bottom, front], [r, gr, b], flash = 0, whole = false) => {
+    if (caught) { caught.push({ m: m.clone(), tiles: [whole ? -top - 1 : top, side, bottom, front], light: [r, gr, b], role: limb }); return }
     if (n >= MOST) return
     mesh.setMatrixAt(n, m)
     tiles.setXYZW(n, whole ? -top - 1 : top, side, bottom, front)
@@ -191,13 +192,15 @@ export function createBodies(make) {
     cube(m, art, look, flash = 0) { add(m, all(art), look, flash) },
     /** A piece of our own arm. */
     own(m, art, look, color) { const t = ART[color ? 'blank' : art]; add(m, [t, t, -t, t], color ? dye(look, TINT.set(color).toArray()) : look) },
+    /** The same figure as a list of boxes, in sixteenths, standing straight: see suit.js. */
+    capture(name, o) { caught = []; bodies.figure(name, { x: 0, y: 0, z: 0 }, [1, 1, 1], { ...o, size: 16, yaw: -Math.PI, rest: true }); const list = caught; caught = null; return list },
     /** A creature. o: { yaw, head: [yaw, pitch], walk (phase), stride (0..1), swing (0..1 of a blow), arms ('out' | 'aim'), size, big: head size, tilt, flash, crouch, flat, flap, hold, off, worn } */
     figure(name, pos, look, o = {}) {
       const size = (o.size ?? 1) * PX, s = Math.cos(o.walk || 0) * (o.stride || 0) * 1.4, p1 = o.swing ? 1 - o.swing : 0, hit = o.swing ? 1 - (1 - p1) ** 4 : 0, twist = o.swing ? Math.sin(Math.sqrt(p1) * Math.PI * 2) * 0.2 : 0, age = o.age || 0
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
       const crawl = o.swim === 'crawl' && o.flat, tread = o.swim === 'tread', stroke = (o.walk || 0) * 0.55
       if (crawl) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, Math.sin(stroke) * 0.3) }   // turning about the middle, rolling with each stroke
-      else if (o.fly) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0) }
+      else if (o.fly && !o.rest) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, -(o.roll || 0)) }
       else if (o.flat) place(root, root.clone(), 0, 3, -14, Math.PI / 2)   // lying: crawling
       if (o.lie) place(root, root.clone(), 0, 3, 16, -Math.PI / 2)   // on the back, in bed
       if (o.squash) root.scale(S.set(1 / Math.sqrt(o.squash), o.squash, 1 / Math.sqrt(o.squash)))
@@ -225,12 +228,14 @@ export function createBodies(make) {
         }
         if (o.sit && r) { if (/leg/.test(r)) { rx = -1.4; rz = r === 'legA' ? -0.16 : 0.16 } else if (/arm/.test(r)) rx = -0.95 + Math.sin((o.walk || 0) + (r === 'armA' ? 0 : 0.5)) * 0.4 * (o.stride || 0) }
         if (o.crouch) { if (r === 'head') { up = -4.2; fwd = 1 } else if (!r) { rx += 0.45; up = -2.6; fwd = -0.6 } else if (/arm/.test(r)) { up = -3.2; rx += 0.35 } else if (/leg/.test(r)) { fwd = -3.6 } }
-        place(joint, root, p.pivot[0], p.pivot[1] + up, p.pivot[2] + fwd, rx, ry, rz)
+        if (o.rest) rx = ry = rz = up = fwd = 0
+        limb = r || ''; place(joint, root, p.pivot[0], p.pivot[1] + up, p.pivot[2] + fwd, rx, ry, rz)
         add(place(M, joint, p.off[0] * k, p.off[1] * k, p.off[2] * k, 0, 0, 0, p.size[0] * k, p.size[1] * k, p.size[2] * k), p.tiles, p.glow ? GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0)
         if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
           const piece = o.worn[slot], plates = piece && PLATES[slot][r || 'body']
           if (piece?.id === 'elytra') {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
             if (!r) {
+              limb = 'back'
               const mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
               if (o.fly) for (const i of [-1, 1]) { place(hand, joint, i * 0.4, 5, -2.9, 0.06, i * 0.14, i * 1.42); sheets(WING, i, 1.75) }
               place(hand, joint, 0, o.fly ? 6.4 : 5.4, -3, o.fly ? 0.03 : 0.12)
@@ -239,11 +244,12 @@ export function createBodies(make) {
             }
           } else if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, o.flash || 0) }
         }
-        const held = p.size[1] === 12 && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
+        const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
         if (held) {
           if (held === 'shield') place(hand, joint, r === 'armA' ? -2.6 : 2.6, -7, 1, 0, Math.PI / 2, 0, 15)
+          else if (p.size[1] === 10) lay(chain(hand.copy(joint)).x(90).y(180).t(-6.9, 0, -10).s(1.6).m, held, 'fist')   // a copper golem carries it before him with both arms
           else lay(chain(hand.copy(joint)).x(90).y(180).t(0, 2, -10).m, held, 'fist')
-          bodies.thing(hand, held, look)
+          limb = r === 'armA' ? 'inA' : 'inB'; bodies.thing(hand, held, look)
         }
       }
     },

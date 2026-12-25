@@ -20,33 +20,39 @@ function painted(w, h, draw) {
 function lines(g, text, wide) { const out = ['']; for (const w of text.split(' ')) { const next = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (g.measureText(next).width > wide && out.at(-1)) out.push(w); else out[out.length - 1] = next } return out }
 /** The name that floats over a station. */
 const nameplate = text => { const g = document.createElement('canvas').getContext('2d'); g.font = '64px Pixel, monospace'; const w = Math.ceil(g.measureText(text).width) + 40; return [w / 88, painted(w, 88, g => { g.fillStyle = '#0d0718c0'; g.fillRect(0, 0, w, 88); g.fillStyle = '#ffd97a'; g.fillRect(0, 82, w, 6); g.font = '64px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(text, 20, 44) })] }
+const WIDE = 1540, HIGH = 1.5, BROAD = HIGH * WIDE / 640   // a board: its picture's width, and how large it stands in the world
 /** What a station says at a glance, as a window of the game. */
 function board(s, touch) {
-  const W = 1280, H = 640, END = H - 84, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
-  let g, name = '', stop = null, file = ''
+  const W = WIDE, H = 640, END = H - 84, shot = Object.assign(new Image(), { crossOrigin: 'anonymous' })   // from the CDN: without this a canvas may not become a texture
+  let g, name = '', size = '', stop = null, file = ''
   const write = (text, x, y, size, color) => { g.font = `${size}px Pixel, monospace`; g.fillStyle = color; g.fillText(text, x, y) }
   /** A sunken field, as a slot has it. */
   const slot = (x, y, w, h, fill = '#8b8b8b') => { g.fillStyle = '#373737'; g.fillRect(x, y, w, h); g.fillStyle = '#fff'; g.fillRect(x + 6, y + 6, w - 6, h - 6); g.fillStyle = fill; g.fillRect(x + 6, y + 6, w - 12, h - 12) }
-  const put = (image, wide, tall) => { const k = Math.max(508 / wide, 548 / tall), w = 508 / k, h = 548 / k; g.drawImage(image, (wide - w) / 2, (tall - h) / 2, w, h, 46, 46, 508, 548); g.fillStyle = '#100010e6'; g.fillRect(46, 536, 508, 58); write(name, 62, 549, 32, '#fff'); t.needsUpdate = true }
+  /** The whole picture, never cut: the field is as large as the picture is, its name stands below. */
+  const put = (image, wide, tall) => {
+    const k = Math.min(792 / wide, 495 / tall), w = Math.round(wide * k), h = Math.round(tall * k), x = 46 + (792 - w >> 1), y = 46 + (495 - h >> 1)
+    if (size !== (size = `${w} ${h}`)) { g.fillStyle = '#c6c6c6'; g.fillRect(40, 40, 804, 565); slot(x - 6, y - 6, w + 12, h + 70, '#100010'); write(name, x + 16, y + h + 13, 32, '#fff') }
+    g.drawImage(image, x, y, w, h); t.needsUpdate = true
+  }
   const t = painted(W, H, on => {
     g = on
     for (const [c, ...r] of [['#000', 0, 0, W, H], ['#fff', 8, 8, W - 16, H - 16], ['#555', 16, 16, W - 24, H - 24], ['#c6c6c6', 16, 16, W - 32, H - 32]]) { g.fillStyle = c; g.fillRect(...r) }
-    slot(40, 40, 520, 560, '#000')
-    g.textBaseline = 'top'; write(s.area, 600, 44, 36, '#5b2a9e')
+    slot(40, 40, 804, 565, '#100010')
+    g.textBaseline = 'top'; write(s.area, 884, 44, 36, '#5b2a9e')
     let y = 92
     g.font = '52px Pixel, monospace'
-    for (const l of lines(g, s.title, 620)) { write(l, 600, y, 52, '#3f3f3f'); y += 58 }
+    for (const l of lines(g, s.title, 620)) { write(l, 884, y, 52, '#3f3f3f'); y += 58 }
     y += 16
     if (s.facts) for (const [i, [n, what]] of s.facts.slice(0, 3).entries()) {
-      const x = 600 + i % 2 * 318, at = y + (i >> 1) * 146
+      const x = 884 + i % 2 * 318, at = y + (i >> 1) * 146
       g.fillStyle = '#100010'; g.fillRect(x, at, 304, 134); g.fillStyle = '#3b1a8f'; for (const r of [[4, 4, 296, 4], [4, 126, 296, 4], [4, 4, 4, 126], [296, 4, 4, 126]]) g.fillRect(x + r[0], at + r[1], r[2], r[3])
       write(n, x + 20, at + 14, 48, '#ffff55'); g.font = '24px Pixel, monospace'; for (const [k, l] of lines(g, what, 268).entries()) write(l, x + 20, at + 68 + k * 26, 24, '#d0d0d0')
     } else if (s.rows) for (const [when, what, , item] of s.rows) {   // as many as there is room for: the rest is in the window
       g.font = '26px Pixel, monospace'; const all = lines(g, what, 540), tall = Math.max(72, 32 + all.length * 28); if (y + tall > END) break
-      const top = y, image = new Image(); slot(600, top, 64, 64); image.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(image, 608, top + 8, 48, 48); g.imageSmoothingEnabled = true; t.needsUpdate = true }; image.src = icon(item)
-      write(when, 680, top, 26, '#5b2a9e'); for (const [k, l] of all.entries()) write(l, 680, top + 30 + k * 28, 26, '#3f3f3f'); y += tall + 8
-    } else { g.font = '30px Pixel, monospace'; for (const l of lines(g, s.text, 620)) { if (y + 38 > END) break; write(l, 600, y, 30, '#3f3f3f'); y += 38 } }
-    write(touch ? 'Tap to read more' : 'Click to read more', 600, H - 68, 32, '#2a6a14')
+      const top = y, image = new Image(); slot(884, top, 64, 64); image.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(image, 892, top + 8, 48, 48); g.imageSmoothingEnabled = true; t.needsUpdate = true }; image.src = icon(item)
+      write(when, 964, top, 26, '#5b2a9e'); for (const [k, l] of all.entries()) write(l, 964, top + 30 + k * 28, 26, '#3f3f3f'); y += tall + 8
+    } else { g.font = '30px Pixel, monospace'; for (const l of lines(g, s.text, 620)) { if (y + 38 > END) break; write(l, 884, y, 30, '#3f3f3f'); y += 38 } }
+    write(touch ? 'Tap to read more' : 'Click to read more', 884, H - 68, 32, '#2a6a14')
   })
   let still = false
   shot.onload = () => { still = true; put(shot, shot.width, shot.height) }
@@ -107,7 +113,7 @@ export function createRelics(game, touch) {
         vec4 p = modelViewMatrix * vec4(cos(a) * r, k * 1.7 - 0.6, sin(a) * r, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = 0.022 * length(modelMatrix[0].xyz) * uSize * projectionMatrix[1][1] / -p.z; }`))
     for (const m of [band, ray, glow, dust]) m.renderOrder = 2
     g.add(a, b, heart, band, glow, dust); world.group.add(ray)
-    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })), card = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    const plate = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })), card = new THREE.Mesh(new THREE.PlaneGeometry(BROAD, HIGH), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }))
     plate.renderOrder = card.renderOrder = 3
     ray.visible = g.visible = plate.visible = card.visible = false
     g.traverse(o => { o.frustumCulled = false })
@@ -186,7 +192,7 @@ export function createRelics(game, touch) {
       if (to.copy(r.g.position).sub(head).cross(aim).length() < 0.4 && to.copy(r.g.position).sub(head).dot(aim) > 0) return block
       r.card.updateMatrix()
       const back = r.card.matrix.clone().invert(), a = to.copy(head).applyMatrix4(back), d = aim.clone().transformDirection(back), k = -a.z / d.z
-      if (k > 0 && Math.abs(a.x + d.x * k) < 1.6 && Math.abs(a.y + d.y * k) < 0.8) return block
+      if (k > 0 && Math.abs(a.x + d.x * k) < BROAD / 2 && Math.abs(a.y + d.y * k) < HIGH / 2) return block
     }
   }
   return relics

@@ -344,7 +344,7 @@ export async function createIntro(canvas, shape) {
   // ---- the film ends in our own head, wherever the world has us: under the open sky it comes down right there, into a house or a cave it flies on by the door
   const goal = { key: '', outer: new THREE.Vector3(), eye: new THREE.Vector3(), yaw: 0, pitch: 0, side: 0, way: null, long: 0 }   // outer: where the flight comes down; side: from where it comes, as the way it looks in the end; way: the points from there to our eye; null: there is no way
   const now = { outer: new THREE.Vector3(), side: 0 }   // what the island is laid out for just now
-  let walked = 0, flown = false, calm = false   // calm: the island lies as it should
+  let walked = 0, quick = 1, flown = false, calm = false   // calm: the island lies as it should
   const usual = () => { const [stand, sight] = post(camera.aspect), x = sight[0] - stand[0], y = sight[1] - stand[1], z = sight[2] - stand[2]; return { stand, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) } }
   /** Lays the island out so that the film, which always flies the same way, comes down where we are. It is asked in every frame: should the world move us meanwhile, the film still ends there. dt: 0: at once. */
   function aim(dt) {
@@ -379,7 +379,7 @@ export async function createIntro(canvas, shape) {
     last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ')))
     if (t <= LAND) { camera.position.lerp(own.copy(all ? now.outer : goal.eye).applyMatrix4(world.group.matrixWorld), near); if (!all) camera.quaternion.slerp(last, near); at.copy(camera.position) }
     if (t < LAND || !all) return
-    walked = Math.min(all, walked + dt); const k = walked / all, e = k * k * (3 - 2 * k)
+    walked = Math.min(all, walked + dt * quick); const k = walked / all, e = k * k * (3 - 2 * k)
     if (goal.way) {   // in by the door
       const on = far => { for (let i = 1; i < goal.way.length; i++) { const a = goal.way[i - 1], b = goal.way[i], l = a.distanceTo(b); if (far <= l || i === goal.way.length - 1) return new THREE.Vector3().lerpVectors(a, b, l ? Math.min(1, far / l) : 1); far -= l } }
       const here = on(e * goal.long), ahead = on(Math.min(goal.long, e * goal.long + 1.6)); camera.position.copy(here).applyMatrix4(world.group.matrixWorld)
@@ -465,7 +465,7 @@ export async function createIntro(canvas, shape) {
     if (inside && world && !player && !there) {   // we stand there already, until the camera is in our head
       const { bodies } = world, inHead = world.group.worldToLocal(seen.copy(at)).distanceTo(goal.eye) < 0.75
       bodies.begin()
-      if (!inHead) bodies.figure(guest?.model || 'me', body.copy(goal.eye).setY(goal.eye.y - EYES_UP + SPAWN[1]), world.light(...goal.eye.toArray().map(Math.floor)), { yaw: goal.yaw, head: [0, -goal.pitch], age: clock })
+      if (!inHead) bodies.figure(guest?.model || 'me', body.copy(goal.eye).setY(goal.eye.y - EYES_UP + SPAWN[1]), world.light(...goal.eye.toArray().map(Math.floor)), { ...guest?.gear, yaw: goal.yaw, head: [0, -goal.pitch], age: clock })
       guest?.draw(dt)
       bodies.end()
     }
@@ -506,6 +506,8 @@ export async function createIntro(canvas, shape) {
     render,
     /** Fetches the block world. Call it once the film runs; ready turns true when there is land to stand on. */
     load, get ready() { return ready },
+    /** Whoever wants to play does not wait for the landing. */
+    hurry() { quick = 6 },
     /** The film is over for good: free the body, hand over the controls. */
     leave(withSound) {
       if (gone) return

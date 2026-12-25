@@ -34,11 +34,11 @@ const PLACE = /* glsl */ `
 const read = (row, s, out) => { const x = Math.max(0, Math.min(N - 1.001, (s - FROM) / (TO - FROM) * (N - 1))), i = Math.floor(x), k = x - i, a = (row * N + i) * 4; return out.set(table[a] + (table[a + 4] - table[a]) * k, table[a + 1] + (table[a + 5] - table[a + 1]) * k, table[a + 2] + (table[a + 6] - table[a + 2]) * k) }
 const wideAt = s => 3.5 + 1.7 * smooth(s, 2, 26) + 12 * smooth(s, HALL[0] - 12, HALL[0] + 34) - (17.2 - MOUTH) * smooth(s, LONG - 46, LONG - 2)
 
-const CAM = [   // how far we are, then the camera behind us: [right, up, behind], what it looks at, lens, roll. Before 30 we are in our own head, and leave it over the shoulder
+const CAM = [   // how far we are, then the camera behind us: [right, up, behind], what it looks at, lens, roll. At first we are in our own head, and leave it over the crown
   [0, [0.5, 0.5, 0.6], [0, 0, -10], 74, 0], [30, [0.75, 0.55, 0.9], [0, 0, -9], 80, 0], [70, [1.15, 0.8, 2.7], [0, 0, -9], 82, 0.06], [105, [1.5, 0.7, 3.4], [0, 0, -7], 76, 0.05], [150, [-1.0, 1.5, 4.6], [0, 0, -10], 80, -0.1],
   [186, [-3.0, -0.4, 2.6], [0, 0, -5], 70, 0.14], [216, [2.0, 1.7, 4.6], [0, 0, -12], 80, -0.12], [262, [0, 1.3, 4.3], [0, 0, -12], 88, 0], [290, [0, 1, 4.7], [0, 0, -14], 96, 0], [318, [0, 1.1, 4.8], [0, 0, -14], 90, 0], [LONG, [0, 1.2, 5], [0, -0.2, -12], 76, 0], [TO, [0, 1.2, 5], [0, -0.2, -12], 70, 0],
 ]
-const RUSH = [[0, 4], [8, 9], [30, 20], [62, 30], [92, 27], [128, 31], [150, 40], [190, 32], [222, 34], [262, 52], [LONG - 52, 50], [LONG - 8, 27], [TO, 25]], CHANGE = [88, 134]
+const RUSH = [[0, 7], [8, 15], [30, 24], [62, 30], [92, 27], [128, 31], [150, 40], [190, 32], [222, 34], [262, 52], [LONG - 52, 50], [LONG - 8, 27], [TO, 25]], CHANGE = [88, 134]
 const along = (list, s) => { let i = 0; while (i < list.length - 2 && list[i + 1][0] <= s) i++; return [i, Math.max(0, Math.min(1, (s - list[i][0]) / (list[i + 1][0] - list[i][0])))] }
 const curve = (a, b, c, d, k) => { const m = (c - a) / 2, n = (d - b) / 2, k2 = k * k, k3 = k2 * k; return (2 * k3 - 3 * k2 + 1) * b + (k3 - 2 * k2 + k) * m + (3 * k2 - 2 * k3) * c + (k3 - k2) * n }
 
@@ -202,8 +202,9 @@ export async function createFlight(renderer, few, stage, pause) {
   scene.add(tube, threads, cubes, wires, panes, blocks, pane, hero.group, sun, key, fill)
 
   const look = createLook({ light: 0.92, clear: new THREE.Color('#0c0226') }), carry = createCarry(), steer = { x: 0, y: 0, vx: 0, vy: 0 }, eye = new THREE.Vector3(), aim = new THREE.Vector3(), basis = new THREE.Matrix4(), night = new THREE.Color('#5a22d6'), day = new THREE.Color('#ffffff'), old = new THREE.Vector3(), vel = new THREE.Vector3()
-  let s = 0, t = 0, moving = false, led = false, fast = 0, seen = 0, roll = 0, tilt = 0
-  const face = new THREE.Vector3(), over = new THREE.Vector3()
+  let s = 0, t = 0, moving = false, led = false, brought = 0,   // brought: how fast we came in
+     fast = 0, seen = 0, roll = 0, tilt = 0
+  const lit = new THREE.Color(1, 1, 1), WHITE = new THREE.Color(1, 1, 1), face = new THREE.Vector3(), over = new THREE.Vector3(), top = new THREE.Vector3(), mid = new THREE.Vector3(), there = new THREE.Vector3()
   const at = (x, y, behind, out) => { read(0, s - behind, out); return out.addScaledVector(read(2, s - behind, B), x).addScaledVector(read(1, s - behind, Nn), y) }
   const self = {
     scene, camera, look, hero, vel, LONG,
@@ -212,18 +213,18 @@ export async function createFlight(renderer, few, stage, pause) {
     /** What one sees through the gate before going in; the camera is placed by who calls. */
     wait(dt) { t += dt; turnWires(t, 0); u.uT.value = t; u.uAt.value = 0; read(0, 24, u.uLamp.value); u.uUs.value.set(0, 0, -200); u.uFast.value = u.uMorph.value = 0; hero.group.visible = false; blocks.visible = false; sun.position.copy(u.uLamp.value); look.blur = 0; look.shift = 0; look.bloom = 0.42 },
     /** from: the pose we come in with, v: our speed. */
-    enter(from, v) { if (!led) self.lead(from.position, 3.6, false); self.update(0, { x: 0, y: 0, dx: 0, dy: 0 }); carry.take(from, v, camera, 1.5) },
+    enter(from, v, us) { if (!led) self.lead(from.position, Math.min(8, v.length()), false, us); self.update(0, { x: 0, y: 0, dx: 0, dy: 0 }); carry.take(from, v, camera, 1.5) },
     /** We fly, and are not seen from inside: at: where our head came in. */
-    lead(at, speed, behind = true) { s = 0; fast = Math.max(3.6, speed); roll = tilt = 0; moving = true; led = behind; Object.assign(steer, { x: at.x, y: at.y, vx: 0, vy: 0 }) },
+    lead(at, speed, behind = true, us) { if (us) { hero.suit(speed > 8.5 ? us.open : us.shut); lit.setRGB(...us.light); const w = us.step; hero.pose({ legL: [w, 0, 0, 0, 0], legR: [-w, 0, 0, 0, 0], armL: [-0.7 * w, 0, 0, 0], armR: [0.7 * w, 0, 0, 0] }, Infinity, 0) } s = 0; fast = brought = Math.max(3.6, speed); roll = tilt = 0; moving = true; led = behind; Object.assign(steer, { x: at.x, y: at.y, vx: 0, vy: 0 }) },
     reset() { moving = led = false; s = 0; hero.group.visible = false },
     get led() { return led },
     /** input: { x, y, run, dx, dy }: we steer, and push. */
     update(dt, input) {
       t += dt
-      const [i, k0] = along(RUSH, s), want = (RUSH[i][1] + (RUSH[i + 1][1] - RUSH[i][1]) * k0) * (input.run && s < LONG - 60 ? 1.45 : 1)
+      const [i, k0] = along(RUSH, s), want = Math.max(brought * (1 - smooth(s, 30, 110)), RUSH[i][1] + (RUSH[i + 1][1] - RUSH[i][1]) * k0) * (input.run && s < LONG - 60 ? 1.45 : 1)   // whoever flew in flies on as fast
       fast = ease(fast, want, 3, dt); if (moving) s = Math.min(TO - 8, s + fast * dt)
       // steering: right is right on the screen, however the way winds. We stay where we steer; the stream only holds us off the wall
-      const free = smooth(s, 3, 14) * (1 - smooth(s, LONG - 40, LONG - 8)), open = smooth(s, HALL[0], HALL[0] + 30) * (1 - smooth(s, LONG - 90, LONG - 45)), room = 2.9 + 2.2 * open, most = 8.5 + 4 * open, c = Math.cos(tilt), n = Math.sin(tilt), ix = input.x * c + input.y * n, iy = input.x * n - input.y * c
+      const free = smooth(s, 0, 5) * (1 - smooth(s, LONG - 40, LONG - 8)), open = smooth(s, HALL[0], HALL[0] + 30) * (1 - smooth(s, LONG - 90, LONG - 45)), room = 2.9 + 2.2 * open, most = 8.5 + 4 * open, c = Math.cos(tilt), n = Math.sin(tilt), ix = input.x * c + input.y * n, iy = input.x * n - input.y * c
       steer.vx = ease(steer.vx, ix * most * free, input.x || input.y ? 7 : 3.2, dt) + (input.dx * c + input.dy * n) * 15 * free; steer.vy = ease(steer.vy, iy * most * free, input.x || input.y ? 7 : 3.2, dt) + (input.dx * n - input.dy * c) * 15 * free
       const quick = Math.hypot(steer.vx, steer.vy); if (quick > 15) { steer.vx *= 15 / quick; steer.vy *= 15 / quick }
       steer.x = (steer.x + steer.vx * dt) * Math.exp(-dt * 9 * smooth(s, LONG - 40, LONG - 8)); steer.y = (steer.y + steer.vy * dt) * Math.exp(-dt * 9 * smooth(s, LONG - 40, LONG - 8))
@@ -237,31 +238,31 @@ export async function createFlight(renderer, few, stage, pause) {
       u.uFast.value = smooth(fast, 14, 56); const change = Math.max(0, Math.min(1, (s - CHANGE[0]) / (CHANGE[1] - CHANGE[0]))); u.uMorph.value = hero.u.uReal.value = change
 
       // us
-      at(steer.x, steer.y, 0, hero.group.position); read(1, s, Nn); read(2, s, B); T.crossVectors(Nn, B)
-      hero.group.quaternion.setFromRotationMatrix(basis.makeBasis(B, Nn, D.copy(T).negate())); const lying = smooth(s, 5, 30); hero.group.position.addScaledVector(Nn, -1.8 + 0.9 * lying)
-      const f = Math.sin(t * 6.3) * 0.07, slow = Math.sin(t * 2.1) * 0.06, bank = steer.vx * 0.075, dive = smooth(s, 222, 270), reach = smooth(s, 0, 7), spin = smooth(roll, 0, 1) * 6.283, wonder = smooth(s, CHANGE[0] - 6, CHANGE[0] + 6) * (1 - smooth(s, CHANGE[1] - 4, CHANGE[1] + 14))
+      at(steer.x, steer.y, 0, hero.group.position); read(1, s, Nn); read(2, s, B); T.crossVectors(Nn, B); top.copy(Nn); mid.copy(hero.group.position)
+      hero.group.quaternion.setFromRotationMatrix(basis.makeBasis(B, Nn, D.copy(T).negate())); const flew = brought > 8.5, lying = flew ? 1 : smooth(s, 3, 18); hero.group.position.addScaledVector(Nn, -1.62 + 0.72 * lying); hero.u.uFlat.value.copy(lit).lerp(WHITE, smooth(s, 0, 26))
+      const f = Math.sin(t * 6.3) * 0.07, slow = Math.sin(t * 2.1) * 0.06, bank = steer.vx * 0.075, dive = smooth(s, 222, 270), reach = flew ? 1 : smooth(s, 0, 7), spin = smooth(roll, 0, 1) * 6.283, wonder = smooth(s, CHANGE[0] - 6, CHANGE[0] + 6) * (1 - smooth(s, CHANGE[1] - 4, CHANGE[1] + 14))
       hero.body.rotation.set((-1.42 + 0.95 * wonder) * lying + steer.vy * 0.05, -steer.vx * 0.025 + wonder * 0.55 * Math.sin((s - CHANGE[0]) * 0.07), -bank * lying - spin - smooth(s, 268, 300) * 6.283, 'ZXY')
       hero.pose({
         armL: [(0.5 + 0.75 * reach) * (1 - lying) + 2.5 * lying - f - wonder * 1.35, 0.14 + 0.3 * lying * (1 - smooth(s, 60, 90)) + wonder * 0.75, 0, 0.4 - 0.2 * lying + slow + wonder * 0.5], armR: [(0.6 + 0.9 * reach) * (1 - lying) + 2.6 * lying + f - dive * 2.8 - wonder * 1.2, 0.14 + 0.26 * lying * (1 - smooth(s, 60, 90)) + dive * 0.08 + wonder * 0.75, 0, 0.35 - 0.2 * lying - slow + wonder * 0.6],
-        legL: [-0.12 * lying + f * 1.6 + wonder * 0.35, 0.06 + wonder * 0.12, 0, 0.18 - f + wonder * 0.5, -0.9 * lying], legR: [0.06 - f * 1.6 - wonder * 0.2, 0.08 + wonder * 0.12, 0, 0.42 * lying + f + wonder * 0.4, -0.9 * lying], head: [(-0.75 + wonder * 0.4) * lying - steer.vy * 0.04, -steer.vx * 0.05, 0], spine: [-0.16 * lying + f * 0.4 - wonder * 0.2, 0, bank * 0.4] }, 9, dt || 1)
+        legL: [-0.12 * lying + f * 1.6 + wonder * 0.35, 0.06 + wonder * 0.12, 0, 0.18 - f + wonder * 0.5, -0.9 * lying], legR: [0.06 - f * 1.6 - wonder * 0.2, 0.08 + wonder * 0.12, 0, 0.42 * lying + f + wonder * 0.4, -0.9 * lying], head: [(-0.75 + wonder * 0.4) * lying - steer.vy * 0.04, -steer.vx * 0.05, 0], spine: [-0.16 * lying + f * 0.4 - wonder * 0.2, 0, bank * 0.4] }, flew ? 5 : 7, dt)
       const pull = 0.55 * smooth(s, 176, 204) * (1 - smooth(s, 214, 240)) + 0.5 * smooth(s, 272, 292) * (1 - smooth(s, 304, 326))
       hero.u.uT.value = t; hero.u.uPull.value = pull; hero.u.uWay.value.copy(T).negate(); hero.u.uFrom.value.copy(hero.group.position).addScaledVector(Nn, 0.9).addScaledVector(T, 0.6)
       hero.u.uRim.value.setRGB(0.8, 0.35, 1.6).multiplyScalar(1 - bright)
       key.position.copy(hero.group.position).addScaledVector(Nn, 3.2).addScaledVector(T, -2.4).addScaledVector(B, -2); u.uUs.value.copy(key.position); sun.position.copy(u.uLamp.value)
       u.uUs.value.copy(hero.group.position).addScaledVector(Nn, 1)
 
-      // the camera: at first our own eyes. It slips back over the shoulder while we fly, and then hangs behind us
-      const [j, k] = along(CAM, s), p = CAM[Math.max(0, j - 1)], q = CAM[j], r = CAM[j + 1], w = CAM[Math.min(CAM.length - 1, j + 2)], mix = get => curve(get(p), get(q), get(r), get(w), k), back = led ? 1 - smooth(s, 60, 110) : 0, out = Math.max(+led, smooth(s, 24, 72)), behind = Math.max(0, mix(c => c[1][2])) * out * (1 - back) + 3.8 * back
+      // the camera: at first our own eyes. It slips back over the crown while we fly, and then hangs behind us
+      const [j, k] = along(CAM, s), p = CAM[Math.max(0, j - 1)], q = CAM[j], r = CAM[j + 1], w = CAM[Math.min(CAM.length - 1, j + 2)], mix = get => curve(get(p), get(q), get(r), get(w), k), straight = 1 - smooth(s, 100, 150), out = Math.max(+led, smooth(s, 2, 24)), rise = smooth(out, 0, 0.35), slide = smooth(out, 0.25, 1), behind = (Math.max(0, mix(c => c[1][2])) * (1 - straight) + 3.8 * straight) * slide   // straight: until we have changed it hangs right behind our back and looks where we fly. From any other side it would be somebody else whom we watch
       seen = s - behind; hero.group.updateMatrixWorld(true); face.set(0, 4.6, 2.2); hero.joints.head.localToWorld(face)
-      at(mix(c => c[1][0]) + steer.x * 0.72, mix(c => c[1][1]) + steer.y * 0.72 + 0.4 * back, behind || mix(c => c[1][2]), over)
-      read(1, seen, camera.up); const ahead = -mix(c => c[2][2]); at(steer.x * (1 - 0.15 * out) + mix(c => c[2][0]), steer.y * (1 - 0.15 * out) + mix(c => c[2][1]), -ahead, aim)
-      eye.lerpVectors(face, over, out).addScaledVector(read(2, s, B), Math.sin(out * Math.PI) * 0.55).addScaledVector(camera.up, Math.sin(out * Math.PI) * 0.3 + Math.sin(t * 7.7) * 0.018 * Math.min(1, fast / 40))
-      tilt = ease(tilt, mix(c => c[4]) - steer.vx * 0.02, 6, dt || 1)
+      const near = 1 - 0.1 * smooth(s, 60, 120); at(mix(c => c[1][0]) + steer.x * near, mix(c => c[1][1]) + steer.y * near,   // nearly as far aside as we are, or it would look at us from below and from the side
+         behind || mix(c => c[1][2]), over); over.lerp(there.copy(mid).addScaledVector(top, 1.25).addScaledVector(T, -3.8), straight)
+      read(1, seen, camera.up); const ahead = -mix(c => c[2][2]); at(steer.x * (1 - 0.15 * out) + mix(c => c[2][0]), steer.y * (1 - 0.15 * out) + mix(c => c[2][1]), -ahead, aim); aim.lerp(there.copy(mid).addScaledVector(T, 10), straight)
+      eye.lerpVectors(face, over, slide).addScaledVector(camera.up, 0.9 * rise * (1 - slide) + Math.sin(t * 7.7) * 0.018 * Math.min(1, fast / 40))
+      tilt = ease(tilt, mix(c => c[4]) * (1 - straight) - steer.vx * 0.02, 6, dt || 1)
       camera.position.copy(eye); camera.lookAt(aim); camera.rotateZ(tilt); camera.fov = mix(c => c[3]) + (input.run ? 6 : 0)
       carry.apply(camera, dt)
-      hero.u.uGone.value = 1 - smooth(camera.position.distanceTo(face), 0.5, 1.3)   // from inside there is nothing of us to see
       if (dt > 0) vel.copy(camera.position).sub(old).divideScalar(dt); old.copy(camera.position)
-      hero.group.visible = s < LONG + 1.4 && t > 0
+      hero.group.visible = s < LONG + 1.4 && t > 0; hero.u.uEyes.value = +(rise <= 0.8)   // from our head we see our own arms and what they hold. The camera leaves it upwards and slides back over us: we are whole from the first moment we are seen
 
       const rush = smooth(fast, 14, 56)
       fill.intensity = 0.75 + 1.3 * bright; look.blur = 0.01 + 0.07 * rush * (1 - bright); look.shift = 0.006 + 0.014 * rush * (1 - bright); look.bloom = 0.42 - 0.24 * bright

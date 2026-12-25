@@ -4,10 +4,11 @@ import * as THREE from 'three'
 import { ID } from '../world/land.js'
 import { PLASMA } from './plasma.js'
 import { PORTAL } from '../world/spot.js'
+import { sideOf } from '../world/fall.js'
 
 const SETTLE = 1.5, LOOK = 24, RIM = 0.16
 const MID = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + PORTAL.h / 2, PORTAL.z + 0.5), WIDE = PORTAL.w - 2, HIGH = PORTAL.h - 2
-/** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in }. fetch(): makes the journey. renew(): starts the page again where we stand; false: it just did. go(from, v): we are through. */
+/** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in, pace: how fast we fly into the gate, 0: we walk. The eye alone cannot tell, one uneven frame and we would stand up in the middle of the flight }. fetch(): makes the journey. renew(): starts the page again where we stand; false: it just did. go(from, v): we are through. */
 export function createGate({ world, player, fetch, renew, go, say }) {
   const u = { uPic: { value: null }, uRes: { value: new THREE.Vector2() }, uReal: { value: 0 }, uT: { value: 0 }, uShape: { value: new THREE.Vector2(WIDE, HIGH) }, uRound: { value: 0 }, uShow: world.uniforms.uShow }
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
@@ -55,12 +56,15 @@ export function createGate({ world, player, fetch, renew, go, say }) {
   /** Our eye, as the journey counts: the opening at its origin, we go toward -z. */
   const from = () => { back.copy(pane.quaternion).invert(); pose.position.copy(player.eye).sub(pane.position).applyQuaternion(back); pose.quaternion.copy(back).multiply(player.turn); pose.fov = player.lens; return pose }
   const local = p => p.clone().sub(pane.position).applyQuaternion(back.copy(pane.quaternion).invert())
+  let came = 1   // the side on which we stood a moment ago
   /** Seen from behind: we are through, and fly already; the camera comes after us. */
-  const lead = (p, to) => { journey.lead(local(p), Math.min(8, v.length())); player.chase = { position: player.eye.clone(), quaternion: player.turn.clone(), a: player.eye.clone(), q: player.turn.clone(), to, t: 0 } }
+  const lead = (p, to) => { if (player.pace) { if (!v.lengthSq()) v.copy(to).sub(player.eye); v.setLength(Math.min(45, player.pace)) } const fast = v.length() > 8.5; journey.lead(local(p), fast ? Math.min(32, v.length()) : Math.min(8, v.length())); player.chase = { fast, long: fast ? Math.max(0.12, player.eye.distanceTo(to || p) / v.length()) : 0.85, position: player.eye.clone(), quaternion: player.turn.clone(), a: player.eye.clone(), q: player.turn.clone(), to, t: 0 } }
   const rest = () => { pane.visible = there; pane.position.copy(MID).setZ(MID.z + 0.03); pane.quaternion.identity(); pane.scale.set(WIDE, HIGH, 1); u.uShape.value.set(WIDE, HIGH); u.uRound.value = u.uReal.value = 0 }
   const enter = () => { const p = from(); v.applyQuaternion(back); const j = journey; real = 0; sweep = 0; before = null; rest(); player.chase = null; go(j, p, v) }
   return {
     pane,
+    /** Whether one can fly right in. */
+    get ready() { return there && !!journey && !sweep },
     /** The worlds behind it, made; nothing if they did not load. */
     async made() { await make(); return journey },
     /** Opens before us, wherever we are, and comes over us. */
@@ -68,7 +72,7 @@ export function createGate({ world, player, fetch, renew, go, say }) {
     /** After the player moved: the eye is where it will look from. */
     update(dt, renderer) {
       time += dt; u.uT.value = time % 1000
-      const { eye } = player; if (!player.away) here += dt; if (dt > 0) v.copy(eye).sub(old).divideScalar(dt).clampLength(0, 12); old.copy(eye)
+      const { eye } = player; if (!player.away) here += dt; if (dt > 0) v.copy(eye).sub(old).divideScalar(dt).clampLength(0, 45); old.copy(eye)
       if ((look -= dt) < 0) { look = 0.4; there = world.get(PORTAL.x + 2, PORTAL.y + 2, PORTAL.z) === ID.portalx }
       const far = eye.distanceTo(MID)
       pool.visible = there; sparks.visible = there && far < 60
@@ -81,13 +85,14 @@ export function createGate({ world, player, fetch, renew, go, say }) {
         if (player.third && !player.chase && d < player.head.distanceTo(eye)) { v.copy(aim).multiplyScalar(4); lead(player.head) }
         if (sweep >= 1) { v.copy(aim).multiplyScalar(4); return enter() }
       } else {
-        const c = player.chase, who = player.third ? player.head : eye, side = c ? c.side : Math.sign(who.z - MID.z) || 1
+        const c = player.chase, who = player.third ? player.head : eye, side = c ? c.side : sideOf(who.z - MID.z, before === null ? 0 : came)
+        came = side
         rest(); pane.position.setZ(MID.z + side * 0.03); if (side < 0) pane.quaternion.copy(AROUND)
         aim.set(0, 0, -1).applyQuaternion(player.turn); see = there && !!journey && !player.away && far < LOOK && at.copy(MID).sub(eye).dot(aim) > -3
         real = Math.max(0, Math.min(1, real + (see ? dt : -dt) * 1.6))
         const gap = (who.z - MID.z) * side, inside = Math.abs(who.x - MID.x) < WIDE / 2 && Math.abs(who.y - MID.y) < HIGH / 2
-        if (c) {   // faster and faster, and straight in
-          c.t += dt; const k = Math.min(1, c.t / 0.85); c.position.lerpVectors(c.a, c.to, k * k * (1.6 - 0.6 * k)); c.quaternion.copy(c.q).slerp(c.end, k * k * (3 - 2 * k))
+        if (c) {   // straight in: from standing faster and faster, out of a flight as fast as we came
+          c.t += dt; const k = Math.min(1, c.t / c.long); c.position.lerpVectors(c.a, c.to, c.fast ? k : k * k * (1.6 - 0.6 * k)); c.quaternion.copy(c.q).slerp(c.end, k * k * (3 - 2 * k))
           if ((eye.z - MID.z) * side < RIM) return enter()
         } else if (there && inside && !player.away && !player.game.life?.dead) {
           if (journey && gap < RIM && (before === null || before > 0)) {

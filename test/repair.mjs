@@ -29,7 +29,7 @@ function island() {
   // the last hole filled by hand, with other wood
   const [x, y, z] = wall.at(-1); w.dig([[x, y, z]]); w.run(1); assert(!w.world.sign.visible); w.world.set([[x, y, z, ID.planks]]); w.run(1); assert(w.world.sign.visible, 'whoever mended it')
   // scaffolding is not kept
-  w.dig(wall.map(c => c.slice(0, 3))); w.run(60, () => w.realm.repair.poles.size > 0); assert(w.left() > 0); const again = createRealm({ clock: () => 1e12 + 90e3, memory: w.realm.keep() }); assert(!again.game.world.land.blocks.includes(ID.scaffold))
+  w.dig(wall.map(c => c.slice(0, 3))); w.run(60, () => w.realm.repair.poles.size > 0); assert(w.left() > 0); const again = createRealm({ clock: () => 1e12 + 90e3, memory: w.realm.keep() }); assert(!again.game.world.land.blocks.includes(ID.scaffold)); assert(!again.game.world.sign.visible, 'nor does the map hang in the air after a restart')
 }
 {   // two places at once
   const w = island(), top = (x, z) => { let y = L.H - 2; while (!w.world.get(x, y, z) || L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y }, holes = [[118, 200], [118, 160]].map(([x, z]) => [x, top(x, z), z]), had = holes.map(c => w.world.get(...c))

@@ -58,8 +58,9 @@ export function createBook(go, game, touch) {
     const s = SECRETS.find(s => s.id === game.tale) || SECRETS[0], left = SECRETS.filter(o => !game.found.has(o.id)), next = left.find(o => SECRETS.indexOf(o) > SECRETS.indexOf(s)) || left[0], some = make('div', 'thumbs')
     let big = new Image()
     big.alt = ''
+    const frame = make('div', 'frame', big)
     const label = make('figcaption')
-    const show = (id, b) => { for (const o of some.children) o.ariaPressed = o === b; project(id).then(p => { if (b.ariaPressed !== 'true') return; const film = /\.mp4/.test(p.anim), now = film ? Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true, poster: p.shot, src: p.anim }) : new Image(); if (!film) { now.alt = ''; now.style.background = `url(${p.shot}) center/contain no-repeat #0b0614`; now.src = p.anim || p.shot; now.onerror = () => { now.onerror = null; now.src = p.shot } } big.replaceWith(now); big = now; const to = p.open || p.code, a = make(to ? 'a' : 'span', '', p.title); if (to) { a.href = to; a.target = '_blank'; a.rel = 'noopener' } label.replaceChildren(a, make('span', '', p.kind || '')) }) }
+    const show = (id, b) => { for (const o of some.children) o.ariaPressed = o === b; project(id).then(p => { if (b.ariaPressed !== 'true') return; const film = /\.mp4/.test(p.anim), now = film ? Object.assign(document.createElement('video'), { muted: true, loop: true, autoplay: true, playsInline: true, poster: p.shot, src: p.anim }) : new Image(); if (!film) { now.alt = ''; now.style.background = `url(${p.shot}) center/cover`; now.src = p.anim || p.shot; now.onerror = () => { now.onerror = null; now.src = p.shot } } const shape = (w, h) => { if (w && now === big) frame.style.setProperty('--ar', w / h) }, small = b.firstChild; now.onload = now.onloadedmetadata = () => shape(now.videoWidth || now.naturalWidth, now.videoHeight || now.naturalHeight); big.replaceWith(now); big = now; shape(small.naturalWidth, small.naturalHeight); const to = p.open || p.code, a = make(to ? 'a' : 'span', '', p.title); if (to) { a.href = to; a.target = '_blank'; a.rel = 'noopener' } label.replaceChildren(a, make('span', '', p.kind || '')) }) }
     for (const id of s.pics) { const t = new Image(), b = make('button', '', t); project(id).then(p => { t.src = p.shot; t.alt = p.title }); b.onclick = () => show(id, b); some.append(b) }
     show(s.pics[0], some.firstElementChild)
     const out = ([text, href]) => { if (!href.includes(':')) return button(text, () => { if (href !== 'gate') return go(href); go(); game.projects() }); const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
@@ -74,7 +75,7 @@ export function createBook(go, game, touch) {
     const on = button(next ? `Next: ${next.area}` : 'To my projects', () => { game.guide = next?.id; go(); if (!next) game.projects() }), stay = button('Close', () => go())
     on.className = 'main'
     return make('div', 'station',
-      make('figure', '', big, label, some),
+      make('figure', '', frame, label, some),
       make('section', '', make('small', '', s.area), make('h2', '', s.title), make('p', '', s.text),
         ...(s.facts ? [make('div', 'facts', ...s.facts.map(([n, what]) => make('div', '', make('b', '', n), make('span', '', what))))] : []),
         ...(s.story ? [make('h3', '', 'Work experience')] : []), ...(s.rows ? [list(s.rows)] : []), ...(s.story ? [make('h3', '', s.story[0]), list(s.story[1])] : []),

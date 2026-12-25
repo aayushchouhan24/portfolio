@@ -392,7 +392,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
       if (h.floor && h.fast > 1 && floor(before / PI) !== floor(h.phase / PI)) tone('step', 0.4)
       if (duel) self.duel.update(real, input)
       else {
-      const pose = soar ? 'soar' : leaving?.up ? 'float' : h.hurt > 0 ? 'hurt' : low > 0 ? 'duck' : h.act ? h.act.name : h.dash > 0 ? 'dash' : !h.floor ? h.v.y > 0 ? 'up' : 'down' : h.fast > 0.4 ? fighters.run(h.phase, min(1, h.fast / 8), smooth(h.fast, 9.2, 11.8)) : h.since < 3 ? 'guard' : null
+      const pose = soar ? soar.way.low(soar.t) ? 'duck' : 'soar' : leaving?.up ? 'float' : h.hurt > 0 ? 'hurt' : low > 0 ? 'duck' : h.act ? h.act.name : h.dash > 0 ? 'dash' : !h.floor ? h.v.y > 0 ? 'up' : 'down' : h.fast > 0.4 ? fighters.run(h.phase, min(1, h.fast / 8), smooth(h.fast, 9.2, 11.8)) : h.since < 3 ? 'guard' : null
       h.does = Math.max(0, ACTS.indexOf(pose))
       fighters.pose(h, pose, h.act ? 28 : leaving?.up ? 5 : 15, dt)
       h.now.flip = h.flip || 0

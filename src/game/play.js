@@ -33,9 +33,10 @@ import { createTalk } from './talk.js'
 import { PORTAL, SIGN, SPAWN } from '../world/spot.js'
 import { createGate } from './gate.js'
 import { NOTES } from '../world/landmarks.js'
+import { crown, toss, tossed, under as clear } from '../world/fall.js'
 import { landing } from '../world/landing.js'
 import { SECRETS } from '../world/tale.js'
-import { GATE, course, skyOver, stationAt, stationOf } from '../world/stations.js'
+import { GATE, course, plunge, skyOver, stationAt, stationOf } from '../world/stations.js'
 import { crumb } from './tiles.js'
 import { pixelFont } from './letters.js'
 
@@ -57,7 +58,9 @@ export function createPlayer(world, canvas, camera, from) {
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
   let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
-  let shown, changed = 0, equip = 0, up1 = 0   // what our hand shows, and how far it is up
+  let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
+  const LATE = 1.7, trail = new THREE.Vector3()   // seconds before the end from which the camera turns to the station; where the camera believes we are
+  let homing = 0, whole = true   // homing: 0 to 1, how far the camera is on its way back into our head; whole: it is still outside of us
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
@@ -102,7 +105,7 @@ export function createPlayer(world, canvas, camera, from) {
   } })
   /** Tells the world what we do. The number at the end comes back with the answer. */
   const act = (...wish) => { if (link.where === 'shared' || link.where === 'alone') link.send([...wish, ++seq]) }
-  const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells); if (hung && !world.sign.visible && world.paper) world.hang() }   // we dug at its wall and were not allowed to: the map hangs there still
+  const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells); if (hung && !world.sign.visible) world.hang() }   // we dug at its wall and were not allowed to: the map hangs there still
   let hung = false   // whether the map hangs, as the world has it
   const spot = (x, y, z) => new THREE.Vector3(x, y, z)
   $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Tap to keep your things' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
@@ -124,7 +127,7 @@ export function createPlayer(world, canvas, camera, from) {
       soar = null
       link.send(['slot', slot])
       if (player.away) { link.send(['menu', away = 2]); if (player.away !== FILM && !returning) act('gate', 1); player.away.again?.() }   // at once, not with the next frame: a hidden window draws none, and our body would stand on the island
-      hung = h.sign; if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
+      hung = h.sign; world.hang(!!h.sign)
       met(); if (asking && !(asking === 'login' && link.me.as)) go(asking); else askName()
     },
     resume(at) { if (player.away === FILM && !player.seen) trip = at; else if (!player.away || player.away === FILM) link.send(['back']) },   // we play on the island already: then that is where we are
@@ -140,8 +143,8 @@ export function createPlayer(world, canvas, camera, from) {
       link.send(['ok', pin]); told = ''
     },
     set: put,
-    hang() { hung = true; if (world.paper) world.hang() },
-    unhang() { hung = false },
+    hang() { hung = true; world.hang() },
+    unhang() { hung = false; world.hang(false) },
     sfx(name, vol, x, y, z) { if (x === undefined) sfx(name, vol); else sfx(name, vol, spot(x, y, z), eye) },
     block(id, vol, how, x, y, z) { sfx.block(id, vol, how, spot(x, y, z), eye) },
     burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
@@ -350,17 +353,20 @@ export function createPlayer(world, canvas, camera, from) {
   }
 
   /** We fly to another station: the world has said yes, and knows the way as well as we do. */
-  function takeOff(from, to, top, yaw) { land(); still(); wings = flying = false; soar = { way: course(from, to, top), t: 0, since: performance.now(), to, yaw, pin: 0 }; world.burst(from[0] - 0.5, from[1], from[2] - 0.5, under(), 24, undefined, 1.2) }
+  function takeOff(from, to, top, yaw, bend, reach) { land(); still(); wings = flying = false; if (reach) inward = null; soar = { way: reach ? plunge(from, top, reach) : course(from, to, top, bend), t: 0, since: performance.now(), to, yaw, pin: 0, speed: 0, sink: 0 } }
   /** One more moment of our flight between two stations. */
   function fly(dt) {
-    const { way, to } = soar, t = soar.t = Math.min(way.long, (performance.now() - soar.since) / 1000), late = t > way.long - 0.6, turn = (late ? soar.yaw : way.yaw) - yaw, k = 1 - Math.exp(-(late ? 9 : t < 0.8 ? 7 : 0) * dt)
-    pos.fromArray(way.at(t)); v.set(0, 0, 0); high = pos.y; pose = 'glide'; me.tall = TALL.glide
-    yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * k; pitch += (-0.3 - pitch) * k
+    const { way, to } = soar, was = soar.t, t = soar.t = Math.min(way.long, (performance.now() - soar.since) / 1000), late = !way.into && t > way.long - LATE, turn = (late ? soar.yaw : way.heading(t)) - yaw, k = 1 - Math.exp(-(late ? 5.5 * Math.min(1, (t - way.long + LATE) / 0.8) : t < 1 || way.into ? 5 : 0) * dt), bent = late ? 0 : way.heading(t) - way.heading(was), [x, y, z] = way.at(t)
+    if (was < way.up && t >= way.up) world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 24, undefined, 1.2)
+    if (dt) { soar.speed = Math.hypot(x - pos.x, y - pos.y, z - pos.z) / dt; soar.sink = Math.abs(y - pos.y) / dt }
+    pos.set(x, y, z); v.set(0, 0, 0); high = pos.y; pose = way.low(t) ? 'sneak' : 'glide'; me.tall = TALL[pose]
+    yaw += Math.atan2(Math.sin(bent), Math.cos(bent)) + Math.atan2(Math.sin(turn), Math.cos(turn)) * k; pitch += ((late ? -0.08 : way.into && t > way.long / 2 ? -0.1 : -0.2 - 0.25 * Math.min(1, soar.sink / 30)) - pitch) * k   // it turns with the curve, and on the way we may still look around
+    if (was < way.down && t >= way.down) { soar.hit = true; world.burst(x - 0.5, y, z - 0.5, under(), 30, undefined, 1.6) }
     if (t < way.long || !soar.pin) return   // down already, and the world has not said so yet: it will in a moment
     link.send(['ok', soar.pin]); alight(to[0], to[2])
   }
   /** Down again, at the other station or wherever the world wants us instead. */
-  function alight(x, z) { const { to } = soar; soar = null; if (inward) Object.assign(inward, { fly: false, t: 0 }); pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
+  function alight(x, z) { const { to, hit } = soar; soar = null; if (inward) Object.assign(inward, { fly: false, t: 0 }); pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; if (!hit) world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
 
   /** The free camera, on and off. Whoever is hurt, dies or lies down is back in their body. */
   const land = () => { if (free) { free = null; still() } }
@@ -602,7 +608,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Where one can fly from: the station we stand at, or -1, and the nearest one with the blocks to it. */
   game.station = () => { const near = stationAt(pos, Infinity), s = stationOf(near); return { here: stationAt(pos), near, far: Math.round(Math.hypot(s.x - pos.x, s.z - pos.z)) } }
   /** A station on the map: from another one we fly there, from anywhere else we are shown the way. */
-  game.visit = i => { const { here } = game.station(); if (i === here) return; if (SECRETS[i]) game.guide = SECRETS[i].id; if (here >= 0) act('visit', i); else say(SECRETS[i] ? `The arrow leads you to ${SECRETS[i].area}` : 'The purple gate is behind the village') }
+  game.visit = i => { if (i === GATE) return game.projects(); const { here } = game.station(); if (i === here) return; if (SECRETS[i]) game.guide = SECRETS[i].id; if (here >= 0) act('visit', i); else say(SECRETS[i] ? `The arrow leads you to ${SECRETS[i].area}` : 'The purple gate is behind the village') }
   /** The journey as a file, long before anybody comes to the gate: a newer version of the site may take it away from under us at any time. */
   const code = () => import('../journey/journey.js')
   let renewing = false
@@ -613,15 +619,20 @@ export function createPlayer(world, canvas, camera, from) {
     renewing = true; still(); link.save(); say('The gate is opening'); setTimeout(() => location.reload(), 400)
     return true
   }
+  /** How we look right now, for the other side of the gate: the same body with all it wears and holds, cape shut and wings open, the light on it, how far its legs are apart and its arms are raised. */
+  function us() {
+    const worn = [36, 37, 38, 39].map(i => slots[i]), hold = slots[slot]?.id, off = slots[SECOND]?.id, name = modelOf(game.name), key = [name, ...worn.map(w => w?.id), hold, off].join(), look = o => ({ get boxes() { return world.bodies.capture(name, { worn, hold, off, ...o }) } })
+    return { shut: Object.assign(look({}), { key }), open: Object.assign(look({ fly: true }), { key: `${key},open` }), light: lightAt(head), step: soar ? 0 : Math.cos(walked * 2.66) * Math.min(1, Math.hypot(v.x, v.z) / 5) * 1.4, hold: [hold ? 0.314 : 0, off ? 0.314 : 0] }
+  }
   /** The gate takes us: seen from behind first, then the journey has the picture until it brings us back. */
   const gate = createGate({
-    world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
+    world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' || !!soar }, get pace() { return soar?.way.into ? soar.way.rush : 0 }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await code()
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; falling = false; still(); if (!held && !touch) until = 0; askName() } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, us, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; equip = 0; calmly = 1; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
     renew,
-    go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { if (soar) { act('gate', 1); soar = null; behind = 0; pose = 'stand'; me.tall = TALL.stand } else act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
@@ -630,6 +641,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (player.away || life.dead || soar) return
     land(); const there = game.station().here === GATE
     if (!there && (!me.ground || ride || wings || !skyOver(world.get, pos))) return game.leave()
+    if (gate.ready && me.ground && !ride && !wings && skyOver(world.get, pos)) { inward = { fly: true, t: 0, ready: true }; return act('visit', GATE, 1) }   // right in; where there is no way through, the world lets us land before it and we walk
     const way = inward = { fly: !there, t: 0, ready: false }
     gate.made().then(j => { way.ready = !!j })
     if (!there) act('visit', GATE)
@@ -728,7 +740,7 @@ export function createPlayer(world, canvas, camera, from) {
   const down = new Set(), numbers = () => { debug = !debug; $('debug').hidden = !debug }   // down: which of F3, F4 and F5 are held
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
-  const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - 0.6 : behind && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
+  const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - LATE : behind && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
     const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
   const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100); face(-x * k, (S.invert ? y : -y) * k) }
   tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
@@ -843,12 +855,12 @@ export function createPlayer(world, canvas, camera, from) {
     const look = lightAt(head), it = slots[slot], off = slots[SECOND], { bodies } = world, burn = life.fire > 0 ? [1.1, 0.75, 0.45] : look
     world.sheet.visible = false
     if (player.watch && !player.shown || player.chase) return   // a camera of its own looks; or we are through the gate already
-    if ((free || VIEWS[view] !== 'first' || behind) && head.distanceTo(eye) > 0.7 || life.dead) {
+    if ((free || VIEWS[view] !== 'first' || behind) && (behind && !soar && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > 0.7) || life.dead) {
       if (asleep && (!bed.stood || asleep > 0.5) && asleep < MORNING + 0.4) { bodies.figure(modelOf(game.name), bed, burn, { yaw: bed.yaw, lie: true, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]) }); return }
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: [36, 37, 38, 39].map(i => slots[i]), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
-        yaw: soar ? soar.way.yaw : wings ? yaw : body, fly: wings || !!soar, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
+        yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide', roll: soar ? soar.way.bank(soar.t) : 0, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
         hold: it?.id, off: off?.id, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
       })
       return
@@ -913,15 +925,20 @@ export function createPlayer(world, canvas, camera, from) {
     turn.copy(headTurn)
     eye.copy(head)
     const kind = VIEWS[view]
+    if (!soar && !behind) trail.copy(head)
+    else {   // on a flight it follows us a little late: we shoot ahead, and it catches up
+      trail.lerp(head, 1 - Math.exp(-6 * dt)); const lag = trail.clone().sub(head); eye.addScaledVector(lag, 2.2 / (2.2 + lag.length()) * Math.min(1, behind / 3))
+    }
     if (kind === 'first' && !life.dead && !behind) return
     if (kind === 'front' && !soar) turn.multiply(new THREE.Quaternion(0, 1, 0, 0))
     const d = t1.set(0, 0, 1).applyQuaternion(turn).clone()
     let far = life.dead ? 3 : kind === 'first' ? behind : Math.max(4, behind)   // in flight we see ourselves, whatever we look through otherwise
     for (const [i, j] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {   // four corners of the lens
-      const o = [i, j, 0], from = new THREE.Vector3(...o).applyQuaternion(turn).add(head)
+      const o = [i, j, 0], from = new THREE.Vector3(...o).applyQuaternion(turn).add(eye)
       walk(from.toArray(), d.toArray(), far, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; far = Math.min(far, Math.max(0.1, rayBox(from, d, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) - 0.1)); return true })
     }
-    eye.addScaledVector(d, far)
+    whole = true
+    if (kind === 'first' && !soar && !life.dead) { const [left, high, seen] = crown(homing, d.y * far), to = eye.y + high; eye.lerp(head, 1 - left); eye.x += d.x * far * left; eye.z += d.z * far * left; eye.y = to; whole = seen } else eye.addScaledVector(d, far)
     if (!wet(world, head)) for (let i = 0; i < 30 && wet(world, eye, -0.15); i++) eye.y += 0.1   // we swim at the surface: the camera stays above it too
   }
 
@@ -973,12 +990,16 @@ export function createPlayer(world, canvas, camera, from) {
   /** One of the places of the story, another one each time, and where one can stand beside it. */
   function pick() {
     const m = world.land.memories, left = SECRETS.map((_, i) => i).filter(i => i !== lastStop); let stop = null
-    while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
-    return stop
+    let any = null
+    while (!stop && left.length) {   // only where nothing stands in the way of who comes out of the sky
+      lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; const s = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] })
+      any ||= s; if (s && tossed(world.get, s.at, s.yaw) && clear(world.get, s.at, s.yaw)) stop = s
+    }
+    return stop || any
   }
   const player = {
     portrait, say,
-    eye, turn, game, gate, code, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
+    eye, turn, game, gate, code, get model() { return modelOf(game.name) }, get gear() { return { worn: [36, 37, 38, 39].map(i => slots[i]), hold: slots[slot]?.id, off: slots[SECOND]?.id } }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
     /** Where our own eye will be when we stand at `at`, whoever watches. */
     own(out, at) { const e = eye.clone(), q = turn.clone(), h = head.clone(); head.copy(at).y += EYE.stand; headTurn.setFromEuler(euler.set(pitch, yaw, 0)); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head.clone(); out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); head.copy(h); return out },
     /** On the ship and down from it: this is where we are, for everybody. */
@@ -992,7 +1013,7 @@ export function createPlayer(world, canvas, camera, from) {
     /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
     comeBack(stop = pick()) { returning = true; if (view === 2) view = 1
       if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
-      away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
+      away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); const at = pos.toArray(); return { at: pos.clone(), yaw, arc: tossed(world.get, at, yaw) || toss(at, yaw) } },
     /** Where the world has us, and which way we look there: { at, look }, or null while it has not said so. The film ends there, see intro.js. */
     get spot() { return given && { at: given, look: gaze } },
     seen: false,   // the film shows the world already: from then on it is not changed for another
@@ -1022,15 +1043,18 @@ export function createPlayer(world, canvas, camera, from) {
       game.awake = !stop && (ours() || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
       left = Math.min(left + dt, 0.1)
       while (left >= STEP) { if (!asleep && !player.chase && !falling && !soar) step(); left -= STEP }
-      if (soar) fly(real)
-      behind += ((soar ? 7.5 : 0) - behind) * (1 - Math.exp(-(soar ? 9 : 7) * real)); if (!soar && behind < 0.3) behind = 0
+      if (soar && !player.chase) fly(real)
+      if (soar) { behind += ((soar.way.into && soar.t > soar.way.long - 1 ? 4.5 : 7.5) - behind) * (1 - Math.exp(-(soar.way.into ? 4 : 6) * real)); homing = 0 } else if (behind) {
+        if (VIEWS[view] === 'first') homing = Math.min(1, homing + real / 1.5); else behind *= Math.exp(-7 * real)
+        if (homing === 1 || behind < 0.3) behind = 0
+      }
       const bob = walked / 2.1 * Math.PI
       eyeUp += (EYE[pose] - eyeUp) * Math.min(1, dt * 14)
       head.set(pos.x, pos.y - lift + eyeUp + Math.abs(Math.sin(bob)) * 0.05 * sway, pos.z)
       if (asleep) sleep(dt)
       tilt = Math.max(0, tilt - dt * 3)
       if (life.dead) fallen = Math.min(1, fallen + dt)
-      headTurn.setFromEuler(euler.set(pitch, yaw, Math.sin(bob) * 0.003 * sway + Math.sin(tilt * Math.PI) * 0.09))
+      headTurn.setFromEuler(euler.set(pitch, yaw, Math.sin(bob) * 0.003 * sway + Math.sin(tilt * Math.PI) * 0.09 + (soar ? soar.way.bank(soar.t) * 0.2 : 0)))
       aim.set(0, 0, -1).applyQuaternion(headTurn)
       const going = Math.hypot(v.x, v.z), way = going > 1 ? Math.atan2(-v.x, -v.z) : body, back = Math.cos(way - yaw) < -0.1 ? Math.PI : 0, turnTo = going > 1 ? way + back : body   // the body follows the feet, then the head
       body += Math.atan2(Math.sin(turnTo - body), Math.cos(turnTo - body)) * Math.min(1, dt * 9)
@@ -1071,12 +1095,15 @@ export function createPlayer(world, canvas, camera, from) {
         world.cracks.material.uniforms.uStage.value = TILE.crack0 + Math.max(0, stage)
       }
       swing = Math.max(0, swing - dt / 0.3)
-      const inHand = slots[slot]?.id, tool = ITEMS[inHand]?.tool, up = shown !== inHand || changed !== slot ? 0 : 0.8 + 0.2 * Math.min(1, since * (tool?.pace || 4)) ** 3
-      equip += Math.max(-dt * 8, Math.min(dt * 8, up - equip))
+      const inHand = slots[slot]?.id, tool = ITEMS[inHand]?.tool; let up = shown !== inHand || changed !== slot ? 0 : 0.8 + 0.2 * Math.min(1, since * (tool?.pace || 4)) ** 3
+      if (behind || soar) up = 0   // the hand rises when we are back in our head, and sinks before the gate
+      else if (gate.ready && Math.abs(pos.x - PORTAL.x - PORTAL.w / 2) < 2.5) up *= Math.max(0, Math.min(1, (Math.abs(pos.z - PORTAL.z - 0.5) - 0.3) / 0.9))   // only at the very last, for our own arms take over inside, see flight.js
+      calmly = behind || soar ? 1 : Math.max(0, calmly - dt); const pace = calmly ? 2.5 : 8
+      equip += Math.max(-dt * 8, Math.min(dt * pace, up - equip))
       if (equip < 0.05 && !up) { shown = inHand; changed = slot }
       const late = 1 - Math.exp(-dt * 14)
       lag.x += (yaw - lag.x) * late; lag.y += (pitch - lag.y) * late
-      zoom += ((soar ? 1.22 : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * 9)
+      zoom += ((soar ? 1 + 0.26 * Math.min(1, soar.speed / 70) : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * (soar ? 4 : 9))
       world.bodies.begin()
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
       world.bodies.end()

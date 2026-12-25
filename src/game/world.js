@@ -367,7 +367,7 @@ export function createWorld(anisotropy, scale, touch) {
     map.anisotropy = anisotropy
     sign.material.uniforms.uMap.value = sheet.material.uniforms.uMap.value = map
     world.paper = canvas
-    sign.visible = true
+    sign.visible = world.hung
     world.links = links; world.island = island
     world.fresh.push(sign)
   }
@@ -393,6 +393,9 @@ export function createWorld(anisotropy, scale, touch) {
       for (const m of [bodies.mesh, ...[...chunks.values()].map(c => c[0])]) { const o = m.material; if (way) { m.userData.lit = o; m.material = m.userData.shadow } else m.material = m.userData.lit }
     },
     paper: null,   // the map as a canvas
+    hung: true,
+    /** Whether the map hangs on its wall. It shows as soon as it is drawn. */
+    hang(yes = true) { world.hung = yes; sign.visible = yes && !!world.paper },
     changed: null,   // called with the cells after every change
     links: [],
     above: null,   // the island on a canvas, a pixel a block

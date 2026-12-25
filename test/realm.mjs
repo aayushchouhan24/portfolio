@@ -7,7 +7,7 @@ import { ITEMS } from '../src/world/items.js'
 import { SEA, SPAWN, PORTAL } from '../src/world/spot.js'
 import { SECRETS } from '../src/world/tale.js'
 import { landing } from '../src/world/landing.js'
-import { GATE, STOPS, course, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
+import { GATE, STOPS, course, bendOf, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
 import { createRealm, DAY_HALF } from '../src/world/realm.js'
 
 let now = 5 * DAY_HALF + 1000
@@ -151,14 +151,16 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   p.life.god = true; go(5); assert(!golem(), 'not at once'); const kept = own.keep(); assert(kept.broken.length > 10)
   now += 595e3; let said = '', worked = 0; for (let i = 0; i < 90 && wall.some(c => cell(...c) !== c[3]); i++) { go(1); p.me.pos.set(x + 0.5, y + 2, z + 9.5); if (golem()) { worked++; said ||= own.repair.crew.map(g => g.says).find(Boolean) } }
   assert.deepEqual(wall.filter(c => cell(...c) !== c[3]), [], 'all is back'); assert(worked > 2, 'the golem did it'); assert.match(said || '', /Muskan/)
-  go(40); assert.equal(cell(...far), was); assert(!golem(), 'and off he goes'); assert.equal(own.keep().broken.length, 0)
+  go(40); assert(!golem(), 'and off he goes'); assert.notEqual(cell(...far), was, 'nobody was there, so no golem either')
+  p.me.pos.set(far[0] + 0.5, far[1] + 3, far[2] + 8.5); worked = 0; for (let i = 0; i < 60 && cell(...far) !== was; i++) { go(1); worked += !!golem() }
+  assert.equal(cell(...far), was); assert(worked, 'only a golem puts it back'); go(40); assert.equal(own.keep().broken.length, 0)
   {   // the wait can be set, and he can be sent at once
     const quick = createRealm({ clock: () => 1e12 + now, rules: { golem: 30, ore: 'x' } }), q = quick.join(null, () => {}, 'Ada'), run = s => { for (let i = 0; i < s * 20; i++) { now += 50; q.life.hp = 20; quick.update(0.05) } }, hole = () => quick.game.ground.dig([far.slice()], null, false, q)
-    assert.equal(quick.rules.ore, 60); q.life.god = true; q.me.pos.set(20, 60, 20); hole(); run(25); assert.equal(quick.repair.broken.size, 1); run(8); assert.equal(quick.repair.broken.size, 0, 'after 30 seconds')
-    assert(quick.tune({ golem: 3600 })); hole(); run(40); assert.equal(quick.repair.broken.size, 1); quick.repair.hurry(); run(2); assert.equal(quick.repair.broken.size, 0, 'at once')
+    assert.equal(quick.rules.ore, 60); q.life.god = true; const at = () => q.me.pos.set(far[0] + 0.5, far[1] + 3, far[2] + 8.5); at(); hole(); run(25); assert.equal(quick.repair.broken.size, 1); at(); run(30); assert.equal(quick.repair.broken.size, 0, 'after 30 seconds, and the walk'); run(30)
+    assert(quick.tune({ golem: 3600 })); hole(); run(40); assert.equal(quick.repair.broken.size, 1); quick.repair.hurry(); at(); run(25); assert.equal(quick.repair.broken.size, 0, 'he sets out at once')
   }
-  // what they do not see, or what a server that was off has missed, is put back too; what people built there meanwhile stays
-  const late = createRealm({ clock: () => 1e12 + now, memory: kept }); late.join(null, () => {}, 'x').me.pos.set(20, 60, 20); for (let i = 0; i < 400; i++) late.update(0.05)
+  // what a server that was off has missed is put back too, by golems, as soon as somebody is there
+  const late = createRealm({ clock: () => 1e12 + now, memory: kept }); const l = late.join(null, () => {}, 'x'); l.life.god = true; for (let i = 0; i < 1800; i++) { l.life.hp = 20; if (i % 20 === 0) l.me.pos.set(x + 0.5, y + 2, z + 9.5); late.update(0.05) }
   assert.deepEqual(wall.filter(c => late.game.world.get(...c) !== c[3]), [])
   assert.match(curse('a creeper'), /creeper/); assert.match(curse(''), /vandal/)
 }
@@ -211,12 +213,14 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   stand(3); { const [x, y, z] = spots[3].map(Math.floor); set(x, y + 4, z, ID.stone); wish(5); assert(!a.soar, 'not through a roof'); assert.match(said(), /roof/); set(x, y + 4, z, ID.air) }
   // it takes its time, everybody sees it, nothing hurts, and the page has no say in it
   stand(3); b.me.pos.set(...spots[3]); b.me.pos.x += 3; run(0.4); wish(5); assert(a.soar, 'off'); assert.deepEqual(last(a, 'soar')[2], spots[5]); assert.deepEqual(a.me.pos.toArray(), spots[3], 'not at once')
-  run(0.6); assert(a.me.pos.y > spots[3][1] + 10, 'high up'); assert(a.spared); assert(!a.life.hurt(5, 'fell')); const hp = a.life.hp; assert(!a.struck(9, 'Bo', b.me.pos, 1, null, b)); assert.equal(a.life.hp, hp)
+  run(0.1); assert.equal(a.pose, 'sneak', 'on the knees before the leap'); run(1.1); assert(a.me.pos.y > spots[3][1] + 10, 'high up'); assert(a.spared); assert(!a.life.hurt(5, 'fell')); const hp = a.life.hp; assert(!a.struck(9, 'Bo', b.me.pos, 1, null, b)); assert.equal(a.life.hp, hp)
   const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
   { const was = a.me.pos.clone(); realm.hear(a, ['go', 1, 40, 1, 0, 0, 0, 0]); realm.hear(a, ['gate', 1]); realm.hear(a, ['visit', 7]); assert.deepEqual(a.me.pos.toArray(), was.toArray()); assert(!a.gone); assert.deepEqual(a.soar.to, spots[5]); assert.deepEqual(realm.profile(a).pos, spots[5], 'a line that breaks: they are where they were going') }
-  run(4); assert(!a.soar); assert.deepEqual(a.me.pos.toArray(), spots[5]); assert(a.spared, 'and a moment to look around'); assert.equal(last(a, 'back')[4], a.pin); realm.hear(a, ['ok', a.pin]); assert(step(a, 0, 0, 0)); a.safe = 0
-  // over everything on the way, from each to each
-  for (const [i, from] of spots.entries()) for (const [k, to] of spots.entries()) if (i !== k) { const way = course(from, to, over(get, from, to)); assert(way.long < 4.5); assert.deepEqual(way.at(0), from); way.at(way.long).forEach((v, n) => assert(Math.abs(v - to[n]) < 1e-6)); for (let t = 0; t < way.long; t += 0.04) { const [x, y, z] = way.at(t); assert(!blocked(realm.game.world, { x, y: y + 0.1, z }, 0.2, 0.5) || /leaves|blossom/i.test(L.BLOCKS[get(Math.floor(x), Math.floor(y + 0.1), Math.floor(z))].name) || Math.hypot(x - from[0], z - from[2]) < 1 || Math.hypot(x - to[0], z - to[2]) < 1, `${i} to ${k}: through a wall at ${[x, y, z].map(v => v.toFixed(1))}`) } }
+  run(5); assert(!a.soar); assert.deepEqual(a.me.pos.toArray(), spots[5]); assert(a.spared, 'and a moment to look around'); assert.equal(last(a, 'back')[4], a.pin); realm.hear(a, ['ok', a.pin]); assert(step(a, 0, 0, 0)); a.safe = 0
+  // over everything on the way, from each to each: softly off, softly down
+  const bends = []
+  for (const [i, from] of spots.entries()) for (const [k, to] of spots.entries()) if (i !== k) { const top = over(get, from, to), bend = bendOf(get, from, to, top); bends.push(bend); for (const way of [course(from, to, top), course(from, to, top, bend)]) { assert(way.long < 5); let was = from; for (let t = 0.04; t <= way.long; t += 0.04) { const at = way.at(t), fast = Math.hypot(...at.map((v, n) => v - was[n])) / 0.04; if (t < way.up + 0.05 || t > way.down - 0.05) assert(fast < 16, `${i} to ${k}: a jerk at ${t.toFixed(2)}: ${fast.toFixed(1)}`); was = at } assert.deepEqual(way.at(0), from); way.at(way.long).forEach((v, n) => assert(Math.abs(v - to[n]) < 1e-6)); for (let t = 0; t < way.long; t += 0.04) { const [x, y, z] = way.at(t); assert(!blocked(realm.game.world, { x, y: y + 0.1, z }, 0.2, 0.5) || /leaves|blossom/i.test(L.BLOCKS[get(Math.floor(x), Math.floor(y + 0.1), Math.floor(z))].name) || Math.hypot(x - from[0], z - from[2]) < 1 || Math.hypot(x - to[0], z - to[2]) < 1, `${i} to ${k}: through a wall at ${[x, y, z].map(v => v.toFixed(1))}`) } } }
+  console.log(`arcs: ${bends.filter(b => b).length} of ${bends.length}`)
   // the streets of the drawn world: the same, but there the page moves
   stand(3); realm.hear(a, ['gate', 1]); const at = (x, y, z) => { now += 100; realm.hear(a, ['trip', 2, 0, x, y, z, 0, 0]); return a.trip[1][0] === Math.round(x * 100) / 100 && a.trip[1][2] === Math.round(z * 100) / 100 }, hop = i => { a.mail.length = 0; run(0.4); realm.hear(a, ['soar', i]); return last(a, 'soar')?.[1] === i }
   assert(at(9, 0, 9), 'whoever comes in is where they say'); assert(!hop(2), 'between the stations'); run(1); assert(at(0, 0, 4)); assert(!at(...[STOPS[2][0], 0, STOPS[2][1] - 90]), 'nobody leaps'); assert(!hop(0)); assert(!hop(9)); assert(!hop('x')); a.bruised = realm.game.time; assert(!hop(2), 'just hit'); a.bruised = -9

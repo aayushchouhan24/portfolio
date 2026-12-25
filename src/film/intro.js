@@ -535,6 +535,7 @@ export async function createIntro(canvas, shape) {
       if (gone) return
       if (flown && !(calm && walked >= stretch())) return   // not in our own head yet
       walked = stretch(); aim(0); render(LAND, before)   // whoever skipped the film has not been here yet
+      if (gone) return   // that picture was already the one of another world: we are there
       close(withSound)
     },
   }

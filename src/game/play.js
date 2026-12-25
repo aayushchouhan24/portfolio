@@ -550,7 +550,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
   /** Who has only the name the world made up for them is asked for theirs, once, before they are really here. */
-  const askName = () => { if (!player.away && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
+  const askName = () => { if (!player.away && !trip && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
   const online = game.online = createOnline(game, () => player.away)
   game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
   game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }

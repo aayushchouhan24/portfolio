@@ -36,8 +36,8 @@ export function createCrowd(game) {
       e.v.y -= FALL * dt; M.copy(e.at).addScaledVector(e.v, dt)
       const solid = !BLOCKS[world.get(Math.floor(M.x), Math.floor(M.y), Math.floor(M.z))].soft
       if (solid) e.v.y += FALL * dt; else e.at.copy(M)   // it sticks: where exactly we hear in a moment
-      if (e.age > 0.12 && [game.me, ...people].some(o => o && Math.abs(M.x - o.pos.x) < o.half + 0.1 && Math.abs(M.z - o.pos.z) < o.half + 0.1 && M.y > o.pos.y && M.y < o.pos.y + o.tall)) e.over = true   // it has hit
-    } else e.over = false
+      if (e.age > 0.12 && [game.me, ...people].some(o => o && Math.abs(M.x - o.pos.x) < o.half && Math.abs(M.z - o.pos.z) < o.half && M.y > o.pos.y && M.y < o.pos.y + o.tall)) e.over = true   // it has hit
+    }
     e.pos.copy(e.at).add(e.off.multiplyScalar(Math.exp(-dt * 20)))
   }
   function take(row) {
@@ -66,7 +66,7 @@ export function createCrowd(game) {
       if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3] }
     else if (t === 'o') e.n = row[2]
-    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8]; e.still = !!row[9]; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
+    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8]; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
   }
   return {
     people,

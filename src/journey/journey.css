@@ -84,19 +84,20 @@
 #trip .duel i u{background:#ffcf33;transition:scale .08s}
 #trip .duel i u.low{background:#e4122f}
 #trip .duel s{background:#fff;transition:scale .5s .35s}
-#trip .duel .wall{width:62%;height:10px;border-width:2px;box-shadow:none}
-#trip .duel .wall u{background:#8fd0ff}
+#trip .duel .rage i{box-shadow:0 0 0 3px #e4122f,0 0 18px #e4122f}
 #trip .duel em{font:400 22px/1 system-ui,sans-serif;letter-spacing:.1em}
 #trip .duel .clock{min-width:74px;text-align:center;font-size:44px;line-height:60px;font-variant-numeric:tabular-nums}
 #trip .duel strong{position:absolute;left:0;right:0;top:32cqh;text-align:center;font-size:min(130px,15cqw,25cqh);line-height:1;color:#fff;-webkit-text-stroke:10px #0b0b0f;paint-order:stroke fill}
 #trip .duel strong.long{font-size:min(70px,9cqw,16cqh)}
 #trip .duel .ends{position:absolute;inset:92px 0 auto;width:max-content;margin:auto;display:flex;gap:10px}   /* no translate: a pressed button moves by it, and would slip away from under the finger */
-#trip .duel .blows{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);gap:10px;touch-action:none}
+#trip .duel .blows{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,auto);grid-template-areas:'step grip n1 n2' 'guard force n3 n4';gap:10px;touch-action:none}
+#trip .duel .blows .step{grid-area:step}#trip .duel .blows .grip{grid-area:grip}#trip .duel .blows .guard{grid-area:guard}#trip .duel .blows .force{grid-area:force}#trip .duel .blows .n1{grid-area:n1}#trip .duel .blows .n2{grid-area:n2}#trip .duel .blows .n3{grid-area:n3}#trip .duel .blows .n4{grid-area:n4}
 #trip .duel .blows button{width:74px;height:74px;padding:0;justify-content:center;border-radius:50%;white-space:normal;text-align:center;font-size:16px;line-height:1;touch-action:none;background:#fff}
-#trip .duel .blows .punch{background:#ffcf33}
-#trip .duel .blows .kick{background:#e4122f;color:#fff}
+#trip .duel .blows :is(.n1,.n2){background:#ffcf33}
+#trip .duel .blows :is(.n3,.n4){background:#e4122f;color:#fff}
+#trip .duel .blows .force{background:#8fd0ff}
 #trip .duel .blows .grip{background:#0b0b0f;color:#fff}
-#trip .duel .blows .now{background:#e4122f;animation:now .25s infinite alternate}
+#trip .duel .blows .now{background:#e4122f;color:#fff;animation:now .25s infinite alternate}
 @keyframes now{to{scale:1.14}}
 #trip .duel .line{display:flex;gap:12px;align-items:center;min-height:26px}
 #trip .duel .right .line{flex-direction:row-reverse}
@@ -123,8 +124,8 @@
 @media (orientation:portrait){.touch.trip:has(.duel:not([hidden])) #chat{top:156px}}
 .touch.trip:has(.duel:not([hidden])) #chat:not(.open) ol{max-height:44px}
 #trip:has(.duel:not([hidden])) :is(.pads,.top,.street,.bar){display:none}
-@container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i:not(.wall){height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .ends{top:104px}#trip .duel .ends button{font-size:15px;min-height:44px;padding:0 12px}#trip .duel .note{font-size:17px}#trip .duel .blows{gap:8px;right:14px}#trip.touch .duel .blows button{width:68px;height:68px;font-size:15px}#trip .duel .moves{align-content:start}#trip .duel strong{top:20cqh;font-size:16cqw}}
-@container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i:not(.wall){height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .ends{top:54px}#trip .duel .note{font-size:18px}#trip .duel .moves{align-content:start}#trip.touch .duel .blows button{width:66px;height:66px;font-size:15px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:42cqw}}
+@container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i{height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .ends{top:104px}#trip .duel .ends button{font-size:15px;min-height:44px;padding:0 12px}#trip .duel .note{font-size:17px}#trip .duel .blows{gap:8px;right:14px}#trip.touch .duel .blows{grid-template-columns:repeat(3,auto);grid-template-areas:'step grip force' 'guard n1 n2' '. n3 n4'}#trip.touch .duel .blows button{width:66px;height:66px;font-size:14px}#trip .duel .moves{align-content:start}#trip .duel strong{top:20cqh;font-size:16cqw}}
+@container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i{height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .ends{top:54px}#trip .duel .note{font-size:18px}#trip .duel .moves{align-content:start}#trip.touch .duel .blows button{width:62px;height:62px;font-size:13px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:34cqw;left:150px;right:auto;margin:0;translate:none;transform:none;font-size:13px}}
 /* the menu, in the look of each world: the pages are menu.js */
 #trip .top.few>button+button{display:none}
 #trip .esc{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:auto;outline:0;background:var(--back);backdrop-filter:blur(7px);color:var(--ink);font:var(--type);letter-spacing:var(--space,0)}

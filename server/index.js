@@ -216,7 +216,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); part(old.ws, 4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? account.id || 'google' : '', google: client, nonce, linked }]]))
-        p = realm.join(known, news => { if (ws.readyState === ws.OPEN && !(news[0][0] === 'said' && ws.bufferedAmount > 2e4)) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner)
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN && !(news[0][0] === 'said' && ws.bufferedAmount > 2e4)) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner, key)
         if (wish[5] === 1 && known?.trip) realm.resume(p, known.trip)
         if (second) p.tell('line', 'You were still playing on another device. It has been disconnected', 1)
         present.set(key, { p, ws, account: !!on, owner, came: Date.now() })

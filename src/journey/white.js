@@ -157,6 +157,9 @@ export async function createWhite(renderer, few, stage, projects, pause) {
     arrive() { if (part !== 'empty') return; part = 'air'; t = 0; hero.group.visible = true },
     /** The camera comes after us. */
     take(pose, v, long = 0.85) { carry.take(pose, v, camera, long) },
+    lens: null,   // where the camera is, while it is not behind us
+    /** Whether something stands there, for who flies through: the one who reads, on the chair. */
+    solid: (x, y, z) => y < 3.6 && hypot(x, z) < 2.4,
     /** We are here already, and stand at x, z. */
     stand(x, z, turn) { const far = max(0.01, hypot(x, z)), k = max(1, 3.2 / far); part = 'walk'; t = 1; hero.group.visible = true; me.pos.set(x * k, 0, z * k); me.yaw = me.turn = turn; aim.set(me.pos.x, 1.6, me.pos.z); eye.copy(aim).add(V.set(sin(turn) * 4.4, 0.6, cos(turn) * 4.4)) },
     /** Who reads, as the open book sees them: we are in it. A small picture, only once we have left for good. */
@@ -280,7 +283,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
       lamp.intensity = 0.7; lamp.position.set(0, 0.4, 0).applyQuaternion(book.quaternion).add(book.position)
       for (let i = 0; i < LOOSE; i++) {   // pages on the air, far from us and from the lens
         const [p, q, r, s, v] = dice[i]; drift(i, at[i])
-        E.set(time * (0.25 + q) * 0.6 + p * 9, time * (0.2 + s) * 0.6 + r * 9, time * 0.2 * v); loose.setMatrixAt(i, M.compose(at[i], Q.setFromEuler(E), S.setScalar(1.72 * smooth(at[i].distanceTo(eye), 2.5, 6))))
+        E.set(time * (0.25 + q) * 0.6 + p * 9, time * (0.2 + s) * 0.6 + r * 9, time * 0.2 * v); loose.setMatrixAt(i, M.compose(at[i], Q.setFromEuler(E), S.setScalar(1.72 * smooth(at[i].distanceTo(self.lens || eye), 2.5, 6))))
       }
       loose.instanceMatrix.needsUpdate = true
       bit.forEach((b, i) => { if (b.s) { b.v.y -= 17 * dt; b.p.addScaledVector(b.v, dt); b.r += dt * 5; if (b.p.y < b.s * 0.5) { b.p.y = b.s * 0.5; b.v.multiplyScalar(0.3); b.v.y = Math.abs(b.v.y) > 0.6 ? Math.abs(b.v.y) : 0; b.r -= dt * 5 } } bits.setMatrixAt(i, M.compose(b.p, Q.setFromEuler(E.set(b.r + i, b.r * 0.7 + i, 0)), S.setScalar(b.s || 0))) }); bits.instanceMatrix.needsUpdate = true

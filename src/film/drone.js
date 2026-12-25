@@ -61,3 +61,29 @@ export function fly(path, duration) {
     return Array.from({ length: 8 }, (_, c) => log[i * 8 + c] * (1 - k) + log[i * 8 + 8 + c] * k)
   }
 }
+
+/** A smooth curve through unevenly timed keys that carries its speed through every one of them. */
+export function sample(t, keys) {
+  const flat = k => [...k[1], ...k[2], k[3], k[4]]
+  let i = 0
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++
+  const T = j => keys[j][0], dt = T(i + 1) - T(i), u = Math.min(1, Math.max(0, (t - T(i)) / dt))
+  const rate = (j, c) => (flat(keys[j + 1])[c] - flat(keys[j])[c]) / (T(j + 1) - T(j))
+  // The speed at a key points along the average of both sides, but is never faster than the slower side allows: it glides
+  // into a close-up instead of swinging past it. Each group of numbers (place, look, zoom, tilt) is limited as a whole.
+  const parts = [[0, 1, 2], [3, 4, 5], [6], [7]]
+  const slopes = j => {
+    const out = new Array(8).fill(0)
+    if (j === 0 || j === keys.length - 1) return out
+    const l = T(j) - T(j - 1), r = T(j + 1) - T(j)
+    for (const part of parts) {
+      const before = part.map(c => rate(j - 1, c)), after = part.map(c => rate(j, c)), mean = before.map((x, n) => (x * r + after[n] * l) / (l + r))
+      const limit = 1.5 * Math.min(Math.hypot(...before), Math.hypot(...after)) / (Math.hypot(...mean) || 1)
+      part.forEach((c, n) => { out[c] = mean[n] * Math.min(1, limit) })
+    }
+    return out
+  }
+  const sa = slopes(i), sb = slopes(i + 1)
+  const a = flat(keys[i]), b = flat(keys[i + 1]), u2 = u * u, u3 = u2 * u
+  return a.map((x, c) => x * (2 * u3 - 3 * u2 + 1) + b[c] * (3 * u2 - 2 * u3) + sa[c] * dt * (u3 - 2 * u2 + u) + sb[c] * dt * (u3 - u2))
+}

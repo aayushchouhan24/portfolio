@@ -150,3 +150,4 @@
 #trip .esc.in-manga .menu{background:#fff;border:5px solid #0b0b0f;box-shadow:12px 12px 0 #e4122f;rotate:-1.2deg}
 #trip .esc.in-manga h2{padding:10px;font-size:32px;background:#0b0b0f;color:#fff}
 @container (max-height:560px){#trip .esc .menu{gap:8px;padding:12px}#trip .esc :is(.menu>button,.slide){min-height:44px}#trip .esc h2{margin:0 0 4px;font-size:22px!important}}
+#trip.coming>:not(.esc){visibility:hidden}   /* the film is not over: what we can do comes with the controls */

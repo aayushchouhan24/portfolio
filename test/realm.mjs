@@ -282,6 +282,9 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); assert.equal(realm.profile(a).trip, null, 'on the way: beside the gate'); realm.hear(a, ['trip', 2, 3, 4, 0, 6, 0.5, 2]); const kept = JSON.parse(JSON.stringify(realm.profile(a))); assert.deepEqual(kept.trip, [2003, [4, 0, 6, 0.5]]); assert.deepEqual(kept.pos, a.gate)
   const c = come(kept, 'Again'); assert(!c.gone, 'a page that cannot go there: beside the gate'); realm.leave(c)
   const mail = [], d = realm.join(kept, news => mail.push(...news), 'Again'); realm.resume(d, kept.trip); realm.post(); assert(d.gone && !d.awake); assert.deepEqual(mail.find(m => m[0] === 'resume')[1], kept.trip); b.me.pos.set(...kept.pos); run(0.3); assert(!b.told.has(`p${d.id}`))
+  // the film brings them there as well: nobody can strike them before they have the controls, nor right after
+  { const e = come(null, 'Near'); realm.hear(e, ['menu', 0]); e.gone = true; realm.hear(e, ['trip', 2, 3, 4, 0, 5, 0, 0]); const blow = () => { const n = mail.length; realm.hear(e, ['blow', d.id]); realm.post(); return mail.slice(n).some(m => m[0] === 'blow') }
+    run(1); assert(!blow(), 'still in the film'); realm.hear(d, ['trip', 2, 3, 4, 0, 6, 0.5, 0]); run(4); assert(!blow(), 'just arrived'); run(1.5); assert(blow(), 'one of us again'); realm.leave(e) }
   assert.deepEqual(realm.profile(d).trip, kept.trip, 'kept again, though their page said nothing'); realm.hear(d, ['back']); assert(!d.gone && !realm.profile(d).trip); assert.deepEqual(d.me.pos.toArray(), kept.pos); realm.leave(d)
   for (const no of [[0, [0, 0, 0, 0]], [3000, [0, 0, 0, 0]], [1000, [0, 0, 0]], [1000, [0, NaN, 0, 0]], 'x', {}]) { const e = realm.join(kept, () => {}, 'No'); realm.resume(e, no); assert(!e.gone); realm.leave(e) }
   realm.hear(a, ['back']); realm.hear(a, ['ok', a.pin]); assert.equal(realm.profile(a).trip, null)

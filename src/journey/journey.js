@@ -7,6 +7,7 @@ import { lying, point } from '../game/lying.js'
 import { BACK } from '../game/menu.js'
 import { createDuel } from './duel.js'
 import { createFlight } from './flight.js'
+import { LONG, SEEN, createArrival, follow } from './arrival.js'
 import { createHatch } from './hatch.js'
 import { createHero } from './hero.js'
 import { lookOf } from '../world/looks.js'
@@ -235,12 +236,21 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   for (const what of ['pointerup', 'pointercancel']) at(window, what, e => { if (e.pointerId === stick.id) { stick.id = null; stick.dx = stick.dy = 0 } if (e.pointerId === turn.id) { if (turn.far < 10 && what === 'pointerup' && !duel.on) once.hit = true; turn.id = null } })
   }
   const skip = () => { if ((been || homeward) && flight.s > 20 && flight.s < flight.LONG - 90) flight.s = flight.LONG - 90 }
-  const SWOOP = 3.8, w0 = new THREE.Vector3(); let swoop = 0   // seconds until the camera is down with us
+  const w0 = new THREE.Vector3(); let swoop = 0, coming = null   // seconds until the camera is down with us, and its flight, see arrival.js
   const input = () => {
     if (swoop > 0) { turn.dx = turn.dy = 0; for (const j in once) once[j] = false; return { x: 0, y: 0, dx: 0, dy: 0 } }
     const k = Math.max(0.05, options.speed / 100), i = { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + stick.dx, y: (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + stick.dy, run: keys.run || stick.id !== null && (duel.on ? Math.abs(stick.dx) > 0.9 : stick.far > 1.5), guard: keys.guard, dx: turn.dx * k, dy: turn.dy * k * (options.invert ? -1 : 1), ...once }
     turn.dx = turn.dy = 0; for (const j in once) once[j] = false
     return open() ? i : { x: 0, y: 0, dx: 0, dy: 0 }
+  }
+
+  /** A world goes on, w: white or manga. As long as we are still on our way to ourselves the drone has the camera. */
+  function approach(w, dt, i) {
+    const { camera } = w; if (coming) camera.fov = coming.fov
+    w.update(dt, i); if (!coming) return
+    coming.fov = camera.fov; root.classList.toggle('coming', swoop > 0)
+    if (swoop > 0) follow(coming.path, LONG - swoop, camera); else { coming = null; tone.loop('wind', 0) }
+    w.lens = coming && camera.position
   }
 
   /** The others hear where we are, and we hear of them. where: 0 between the worlds, 1 white, 2 paper; state: see white.js and manga.js. */
@@ -250,6 +260,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if ((since += dt) < (duel.on ? rest[4] === does ? 0.05 : 0.02 : 0.1) && place === mates.place) return
     does = rest[4]; const past = since
     mates.place = place; since = 0; mates.me = state ? new THREE.Vector3(...rest) : null
+    if (coming) return   // the first word from here says that we have the controls: until then, and a little longer, nobody can strike us
     const row = ['trip', state ? where : 0, room, ...rest.map(v => Math.round(v * 100) / 100)], text = row.join()
     if (text !== sent || (still += past) > 2) { sent = text; still = 0; send(row) }   // now and then again: the world may have missed it
   }
@@ -258,7 +269,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (manga.using) use(false)
     duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
-    part = 'gate'; swoop = 0; exit = null; homeward = false; hatch.set(0, 0); came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
+    part = 'gate'; swoop = 0; coming = null; exit = null; homeward = false; hatch.set(0, 0); came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
     root.className = touch ? 'touch dark' : 'dark'; town.reset(); top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
     tell(0, null); flight.reset(); white.reset(); paper.reset(); manga.reset()
   }
@@ -354,16 +365,17 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     /** Who is elsewhere in the drawn world. */
     town: rows => town.hear(rows),
     news(text) { news = text; until = performance.now() + 4000 },
-    /** We are in one of these worlds already: [place, [x, y, z, turn]], as the server kept it. The camera comes down to us from above; glimpse() draws that for whoever still looks from outside, begin() gives us the picture. */
+    /** We are in one of these worlds already: [place, [x, y, z, turn]], as the server kept it. The drone of the film brings the camera down to us; glimpse() draws that for whoever still looks from outside, begin() gives us the picture. */
     resume([place, [x, , z, turn]]) {
       const w = place < 2000 ? white : manga; part = place < 2000 ? 'white' : 'manga'; t = 0; dress(); came = there = false; w.stand(x, z, turn, place % 1000)
       for (let i = 0; i < 8; i++) w.update(0.05, NONE)   // the camera finds its place behind us
-      const { camera } = w, at = part === 'white' ? white.me.pos : manga.hero.pos; pose.position.copy(at).add(v.set(Math.sin(turn) * 15, 34, Math.cos(turn) * 15)); pose.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(pose.position, w0.copy(at).setY(1), UP)); pose.fov = camera.fov + 14
-      w.take(pose, v.set(0, 0, 0), SWOOP); swoop = SWOOP
+      const { camera } = w; camera.updateMatrixWorld()
+      coming = { path: createArrival(w.solid, { at: part === 'white' ? white.me.pos : manga.hero.pos, position: camera.position, quaternion: camera.quaternion, fov: camera.fov }, part === 'white' ? 0.55 : 1, w.middle), fov: camera.fov }; swoop = LONG - SEEN
     },
-    glimpse(dt) { time += dt; swoop -= dt; const w = part === 'white' ? white : manga; w.update(dt, NONE); if (part === 'white') renderer.shadowMap.needsUpdate = true; else { manga.camera.aspect = innerWidth / innerHeight; manga.set(manga.scene) } draw(w.scene, w.camera, w.look, true) },
+    /** left: seconds until the film would have landed. */
+    glimpse(dt, left) { time += dt; swoop = Math.min(LONG, left); const w = part === 'white' ? white : manga; approach(w, dt, NONE); if (part === 'white') renderer.shadowMap.needsUpdate = true; else { manga.camera.aspect = innerWidth / innerHeight; manga.set(manga.scene) } draw(w.scene, w.camera, w.look, true) },
     begin() {
-      t = 0; root.classList.remove('dark'); top.hidden = part === 'white' && !touch; top.classList.toggle('few', part === 'white')
+      t = 0; root.classList.toggle('coming', !!coming); tone.loop('wind', 0.2); root.classList.remove('dark'); top.hidden = part === 'white' && !touch; top.classList.toggle('few', part === 'white')
       document.getElementById('intro').append(root); document.body.classList.add('trip'); listen(); held = document.pointerLockElement === canvas; sfx.hush(true)
     },
     /** We go in. v: our speed. */
@@ -393,7 +405,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           draw(white.scene, white.camera, white.look)
         } else draw(flight.scene, flight.camera, flight.look)
       } else if (part === 'white') {
-        white.update(dt, exit ? walkOut(dt) : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
+        approach(white, dt, exit ? walkOut(dt) : input()); tell(1, white.gone || exit?.out ? null : white.state, dt); mates.update(dt, white.scene, white.camera, 2.3); white.company(dt, mates.list)
         pads.hidden = !touch || white.part !== 'walk' || !!exit; fit('jump', 'hit')
         duel.look(dt, white.camera); cross.hidden = white.part !== 'walk' || duel.on || !!exit; cross.classList.toggle('on', white.crew.near)
         say(duel.on ? duel.hint : exit || white.part !== 'walk' || t < 3 ? '' : touch ? 'Tap hits. Walk right up to the book to go on' : padded() ? 'A jumps, twice for a flip, X hits what you aim at, press the left stick to run. Walk right up to the book to go on' : held ? 'W A S D run, Shift faster, Space jump, twice for a flip, click hits what you aim at. Walk right up to the book to go on' : 'Click to look around')
@@ -432,7 +444,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         } else draw(paper.scene, paper.camera, paper.look)
       } else if (part === 'manga') {
         manga.camera.aspect = innerWidth / innerHeight
-        manga.update(dt, input()); tell(2, manga.state, dt); duel.look(dt, manga.camera)
+        approach(manga, dt, input()); tell(2, manga.state, dt); duel.look(dt, manga.camera)
         if (!manga.inside && manga.portal.visible && (looks = (looks + 1) % 3) === 0) manga.portal.material.uniforms.uMap.value = white.portrait(dt * 3)   // where we came from: somebody still sits there and reads
         if (manga.inside !== room) { dim(); room = manga.inside; dressBar() }
         const near = manga.near, go = manga.leaving

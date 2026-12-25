@@ -9,7 +9,7 @@ const FULL = { hp: 20, food: 20, sat: 5, tired: 0, air: 15, fire: 0, dead: null 
 export function createLife(slots, on) {
   let safe = 0, heal = 0, starve = 0, breath = 0
   const life = {
-    ...FULL, xp: 0, level: 0, god: false, effects: new Map(),   // god: creative mode, an operator's: only the void hurts; effects: name -> { left, strength, tick }
+    ...FULL, xp: 0, level: 0, god: false, effects: new Map(),   // god: creative mode, only for operators and whom they put there: only the void hurts; effects: name -> { left, strength, tick }
     armor: () => WORN.reduce((n, _, i) => n + (slots[36 + i] ? ITEMS[slots[36 + i].id].armor.points : 0), 0),
     /** Strength of an effect, 1 and up; 0 if it is not there. */
     has: name => (life.effects.get(name)?.strength ?? -1) + 1,

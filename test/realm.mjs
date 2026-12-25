@@ -179,6 +179,15 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   assert.deepEqual(realm.run(null, '/kill Bo'), ['Bo died']); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin])
   ask(a, '/gamemode creative'); realm.role(a, false); assert(!a.life.god, 'no operator, no creative mode'); ask(a, '/clear'); assert(count() > 0)
 }
+// who comes back plays as they left: an operator only while they are one, anybody else as an operator put them
+{
+  const again = (p, op) => { const kept = JSON.parse(JSON.stringify(realm.profile(p))); realm.leave(p); return realm.join(kept, () => {}, 'Cy', null, op) }
+  let c = again(come(null, 'Cy'), true); assert(c.op && !c.life.god, 'survival to begin with'); realm.run(c, '/gamemode creative'); c = again(c, true); assert(c.life.god, 'still creative')
+  c = again(c, false); assert(!c.op && !c.life.god, 'no operator any more, no creative mode'); c = again(c, true); assert(!c.life.god, 'nor later')
+  realm.run(c, '/gamemode creative'); realm.run(c, '/gamemode survival'); c = again(c, true); assert(!c.life.god, 'survival stays too')
+  c = again(c, false); realm.run(null, '/gamemode creative Cy'); c = again(c, false); assert(c.life.god && !c.op, 'put there by an operator'); realm.run(null, '/gamemode survival Cy'); c = again(c, false); assert(!c.life.god); realm.leave(c)
+  for (const god of ['yes', 1, {}, 'op']) { c = realm.join({ life: { god } }, () => {}, 'Cy'); assert(!c.life.god); realm.leave(c) }
+}
 // a memory is found once, and counts
 { const s = SECRETS[0]; a.me.pos.set(s.x + 1.5, s.y, s.z + 0.5); a.head.set(s.x + 1.5, s.y + 1.62, s.z + 0.5); run(0.2); const side = 0; realm.hear(a, ['use', [s.x, s.y, s.z, side], true, false, 7]); run(0.1); assert(last(a, 'memory')?.[2], 'found'); assert(a.found.has(s.id)) }
 // the map takes us to a chapter, but not out of a fight

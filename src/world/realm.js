@@ -177,8 +177,8 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
     return top
   }
 
-  /** known: what was kept about them, or nothing. post(list of news): how to reach them. at: where their page has them standing already. */
-  function join(known, post, name, at) {
+  /** known: what was kept about them, or nothing. post(list of news): how to reach them. at: where their page has them standing already. op: whether they are an operator now. */
+  function join(known, post, name, at, op = false) {
     const slots = slotsOf(known?.slots), when = new Map()
     const p = {
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
@@ -279,7 +279,8 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
     players.push(p)
     const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && known.epoch === stamp() && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : SPAWN
     p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, reset: (epoch + 1) * DAY_HALF - clock(), found: [...p.found] })
-    role(p, false)
+    p.life.god = known?.life?.god === true || op && known?.life?.god === 'op'   // as they left; an operator's own creative mode ends with the role, even if they lost it while away
+    role(p, op)
     place(p, spot)
     if (at) { p.news.at(-1).push(1); p.legs = 1.5 }   // they walked on while they waited for us
     return p
@@ -290,8 +291,8 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
     p.unseat(); p.bag.close()
     players.splice(i, 1)
   }
-  /** What is kept about somebody. Things on their way between two slots are put back first. */
-  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level }, pos: p.life.dead ? null : p.gone ? p.gate : p.me.pos.toArray(), epoch: stamp() } }
+  /** What is kept about somebody. Things on their way between two slots are put back first. life.god: false, 'op' for an operator in creative mode, true for somebody an operator put there. */
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.me.pos.toArray(), epoch: stamp() } }
 
   // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {

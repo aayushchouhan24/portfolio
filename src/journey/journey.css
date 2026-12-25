@@ -108,8 +108,6 @@
 @container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i:not(.wall){height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .quit{top:54px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:42cqw}}
 /* the menu, in the look of each world: the pages are menu.js */
 #trip .top.few>button+button{display:none}
-.veil{position:absolute;inset:0;z-index:8;background:#12042b}
-.veil:is(.in-white,.in-paper,.in-manga){background:#fff}
 #trip .esc{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:auto;outline:0;background:var(--back);backdrop-filter:blur(7px);color:var(--ink);font:var(--type);letter-spacing:var(--space,0)}
 #trip .esc .menu{grid-template-columns:repeat(2,min(250px,43cqw));gap:12px;padding:26px;max-height:100cqh;font:inherit;text-shadow:none}
 #trip .esc h2{margin:0 0 14px;font:var(--title)}

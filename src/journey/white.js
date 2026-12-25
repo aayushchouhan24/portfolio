@@ -120,11 +120,11 @@ export async function createWhite(renderer, few, stage, projects, pause) {
   const shot = keep(new THREE.WebGLRenderTarget(768, 768, { samples: 4 })), still = new THREE.PerspectiveCamera(46, 1, 0.3, 260)
   const FRESH = structuredClone({ ...me, pos: null })
   const self = {
-    scene, camera, look, me, hero, vel, DOOR, crew, tell() {}, duel: null,   // duel: see duel.js, set by the journey
+    scene, camera, look, me, hero, vel, DOOR, crew, tell() {}, leaving: false, close: 0, duel: null,   // duel: see duel.js, set by the journey
     /** The camera is ours again. */
     loose() { shown = 0 },
     /** As if nobody had been here. */
-    reset() { part = 'empty'; t = shake = shown = calm = 0; hero.group.visible = false; Object.assign(me, FRESH, { pos: me.pos.set(0, -50, 0), off: null }); land.copy(LANDS); self.dive = null; self.book.on = false; aim.set(0, 1.5, 0); fu.uCrack.value = du.uOpen.value = 0; door.visible = false; book.visible = true; hero.u.uPull.value = 0; hero.group.scale.setScalar(1); crew.reset() },
+    reset() { part = 'empty'; self.leaving = false; self.close = 0; t = shake = shown = calm = 0; hero.group.visible = false; Object.assign(me, FRESH, { pos: me.pos.set(0, -50, 0), off: null }); land.copy(LANDS); self.dive = null; self.book.on = false; aim.set(0, 1.5, 0); fu.uCrack.value = du.uOpen.value = 0; door.visible = false; book.visible = true; hero.u.uPull.value = 0; hero.group.scale.setScalar(1); crew.reset() },
     /** One panel of the open book as an opening: where, which way one goes, and the step is big enough. */
     book: { at: new THREE.Vector3(), way: new THREE.Vector3(), up: new THREE.Vector3() }, pages: pages.map,
     get part() { return part }, get open() { return part === 'pull' ? du.uOpen.value : 0 }, get gone() { return part === 'pull' && t > GONE }, sound: () => {},
@@ -202,7 +202,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
         if (input.hit && me.blow < 0.08 && me.sore <= 0) { me.blow = 0.32; me.side ^= 1; me.told = false; const o = self.aimed(me.pos, me.yaw); me.turn = o ? Math.atan2(me.pos.x - o.pos.x, me.pos.z - o.pos.z) : me.yaw; self.sound('swing') }
         if (me.blow > 0 && me.blow < 0.22 && !me.told) { me.told = true; if (crew.hit(me.pos, me.turn)) shake = max(shake, 0.35); self.punch() }
         me.pos.x += me.vx * dt; me.pos.z += me.vz * dt; me.bend = ease(me.bend, 0, 7, dt); if (me.flip && (me.flip += dt * 1.9) >= 1) me.flip = 0
-        const far = hypot(me.pos.x, me.pos.z); if (far > 60) { me.pos.x *= 60 / far; me.pos.z *= 60 / far } if (far < 1.5) { me.pos.x *= 1.5 / far; me.pos.z *= 1.5 / far } crew.update(dt, me, true)
+        const far = hypot(me.pos.x, me.pos.z); if (far > 60) { me.pos.x *= 60 / far; me.pos.z *= 60 / far } if (far < 1.5) { me.pos.x *= 1.5 / far; me.pos.z *= 1.5 / far } crew.update(dt, me, !self.leaving)
         if (!me.air) me.phase += me.fast * dt / strideOf(me.run)
         const amount = smooth(me.fast, 0.1, 1.9), going = stride(me.phase, amount, me.run), still = IDLE(time), mixed = {}, b = me.bend
         for (const j in going) mixed[j] = going[j].map((v, i) => v + (still[j]?.[i] ?? 0) * (1 - amount))
@@ -248,7 +248,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
       else {
         camera.near = 0.05; const high = part === 'land' ? 1 - smooth(t, 0.35, 1.7) : 0, near = smooth(hypot(me.pos.x, me.pos.z), 9, 4.5)
         aim.set(ease(aim.x, me.pos.x + cos(me.yaw) * 0.62, 7 + 7 * shown, dt), ease(aim.y, 1.62 - 0.5 * high + me.y * 0.75, me.air ? 9 : 5, dt), ease(aim.z, me.pos.z - sin(me.yaw) * 0.62, 14, dt))
-        const far = 4.4 - 0.7 * near + 0.5 * me.run; P.set(aim.x + sin(me.yaw) * c * far, max(0.22, aim.y - sin(me.pitch) * far + 1.3 * high), aim.z + cos(me.yaw) * c * far)
+        const far = (4.4 - 0.7 * near + 0.5 * me.run) * (1 - 0.5 * self.close); P.set(aim.x + sin(me.yaw) * c * far, max(0.22, aim.y - sin(me.pitch) * far + 1.3 * high), aim.z + cos(me.yaw) * c * far)
         shown = part === 'land' ? 0 : ease(shown, 1, 3, dt); eye.lerp(P, 1 - exp(-(4.5 + 52 * shown) * dt))
         camera.fov = ease(camera.fov, 54 + 12 * me.run, 5, dt)
       }

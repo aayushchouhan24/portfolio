@@ -326,7 +326,7 @@ export async function createIntro(canvas, shape) {
     guest.renderer = renderer
     // the journey sees the island through this
     const look = (pose, dt, screen) => { player.watch = pose; composer.renderToScreen = screen; film(LAND, before, dt); composer.renderToScreen = true; player.watch = null; return composer.readBuffer.texture }, mine = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 70 }
-    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home(at) { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine, at) }, fall: at => guest.fall(at), back: () => guest.comeBack(), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
+    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home(at) { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine, at) }, fall: (at, ship) => guest.fall(at, ship), door: () => guest.doorway(), back: stop => guest.comeBack(stop), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
     w.fresh.push(...w.group.children.filter(o => !old.has(o)))
     await Promise.race([guest.live, new Promise(r => setTimeout(r, 20000))])   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
     aim(0); sounds = withSound
@@ -337,6 +337,7 @@ export async function createIntro(canvas, shape) {
     await new Promise(r => setTimeout(r, 300))   // its changed pieces are being built
     await shine.warm(own.copy(goal.outer), camera)
     ready = true
+    guest.code().catch(() => {})   // only the file: it is made once we have settled in
     if (withSound) place.loadSounds()   // last: the way in must not wait for them
   }
 
@@ -453,6 +454,7 @@ export async function createIntro(canvas, shape) {
     }
     if (guest && ready && !player) { if (t > DURATION && t < LAND) flown = true; const still = aim(t > DURATION - 0.3 ? dt : 0); if (t > DURATION) { guest.seen = true; settle(t, dt) } calm = still }
     camera.near = t > DIVE ? clamp(-near * 0.04, 0.0004, SCALE * 0.05) : 0.003
+    if (player?.watch?.near) camera.near = player.watch.near * SCALE   // through an opening: nothing that stands before it
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
 

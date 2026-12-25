@@ -100,6 +100,9 @@
 #trip:has(.duel:not([hidden])) .hint{top:150px;bottom:auto}
 #trip.touch:has(.duel:not([hidden])) .hint{top:auto;bottom:242px;font-size:16px;width:max-content;max-width:min(86cqw,340px);box-sizing:border-box}
 #trip .ask{position:absolute;left:0;top:0;white-space:nowrap}
+.touch.trip:has(.duel:not([hidden])) #chat{top:calc(max(10px,env(safe-area-inset-top)) + 86px)}   /* under the bars, and no more than two lines over the fighters */
+@media (orientation:portrait){.touch.trip:has(.duel:not([hidden])) #chat{top:156px}}
+.touch.trip:has(.duel:not([hidden])) #chat:not(.open) ol{max-height:44px}
 #trip:has(.duel:not([hidden])) :is(.pads,.top,.street,.bar){display:none}
 @container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i:not(.wall){height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .quit{top:104px;font-size:15px;min-height:44px;padding:0 12px}#trip .duel strong{top:20cqh;font-size:16cqw}}
 @container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i:not(.wall){height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .quit{top:54px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:42cqw}}

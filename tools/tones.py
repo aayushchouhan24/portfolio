@@ -1,5 +1,5 @@
 """Makes the sounds of the drawn world: python tools/tones.py <folder>. Writes src/journey/tones.mp3 and src/journey/tones.json.
-Needs numpy and ffmpeg. <folder>/kit and <folder>/kenney are the two packs of SOUNDS.md, unpacked. The bells are made here."""
+Needs numpy and ffmpeg. <folder>/kit and <folder>/kenney are the two packs of SOUNDS.md, unpacked."""
 import json, os, subprocess, sys
 import numpy as np
 
@@ -35,28 +35,20 @@ def lay(*parts):
     for p in parts: y[:, :p.shape[1]] += p
     return y
 
-def note(n): return 261.626 * 2 ** (n / 12)   # half steps above middle C
-SCALE = [0, 2, 4, 7, 9]
-def step(i): return SCALE[i % 5] + 12 * (i // 5)   # five steps in which nothing sounds wrong
+def fly(f, long, speed, loud, v=1, hp=40, lp=(6000, 6000), spin=(0, 0), depth=0, pan=((0, 0), (1, 0))):
+    """An engine that moves. speed, loud, pan: [(when, what), ...]; lp: how much of it we hear far away and close by; spin: how often it turns round each second, at first and at last, depth: how much of it we lose then."""
+    n = int(long * RATE); t = np.arange(n) / RATE; at = lambda c: np.interp(t, *zip(*c))
+    x = load(f); x = x[int(0.3 * RATE):-int(0.3 * RATE)]; o = 12000; k = np.linspace(0, np.pi / 2, o); y = x[:-o].copy(); y[:o] = y[:o] * np.sin(k) + x[-o:] * np.cos(k)   # goes round without a seam
+    x = np.interp(np.cumsum(at(speed)) % (len(y) - 1), np.arange(len(y)), y); g = at(loud); near = g / g.max()
+    x = sieve(x, hp, lp[0]) * (1 - near) + sieve(x, hp, lp[1]) * near
+    turn = 2 * np.pi * np.cumsum(np.linspace(*spin, n)) / RATE; p = (np.clip(at(pan) + 0.35 * depth * np.sin(turn), -1, 1) + 1) * np.pi / 4
+    x = x * g * (1 - depth * (0.5 + 0.5 * np.cos(turn))) * v
+    return np.stack([x * np.cos(p), x * np.sin(p)]) * 1.414
 
-def bell(n, v=1, at=0, long=1.3, pan=0, bright=1):
-    """A small bar struck with a soft mallet, as in a music box."""
-    f, m = note(n), int(RATE * long * 1.6); t = np.arange(m) / RATE; y = np.zeros((2, m))
-    for k, loud, dies in ((1, 1, long / 3), (2.003, 0.16, long / 6), (2.76, 0.2 * bright, long / 14), (5.4, 0.06 * bright, long / 40)):
-        if f * k > 9000: continue
-        for side in (0, 1): y[side] += loud * np.sin(2 * np.pi * f * k * (1 + (side - 0.5) * 0.0012) * t) * np.exp(-t / dies)
-    y *= np.minimum(1, t / 0.004) * np.minimum(1, (m - np.arange(m)) / 2000)
-    y *= np.array([[np.cos((pan + 1) * np.pi / 4)], [np.sin((pan + 1) * np.pi / 4)]]) * 1.414 * v
-    return np.concatenate([np.zeros((2, int(at * RATE))), y], 1)
-
-def sleigh(v=1, at=0, long=0.16):
-    """One shake of a strap of little bells: many of them, none at quite the same time."""
-    m = int(RATE * (long + 0.35)); t = np.arange(m) / RATE; y = np.zeros((2, m))
-    for _ in range(26):
-        s, f, d, p, loud = abs(rng.normal(0, long / 3)), rng.uniform(2300, 5200), rng.uniform(0.03, 0.09), rng.uniform(-0.8, 0.8), rng.uniform(0.3, 1)
-        u = np.maximum(0, t - s); x = loud * (np.sin(2 * np.pi * f * u) + 0.35 * np.sin(2 * np.pi * f * 1.51 * u)) * np.exp(-u / d) * np.minimum(1, u / 0.003)
-        y[0] += x * np.cos((p + 1) * np.pi / 4); y[1] += x * np.sin((p + 1) * np.pi / 4)
-    return np.concatenate([np.zeros((2, int(at * RATE))), sieve(y, 1200, 5200) / 7 * v], 1)
+def sweep(x, a=0.0006, b=0.006, every=1.1, v=0.7):
+    """Laid over itself, a moment later that changes: the hollow sound of a field of force."""
+    n = x.shape[1]; i = np.arange(n); late = (a + (b - a) * (0.5 + 0.5 * np.cos(2 * np.pi * i / RATE / every))) * RATE
+    return np.stack([c + v * np.interp(i - late * (1 + 0.15 * s), i, c, left=0) for s, c in enumerate(x)])
 
 def hall(x, wet=0.25, long=1.2, dark=3200):
     """The room round it. long: until it is gone."""
@@ -89,11 +81,9 @@ def hush(long, lo, hi):
     y = np.fft.irfft(shape * np.exp(2j * np.pi * rng.random((2, len(f)))), n); t = np.arange(n) / n
     return y / np.abs(y).max() * (0.75 + 0.25 * np.sin(2 * np.pi * t))
 
-def pad(long, notes):
-    n = int(long * RATE); t = np.arange(n) / RATE; y = np.zeros((2, n))
-    for i, (f, v) in enumerate(notes):
-        f = round(f * long) / long
-        for s in (0, 1): y[s] += v * np.sin(2 * np.pi * f * t + s * 0.6) * (0.7 + 0.3 * np.sin(2 * np.pi * (1 + i % 3) / long * t + i * 2 + s))
+def ring(x, over=0.8):
+    """Its end is laid over its start, so that it can go round and round."""
+    n = int(over * RATE); k = np.linspace(0, np.pi / 2, n); y = x[:, :-n].copy(); y[:, :n] = y[:, :n] * np.sin(k) + x[:, -n:] * np.cos(k)
     return y
 
 whoosh = lambda n, **k: take(f'kit/sounds/whooshes/whoosh-{n}.flac', **k)
@@ -103,7 +93,7 @@ kit = lambda n, **k: take(f'kit/sounds/{n}.flac', **k)
 imp = lambda n, i, **k: take(f'kenney/impact-sounds/{n}_00{i}.mp3', **k)
 rpg = lambda n, **k: take(f'kenney/rpg-audio/{n}.mp3', **k)
 R = [0.94, 1.03, 0.98, 1.08, 1.0, 0.9]
-run = lambda notes, gap, v=1, at=0, long=1.1, grow=0, **k: lay(*[bell(n, v * (1 + grow * i / len(notes)), at + i * gap, long, 0.5 * (-1) ** i, **k) for i, n in enumerate(notes)])
+sci = 'kenney/sci-fi-sounds/{}.mp3'.format
 
 SOUNDS = {   # name: [how loud, takes]
     # the body: paper, cloth and a soft tap
@@ -117,23 +107,35 @@ SOUNDS = {   # name: [how loud, takes]
     'hit': [0.085, [hall(lay(imp('impactPunch_medium', i, rate=r), kit('impacts/impact-light-soft', v=0.6, rate=r), imp('impactWood_light', i, v=0.13, rate=0.8 * r, lp=1600)), 0.12, 0.4) for i, r in enumerate(R[:5])]],
     'kapow': [0.13, [hall(lay(imp('impactPunch_heavy', i, rate=0.95 * r), imp('impactPunch_medium', i, v=0.7, rate=0.8 * r), boom('boom-hit-soft', v=0.6), kit('impacts/impact-medium-soft', v=0.5), pop('large-out', v=0.3, at=0.02, rate=0.8)), 0.2, 0.8, 2000) for i, r in enumerate(R[:3])]],
     'land': [0.055, [hall(lay(imp('impactSoft_medium', i, v=0.8), kit('impacts/impact-light-soft', v=0.6, rate=0.8 * r), rpg('cloth1', v=0.3, lp=1500)), 0.12, 0.4) for i, r in enumerate(R[:3])]],
-    'slam': [0.14, [hall(lay(kit('cinematic-hits/cinematic-drum-big', v=1, hp=35), imp('impactPunch_heavy', 0, v=0.9, rate=0.7), imp('impactPunch_medium', 2, v=0.5, rate=0.6), bell(-12, 0.12, 0, 2.4), bell(-5, 0.08, 0, 2.4)), 0.25, 1.6, 1800)]],
-    # paper, and a few small bells
-    'page': [0.07, [hall(lay(kit('everyday-props/props-page-turn', v=0.5, rate=r, lp=3000), run([7, 14, 19], 0.08, 0.16, 0.18, 1.6)), 0.3, 1.2) for r in R[:2]]],
-    'leave': [0.06, [hall(lay(kit('everyday-props/props-page-turn', v=0.5, rate=r * 0.85, lp=2600), run([14, 7], 0.1, 0.15, 0.15, 1.4)), 0.3, 1.2) for r in R[:2]]],
+    'slam': [0.14, [hall(lay(kit('cinematic-hits/cinematic-drum-big', v=1, hp=35), imp('impactPunch_heavy', 0, v=0.9, rate=0.7), imp('impactPunch_medium', 2, v=0.5, rate=0.6)), 0.25, 1.6, 1800)]],
+    'win': [0.14, [hall(lay(*[kit('cinematic-hits/cinematic-drum-big', v=v, at=t, rate=q, hp=35) + 0 for t, v, q in ((0, 0.55, 1.25), (0.22, 0.65, 1.25), (0.44, 1, 1))], *[imp('impactPunch_heavy', i, v=0.7, at=0.22 * i, rate=0.75) for i in range(3)], whoosh('slow-medium', v=0.4, at=0.1, lp=1800)), 0.25, 1.4, 1800)]],
+    # paper
+    'page': [0.07, [hall(lay(kit('everyday-props/props-page-turn', v=0.5, rate=r, lp=3000), whoosh('medium-soft', v=0.35, at=0.1, rate=0.8 * r, lp=1600)), 0.25, 0.9) for r in R[:2]]],
+    'leave': [0.06, [hall(lay(kit('everyday-props/props-page-turn', v=0.5, rate=r * 0.85, lp=2600), whoosh('medium-soft', v=0.3, rate=0.65 * r, lp=1300)), 0.25, 0.9) for r in R[:2]]],
     'goo': [0.045, [hall(lay(boom('bass-rumble-medium', v=0.35), *[pop(('large', 'medium')[i % 2] + '-bubble', v=0.35 + 0.35 * np.sin(np.pi * i / 17), at=0.08 + i * 0.13 + rng.random() * 0.07, rate=rng.uniform(0.38, 0.8), lp=1000, pan=rng.uniform(-0.6, 0.6)) for i in range(17)]), 0.2, 0.7, 1200)]],
-    # the ship, all of it in C: it rings, lifts us, and leaves with everything it has
-    'call': [0.09, [hall(lay(whoosh('slow-soft', v=0.5, at=0.35, rate=0.8, lp=1500), *[sleigh(0.55 + 0.1 * i, i * 0.2) for i in range(7)], *[bell(n, 0.34, t, 1.5, p) for n, t, p in ((19, 0, -0.4), (16, 0.2, 0.3), (19, 0.4, -0.2), (24, 0.8, 0.4), (21, 1.0, -0.3), (19, 1.2, 0.1))]), 0.35, 1.5)]],
-    'beam': [0.1, [hall(lay(kit('risers-and-fallers/riser-2s-soft', v=0.12, lp=1600), run([step(i) for i in (0, 2, 3, 5, 4, 6, 7, 8, 7, 9, 10, 11, 10, 12, 13, 14, 13, 15)], 0.11, 0.2, 0, 1.1, 0.9), *[sleigh(0.3 + 0.07 * i, i * 0.22) for i in range(9)]), 0.35, 1.5)]],
-    'aboard': [0.1, [hall(lay(pop('medium-bubble', v=0.35, rate=0.8), run([12, 16, 19, 24], 0.07, 0.3, 0.02, 1.7), bell(28, 0.16, 0.3, 1.7), sleigh(0.6, 0.28, 0.2)), 0.35, 1.5)]],
-    'crack': [0.06, [hall(lay(*[imp('impactGlass_light', i % 5, v=0.2 + 0.03 * i, at=0.05 * i + rng.random() * 0.04, rate=rng.uniform(0.75, 1.05), lp=4200, pan=rng.uniform(-0.7, 0.7)) for i in range(9)], boom('bass-rumble-short', v=0.15)), 0.3, 1.0, 3000)]],
-    'zoom': [0.16, [hall(lay(boom('boom-drop-medium', v=0.9), imp('impactPunch_heavy', 1, v=0.6, rate=0.7), whoosh('slow-medium', v=0.75, rate=0.9, a=0.25, lp=2000), whoosh('slow-soft', v=0.5, at=0.4, rate=0.7, lp=1500),
-        *[bell(n, 0.22, 0, 2.2, p) for n, p in ((0, 0), (12, -0.5), (16, 0.5), (19, 0))], run([step(i) for i in range(5, 17)], 0.055, 0.2, 0.06, 1.1), *[sleigh(0.75 - 0.05 * i, i * 0.125) for i in range(10)]), 0.35, 1.8)]],
-    'shatter': [0.165, [hall(lay(kit('cinematic-hits/cinematic-drum-big', v=1, hp=35), boom('boom-drop-strong', v=0.6), imp('impactPunch_heavy', 2, v=0.9, rate=0.65), imp('impactPunch_medium', 0, v=0.6, rate=0.6),
-        *[bell(n, v, 0, 4.2, p, 1.3) for n, v, p in ((-12, 0.3, 0), (-5, 0.25, -0.4), (0, 0.3, 0.4), (4, 0.22, -0.6), (7, 0.22, 0.6), (12, 0.28, 0), (16, 0.16, 0.3), (24, 0.12, -0.3))],
-        *[bell(step(int(17 - i * 0.42 + rng.integers(-1, 2))), 0.17 * (1 - i / 40), 0.09 + i * 0.062 + rng.random() * 0.02, 1.2, rng.uniform(-0.9, 0.9)) for i in range(26)], *[sleigh(0.95 * 0.86 ** i, i * 0.125, 0.12) for i in range(14)]), 0.4, 2.4)]],
+    # the ship: engines that come near, take us and are gone. No tune in it
+    'call': [0.11, [hall(lay(   # out of the sky, past us, and it stands still over our head
+        fly(sci('engineCircular_002'), 3.2, [(0, 1.7), (0.7, 1.45), (1.3, 0.8), (3.2, 0.7)], [(0, 0), (0.5, 0.35), (0.95, 1), (1.6, 0.5), (3.2, 0)], 1, 60, (700, 4200), (7, 3.5), 0.45, [(0, 0.8), (0.9, -0.5), (1.7, 0)]),
+        fly(sci('spaceEngineLow_000'), 3.2, [(0, 2.1), (0.7, 1.8), (1.3, 1), (3.2, 0.9)], [(0, 0), (0.5, 0.3), (1, 1), (1.7, 0.7), (3.2, 0)], 1.4, 40, (500, 1500), (7, 3.5), 0.3),
+        whoosh('slow-hard', v=0.7, at=0.45, rate=0.75, lp=1900), kit('impacts/impact-deep-soft', v=0.5, at=1.3, hp=35)), 0.3, 1.4, 1800)]],
+    'beam': [0.11, [hall(lay(   # it is switched on with a blow, and pulls harder and harder
+        sweep(lay(fly(sci('spaceEngineSmall_001'), 2.2, [(0, 0.8), (0.15, 1.1), (2.2, 2.3)], [(0, 0), (0.08, 0.8), (1.9, 1), (2.2, 0)], 1, 70, (2200, 4000), (8, 19), 0.55),
+        fly(sci('spaceEngineLarge_002'), 2.2, [(0, 1), (2.2, 1.9)], [(0, 0), (0.1, 0.6), (1.9, 1), (2.2, 0)], 0.9, 60, (900, 1700), (8, 19), 0.4))),
+        take(sci('forceField_003'), 0.8, 0, 0.8, lp=1500), take(sci('lowFrequency_explosion_001'), 0.7, 0, hp=35), kit('risers-and-fallers/riser-2s-strong', v=0.22, lp=1800)), 0.3, 1.2, 1800)]],
+    'taken': [0.15, [hall(lay(   # drawn in, and the hatch falls shut
+        kit('reverse-whooshes/reverse-whoosh-short-strong', v=0.4, lp=1800, a=0.18), take(sci('impactMetal_001'), 1, 0.14, 0.9, hp=35), take(sci('impactMetal_003'), 0.6, 0.15, 0.75, lp=1500), kit('digital/digital-power-down', v=0.35, at=0.2, rate=0.7, lp=1200)), 0.3, 1.1, 1600)]],
+    'crack': [0.07, [hall(lay(*[imp('impactGlass_heavy', i % 5, v=0.25 + 0.05 * i, at=0.07 * i + rng.random() * 0.05, rate=rng.uniform(0.5, 0.8), lp=3800, pan=rng.uniform(-0.7, 0.7)) for i in range(7)], take(sci('explosionCrunch_000'), 0.6, 0, 0.7, lp=1300)), 0.3, 1.1, 2000)]],
+    'zoom': [0.13, [hall(lay(   # full power: a blow, the engines howl up, and it falls away before us
+        take(sci('lowFrequency_explosion_001'), 0.8, 0, hp=45), kit('cinematic-hits/cinematic-drum-big', v=0.6, hp=45), imp('impactPunch_heavy', 1, v=0.7, rate=0.65),
+        sweep(fly(sci('thrusterFire_003'), 2.6, [(0, 0.7), (0.5, 2), (2.6, 1.1)], [(0, 0.2), (0.12, 1), (0.6, 0.85), (2.6, 0)], 0.8, 60, (600, 4000)), every=2.2),
+        fly(sci('spaceEngineSmall_003'), 2.6, [(0, 0.9), (0.55, 2.9), (2.6, 1.5)], [(0, 0.3), (0.3, 1), (0.7, 0.7), (2.6, 0)], 0.9, 70, (700, 3600), (12, 26), 0.4),
+        whoosh('slow-hard', v=0.9, rate=0.8, a=0.28, lp=3200)), 0.3, 1.6, 1900)]],
+    'shatter': [0.14, [hall(lay(   # the sky bursts: a deep blow, glass, and thunder that rolls away
+        kit('cinematic-hits/cinematic-slam-massive', v=0.8, hp=48), kit('cinematic-hits/cinematic-thunder-massive', v=0.75, hp=60, lp=3500), take(sci('explosionCrunch_002'), 0.8, 0, 0.7, lp=2800), imp('impactPunch_heavy', 2, v=0.8, rate=0.6),
+        *[imp('impactGlass_heavy', i % 5, v=0.85 * 0.9 ** i, at=0.03 + i * 0.055 + rng.random() * 0.05, rate=rng.uniform(0.6, 1.1), lp=4500, pan=rng.uniform(-0.9, 0.9)) for i in range(16)]), 0.35, 2.2, 1800)]],
 }
-LOOPS = {'wind': [0.09, hush(6, 120, 420) * 0.8], 'hum': [0.05, pad(4, [(130.8, 0.5), (196, 0.4), (261.6, 0.35), (392, 0.16), (523.3, 0.06)])]}
+LOOPS = {'wind': [0.09, hush(6, 120, 420) * 0.8], 'hum': [0.09, ring(lay(
+    fly(sci('spaceEngineLow_000'), 4.8, [(0, 1), (4.8, 1)], [(0, 1), (4.8, 1)], 1, 45, (1400, 1400), (2.5, 2.5), 0.35), fly(sci('spaceEngineSmall_001'), 4.8, [(0, 0.8), (4.8, 0.8)], [(0, 1), (4.8, 1)], 0.35, 80, (1200, 1200), (2.5, 2.5), 0.5)))]}
 
 GAP = np.zeros((2, int(0.06 * RATE))); mark = np.zeros((2, int(0.15 * RATE))); mark[:, 2205:2405] = 0.9   # a click to find the start by, see tones.js
 tape, table, n = [mark], {}, mark.shape[1]

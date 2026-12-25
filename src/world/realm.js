@@ -2,8 +2,10 @@
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, SIDES, W, at, built, generate, inside, relight, scatter } from './land.js'
 import { ITEMS, breakTime, stow, wear } from './items.js'
-import { PORTAL, SEA, SIGN, SPAWN } from './spot.js'
+import { PORTAL, SIGN, SPAWN } from './spot.js'
 import { SECRETS, TELLERS } from './tale.js'
+import { GATE, STOPS, course, over, skyOver, stationAt, stationOf, stopAt } from './stations.js'
+import { landing } from './landing.js'
 import { blocked, burns, cellOf, sees, wet } from './body.js'
 import { createBag } from './bag.js'
 import { createDrops } from './drops.js'
@@ -163,7 +165,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   function place(p, pos, refused) {
     const [x, y, z] = Array.isArray(pos) ? pos : [pos.x, pos.y, pos.z]
     if (!refused) p.unseat?.()
-    p.me.pos.set(x, y, z); p.pin = ++p.pins
+    p.me.pos.set(x, y, z); p.pin = ++p.pins; p.soar = null
     if (!refused) { p.high = p.base = y; p.air = 0 }   // being sent back is no landing
     p.head.set(x, y + EYE.stand, z)
     p.tell('back', r2(x), y, r2(z), p.pin)
@@ -186,10 +188,10 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       id: uid++, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
       stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
+      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, soar: null, stood: 0, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       /** Nothing can hurt them: they are on their way in and have no hands yet, or got them just now. fresh: until their page says that they have the controls, or they do something. */
-      get spared() { return p.fresh || p.menu === 2 || game.time < p.safe },
-      get awake() { return !p.gone && !p.fresh && p.menu !== 2 && !(p.menu && p.calm > 8) },
+      get spared() { return p.fresh || p.menu === 2 || !!p.soar || game.time < p.safe },
+      get awake() { return !p.gone && !p.fresh && !p.soar && p.menu !== 2 && !(p.menu && p.calm > 8) },
       tell: (...e) => { p.news.push(e) }, sfx: (n, vol = 1) => p.tell('sfx', n, vol), hand: () => slots[p.slot], trading: () => p.bag.kind === 'trade' ? p.bag.box : null,
       /** Not more often than every `gap` seconds. */
       once(what, gap) { if (game.time - (when.get(what) ?? -99) < gap) return false; when.set(what, game.time); return true },
@@ -314,7 +316,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     players.splice(i, 1)
   }
   /** What is kept about somebody. Things on their way between two slots are put back first. life.god: false, 'op' for an operator in creative mode, true for somebody an operator put there. */
-  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: stamp() } }
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.soar?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: stamp() } }
 
   // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {
@@ -329,7 +331,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   // ---- walking: the page moves its own player, and we check that legs could have done it
   const FLUID = (x, y, z) => cellOf(world, { x, y, z })
   function go(p, [x, y, z, yaw, pitch, pose, flags, course]) {
-    if (![x, y, z, yaw, pitch].every(num) || !POSES[pose] || !whole(flags) || p.pin || p.life.dead || p.asleep || p.gone || (pose === 3) !== !!p.boat || pose === 4 && p.slots[37]?.id !== 'elytra') return
+    if (![x, y, z, yaw, pitch].every(num) || !POSES[pose] || !whole(flags) || p.pin || p.life.dead || p.asleep || p.gone || p.soar || (pose === 3) !== !!p.boat || pose === 4 && p.slots[37]?.id !== 'elytra') return
     const { pos } = p.me, dt = min(2, game.now() - p.movedAt), beat = min(dt, 0.1), far = hypot(x - pos.x, z - pos.z), up = y - pos.y, god = p.life.god, tall = TALL[POSES[pose]], to = { x, y, z }, wings = pose === 4
     p.movedAt = game.now()
     if (far > 0.05) arrived(p)
@@ -397,18 +399,22 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       if (p.gone && [0, 1, 2].includes(a[0]) && a.length === 7 && a.every(num) && [a[1], a[6]].every(n => whole(n) && n >= 0 && n < 1000) && a.slice(2, 5).every(v => abs(v) < 2000)) {
         const place = a[0] && a[0] * 1000 + a[1]
         if (place !== (p.trip?.[0] ?? 0)) p.mates.clear()   // their page starts afresh there as well
-        const was = p.trip; p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; if (place) { p.been = p.trip.slice(0, 2); landed(p) }
+        const was = p.trip
+        if (place === 2000 && was?.[0] === 2000 && !stepped(p, was, a.slice(2, 5))) return   // nobody leaps from one end of the town to the other
+        p.trip = place ? [place, a.slice(2, 6).map(r2), a[6]] : null; p.stood = game.time; if (place) { p.been = p.trip.slice(0, 2); landed(p) }
+        if (p.soar) { const { stop: [x, z] } = p.soar; if (place !== 2000 || hypot(a[2] - x, a[4] - z) < 1 && a[3] < 0.1) p.soar = null; else p.been = [2000, [x, 0, z, p.trip[1][3]]] }   // a line that breaks on the way: then they are where they were going
         const o = p.duel?.who.find(o => o !== p); duels.moved(p, was)
         if (o && p.trip) { const row = [p.id, p.name, ...p.trip[1], p.trip[2]]; o.mates.set(p.id, row.join()); o.tell('mates', place, [row], []); flush(o) }   // who fights them sees it at once
       }
       return
     }
-    if (what === 'dare') return duels.dare(p, players.find(o => o.id === a[0]))
+    if (what === 'soar') return hop(p, a[0])
+    if (what === 'dare') return p.soar || players.some(o => o.id === a[0] && o.soar) ? undefined : duels.dare(p, players.find(o => o.id === a[0]))
     if (what === 'strike') return duels.strike(p, a[0])
     if (what === 'yield') return duels.yield(p)
     if (what === 'blow') {   // a fight behind the gate: nobody dies there, the fifth blow throws one off one's feet
       const o = players.find(o => o.id === a[0] && o !== p && o.gone && o.trip), at = p.gone && p.trip
-      if (!o || !at || p.duel || o.duel || o.trip[0] !== at[0] || game.time - p.struckAt < 0.2 || hypot(at[1][0] - o.trip[1][0], at[1][1] - o.trip[1][1], at[1][2] - o.trip[1][2]) > 5) return
+      if (!o || !at || p.duel || o.duel || p.soar || o.soar || o.trip[0] !== at[0] || game.time - p.struckAt < 0.2 || hypot(at[1][0] - o.trip[1][0], at[1][1] - o.trip[1][1], at[1][2] - o.trip[1][2]) > 5) return
       p.struckAt = game.time; if (game.time - o.bruised > 6) o.fit = 5
       o.bruised = game.time; const hard = --o.fit <= 0; if (hard) o.fit = 5
       o.tell('blow', p.id, hard)
@@ -425,7 +431,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       return
     }
     if (whole(a.at(-1)) && what !== 'mine' && what !== 'slot') p.seq = a.at(-1)   // which of their moves this is, so they know which answer fits
-    if (!alive) return
+    if (!alive || p.soar && !['slot', 'chat', 'cmd', 'move', 'shut'].includes(what)) return   // in flight one has no hands
     if (what !== 'gate' && what !== 'slot') { arrived(p); landed(p) }   // whoever does something is here, whatever they say. Every page tells its slot as soon as it is let in, long before the film is over
     switch (what) {
       case 'slot': if (whole(a[0]) && a[0] >= 0 && a[0] < 9 && a[0] !== p.slot) { p.slot = a[0]; p.busy = p.mine = null; p.struckAt = game.time } break
@@ -451,20 +457,53 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         if (p.once('chat', 1)) send('line', `<${p.name}> ${text}`); else p.tell('line', 'Not so fast')
         break
       }
-      case 'visit': {   // the map takes us to a chapter, to the gate, or to [x, z]; not out of a fight
-        const point = Array.isArray(a[0]); if (point && !p.once('visit', 0.3)) break
-        const s = point ? ashore(...a[0]) : a[0] === SECRETS.length ? { x: PORTAL.x + 2, y: SEA + 5, z: PORTAL.z + 13 } : SECRETS[a[0]]
-        if (point && !s) p.tell('say', 'Only water there. Click on the land')
-        else if (s && p.calm <= 8) p.tell('say', 'You were just hurt. Wait a moment, then travel')
-        else if (s && !p.air && !p.life.dead && !p.asleep) {   // from the water and from a ladder too, only not in mid-air
-          if (p.box) p.shut(); p.busy = p.mine = null; place(p, point ? s : besideGate({ x: s.x, y: s.y, z: s.z })) }
-        break
-      }
+      case 'visit': visit(p, a[0]); break
       case 'gate': if (a[0] === 1 && p.calm > 8 || atGate(p.me.pos)) depart(p, a[0] === 1); break
     }
   }
+  /** From the station they stand at to another one, through the air: it is they who fly, everybody sees it, and nothing can hurt them on the way. From nowhere else, and to nowhere else. */
+  function visit(p, i) {
+    const no = text => p.tell('say', text), { pos } = p.me, from = stationAt(pos)
+    if (p.pin || p.soar || !p.once('visit', 0.3)) return
+    if (!whole(i) || i < 0 || i > GATE || from < 0) return no('You can only fly from one station to another')
+    if (i === from) return no('You are at this station')
+    if (p.calm <= 8) return no('You were just hurt. Wait a moment, then fly')
+    if (p.air || p.pose === 'glide' || p.boat) return no('Stand on the ground first, then fly')
+    if (!skyOver(world.get, pos)) return no('There is a roof over you. Step out under the open sky')
+    const spot = landing(world.get, stationOf(i))
+    if (!spot) return no('That station is built over. There is no room to land')
+    if (p.box) p.shut(); p.busy = p.mine = null
+    const at = pos.toArray(), top = over(world.get, at, spot.at)
+    p.soar = { to: spot.at, yaw: spot.yaw, at: game.time, way: course(at, spot.at, top) }
+    p.tell('soar', at.map(r2), spot.at, top, r2(spot.yaw)); sfx('swing', 1, p.head); flush(p)
+  }
+  /** One more moment of a flight over the island. */
+  function soar(p) {
+    const { way, at, to, yaw } = p.soar, t = game.time - at
+    if (t >= way.long) { p.pose = 'stand'; p.me.tall = TALL.stand; p.yaw = yaw; p.pitch = 0; p.safe = game.time + SPARED; place(p, to); sfx('land', 0.7, p.head); return }
+    const [x, y, z] = way.at(t); p.me.pos.set(x, y, z); p.head.set(x, y + EYE.glide, z); p.high = p.base = y; p.air = 0; p.pose = 'glide'; p.me.tall = TALL.glide; p.yaw = way.yaw; p.pitch = way.slope(t) * 1.4
+  }
+  /** The same on the streets of the drawn world. There their page moves them: we say whether they may, and what it tells us has to lie on the way. */
+  function hop(p, i) {
+    const no = text => p.tell('news', text), at = p.trip?.[1]
+    if (!p.gone || !at || p.duel || p.soar || !p.once('visit', 0.3)) return
+    const from = p.trip[0] === 2000 && at[1] < 0.3 ? stopAt(at[0], at[2]) : -1
+    if (!STOPS[i] || from < 0) return no('You can only fly from one station to another')
+    if (i === from) return no('You are at this station')
+    if (game.time - p.bruised < 8) return no('You were just hit. Wait a moment, then fly')
+    p.dare = null; p.soar = { from: [at[0], at[2]], stop: STOPS[i], till: game.time + 8 }
+    p.tell('soar', i); flush(p)
+  }
+  /** Whether legs, or a flight we allowed, can have brought them from one point of the streets to another. Only for who was there before: whoever comes in or out of a room is where they say. */
+  function stepped(p, was, [x, , z]) {
+    if (p.soar?.stop) {
+      const { from: [a, b], stop: [c, d] } = p.soar, far = hypot(c - a, d - b) ** 2, k = max(0, min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / far))
+      return hypot(x - a - (c - a) * k, z - b - (d - b) * k) < 3
+    }
+    return !!p.duel || hypot(x - was[1][0], z - was[1][2]) < 9 + 26 * (game.time - p.stood)
+  }
   /** They leave the island, body and all. here: from where they stand, not through the gate. */
-  function depart(p, here) { p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); p.gone = true; p.been = p.jump = null; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
+  function depart(p, here) { p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); if (p.soar) p.gate = p.soar.to; p.gone = true; p.been = p.jump = p.soar = null; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
   /** A gate is within a few steps: what we know of their place is a little old. */
   const atGate = ({ x, y, z }) => { for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) for (let k = -3; k <= 3; k++) { const id = FLUID(x + i, y + j + 0.3, z + k); if (id === ID.portalx || id === ID.portalz) return true } return false }
   /** Where the ship lets somebody down: any firm open ground near a place of the story, as their page asks. Or where they walk out of the gate. */
@@ -474,20 +513,6 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     return !blocked(world, to, 0.3, 1.8) && blocked(world, { ...to, y: y - 0.2 }, 0.3, 0.2) ? a : null
   }
   /** Where somebody stands who comes back through a gate: beside it. */
-  /** The dry place under the open sky nearest to a point of the map, rather not on a tree; nothing if there is only water. */
-  function ashore(x, z) {
-    if (!Number.isFinite(x) || !Number.isFinite(z)) return null
-    let best = null
-    for (let i = -8; i <= 8; i++) for (let k = -8; k <= 8; k++) {
-      const X = floor(x) + i, Z = floor(z) + k, far = Math.hypot(i, k); if (X < 2 || Z < 2 || X > W - 3 || Z > W - 3 || best && far >= best.far) continue
-      let y = H - 1; while (y > 1 && world.get(X, y - 1, Z) === ID.air) y--
-      const name = BLOCKS[world.get(X, y - 1, Z)].name, to = [X + 0.5, y, Z + 0.5], bad = far + (/leaves|blossom/i.test(name) ? 6 : 0)
-      if (best && bad >= best.far || HEAT[cellOf(world, { x: to[0], y: y - 1, z: to[2] })] >= 0 || /^(Cactus|Fire|Campfire)/i.test(name)) continue
-      const low = blocked(world, { x: to[0], y: y - 0.9, z: to[2] }, 0.3, 1.8) ? y : y - 1   // grass and flowers do not carry us
-      if (blocked(world, { x: to[0], y: low - 0.2, z: to[2] }, 0.3, 0.2) && !blocked(world, { x: to[0], y: low, z: to[2] }, 0.3, 1.8) && !(LEVEL[world.get(X, low, Z)] >= 0)) best = { far: bad, at: [to[0], low, to[2]] }
-    }
-    return best?.at
-  }
   const besideGate = ({ x, y, z }) => { for (let r = 1; r < 5; r++) for (const [i, k] of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const to = { x: floor(x) + 0.5 + i, y: floor(y + 0.1), z: floor(z) + 0.5 + k }; if (!blocked(world, to, 0.3, 1.8) && blocked(world, { ...to, y: to.y - 0.2 }, 0.3, 0.2) && r > 1 && !/^Portal/.test(BLOCKS[world.get(floor(to.x), to.y, floor(to.z))].name)) return [to.x, to.y, to.z] } return [...SPAWN] }
   /** Tells a page how the blocks around a refused wish really are. */
   function fix(p, t) {
@@ -531,7 +556,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       if (!p.gone) {
         const there = new Set(), fresh = []
         for (const [pos, row, who] of all) {
-          if (who === p || pos.distanceTo(p.me.pos) > (who?.jump ? AFAR : SEEN)) continue
+          if (who === p || pos.distanceTo(p.me.pos) > (who?.jump || who?.soar ? AFAR : SEEN)) continue
           const key = row[0] + row[1], text = row.join()
           there.add(key)
           if (p.told.get(key) !== text) { p.told.set(key, text); fresh.push(row) }
@@ -605,6 +630,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         }
         if (p.box) { const w = p.box.where, t = p.bag.box; if (w && (hypot(w[0] - p.me.pos.x, w[1] - p.me.pos.y, w[2] - p.me.pos.z) > 8 || !world.get(...w)) || p.box.kind === 'trade' && (t.dying || !mobs.list.includes(t) || t.pos.distanceTo(p.me.pos) > 7) || (p.box.kind === 'chest' || p.box.kind === 'furnace') && !ground.stands(t)) p.shut() }
         if (p.asleep) p.asleep += dt
+        if (p.soar && !p.gone) soar(p); else if (p.soar && game.time > p.soar.till) p.soar = null
       }
       const down = players.filter(p => p.asleep && !p.gone && !p.life.dead)
       const sleeper = down.find(p => p.asleep > NIGHT)   // one is enough: whoever is awake sees the sun come up

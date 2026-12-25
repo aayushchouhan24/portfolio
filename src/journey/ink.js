@@ -88,6 +88,7 @@ export const POSES = {
   cross: { hips: [0, -0.12], lean: 0.32, twist: -0.95, armL: [1.62, 0.05, 0], armR: [0.6, 0.2, 2.2], legL: [-0.7, -0.1, 0.1], legR: [0.85, 0.1, 0.8] },
   kick: { hips: [0, 0.03], lean: -0.55, twist: 0.5, armL: [-0.4, -0.9, 0.7], armR: [0.2, 0.9, 1.2], legL: [-0.1, -0.05, 0.15], legR: [1.85, 0.1, 0.02], nod: 0.5 },
   float: { hips: [0, 0.02], lean: -0.35, armL: [-0.35, -0.75, 0.35], armR: [-0.25, 0.8, 0.3], legL: [0.35, -0.12, 0.7], legR: [0.05, 0.12, 0.45], nod: -0.5 },
+  soar: { hips: [0, 0], lean: 0.05, armL: [2.95, -0.06, 0.05], armR: [0.1, 0.2, 0.15], legL: [0.02, -0.05, 0.05], legR: [-0.12, 0.05, 0.35], nod: -0.5 },
   // in a fight of two, see duel.js. How deep the hips are follows from the legs, below
   stance: { lean: 0.2, twist: 0.4, armL: [1.05, -0.15, 1.6], armR: [0.7, 0.12, 2.1], legL: [0.6, -0.1, 0.75], legR: [-0.4, 0.12, 0.45] },
   wall: { lean: 0.02, twist: 0.2, armL: [1.35, 0.12, 2.2], armR: [1.35, -0.12, 2.2], legL: [0.45, -0.1, 0.6], legR: [-0.5, 0.12, 0.45], nod: -0.25 },

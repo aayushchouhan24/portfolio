@@ -95,6 +95,11 @@ body:not(.plain){overflow:hidden}
 #screen,#dead{position:absolute;inset:0;pointer-events:auto;display:grid;place-content:center;background:linear-gradient(#101010c0,#101010d0)}
 #screen,#carried{--u:min(var(--g,3px),(100cqh - 8px)/196)}
 @container (max-width:600px) or (max-height:560px){#screen,#carried{--u:min(2px,(100cqh - 8px)/196)}}
+/* we came in on another device: over everything, behind the gate too, see moved.js */
+#moved{container-type:size;position:absolute;inset:0;z-index:60;display:grid;place-content:center;place-items:center;pointer-events:auto;color:#fff;background:linear-gradient(#101010d8,#101010ec)}
+#moved[hidden]{display:none}
+#moved .menu{--u:min(var(--g,3px),(100cqh - 8px)/196)}
+@container (max-width:600px) or (max-height:560px){#moved .menu{--u:min(2px,(100cqh - 8px)/196)}}
 #panel{max-width:100cqw;max-height:100cqh}
 .body{display:flex;align-items:flex-start;justify-content:center;gap:calc(4*var(--u))}
 .gui,.recipes{position:relative;flex:none;width:calc(176*var(--u));height:calc(166*var(--u));margin:var(--u);background:#c6c6c6;color:#404040;box-shadow:inset calc(2*var(--u)) calc(2*var(--u)) #fff,inset calc(-2*var(--u)) calc(-2*var(--u)) #555,0 calc(-1*var(--u)) #000,0 var(--u) #000,calc(-1*var(--u)) 0 #000,var(--u) 0 #000}

@@ -13,7 +13,7 @@ import { createVisits } from './visits.js'
 
 /** Ends a line. The reason goes ahead as news: Render hands on neither the code nor, for 20 seconds, the end itself. */
 function part(ws, code, why) { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify([['bye', code]])); ws.close(code, why) }
-const MOST = 40, EACH = 6, TALK = 90   // players at once, from one address, and messages a second from one of them
+const MOST = 40, EACH = 6, TALK = 90, COMING = 12e3   // players at once, from one address, and messages a second from one of them; ms the first visitor waits until another machine has handed the world over
 const digest = s => createHash('sha256').update(s).digest('hex'), log = (...a) => console.log('[realm]', ...a)
 const clean = s => String(s ?? '').replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim()
 /** Why nobody may be called that, or ''. */
@@ -92,7 +92,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
   /** The world wakes up with the first visitor. */
   let waking = null
   const wake = () => waking ??= (async () => {
-    if (!await ours()) throw new Error('the other machine has the world')
+    for (const until = Date.now() + COMING; !await ours(true);) { if (lease.spare || Date.now() > until) throw new Error('the other machine has the world'); await new Promise(r => setTimeout(r, 400)) }
     store ??= given || await openStore(uri)
     accounts = createAccounts(store)
     visits = createVisits({ store, grace, tell: text => { for (const { p } of present.values()) p.tell('line', text, 1) } })
@@ -103,7 +103,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
   })().catch(e => { waking = null; throw e })
   /** Whether we may run the world. The main machine does so even when Redis is away; the spare one never without its word. */
   let mine = !lease
-  const ours = async () => { if (!lease || mine) return true; const is = await lease.take(); return mine = is === 'ours' || is === 'unknown' && !lease.spare }
+  const ours = async call => { if (!lease || mine) return true; const is = await lease.take(call); return mine = is === 'ours' || is === 'unknown' && !lease.spare }
   /** We stop running the world: everybody goes to where it is now. keep: we still have the right to write it down. */
   async function yieldIt(keep) {
     if (keep) { while (saving) await new Promise(r => setTimeout(r, 20)); await save() }
@@ -191,6 +191,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
       if (p) { if (!realm) return; if (Array.isArray(wish) && wish[0] === 'ping') return ws.send('[["pong"]]'); try { if (Array.isArray(wish) && wish[0] === 'account') account(wish); else if (Array.isArray(wish) && wish[0] === 'name') rename(wish[1]); else realm.hear(p, wish) } catch (e) { console.error('[realm]', e); part(ws, 4002, 'odd') } return }
       if (greeted || !Array.isArray(wish) || wish[0] !== 'hi') return part(ws, 4002, 'odd')
       greeted = true
+      if (!realm && !lease?.spare) ws.send('[["wait"]]')   // the world is on its way: the page shall not give up
       try { await wake() } catch (e) { log('not now:', e.message); return part(ws, 4012, 'not here') }
       try {
         // who they are: a long random word only their browser knows. We keep only its print, so a stolen database opens no bag
@@ -209,12 +210,13 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         if (!on && await store.taken(nameOf(wish[2] || known?.name), key)) wish[2] = '?'   // a guest under the name of an account: they are asked for another one
         if (!realm) return part(ws, 4012, 'not here')
         visits.back(key)
-        const old = present.get(key)
+        const old = present.get(key), second = old?.ws.readyState === ws.OPEN && (!Number.isInteger(wish[4]) || wish[4] === 4009 || wish[4] === 4011)   // not when only their line broke and we have not noticed yet
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); part(old.ws, 4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? account.id || 'google' : '', google: client, nonce, linked }]]))
         p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner)
         if (wish[5] === 1 && known?.trip) realm.resume(p, known.trip)
+        if (second) p.tell('line', 'You were still playing on another device. It has been disconnected', 1)
         present.set(key, { p, ws, account: !!on, owner, came: Date.now() })
         log(`${p.name} came${Number.isInteger(wish[4]) ? ` back, the line was cut: ${wish[4]}` : ''}, ${realm.players.length} here`)
       } catch (e) { console.error('[realm]', e.message); part(ws, 4003, 'not now') }

@@ -127,6 +127,7 @@ export function createPlayer(world, canvas, camera, from) {
     burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
     now: (rows, gone) => crowd.now(rows, gone),
     mates: (place, rows, gone) => player.away?.mates?.take(place, rows, gone),
+    town: rows => player.away?.town?.(rows),
     blow: (id, hard) => player.away?.struck?.(id, hard),
     duel: (...m) => player.away?.duel?.hear(...m),
     news: text => player.away?.news?.(text),

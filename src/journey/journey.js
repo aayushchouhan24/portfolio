@@ -16,6 +16,7 @@ import { CLIP } from './ink.js'
 import { createBlockShip } from './ship.js'
 import { createCarry, createStage, smooth, through } from './stage.js'
 import { createTones } from './tones.js'
+import { createTown } from './town.js'
 import { createWhite } from './white.js'
 import { tilts } from '../tilt.js'
 
@@ -30,7 +31,7 @@ const HELP = {
   flight: [['W A S D, mouse', 'Drag', 'Left stick', 'Steer'], ['Shift', '', '', 'Faster'], ['Space', '', 'A', 'Roll']],
   white: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for a flip'], ['Click', 'Tap', 'X', 'Hit'], ['G', '', 'Y', 'Ask for a fight']],
   paper: [],
-  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', '', 'Y', 'Ask for a fight'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
+  manga: [['W A S D', 'Left thumb', 'Left stick', 'Run'], ['Mouse', 'Right thumb', 'Right stick', 'Look'], ['Shift', '', 'Press the left stick', 'Faster'], ['Space', 'Jump', 'A', 'Jump, twice for higher'], ['Click', 'Tap', 'X', 'Hit'], ['Right click', 'Dash', 'B', 'Dash'], ['E', 'Enter', 'Y', 'Go into a picture, use its screen'], ['Q', 'Leave', 'B', 'Leave a room'], ['G', '', 'Y', 'Ask for a fight'], ['M', 'The small map', 'Up', 'Map: see who is here, go anywhere'], ['Tab', 'All projects', 'Right', 'All projects'], ['B', 'Back to the island', 'Back', 'Call the ship']],
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
@@ -61,13 +62,14 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   // ---- what lies over the picture
   const PADS = { Tab: 'Right', B: 'View', E: 'Y', Q: 'B', Esc: 'Start' }, padded = () => document.body.classList.contains('pad')
   const key = (k, text, does, cls = '') => { const b = make('button', { type: 'button', className: cls, onclick: e => { e.stopPropagation(); does() } }, text); if (k) { const it = make('kbd', { textContent: k }); it.dataset.pad = PADS[k]; b.append(it) } return b }
-  const live = make('div', { className: 'live' }), street = make('p', { className: 'street', hidden: true }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Esc', 'Menu', () => go('pause')), key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
+  const live = make('div', { className: 'live' }), bar = make('div', { className: 'bar', hidden: true }), top = make('div', { className: 'top', hidden: true }, key('Esc', 'Menu', () => go('pause')), key('Tab', 'All projects', () => openList()), key('B', 'Back to the island', () => home())), list = make('div', { className: 'list', hidden: true })
   const pads = make('div', { className: 'pads', hidden: true }, ...[['Dash', 'dash'], ['Jump', 'jump'], ['Enter', 'enter'], ['Hit', 'hit']].map(([text, k]) => { const b = make('button', { type: 'button', textContent: text, name: k, onpointerdown: e => { e.preventDefault(); if (k === 'enter') enter(); else once[k] = true } }); return b }))
   /** Only the buttons that do something here. */
   const fit = (...some) => { for (const b of pads.children) if (b.hidden === some.includes(b.name)) b.hidden = !b.hidden }
   const esc = make('div', { className: 'esc', hidden: true, tabIndex: -1, role: 'dialog', ariaLabel: 'Menu' })
   const cross = make('i', { className: 'cross', hidden: true })
-  root.append(cross, live, hint, street, top, pads, bar, list, esc)
+  const town = createTown({ manga, mates, make, open: () => go('town'), go(x, z) { go(); manga.visit(x, z) } })
+  root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
   const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, act: { hit() { once.hit = true }, kick() { once.dash = true } } })
   let news = '', until = 0
   const say = text => { if (performance.now() < until) text = news; if (text === told) return; told = text; hint.hidden = !text; hint.textContent = text }
@@ -80,15 +82,15 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   let shown = '', shownIn = '', shownAt = 0
   const go = what => {
     if (!what) { esc.hidden = true; esc.replaceChildren(); grab(); return }
-    if (!WHERE[part] || part === 'manga' && manga.busy) return
+    if (!WHERE[part] || part === 'manga' && manga.busy || what === 'town' && (part !== 'manga' || duel.on || manga.using)) return
     shown = what; shownIn = part; shownAt = performance.now(); for (const k in keys) keys[k] = false
-    esc.className = `esc in-${part}`; esc.replaceChildren(pageOf(what)); esc.hidden = false; esc.focus({ preventScroll: true }); let_go()
+    esc.className = `esc in-${part}`; esc.replaceChildren(what === 'town' ? town.page(() => go()) : pageOf(what)); esc.hidden = false; esc.focus({ preventScroll: true }); let_go()
   }
   const pageOf = createMenu(go, {
     title: () => WHERE[part][0], keys: () => { const by = padded() ? 2 : touch ? 1 : 0; return [...HELP[part].filter(r => r[by]).map(r => [r[by], r[3]]), [['Esc', 'Menu', 'Start'][by], 'This menu']] },
     first: button => [button(WHERE[part][1], () => go(), true),
       ...duel.on ? [button('Give Up the Fight', () => { go(); duel.quit() }, true)] : [],
-      ...part === 'manga' && !duel.on ? [button('All Projects', () => { esc.hidden = true; openList() }, true)] : [],
+      ...part === 'manga' && !duel.on ? [button('Map', () => go('town')), button('All Projects', () => { esc.hidden = true; openList() })] : [],
       button('Back to the Island', () => { go(); away() }, true)],
   })
   /** Home at once, without the ship: the picture fades out, and in again on the island. */
@@ -146,7 +148,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   at(window, 'keydown', e => {
     if (e.metaKey || e.altKey || e.ctrlKey && !/^Control/.test(e.code)) return
     if (e.code === 'Escape') pressed = true
-    if (!esc.hidden) { if (e.code === 'Escape' && !e.repeat && performance.now() - shownAt > 200) { go(BACK[shown]); e.preventDefault() } return }
+    if (!esc.hidden) { if ((e.code === 'Escape' || e.code === 'KeyM' && shown === 'town') && !e.repeat && performance.now() - shownAt > 200) { go(BACK[shown]); e.preventDefault() } return }
     if (!list.hidden) { if (e.code === 'Escape' || e.code === 'Tab' && e.target === document.body) { shut(); e.preventDefault() } return }
     if (e.target !== document.body && e.target !== canvas && /^(Space|Enter|Tab)$/.test(e.code)) return   // a button has it
     if (KEYS[e.code]) keys[KEYS[e.code]] = true
@@ -160,6 +162,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     else if (e.code === 'KeyQ' && manga.inside && !manga.using) manga.leave()
     else if (e.code === 'Escape') { if (manga.using) use(false); else go('pause') }
     else if (e.code === 'Tab' && part === 'manga') openList()
+    else if (e.code === 'KeyM' && part === 'manga') go('town')
     else if (e.code === 'KeyB' && part === 'manga') home()
     else return
     e.preventDefault()
@@ -170,7 +173,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     const { x, y, rx, ry, dt, run, is, keys: send } = e.detail
     if (stick.id === null) { stick.dx = duel.on && (is.left || is.right) ? (is.right ? 1 : 0) - (is.left ? 1 : 0) : x; stick.dy = duel.on && (is.up || is.down) ? (is.down ? 1 : 0) - (is.up ? 1 : 0) : y; keys.run = run }
     turn.dx += rx * Math.hypot(rx, ry) * 3.4 * dt; turn.dy += ry * Math.hypot(rx, ry) * 2.6 * dt
-    send(duel.on ? { A: 'Space', X: 'KeyJ', RT: 'KeyJ', Y: 'KeyK', B: 'KeyK', LT: 'KeyK', start: 'Escape', back: 'KeyQ' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', back: 'KeyB', left: 'KeyV' })
+    send(duel.on ? { A: 'Space', X: 'KeyJ', RT: 'KeyJ', Y: 'KeyK', B: 'KeyK', LT: 'KeyK', start: 'Escape', back: 'KeyQ' } : { A: 'Space', X: 'KeyJ', RT: 'KeyJ', LT: 'KeyC', B: manga.inside ? 'KeyQ' : 'KeyC', Y: duel.near ? 'KeyG' : 'KeyE', start: 'Escape', right: 'Tab', up: 'KeyM', back: 'KeyB', left: 'KeyV' })
   })
   at(window, 'keyup', e => { if (e.code === 'Escape') pressed = false; if (KEYS[e.code]) keys[KEYS[e.code]] = false })
   at(window, 'blur', () => { for (const k in keys) keys[k] = false })
@@ -213,7 +216,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     duel.stop(); dim(); on?.abort(); tone.quiet(); portal(0); sfx.hush(false); sfx.loop('rain', 0)
     island.group.remove(cast); renderer.setRenderTarget(null); document.body.classList.remove('trip'); root.remove(); island.me(false); onEnd()
     part = 'gate'; came = there = false; step = sky = fall = room = null; for (const k in keys) keys[k] = false
-    root.className = touch ? 'touch dark' : 'dark'; street.hidden = top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
+    root.className = touch ? 'touch dark' : 'dark'; town.reset(); top.hidden = pads.hidden = bar.hidden = list.hidden = esc.hidden = true; say(''); live.style.opacity = 0; fallen.u.uGone.value = 0
     tell(0, null); flight.reset(); white.reset(); paper.reset(); manga.reset()
   }
 
@@ -300,6 +303,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     lead(at, speed) { flight.lead(at, speed) },
     /** Another visitor hit us. hard: that was the last we could take. */
     struck(id, hard) { const m = mates.list.find(m => m.id === id); if (m) (part === 'white' ? white : manga).struck(m.pos, hard) },
+    /** Who is elsewhere in the drawn world. */
+    town: rows => town.hear(rows),
     news(text) { news = text; until = performance.now() + 4000 },
     /** We go in. v: our speed. */
     enter(from, speed) {
@@ -357,9 +362,9 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
         manga.update(dt, input()); tell(2, manga.state, dt); duel.look(dt, manga.camera)
         if (!manga.inside && manga.portal.visible && (looks = (looks + 1) % 3) === 0) manga.portal.material.uniforms.uMap.value = white.portrait(dt * 3)   // where we came from: somebody still sits there and reads
         if (manga.inside !== room) { dim(); room = manga.inside; dressBar() }
-        const s = manga.street(), near = manga.near, go = manga.leaving
+        const near = manga.near, go = manga.leaving
         if (near) fit('dash', 'jump', 'enter', 'hit'); else fit('dash', 'jump', 'hit')
-        street.hidden = !s || !!room; if (s && street.textContent !== s.name) street.textContent = s.name
+        town.mini.hidden = duel.on || manga.using || !!go; town.tick(duel.on)
         say(duel.on ? duel.hint : room || go ? '' : near ? near.p.title : !touch && !held && !padded() ? 'Click to look around' : t > 2 && t < 18 ? padded() ? 'A twice jumps higher, B dashes, X hits. Walk into any picture' : touch ? 'Choose a street and walk into a picture' : 'W A S D run, Shift faster, Space twice jumps higher, right click dashes, click hits. Walk into any picture' : '')
         live.style.opacity = manga.camIn ? 1 : 0
         if (go?.window) {   // the sky has a crack, and the island is behind it
@@ -367,7 +372,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
           step = through(manga.rift, sky); step.pose(manga.camera, pose)
           saucer.group.position.copy(manga.ship.group.position).applyMatrix4(step.m); saucer.group.quaternion.copy(manga.ship.group.quaternion).premultiply(step.q).multiply(LEVEL.setFromAxisAngle(UP, -go.spin)); saucer.group.visible = true; ride(saucer.group, dt)
           if (go.gone) {
-            part = 'drop'; sfx.hush(false); root.classList.add('dark'); street.hidden = true; say(''); tone.quiet(); live.style.opacity = 0
+            part = 'drop'; sfx.hush(false); root.classList.add('dark'); town.mini.hidden = true; say(''); tone.quiet(); live.style.opacity = 0
             const camera = new THREE.PerspectiveCamera(); fall = { t: 0, camera, carry: createCarry(), look: new THREE.Vector3(), from: saucer.group.position.clone(), turn: saucer.group.quaternion.clone(), back: pose.position.distanceTo(saucer.group.position) }
             const was = { position: pose.position.clone(), quaternion: pose.quaternion.clone(), fov: pose.fov }; drop(0); fall.carry.take(was, v.copy(manga.vel).applyQuaternion(step.q), fall.camera, 1.2); drop(1e-4)
             island.show(pose, dt); return

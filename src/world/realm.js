@@ -504,6 +504,12 @@ export function createRealm({ staff, lights, clock = Date.now, memory, rules: gi
         const off = [...p.mates.keys()].filter(k => !there.has(k))
         for (const k of off) p.mates.delete(k)
         if (fresh.length || off.length) p.tell('mates', p.trip?.[0] ?? 0, fresh, off)
+        // for the map of the drawn world: who is in its other rooms, or on its streets while we are in one
+        if (!(p.trip?.[0] >= 2000)) p.last.town = ''
+        else if (p.once('town', 1)) {
+          const rows = players.filter(o => o !== p && o.trip?.[0] >= 2000 && o.trip[0] !== p.trip[0]).map(o => [o.id, o.name, o.trip[0] - 2000, Math.round(o.trip[1][0]), Math.round(o.trip[1][2])]), text = JSON.stringify(rows)
+          if (p.last.town !== text) { p.last.town = text; p.tell('town', rows) }
+        }
       }
       const l = p.life, own = {
         slots: p.slots, more: [p.bag.carried, p.bag.grid, p.box && look(p)], seq: p.seq,

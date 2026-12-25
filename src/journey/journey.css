@@ -21,7 +21,29 @@
 #trip .top{position:absolute;left:20px;top:20px;display:flex;gap:14px}
 #trip .bar{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:14px}
 #trip .bar h2{font-size:28px;margin:0;padding:8px 16px;background:#0b0b0f;color:#fff;max-width:34cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#trip .street{position:absolute;right:20px;top:20px;margin:0;padding:10px 16px;background:#0b0b0f;color:#fff;font-size:22px}
+/* the map in the corner, and the whole town */
+#trip button.mini{position:absolute;right:max(20px,env(safe-area-inset-right));top:20px;flex-direction:column;gap:0;width:158px;padding:0;overflow:hidden}
+#trip .mini canvas{display:block;width:100%;aspect-ratio:1}
+#trip .mini b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;min-height:30px;padding:3px 6px;background:#0b0b0f;color:#fff;font-size:15px}
+#trip .mini kbd{background:#fff;color:#0b0b0f;padding:3px 5px}
+#trip:has(.duel:not([hidden])) .mini{display:none}
+#trip .town{display:grid;gap:12px;justify-items:center;max-height:100cqh}
+#trip .plan{position:relative;width:min(96cqw,100cqh - 150px);aspect-ratio:1;border:5px solid #0b0b0f;box-shadow:10px 10px 0 #e4122f;background:#fff;box-sizing:border-box}
+#trip .plan canvas{display:block;width:100%;height:100%;cursor:pointer}
+#trip .plan .way{position:absolute;min-height:32px;padding:0 10px;font-size:15px;background:#0b0b0f;color:#fff;border-width:2px;box-shadow:none}
+#trip .plan .way:active{box-shadow:none}
+#trip .plan .way.red{background:#e4122f}
+#trip .plan .way:hover{background:#ffcf33;color:#0b0b0f}
+#trip .plan .one{position:absolute;margin:0;translate:-9px -50%;display:flex;align-items:center;gap:5px;pointer-events:none;white-space:nowrap;transition:left .1s linear,top .1s linear}
+#trip .plan .one i{flex:none;box-sizing:border-box;width:16px;height:16px;border:3.5px solid #0b0b0f;border-radius:50%;outline:2px solid #fff}
+#trip .plan .one span{padding:2px 6px;background:#fff;border:2px solid #0b0b0f;font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+#trip .plan .one.west{translate:calc(9px - 100%) -50%;flex-direction:row-reverse}
+#trip .plan .us{z-index:1}
+#trip .plan .us i{width:20px;height:22px;border:0;border-radius:0;outline:0;background:#e4122f!important;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+#trip .plan .us span{background:#e4122f;color:#fff}
+#trip .town footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:8px 14px;background:#fff;border:3px solid #0b0b0f}
+#trip .town footer p{margin:0}
+#trip .town footer span{font:500 15px/1.3 system-ui,sans-serif;letter-spacing:0}
 #trip .pads{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:20px;display:grid;grid-template-columns:repeat(2,76px);gap:12px}
 #trip .pads button{width:76px;height:76px;justify-content:center;padding:0;border-radius:50%}
 #trip.touch:has(.bar:not([hidden])) .pads{display:none}
@@ -30,7 +52,9 @@
 #trip .list iframe{flex:1;width:100%;border:0;background:#fff}
 @keyframes list{from{opacity:0;translate:0 14px}}
 @container (max-width:900px){#trip .bar h2{display:none}}
-@container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{top:auto;bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}}
+@container (max-width:600px){#trip .top{right:150px;flex-wrap:wrap;gap:10px}#trip button.mini{width:116px;right:14px}#trip .mini b{font-size:13px}#trip:not(.dark) .hint{top:206px}#trip .bar{flex-wrap:wrap;justify-content:center;width:94cqw}#trip .plan .way{min-height:26px;padding:0 6px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px;max-width:140px}}
+@container (max-height:560px){#trip{font-size:15px}#trip .top{left:14px;top:12px}#trip .bar{bottom:10px;gap:8px}#trip :is(button,a.key){min-height:44px;padding:0 12px}#trip .hint{top:auto;bottom:16px;max-width:52cqw}#trip .list header{padding:4px 14px}
+#trip button.mini{width:112px;top:12px;padding:0}#trip .mini b{min-height:24px;font-size:12px}#trip .town{grid-template-columns:auto minmax(0,190px);align-items:center;gap:20px}#trip .plan{width:calc(100cqh - 24px)}#trip .plan .way{min-height:26px;padding:0 7px;font-size:12px}#trip .plan .one span{font-size:12px;padding:1px 4px}}
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){#trip{inset:0 auto auto 100%;width:100dvh;height:100vw;transform-origin:0 0;rotate:90deg}}
 @media (prefers-reduced-motion:reduce){#trip *{transition-duration:.01s!important}}
 #trip .cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;pointer-events:none;background:linear-gradient(#111 0 0) 50%/100% 2px no-repeat,linear-gradient(#111 0 0) 50%/2px 100% no-repeat;filter:drop-shadow(0 0 1px #fff);transition:transform .12s ease-out}

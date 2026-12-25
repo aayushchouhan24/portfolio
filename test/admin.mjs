@@ -22,7 +22,7 @@ async function come(name, word = null) {
   is.word = is.news.find(n => n[0] === 'key')?.[1]
   return is
 }
-const a = await come('Ada'), b = await come('Bo')
+const a = await come('Ada'); let b = await come('Bo')
 
 // only the owner's account opens it, and only the owner has that ID
 assert.equal((await ask('look')).code, 401); assert.equal((await enter('aayush', 'wrong one')).code, 401); assert.equal((await ask('look', {}, a.word)).code, 401, 'a guest does not get in')
@@ -36,11 +36,27 @@ assert.equal((await ask('look', {}, 'x'.repeat(43))).code, 401); assert.equal((a
 let d = await ask('look'); assert.equal(d.code, 200); assert.deepEqual(d.here.map(p => p.name).sort(), ['Ada', 'Bo']); assert(!JSON.stringify(d).includes(a.word), 'no session word leaves the server')
 const key = n => d.here.find(p => p.name === n).key, ada = key('Ada'), bo = key('Bo')
 
+{   // where everybody is, behind the gate as well
+  const of = async (...wish) => { b.ws.send(JSON.stringify(wish)); await wait(150); const { at, trip } = (await ask('look')).here.find(p => p.name === 'Bo'); return { at, trip } }
+  let is = await of('menu', 0); assert.equal(is.at.length, 3); assert.equal(is.trip, null)
+  assert.deepEqual(await of('gate', 1), { at: null, trip: null }, 'between the worlds')
+  assert.deepEqual(await of('trip', 1, 0, 4, 0, -6.5, 0, 0), { at: null, trip: [1000, 4, -6.5] }); assert.deepEqual(await of('trip', 2, 7, 1.5, 0, 3, 0.5, 0), { at: null, trip: [2007, 1.5, 3] })
+  is = await of('back'); assert.equal(is.at.length, 3); assert.equal(is.trip, null); assert.equal((await ask('look', {}, a.word)).here, undefined, 'only an admin hears of it')
+}
+
 // an operator, now and when they come back
 d = await ask('role', { key: ada, op: true, banned: false }); assert(d.here.find(p => p.key === ada).op); assert.deepEqual(d.roles.map(r => [r.name, r.admin]).sort(), [['Aayush', true], ['Ada', false]])
 a.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(a.lines().some(l => /time is noon/.test(l)))
 b.ws.send(JSON.stringify(['cmd', '/time set noon', 1])); await wait(300); assert(b.lines().some(l => /Only operators/.test(l)))
 a.ws.close(); await wait(150); const a2 = await come('Ada', a.word); assert(a2.news.findLast(n => n[0] === 'commands')[1].some(c => c[0] === 'ban'), 'still an operator')
+{   // the game mode outlives a cut line and a second window, but not the role: b plays as the admin page says
+  const mode = async n => (await ask('look')).here.find(p => p.name === n)?.creative, role = op => ask('role', { key: bo, op, banned: false })
+  await role(true); b.ws.send(JSON.stringify(['cmd', '/gamemode creative', 1])); await wait(300); assert(await mode('Bo'))
+  b.ws.terminate(); await wait(150); let c = await come('Bo', b.word); assert(await mode('Bo'), 'after a cut line')
+  const d = await come('Bo', b.word); await wait(100); assert.equal(c.code, 4009); assert(await mode('Bo'), 'in a second window')
+  d.ws.close(); await wait(150); await role(false); c = await come('Bo', b.word); assert.equal(await mode('Bo'), false, 'lost the role while away')
+  c.ws.close(); await wait(150); b = await come('Bo', b.word)
+}
 assert.equal((await ask('role', { key: 'x', op: true, banned: false })).code, 500); assert.equal((await ask('role', { key: ada, op: 'yes', banned: false })).code, 500)
 
 // out, back in, out for good, and let in again

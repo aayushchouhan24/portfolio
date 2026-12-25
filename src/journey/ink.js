@@ -1,7 +1,7 @@
 // What the manga world is drawn with: ink that stage.js turns into dots and lines (alpha 0), and pictures that may come out in colour (alpha 1).
 import * as THREE from 'three'
 import { AAYUSH } from '../world/looks.js'
-import { play } from '../game/motion.js'
+import { play, whole } from '../game/motion.js'
 
 const VERTEX = more => /* glsl */ `
   varying vec2 vUv; varying vec3 vN, vAt; varying float vTone; ${more.head || ''}
@@ -47,7 +47,7 @@ export function hang(material, file) {
     const v = Object.assign(document.createElement('video'), { crossOrigin: 'anonymous', muted: true, loop: true, playsInline: true, src: file })
     v.onloadeddata = () => { put(new THREE.VideoTexture(v), v.videoWidth, v.videoHeight); v.play().catch(() => {}) }
     off = () => { v.onloadeddata = null; v.pause(); v.removeAttribute('src'); v.load() }
-  } else fetch(file).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null }; put(t, b.width, b.height) }).catch(() => {})   // read off the main thread: a large photo would cost us a frame
+  } else fetch(whole(file)).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation: 'flipY' })).then(b => { const t = new THREE.Texture(b); t.flipY = false; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null }; put(t, b.width, b.height) }).catch(() => {})   // read off the main thread: a large photo would cost us a frame
   return () => { gone = true; off(); u.uHas.value = 0; u.uMap.value?.dispose(); u.uMap.value = null }
 }
 /** Lets a moving picture run in a frame that already hangs. Returns what stops it and brings the still one back. */
@@ -98,6 +98,7 @@ export const POSES = {
   sweep: { lean: 0.35, twist: 0.5, armL: [0.3, -0.7, 0.7], armR: [-0.6, 0.6, 0.4], legL: [1.75, -0.2, 2.4], legR: [1.36, 0.05, 0.03], nod: -0.3 },
   dip: { lean: 0.6, twist: 0.6, armL: [1.0, -0.12, 1.8], armR: [-0.6, 0.15, 1.2], legL: [1.6, -0.18, 2.1], legR: [0.7, 0.2, 2.0] },
   upper: { lean: -0.22, twist: 0.8, armL: [0.2, -0.3, 1.4], armR: [2.95, -0.05, 0.2], legL: [0.35, -0.08, 0.2], legR: [-0.3, 0.1, 0.1], nod: 0.3 },
+  fly: { hips: [0, 0], lean: -0.3, twist: 0.4, armL: [0.7, -0.6, 1.2], armR: [-0.5, 0.7, 0.6], legL: [1.0, -0.1, 2.2], legR: [1.35, 0.05, 0.02], nod: 0.3 },
   reel: { lean: -0.55, twist: -0.2, armL: [0.8, -0.8, 0.4], armR: [0.4, 0.95, 0.5], legL: [0.6, -0.1, 0.7], legR: [-0.2, 0.12, 0.5], nod: 0.5 },
   flung: { hips: [0, 0], lean: -0.4, armL: [2.2, -0.7, 0.3], armR: [2, 0.8, 0.4], legL: [0.8, -0.15, 0.6], legR: [0.45, 0.2, 0.8], nod: 0.4 },
   won: { lean: -0.1, armL: [0.1, -0.55, 1.6], armR: [2.95, 0.12, 0.3], legL: [0.12, -0.16, 0.05], legR: [-0.1, 0.16, 0.05], nod: 0.2 },

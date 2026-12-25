@@ -8,11 +8,11 @@ import { EYES, EYE_SIZE, R0, ballGeometry, eyeGeometry } from './eye.js'
 import { unpackShape } from './pack.js'
 import { fly } from './drone.js'
 import { CENTRE, createTouch } from '../game/touch.js'
-import { lying } from '../game/lying.js'
 import { createPace, inner } from '../game/pace.js'
 import { S } from '../game/settings.js'
 import { SmoothPass } from '../game/smooth.js'
 import { SIGN, SPAWN } from '../world/spot.js'
+import { course, wayIn } from '../world/arrival.js'
 import { lean } from '../tilt.js'
 import { BUILT, DIVE, DURATION, ENTER, LAND, READ, beat } from './story.js'
 
@@ -24,7 +24,7 @@ const SCALE = 0.055, DOOR = [SPAWN[0], 58, SPAWN[2] + 77.5]   // the size of a b
 const there = (x, y, z) => MOUTH.clone().addScaledVector(RIGHT, (x - DOOR[0]) * SCALE).addScaledVector(AHEAD, (DOOR[2] - z) * SCALE).add(new THREE.Vector3(0, (y - DOOR[1]) * SCALE, 0)).toArray()
 const EYES_UP = SPAWN[1] + 1.62
 // where we stand when the film is over, and what we look at: wide screens with the map and the mountain both in view, tall ones right in front of the map
-const post = aspect => aspect < 1 && !lying() ? [[SIGN.x + SIGN.w / 2, EYES_UP, SIGN.z + 10.5], [SIGN.x + SIGN.w / 2, 31.4, SIGN.z]] : [[SPAWN[0], EYES_UP, SPAWN[2]], [SPAWN[0] + 1.6, 32.1, SIGN.z]]
+const post = aspect => aspect < 1 ? [[SIGN.x + SIGN.w / 2, EYES_UP, SIGN.z + 10.5], [SIGN.x + SIGN.w / 2, 31.4, SIGN.z]] : [[SPAWN[0], EYES_UP, SPAWN[2]], [SPAWN[0] + 1.6, 32.1, SIGN.z]]
 const along = d => EYE.clone().addScaledVector(EYE_N, d).toArray()
 
 const { smoothstep: smooth, clamp, degToRad, radToDeg } = THREE.MathUtils
@@ -305,6 +305,9 @@ export async function createIntro(canvas, shape) {
   wall.renderOrder = -2
   tunnel.add(new THREE.Mesh(ringGeometry(rings, everyWord, random), tunnelMat), wall)
   scene.add(tunnel)
+  let there = null, sounds = false   // there: the worlds behind the gate, if that is where we are
+  const glimpse = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).translate(0, 0, -TUNNEL), new THREE.ShaderMaterial({ uniforms: { uPic: { value: null }, uRes: { value: new THREE.Vector2() } }, side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uPic; uniform vec2 uRes; void main() { vec3 c = texture2D(uPic, gl_FragCoord.xy / uRes).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), 1.0); }' }))
   let world = null, shine = null, guest = null, ready = false   // guest: we, already standing there while the film runs
   async function load(withSound) {
     const place = await import('../game/place.js')
@@ -323,13 +326,16 @@ export async function createIntro(canvas, shape) {
     guest.renderer = renderer
     // the journey sees the island through this
     const look = (pose, dt, screen) => { player.watch = pose; composer.renderToScreen = screen; film(LAND, before, dt); composer.renderToScreen = true; player.watch = null; return composer.readBuffer.texture }, mine = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 70 }
-    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home() { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine) }, back: () => guest.comeBack(), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
+    guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home(at) { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine, at) }, fall: at => guest.fall(at), back: () => guest.comeBack(), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
     w.fresh.push(...w.group.children.filter(o => !old.has(o)))
-    await Promise.race([guest.live, new Promise(r => setTimeout(r, 6000))])   // we fly into the world as it is now, not as it was made
-    const { W, H } = await import('../world/land.js'), spot = guest.spot, open = spot && w.land.sky[Math.floor(spot[0]) + Math.floor(spot[2]) * W + Math.min(H - 1, Math.floor(spot[1] + 1)) * W * W] === 15
-    if (open) { shift.fromArray(spot).sub(own.set(stand[0], SPAWN[1], stand[2])); w.group.position.sub(seen.copy(shift).multiplyScalar(SCALE).applyQuaternion(w.group.quaternion)); w.group.updateMatrixWorld() }   // the film ends where we left the island; under a roof it cannot come down
+    await Promise.race([guest.live, new Promise(r => setTimeout(r, 20000))])   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
+    aim(0); sounds = withSound
+    if (guest.trip) {   // we are not on the island at all: the tunnel ends in the world we are in
+      there = await guest.gate.made()
+      if (there) { there.resume(guest.trip); glimpse.material.uniforms.uPic.value = there.beyond; tunnel.add(glimpse) } else guest.resume(null)
+    }
     await new Promise(r => setTimeout(r, 300))   // its changed pieces are being built
-    await shine.warm(own.fromArray(stand).add(shift), camera)
+    await shine.warm(own.copy(goal.outer), camera)
     ready = true
     if (withSound) place.loadSounds()   // last: the way in must not wait for them
   }
@@ -358,8 +364,58 @@ export async function createIntro(canvas, shape) {
   resize()
 
   const at = new THREE.Vector3(), dir = new THREE.Vector3(), axis = new THREE.Vector3()
-  const seen = new THREE.Vector3(), back = new THREE.Quaternion(), own = new THREE.Vector3(), shift = new THREE.Vector3()   // shift: from where the film lands by itself to where we left
+  const seen = new THREE.Vector3(), back = new THREE.Quaternion(), own = new THREE.Vector3(), body = new THREE.Vector3(), last = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
   let before = 0, gone = false, player = null
+  // ---- the film ends in our own head, wherever the world has us: under the open sky it comes down right there, into a house or a cave it flies on by the door
+  const goal = { key: '', outer: new THREE.Vector3(), eye: new THREE.Vector3(), yaw: 0, pitch: 0, side: 0, way: null, long: 0 }   // outer: where the flight comes down; side: from where it comes, as the way it looks in the end; way: the points from there to our eye; null: there is no way
+  const now = { outer: new THREE.Vector3(), side: 0 }   // what the island is laid out for just now
+  let walked = 0, flown = false, calm = false   // calm: the island lies as it should
+  const usual = () => { const [stand, sight] = post(camera.aspect), x = sight[0] - stand[0], y = sight[1] - stand[1], z = sight[2] - stand[2]; return { stand, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) } }
+  /** Lays the island out so that the film, which always flies the same way, comes down where we are. It is asked in every frame: should the world move us meanwhile, the film still ends there. dt: 0: at once. */
+  function aim(dt) {
+    const { stand, yaw, pitch } = usual(), spot = guest.spot, key = JSON.stringify([spot, stand]), g = world.group
+    if (key !== goal.key) {
+      goal.key = key; walked = 0
+      if (spot) goal.eye.fromArray(spot.at).y += EYES_UP - SPAWN[1]; else goal.eye.fromArray(stand)
+      goal.yaw = spot?.look?.[0] ?? yaw; goal.pitch = spot?.look?.[1] ?? pitch
+      goal.way = wayIn(world.get, goal.eye.toArray())?.map(p => new THREE.Vector3(...p)) ?? null
+      if (goal.way) goal.outer.copy(goal.way[0]); else { goal.outer.copy(goal.eye); while (goal.outer.y < 64 && !world.get(...goal.outer.toArray().map(Math.floor))) goal.outer.y++; while (goal.outer.y < 64 && !wayIn(world.get, goal.outer.toArray())) goal.outer.y++; goal.outer.y += 2 }
+      goal.long = goal.way ? goal.way.reduce((n, p, i) => i ? n + p.distanceTo(goal.way[i - 1]) : 0, 0) : 0
+      const to = goal.way?.[1], want = to && Math.hypot(to.x - goal.outer.x, to.z - goal.outer.z) > 0.6 ? Math.atan2(goal.outer.x - to.x, goal.outer.z - to.z) : goal.yaw
+      const line = []; for (let t = DURATION + 0.3; t < LAND - 0.3; t += 0.06) line.push(new THREE.Vector3(...drone(t)))
+      goal.side = course(world.get, want, side => { lay(goal.outer, side, stand, yaw); return line.map(p => g.worldToLocal(seen.copy(p)).toArray()) })
+    }
+    const by = Math.atan2(Math.sin(goal.side - now.side), Math.cos(goal.side - now.side)), k = !dt || now.outer.distanceTo(goal.outer) + Math.abs(by) < 0.01 ? 1 : 1 - Math.exp(-5 * dt)
+    now.outer.lerp(goal.outer, k); now.side += by * k
+    lay(now.outer, now.side, stand, yaw)
+    return k === 1
+  }
+  function lay(outer, side, stand, yaw) {
+    const g = world.group, base = Math.atan2(-AHEAD.x, -AHEAD.z)
+    g.quaternion.setFromAxisAngle(UP, base); g.position.fromArray(DOOR).multiplyScalar(-SCALE).applyQuaternion(g.quaternion).add(MOUTH)
+    axis.fromArray(stand).multiplyScalar(SCALE).applyQuaternion(g.quaternion).add(g.position)   // where the film ends by itself
+    g.quaternion.setFromAxisAngle(UP, base + yaw - side); g.position.copy(axis).sub(seen.copy(outer).multiplyScalar(SCALE).applyQuaternion(g.quaternion)); g.updateMatrixWorld()
+  }
+  /** Seconds the last stretch takes, from where the flight came down to our own eye. */
+  const stretch = () => goal.way ? goal.long && Math.max(0.9, Math.min(4.5, goal.long / 7)) : 1.8
+  /** The last moments: the camera leaves the flight for our own eye, exactly. */
+  function settle(t, dt) {
+    const near = smooth(t, 33.5, LAND), all = stretch()
+    last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ')))
+    if (t <= LAND) { camera.position.lerp(own.copy(all ? now.outer : goal.eye).applyMatrix4(world.group.matrixWorld), near); if (!all) camera.quaternion.slerp(last, near); at.copy(camera.position) }
+    if (t < LAND || !all) return
+    walked = Math.min(all, walked + dt); const k = walked / all, e = k * k * (3 - 2 * k)
+    if (goal.way) {   // in by the door
+      const on = far => { for (let i = 1; i < goal.way.length; i++) { const a = goal.way[i - 1], b = goal.way[i], l = a.distanceTo(b); if (far <= l || i === goal.way.length - 1) return new THREE.Vector3().lerpVectors(a, b, l ? Math.min(1, far / l) : 1); far -= l } }
+      const here = on(e * goal.long), ahead = on(Math.min(goal.long, e * goal.long + 1.6)); camera.position.copy(here).applyMatrix4(world.group.matrixWorld)
+      if (ahead.distanceTo(here) > 0.3) { back.copy(camera.quaternion); camera.up.set(0, 1, 0); camera.lookAt(ahead.applyMatrix4(world.group.matrixWorld)); camera.quaternion.slerp(back, 1 - smooth(k, 0, 0.3)) }
+      camera.quaternion.slerp(last, smooth(k, 0.55, 1))
+    } else {   // walled in: dark while it goes through the rock
+      canvas.style.opacity = k < 1 ? Math.abs(1 - 2 * k) : ''
+      if (k >= 0.5) { camera.position.copy(goal.eye).applyMatrix4(world.group.matrixWorld); camera.quaternion.copy(last) }
+    }
+    at.copy(camera.position)
+  }
   const known = new WeakMap()   // materials of the block world: 1: their shader is being built, 2: done
   /** t: seconds into the film (0 while waiting at the gate); clock: free-running seconds. */
   function render(t, clock) {
@@ -373,7 +429,7 @@ export async function createIntro(canvas, shape) {
     const fov = s[6]   // the player's own is put on it below
     at.fromArray(s, 0)
     dir.fromArray(s, 3)
-    const landed = smooth(t, DURATION, LAND), roll = lying() ? smooth(t, DURATION + 0.15 * (LAND - DURATION), LAND) : 0
+    const landed = smooth(t, DURATION, LAND)
     if (player) {
       player.update(dt)
       at.copy(player.eye).applyMatrix4(world.group.matrixWorld)
@@ -382,7 +438,7 @@ export async function createIntro(canvas, shape) {
     // tall screens: widen so the same width of the subject stays in frame
     const lens = Math.min(130, player?.watch?.fov ?? fov * (player?.zoom ?? 1))
     if (player) player.lens = lens
-    camera.fov = camera.aspect < 1 ? 2 * radToDeg(Math.atan(Math.tan(degToRad(lens / 2)) * THREE.MathUtils.lerp(Math.min(1.75 - 0.45 * landed, 1 / camera.aspect), 1 / camera.aspect, roll))) : lens
+    camera.fov = camera.aspect < 1 ? 2 * radToDeg(Math.atan(Math.tan(degToRad(lens / 2)) * Math.min(1.75 - 0.45 * landed, 1 / camera.aspect))) : lens
     camera.position.copy(at)
     camera.up.set(0, 1, 0)
     if (player) camera.quaternion.multiplyQuaternions(world.group.quaternion, player.turn)
@@ -395,7 +451,7 @@ export async function createIntro(canvas, shape) {
         camera.position.copy(axis).add(own.set(0, 0, far).applyQuaternion(camera.quaternion)); at.copy(camera.position)
       }
     }
-    camera.rotateZ(roll * Math.PI / 2)
+    if (guest && ready && !player) { if (t > DURATION && t < LAND) flown = true; const still = aim(t > DURATION - 0.3 ? dt : 0); if (t > DURATION) { guest.seen = true; settle(t, dt) } calm = still }
     camera.near = t > DIVE ? clamp(-near * 0.04, 0.0004, SCALE * 0.05) : 0.003
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
@@ -411,7 +467,11 @@ export async function createIntro(canvas, shape) {
     uniforms.uHush.value = Math.max(...groups.map(g => pulse(t, g.from - 0.7, g.from, g.to + 0.5, g.to + 1.1)))
     uniforms.uTint.value = smooth(t, 0.1, 1.8)
     if (!inside && !gone) uniforms.uTouch.value = touch.update(camera, dt)
-    if (world) world.group.visible = inside
+    if (there && !player && t > DIVE) {
+      if (-near >= TUNNEL - 0.004 || t >= LAND) { close(); player.resume(there); there = null; return player.away.render(0) }   // out of the tunnel: from here on it is that world's picture
+      renderer.getDrawingBufferSize(glimpse.material.uniforms.uRes.value).multiplyScalar(inner.by).floor(); there.glimpse(Math.min(dt, 0.05))
+    }
+    if (world) world.group.visible = inside && !there
     if (inside && world) world.fresh.length = 0
     else if (world?.fresh.length) {   // one piece a frame, out of sight: all at once would cost a beat at the pupil
       const m = world.fresh[0], was = [m.visible, m.frustumCulled], kind = m.material ?? m, built = known.get(kind)   // a group has none of its own
@@ -426,17 +486,17 @@ export async function createIntro(canvas, shape) {
       renderer.setRenderTarget(null)
     }
     if (guest && !player) guest.wait(dt, inside && world.group.worldToLocal(seen.copy(at)))
-    if (inside && world && !player) {   // we stand there already, until the camera is in our head
-      const [stand, sight] = post(camera.aspect), { bodies } = world, inHead = world.group.worldToLocal(seen.copy(at)).distanceTo(own.fromArray(stand).add(shift)) < 0.75
+    if (inside && world && !player && !there) {   // we stand there already, until the camera is in our head
+      const { bodies } = world, inHead = world.group.worldToLocal(seen.copy(at)).distanceTo(goal.eye) < 0.75
       bodies.begin()
-      if (!inHead) bodies.figure(guest?.model || 'me', own.setY(SPAWN[1] + shift.y), world.light(...own.toArray().map(Math.floor)), { yaw: Math.atan2(stand[0] - sight[0], stand[2] - sight[2]), head: [0, -0.1], age: clock })
+      if (!inHead) bodies.figure(guest?.model || 'me', body.copy(goal.eye).setY(goal.eye.y - EYES_UP + SPAWN[1]), world.light(...goal.eye.toArray().map(Math.floor)), { yaw: goal.yaw, head: [0, -goal.pitch], age: clock })
       guest?.draw(dt)
       bodies.end()
     }
-    if (inside && world) world.update(clock, dt, world.group.worldToLocal(seen.copy(at)), smooth(-near, 0.02, 0.45), innerHeight * renderer.getPixelRatio() * inner.by)
+    if (inside && world && !there) world.update(clock, dt, world.group.worldToLocal(seen.copy(at)), smooth(-near, 0.02, 0.45), innerHeight * renderer.getPixelRatio() * inner.by)
     const out = smooth(near === -99 ? 1 : -near, 0.2, TUNNEL), glow = S.shaders && !!world
     bloom.strength = 0.38 * (1 - out) + (glow ? 0.15 * out : 0); bloom.threshold = 0.85 + (glow ? 0.2 * out : 0); if (gone) bloom.enabled = glow   // plain daylight needs none
-    if (shine) { if (inside) shine.update(world.group.worldToLocal(seen.copy(at)), camera); else shine.pass.enabled = false }
+    if (shine) { if (inside && !there) shine.update(world.group.worldToLocal(seen.copy(at)), camera); else shine.pass.enabled = false }
     words.visible = !inside
     mask.visible = !inside && t > BUILT && uniforms.uBurst.value < 0.01
     irisMat.uniforms.uOpacity.value = smooth(t, 6.2, 7.2) * (1 - smooth(uniforms.uBurst.value, 0, 0.1))
@@ -448,6 +508,17 @@ export async function createIntro(canvas, shape) {
     if (player?.away?.render && !player.watch) return player.away.render(0)   // just gone through: this moment is already the other world's
     player?.portrait(renderer)
     composer.render()
+  }
+
+  /** The film is over: it is us now. */
+  function close(withSound = sounds) {
+    gone = true; pace.land()
+    atlas.texture.dispose()
+    const turn = back.copy(world.group.quaternion).invert().multiply(there ? last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ'))) : camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
+    player = guest
+    player.arrive({ eye: there ? goal.eye.clone() : world.group.worldToLocal(camera.position.clone()), yaw: look.y, pitch: look.x }, withSound)
+    touch.dispose()
+    for (const o of [words, mask, tunnel, ...eyes]) { scene.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }) }
   }
 
   // what the film shows later is drawn once now, behind the glass, or each piece would cost a beat when it comes
@@ -462,14 +533,10 @@ export async function createIntro(canvas, shape) {
     /** The film is over for good: free the body, hand over the controls. */
     leave(withSound) {
       if (gone) return
-      render(LAND, before)   // whoever skipped the film has not been here yet
-      gone = true; pace.land()
-      atlas.texture.dispose()
-      const turn = back.copy(world.group.quaternion).invert().multiply(camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
-      player = guest
-      player.arrive({ eye: world.group.worldToLocal(camera.position.clone()), yaw: look.y, pitch: look.x }, withSound)
-      touch.dispose()
-      for (const o of [words, mask, tunnel, ...eyes]) { scene.remove(o); o.traverse(m => { m.geometry?.dispose(); m.material?.dispose() }) }
+      if (flown && !(calm && walked >= stretch())) return   // not in our own head yet
+      walked = stretch(); aim(0); render(LAND, before)   // whoever skipped the film has not been here yet
+      if (gone) return   // that picture was already the one of another world: we are there
+      close(withSound)
     },
   }
 }

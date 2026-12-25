@@ -18,6 +18,7 @@ const take = async file => {   // a page or picture of the showcase; an address 
 const moving = async p => {
   if (p.anim) return `${CDN}shots/${p.id}.mp4?v=8`
   if (p.view === 'npm' || p.fresh) return undefined
+  if (await there(`${CDN}shots/${p.id}.mp4`)) return `${CDN}shots/${p.id}.mp4?v=8`   // the same clip as a video: a third of the size
   const file = CDN + (p.preview || `previews/${p.id}.webp`)
   return await there(file) ? file : undefined
 }

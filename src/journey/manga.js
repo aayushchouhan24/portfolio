@@ -4,11 +4,11 @@ import * as THREE from 'three'
 import { AAYUSH } from '../world/looks.js'
 import { CLIP, HEAVY, POSES, createFighters, createGear, createScarf, fit, hang, inked, pictured, printed, run, sheet, wrap } from './ink.js'
 import { DOES } from './duel.js'
+import { CHAPTERS, FIRST, R, ROW, WALL, longOf, streetOf } from './plan.js'
 import { createShip } from './ship.js'
 import { NOISE, createCarry, createLook, ease, glass, smooth, through } from './stage.js'
 
-export const CHAPTERS = [['best', 'The best of', '最強'], ['3d', '3D and shaders', '立体'], ['apps', 'Apps and sites', '創造'], ['ai', 'Artificial minds', '知能'], ['lib', 'Libraries', '技'], ['hw', 'Hardware', '機械'], ['prod', 'Live products', '本番'], ['sec', 'Security', '侵入']]
-const BEST = 12, R = 19.4, HALF = 5.3, WALL = 6, HIGH = 7, FIRST = 28, ROW = 7.8, WIDE = 6.4, TALL = 4, MID = 2.06, ROOM = { x: 8, z: 8, high: 7.6 }, SCREEN = { w: 9.6, h: 5.4, y: 4.5 }
+const HALF = 5.3, HIGH = 7, WIDE = 6.4, TALL = 4, MID = 2.06, ROOM = { x: 8, z: 8, high: 7.6 }, SCREEN = { w: 9.6, h: 5.4, y: 4.5 }
 const { sin, cos, hypot, min, max, floor, random, PI, sign, abs } = Math
 const WORDS = [['ドン!', '#ff1f3d'], ['BOOM', '#ffb400'], ['धड़ाम', '#ff5a1f'], ['POW!', '#ff1f3d'], ['バキッ', '#00a8ff']]
 const ACTS = ['', 'up', 'down', 'dash', 'jab', 'cross', 'kick', 'float', 'hurt']   // what we do, as the others are told: its place in here
@@ -34,7 +34,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const walls = [], frames = [], streets = []
   for (const [k, [id, name, sound]] of CHAPTERS.entries()) {
     await pause()
-    const list = id === 'best' ? projects.slice(0, BEST) : projects.filter(p => p.cat === id), rows = Math.ceil(list.length / 2), turn = -k * PI / 4, long = FIRST + (rows - 1) * ROW + 10, g = new THREE.Group()
+    const list = streetOf(id), turn = -k * PI / 4, long = longOf(list.length), g = new THREE.Group()
     g.rotation.y = turn
     scene.add(g)
     for (const s of [-1, 1]) add(g, box, paper, s * (WALL + 0.3), HIGH / 2, -(20 + long) / 2, 0.6, HIGH, long - 20)
@@ -262,7 +262,7 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
   const ring = {
     get free() { return !asleep && !inside && !leaving && !using && !auto && !camIn }, get pos() { return hero.pos },
     sound(what) { tone({ swing: 'swish', off: 'jump' }[what] || what, 0.6) },
-    landed(at, hard) { splash(at, hard ? 30 : 12, hard ? 6 : 4); cry(at.setY(at.y + 0.6), hard ? 2.5 : 1.5); tone(hard ? 'kapow' : 'hit', 0.8); shake = hard ? 0.25 : 0.1 },
+    landed(at, hard) { splash(at, hard ? 30 : 12, hard ? 6 : 4); cry(at.setY(at.y + 1.2), hard ? 1.7 : 1.1); tone(hard ? 'kapow' : 'hit', 0.8); shake = hard ? 0.25 : 0.1 },
     begin() { hero.act = null; hero.next = false; hero.v.set(0, 0, 0); hero.flip = hero.hurt = hero.dash = hero.fast = 0; open(null) },
     done() { hero.pos.y = 0; hero.v.set(0, 0, 0); hero.fast = hero.flip = hero.hurt = hero.jumps = 0; hero.floor = true; view.yaw = hero.turn; view.pitch = -0.12; release = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov }; look.copy(hero.pos).setY(1.65) },
     put(who, name, { at, turn, y, tip, down, walk, run, gone }, speed, dt) {
@@ -305,7 +305,20 @@ export async function createManga(projects, few, tone, stage, mates, pause) {
     },
     /** We fall in through the page. */
     arrive() { asleep = false; hero.pos.copy(PORT.at).setY(PORT.at.y - 0.95); hero.v.set(0, 1.6, 0); hero.fast = 11; hero.turn = view.yaw = 0; view.pitch = -0.16; hero.jumps = 2; hero.floor = false; look.copy(hero.pos).setY(hero.pos.y + 0.6) },
-    take(pose, v) { carry.take(pose, v, camera, 1.25) },
+    take(pose, v, long = 1.25) { carry.take(pose, v, camera, long) },
+    /** To a place of the town at once, chosen on the map: there, or in the street next to it. */
+    visit(x, z) {
+      if (asleep || leaving || using || self.duel?.on) return
+      const h = hero, k = nearest(V.set(x, 0, z)); open(null); inside = auto = close = null; camIn = false; camera.near = 0.1; look2.near = 1
+      if (hypot(x, z) > R - 1) { toStreet(V, k, L); L.x = max(1 - HALF, min(HALF - 1, L.x)); L.z = max(4 - streets[k].long, min(-R - 2, L.z)); V.copy(L.applyAxisAngle(UP, -k * PI / 4)); view.yaw = streets[k].turn } else V.set(x, 0, z)
+      h.pos.copy(V).setY(0); h.v.set(0, 0, 0); Object.assign(h, { turn: view.yaw, act: null, next: false, fast: 0, floor: true, hurt: 0, flip: 0, jumps: 0, dash: 0 }); view.pitch = -0.12; view.now = view.far; look.copy(h.pos).setY(1.65)
+      splash(h.pos, 16, 3.5); tone('land', 0.7)
+    },
+    /** We are here already. room: we were in one; then we stand before its picture. */
+    stand(x, z, turn, room) {
+      const w = walls[room - 1]; asleep = false; hero.pos.set(x, 0, z); if (w) { hero.pos.copy(w.at).addScaledVector(w.out, 6).setY(0); turn = Math.atan2(w.out.x, w.out.z) }
+      hero.v.set(0, 0, 0); hero.fast = hero.jumps = 0; hero.floor = true; hero.turn = view.yaw = turn; look.copy(hero.pos).setY(1.65)
+    },
     /** The ship comes for us. */
     depart() { if (leaving || asleep) return; if (inside) { self.leave(); auto.then = true; return } leaving = { t: 0, at: null }; hero.act = null; tone('call', 0.8) },
     /** The other side of the opening, if one can see it: the scene and its camera. */

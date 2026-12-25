@@ -1,14 +1,16 @@
-// The admin page: who is on the island and where, and everything the one it belongs to may do. The server checks each wish, see server/admin.js.
+// The admin page: who is in which of the three worlds and where, and everything the one it belongs to may do. The server checks each wish, see server/admin.js.
 import { withGoogle } from './game/google.js'
 import { pixelFont } from './game/letters.js'
 import { head, paintHead } from './game/head.js'
 import { drawRoad } from './game/minimap.js'
+import { drawWhite, spotInWhite } from './journey/blank.js'
+import { drawTown, spotInTown, titleOf } from './journey/plan.js'
 import { lookOf, tone } from './world/looks.js'
 
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 // The machines the world may run on, as in game/net.js. Only the one that runs it answers.
 const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), FROM = [20, 7], SIDE = 222, K = 4   // the part of the world the map shows, and its pixels to a block
-const $ = id => document.getElementById(id), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const $ = id => document.getElementById(id), mapOf = world => $(world).querySelector('.map'), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const box = (where, name, value) => { try { if (value === '') where.removeItem(name); else if (value) where.setItem(name, value); return where.getItem(name) } catch { return null } }   // private windows may refuse
 let word = '', state = null, found = [], noted = 0, island = null, beat = 0
 
@@ -43,19 +45,30 @@ const run = async text => { const d = await act('run', { text }); if (!d) return
 }
 async function chart() {
   const { size, map } = await ask('map', {}, 9000), raw = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
-  const plain = make('canvas', { width: size, height: size }), p = plain.getContext('2d'), dots = p.createImageData(size, size), c = $('map').querySelector('canvas'), g = c.getContext('2d')
+  const plain = make('canvas', { width: size, height: size }), p = plain.getContext('2d'), dots = p.createImageData(size, size), c = mapOf('island').querySelector('canvas'), g = c.getContext('2d')
   for (let i = 0; i < size * size; i++) dots.data.set([raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255], i * 4)
   p.putImageData(dots, 0, 0); c.width = c.height = SIDE * K; g.imageSmoothingEnabled = false
   g.setTransform(K, 0, 0, K, -FROM[0] * K, -FROM[1] * K); g.drawImage(plain, 0, 0); drawRoad(g, '#0006', 2.6, []); drawRoad(g, '#ffe58a', 1.1, [3, 3.4])
 }
-/** People on the map keep their own sign, so that it glides to where they are now. */
+// the two worlds behind the gate never change: they are painted once
+for (const [world, draw] of [['white', drawWhite], ['drawn', drawTown]]) { const c = mapOf(world).querySelector('canvas'); c.width = c.height = SIDE * K; draw(c.getContext('2d'), SIDE * K) }
+/** Where somebody is: { world, spot: 0 to 1 from the west and from the north on its map, text }. Without a world they are on their way between two. trip: see server/admin.js. */
+function whereIs(p) {
+  if (p.at) return { world: 'island', spot: [0, 1].map(i => (p.at[i * 2] - FROM[i]) / SIDE), text: `On the island, ${p.hp / 2} hearts, at ${p.at.join(' ')}` }
+  if (!p.trip) return { text: 'Behind the gate, between the worlds' }
+  const [place, x, z] = p.trip, room = place % 1000
+  return place < 2000 ? { world: 'white', spot: spotInWhite(x, z), text: 'In the White World' } : { world: 'drawn', spot: spotInTown(room, x, z), text: room ? `In the Drawn World, in the room of ${titleOf(room)}` : 'In the Drawn World' }
+}
+/** People on a map keep their own sign, so that it glides to where they are now. */
 const signs = new Map()
 function place(here) {
-  for (const [k, e] of signs) if (!here.some(p => p.key === k && p.at)) { e.remove(); signs.delete(k) }
-  for (const p of here) if (p.at) {
+  const all = here.map(p => ({ p, ...whereIs(p) }))
+  for (const a of document.querySelectorAll('#worlds a')) a.lastChild.textContent = all.filter(o => `#${o.world}` === a.hash).length
+  for (const [k, e] of signs) if (!all.some(o => o.p.key === k && o.world === e.world && o.p.name === e.lastChild.textContent)) { e.remove(); signs.delete(k) }
+  for (const { p, world, spot } of all) if (world) {
     let e = signs.get(p.key)
-    if (e?.lastChild.textContent !== p.name) { e?.remove(); signs.set(p.key, e = make('span', {}, head(p.name), make('b', { textContent: p.name }))); $('map').append(e) }
-    const at = i => `${Math.max(2, Math.min(98, (p.at[i * 2] - FROM[i]) / SIDE * 100))}%`; e.style.left = at(0); e.style.top = at(1)
+    if (!e) { signs.set(p.key, e = make('span', { world }, head(p.name), make('b', { textContent: p.name }))); mapOf(world).append(e) }
+    const at = i => `${Math.max(2, Math.min(98, spot[i] * 100))}%`; e.style.left = at(0); e.style.top = at(1)
   }
 }
 
@@ -79,7 +92,7 @@ function show(d) {
   $('clock').textContent = `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}`
   $('world').textContent = `${creatures} creatures. New island in ${Math.floor(left / 60)}h ${left % 60}m`
   $('count').textContent = d.here.length === 1 ? '1 player' : `${d.here.length} players`
-  fill($('here'), d.here.map(p => [p, `${p.at ? `${p.hp / 2} hearts, at ${p.at.join(' ')}` : 'Behind the gate'}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Nobody is on the island right now.')
+  fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Nobody is here right now.')
   fill($('roles'), d.roles.map(r => [r, d.here.some(p => p.key === r.key) ? 'Here now' : 'Not here']), 'Nobody yet.')
   fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : 'Here now']), '')
   $('sounds').textContent = d.wiki ? 'Visitors hear the sounds of minecraft.wiki.' : 'Visitors hear our own free sounds.'

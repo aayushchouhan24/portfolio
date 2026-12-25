@@ -48,7 +48,9 @@ export function createBook(go, game, touch) {
     }
     step()
     const bye = button('Close', () => { clearInterval(typing); go() })
-    return make('div', 'talk', name, text, make('nav', '', next, bye))
+    const box = make('div', 'talk', name, text, make('nav', '', next, bye))
+    box.onclick = e => { if (!e.target.closest('button')) step() }   // a tap on the words goes on too
+    return box
   }
   /** A station of the story: pictures on one side, what it is on the other, and the way to the next. */
   function memory() {

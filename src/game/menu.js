@@ -1,5 +1,4 @@
 // The menus that stop the game: pause, options and statistics, laid out like Minecraft's.
-import { lying, point } from './lying.js'
 import { createBook } from './book.js'
 import { withGoogle } from './google.js'
 import { S, reset, set } from './settings.js'
@@ -9,7 +8,7 @@ const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if 
 export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, account: 'pause', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
-const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Turn the phone', 'Look'], ['Tap', 'Build, use, hit'], ['Hold', 'Mine, eat'], ['Bag', 'Inventory'], ['View', 'Change view'], ['Talk', 'Talk to who is near']]
+const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
 
 export async function fullscreen() {
   if (document.fullscreenElement) return document.exitFullscreen()
@@ -24,15 +23,6 @@ export function createMenu(go, game, touch, trip) {
     const input = Object.assign(make('input'), { type: 'range', min, max, value: S[key] }), label = make('span'), say = () => { label.textContent = text(S[key]); input.ariaLabel = label.textContent }
     input.oninput = () => { set(key, +input.value); say() }
     input.onchange = () => game.sfx('click', 0.6)
-    // on a picture that lies on its side browsers read a finger along the wrong edge
-    const drag = e => {
-      if (!lying() || e.type === 'pointermove' && !input.hasPointerCapture(e.pointerId)) return
-      e.preventDefault(); input.setPointerCapture(e.pointerId)
-      const r = input.getBoundingClientRect(), [a] = point(r.right, r.top), [x] = point(e.clientX, e.clientY)
-      input.value = min + (max - min) * (x - a) / r.height
-      input.oninput()
-    }
-    input.onpointerdown = input.onpointermove = drag
     say()
     return make('label', wide ? 'slide wide' : 'slide', input, label)
   }
@@ -81,7 +71,7 @@ export function createMenu(go, game, touch, trip) {
     if (!touch) setTimeout(() => id.focus(), 20)
     return list
   }
-  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', 'Click anywhere to go there, or follow the yellow road.'), button('Close', () => go()))) }
+  const chart = () => { const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }); return make('div', 'atlas', c, make('footer', '', make('p', '', `${touch ? 'Tap' : 'Click'} anywhere to go there, or follow the yellow road.`), button('Close', () => go()))) }
   const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const PAGES = {
     pause: ['Game Menu', () => [
@@ -104,7 +94,7 @@ export function createMenu(go, game, touch, trip) {
     video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
       slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON)]),
-      ...(touch ? [slider('tilt', v => `Turn Phone to Look: ${v ? `${v}%` : 'OFF'}`, 0, 200, true)] : trip ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
+      ...(touch ? [make('p', 'wide', 'Gyroscope: turn the phone to look'), cycle('gyro', 'Gyroscope', ON), slider('tilt', v => `Sensitivity: ${v}%`, 10, 300), ...(trip ? [] : [button('Move the Buttons', () => { go(); game.arrange() }, true)])] : trip ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
       button('Reset All Options', () => { reset(); go('controls') }, true),
     ]],
     stats: ['Statistics', () => { const s = game.stats; return [table([['Time played', time(s.time)], ['Days', game.sky.days + 1], ['Distance walked', `${Math.round(s.walked)} blocks`], ['Jumps', s.jumps], ['Blocks mined', s.mined], ['Blocks placed', s.placed], ['Things crafted', s.crafted], ['Creatures killed', s.killed], ['Deaths', s.deaths]])] }],

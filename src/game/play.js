@@ -5,7 +5,9 @@ import { ITEMS, breakTime } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
-import { lying, point } from './lying.js'
+import { icon } from './icons.js'
+import { createArrange, rotate } from './arrange.js'
+import { REACH as THUMB, RUN, createStick } from './stick.js'
 import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
 import { createRelics } from './relics.js'
 import { createChat } from './chat.js'
@@ -43,7 +45,7 @@ const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'bac
 
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
-  let withSound = false, given = null, met; const live = new Promise(r => { met = r })   // given: where the world has us standing; live: it has told us how it looks
+  let withSound = false, given = null, gaze = null, trip = null, falling = false, met; const live = new Promise(r => { met = r })   // given: where the world has us standing, gaze: and looking, [yaw, pitch], if it knows; trip: the other world we are in instead; falling: the ship has let us go; live: it has told us how it looks
   const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
@@ -55,11 +57,11 @@ export function createPlayer(world, canvas, camera, from) {
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
-  let thrown = -9, debug = false, frames = 0, counted = 0, fps = 0
+  let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
   const MORNING = 3.4   // seconds in bed until the sun is up
   const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0, far: 0 }, look = { id: null }
-  const touch = matchMedia('(pointer: coarse)').matches
+  const touch = matchMedia('(pointer: coarse)').matches, ring = touch ? createStick($('hud')) : null
   const sfx = createSound(), wake = () => { if (withSound && navigator.userActivation?.hasBeenActive !== false) { sfx.wake(); withSound = false } }   // browsers allow sound only after a click
 
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
@@ -84,7 +86,7 @@ export function createPlayer(world, canvas, camera, from) {
   // ---- the line to the world
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
   let lastStop = -1, crawling = false, returning = false   // on the way back through the sky
-  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM, state(where, why) {
+  const link = game.link = createLink({ hear, spot: () => pos.toArray(), landed: () => player.away !== FILM || player.seen, state(where, why) {
     if (where === 'alone') { link.send(['hard', S.difficulty]); if (link.ready) say('The shared world is awake. You can join it in the menu'); else if (why) chat.line(why === 'banned' ? 'You were sent out for good. This world is just for you' : 'You were sent out. This world is just for you; the menu takes you back', 1); else say(ALONE) }
     if (where === 'lost') setTimeout(() => { if (link.where === 'lost') say('The line is broken. Trying again') }, 2500)   // mostly it is back before anybody notices
     if (where === 'elsewhere') say('You are playing in another window')
@@ -94,13 +96,13 @@ export function createPlayer(world, canvas, camera, from) {
   const act = (...wish) => { if (link.where === 'shared' || link.where === 'alone') link.send([...wish, ++seq]) }
   const put = flat => { const cells = []; for (let i = 0; i < flat.length; i += 4) if (world.get(flat[i], flat[i + 1], flat[i + 2]) !== flat[i + 3]) cells.push(flat.slice(i, i + 4)); if (cells.length) world.set(cells) }
   const spot = (x, y, z) => new THREE.Vector3(x, y, z)
-  $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Your things stay in this browser only. Tap II, then Account, to keep them everywhere.' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
+  $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Tap to keep your things' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
   document.addEventListener('visibilitychange', () => { if (document.hidden) link.save() })
   addEventListener('pagehide', () => link.save())
   const HEAR = {
     hello(h) {
       crowd.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
-      ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
+      gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
       Object.assign(game, { name: h.name, found: new Set(h.found), resetAt: performance.now() + h.reset })
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
@@ -113,12 +115,13 @@ export function createPlayer(world, canvas, camera, from) {
       if (!h.sign) world.sign.visible = false; else if (!world.sign.visible && world.paper) world.hang()
       met(); askName()
     },
+    resume(at) { if (player.away === FILM && !player.seen) trip = at; else if (!player.away || player.away === FILM) link.send(['back']) },   // we play on the island already: then that is where we are
     named(name) { game.name = link.called = name; if (screens.kind === 'name') go(); else if (screens.kind === 'account') go('pause') },
     unnamed(why) { if (screens.kind === 'name' || screens.kind === 'account') game.unnamed?.(why); else say(why) },
     account(text) { game.refused?.(text) },
     linked() { link.me.linked = true; if (screens.kind === 'account') go('account') },
     back(x, y, z, pin, soft) {
-      if (player.away === FILM) given = [x, y, z]
+      if (player.away === FILM) { given = [x, y, z]; pos.set(x, y, z) }
       else if (!soft || Math.hypot(pos.x - x, pos.z - z) > 6 || Math.abs(pos.y - y) > 4) { pos.set(x, y, z); v.set(0, 0, 0); high = y }
       link.send(['ok', pin]); told = ''
     },
@@ -129,6 +132,7 @@ export function createPlayer(world, canvas, camera, from) {
     burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
     now: (rows, gone) => crowd.now(rows, gone),
     mates: (place, rows, gone) => player.away?.mates?.take(place, rows, gone),
+    town: rows => player.away?.town?.(rows),
     blow: (id, hard) => player.away?.struck?.(id, hard),
     duel: (...m) => player.away?.duel?.hear(...m),
     news: text => player.away?.news?.(text),
@@ -243,7 +247,7 @@ export function createPlayer(world, canvas, camera, from) {
     const over = p => !blocked(world, p, me.half, TALL.stand), hop = S.hop && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
 
     // running: Ctrl, or W twice; not backwards, not when hungry
-    running = (running || on('run') || stick.far > 1.7) && z < -0.3 && !sneak && !busy && life.food > 6 && (hop || !(me.wall && me.ground))
+    running = (running || on('run') || stick.far > RUN) && z < -0.3 && !sneak && !busy && life.food > 6 && (hop || !(me.wall && me.ground))
     if (l < 0.1) running = false
 
     // swimming: flat in the water as soon as we go ahead where it is deep, until there is ground under us again
@@ -328,7 +332,7 @@ export function createPlayer(world, canvas, camera, from) {
     say(touch ? 'Free camera. View brings you back' : 'Free camera. F6 brings you back')
   }
   function drift(dt) {
-    const on = k => +!!keys[k], x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy, l = Math.max(1, Math.hypot(x, z)), s = Math.sin(free.yaw), c = Math.cos(free.yaw), pace = on('run') || stick.far > 1.7 ? 32 : 12
+    const on = k => +!!keys[k], x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy, l = Math.max(1, Math.hypot(x, z)), s = Math.sin(free.yaw), c = Math.cos(free.yaw), pace = on('run') || stick.far > RUN ? 32 : 12
     free.v.lerp(t1.set((x * c + z * s) / l, on('jump') - on('sneak'), (z * c - x * s) / l).multiplyScalar(pace), 1 - Math.exp(-9 * dt))
     free.pos.addScaledVector(free.v, dt)
     free.pos.set(Math.max(0.5, Math.min(W - 0.5, free.pos.x)), Math.max(1, Math.min(H + 60, free.pos.y)), Math.max(0.5, Math.min(W - 0.5, free.pos.z)))
@@ -502,7 +506,7 @@ export function createPlayer(world, canvas, camera, from) {
     b.onclick = () => { if (i < 9) choose(i); else swap(); b.blur() }
     return b
   })
-  bar.replaceChildren(...boxes)
+  bar.replaceChildren(...boxes, ...touch ? [$('open')] : [])
   let named = null
   function choose(i) {
     i = (i + 9) % 9
@@ -547,7 +551,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   const go = what => { if (what) show(what, BACK[what] === undefined ? undefined : () => page(what)); else screens.close() }, page = createMenu(go, game, touch)
   /** Who has only the name the world made up for them is asked for theirs, once, before they are really here. */
-  const askName = () => { if (!player.away && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
+  const askName = () => { if (!player.away && !trip && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
   const online = game.online = createOnline(game, () => player.away)
   game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, names: SECRETS.map(s => s.area) }, pick)
   game.visit = i => { if (!Array.isArray(i)) game.guide = SECRETS[i]?.id; act('visit', i) }
@@ -556,9 +560,9 @@ export function createPlayer(world, canvas, camera, from) {
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await import('../journey/journey.js')
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; still(); if (!held && !touch) until = 0; askName() } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
-    go(journey, from, v) { act('gate'); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
@@ -569,13 +573,15 @@ export function createPlayer(world, canvas, camera, from) {
   const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
   /** The line for commands. */
   const command = start => { if (!playing()) return; still(); chat.show(start); if (held) document.exitPointerLock() }
+  const arrange = touch ? createArrange($('hud'), sfx) : null
+  game.arrange = () => { still(); arrange.start() }
   game.command = command; game.float = float
   const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
-  const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; release() }
+  const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; stick.id = null; ring?.up(); release() }
   const openBag = () => { act('bag'); bag.open('bag'); show('bag') }
   function show(kind, data) { still(); screens.open(kind, data); if (held) document.exitPointerLock() }
   function die(cause) {
-    land(); chat.hide()
+    land(); chat.hide(); arrange?.stop()
     life.dead = cause; life.hp = 0
     shut = true; screens.close(true); shut = false
     still()
@@ -589,10 +595,9 @@ export function createPlayer(world, canvas, camera, from) {
   function back2life() { $('dead').hidden = true; life.dead = null; flying = wings = false; fallen = tilt = 0; yaw = from.yaw; pitch = 0; v.set(0, 0, 0); high = pos.y }
 
   // ---- the mouse: free, it clicks the links on the map; any other click takes hold of it to look around
-  const FORWARD = new THREE.Vector3(0, 0, 1)
-  const pointed = e => cursor.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).normalize().applyAxisAngle(FORWARD, lying() ? Math.PI / 2 : 0).applyQuaternion(turn)
+  const pointed = e => cursor.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).normalize().applyQuaternion(turn)
   const visit = (d, at = eye) => { const to = world.link(at, d); if (to) open(to, '_blank', 'noopener'); return !!to }
-  const playing = () => !life.dead && !screens.kind && !player.away && !chat.open
+  const playing = () => !life.dead && !screens.kind && !player.away && !chat.open && !arrange?.open
   document.addEventListener('pointerlockchange', () => { const had = held
     held = document.pointerLockElement === canvas
     if (held) { until = 0; wanted = false; if (chat.open) document.exitPointerLock(); return }
@@ -649,7 +654,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Turns our look: to the left and up, in radians. */
   const face = (left, up) => { if (life.dead || asleep) return; const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
   const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100); face(-x * k, (S.invert ? y : -y) * k) }
-  tilts((yaw, pitch) => { if (touch && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
+  tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
   addEventListener('mousemove', e => {
     if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
     else if (!touch) canvas.style.cursor = playing() && world.link(eye, pointed(e)) ? 'pointer' : ''
@@ -679,20 +684,21 @@ export function createPlayer(world, canvas, camera, from) {
     send(PAD)
   })
 
-  // ---- fingers: left half walks, right half looks; a tap hits, builds or uses, holding still mines, eats or draws
+  // ---- fingers: below on the left one walks, everywhere else one looks; a tap hits, builds or uses, holding still mines, eats or draws. The buttons do the same for thumbs that would rather press
   canvas.style.touchAction = 'none'
   canvas.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' || !playing()) return
     wake()
-    const [x, y] = point(e.clientX, e.clientY)
-    if (x < (lying() ? innerHeight : innerWidth) * 0.42 && stick.id === null) Object.assign(stick, { id: e.pointerId, x, y })
+    const { clientX: x, clientY: y } = e
+    if (stick.id === null && x < innerWidth * 0.45 && y > innerHeight * (innerWidth < innerHeight ? 0.45 : 0.2)) { Object.assign(stick, { id: e.pointerId, x, y }); ring?.down(x, y) }
     else if (look.id === null) Object.assign(look, { id: e.pointerId, x, y, far: 0, timer: setTimeout(() => { if (look.far > 10) return; const it = ITEMS[slots[slot]?.id]; if (it?.eat && life.food < 20 || it?.bow || it?.shield) press(); else mining = true; look.long = true }, 260), long: false })
   })
   addEventListener('pointermove', e => {
-    const [px, py] = point(e.clientX, e.clientY)
+    const { clientX: px, clientY: py } = e
     if (e.pointerId === stick.id) {
-      const x = (px - stick.x) / 46, y = (py - stick.y) / 46, l = Math.hypot(x, y), k = Math.max(1, l)
-      stick.dx = x / k; stick.dy = y / k; stick.far = l
+      const x = (px - stick.x) / THUMB, y = (py - stick.y) / THUMB, l = Math.hypot(x, y), k = Math.max(1, l), still = l < 0.15   // a thumb that only rests there does not walk
+      stick.dx = still ? 0 : x / k; stick.dy = still ? 0 : y / k; stick.far = l
+      ring?.move(x / k, y / k, l)
     } else if (e.pointerId === look.id) {
       const x = px - look.x, y = py - look.y
       look.far += Math.hypot(x, y); look.x = px; look.y = py
@@ -700,7 +706,7 @@ export function createPlayer(world, canvas, camera, from) {
     }
   })
   const up = e => {
-    if (e.pointerId === stick.id) { if (e.type === 'pointerup' && stick.far * 46 < 10) visit(pointed(e)); stick.id = null; stick.dx = stick.dy = stick.far = 0 }
+    if (e.pointerId === stick.id) { if (e.type === 'pointerup' && stick.far * THUMB < 10) visit(pointed(e)); stick.id = null; stick.dx = stick.dy = stick.far = 0; ring?.up() }
     if (e.pointerId === look.id) {
       clearTimeout(look.timer)
       look.id = null
@@ -710,10 +716,38 @@ export function createPlayer(world, canvas, camera, from) {
   }
   addEventListener('pointerup', up)
   addEventListener('pointercancel', up)
-  for (const k of ['jump', 'sneak']) { $(k).onpointerdown = e => { if (k === 'jump') hop(); keys[k] = true; $(k).setPointerCapture(e.pointerId) }; $(k).onpointerup = $(k).onpointercancel = () => { keys[k] = false } }
+  /** A button for a thumb: held as long as it is down, and one can look around with it meanwhile. */
+  const thumb = (id, down, up) => {
+    const b = $(id)
+    let x = 0, y = 0, on = null
+    b.prepend(icon(id))
+    b.onpointerdown = e => { if (on !== null || !playing()) return; wake(); on = e.pointerId; x = e.clientX; y = e.clientY; b.setPointerCapture(on); b.classList.add('down'); down(e.timeStamp) }
+    b.onpointermove = e => { if (e.pointerId !== on) return; steer(e.clientX - x, e.clientY - y, 0.006); x = e.clientX; y = e.clientY }
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId !== on) return; on = null; b.classList.remove('down'); up(e.timeStamp) }
+  }
+  const hovers = () => flying || !!free
+  let was = false, pressed = 0
+  thumb('jump', () => { hop(); keys.jump = true }, () => { keys.jump = false })
+  thumb('sneak', t => { was = keys.sneak; pressed = t; keys.sneak = true }, t => { keys.sneak = !!keys.sneak && !hovers() && !was && t - pressed < 250 })   // a tap: on or off; held: as long as it is
+  thumb('mine', strike, () => { mining = false })
+  thumb('use', press, release)
+  const words = { mine: '', use: '' }, OPEN = [[/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
+  /** The buttons say what they would do right now. */
+  function tellThumbs() {
+    const it = ITEMS[slots[slot]?.id], what = target && BLOCKS[target.id].name, mind = prey && minds(prey, slots[slot]?.id)
+    const now = {
+      mine: prey && !mind ? 'Hit' : 'Mine',
+      use: mind ? prey.tale ? 'Talk' : prey.job ? 'Trade' : prey.name === 'boat' ? 'Ride' : 'Use' : !prey && relics.aimed(head, aim) ? 'Read' : what && !keys.sneak && OPENS.test(what) ? OPEN.find(([r]) => r.test(what))[1] : it?.eat && life.food < 20 ? 'Eat' : it?.bow ? 'Draw' : it?.shield ? 'Guard' : it?.block && target ? 'Place' : /^(map|guide)$/.test(slots[slot]?.id) ? 'Read' : 'Use',
+    }
+    for (const k in now) if (words[k] !== now[k]) $(k).lastElementChild.textContent = words[k] = now[k]
+  }
   $('map').onclick = e => { if (playing()) go(e.target.id === 'folks' ? 'online' : 'chart') }
+  for (const id of ['open', 'view', 'pause', 'write', 'turn']) $(id).append(icon(id))
+  $('guest').onclick = () => { if (playing()) go('account') }
   $('open').onclick = () => { if (playing()) openBag() }
   $('view').onclick = look3
+  $('write').onclick = () => command('')
+  $('turn').onclick = async () => { if (!await rotate()) say('Turn the phone itself: this browser does not do it') }
   $('pause').onclick = pause
 
   watch(key => {
@@ -744,7 +778,7 @@ export function createPlayer(world, canvas, camera, from) {
     }
     if (asleep || free) return   // under the blanket, or outside of ourselves
     // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
-    const wide = lying() ? 1 / camera.aspect : camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) * (lying() ? camera.aspect : 1) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
+    const wide = camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
     const p = swing ? 1 - swing : 0, q = Math.sqrt(p), sin = a => Math.sin(a * Math.PI), step = 0.1 * sway
     const hang = side => {   // where a hand hangs, with the swing of our steps and a little behind our turns
       root.compose(eye, turn, ONE).multiply(M.makeScale(lens, lens, HAND))
@@ -847,7 +881,7 @@ export function createPlayer(world, canvas, camera, from) {
       material.fragmentShader = material.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.0 / 2.2)); }')   // here no later step does it
       doll = { bodies, scene: new THREE.Scene().add(bodies.mesh), camera: new THREE.OrthographicCamera(-0.82, 0.82, 1.17, -1.17, 0.1, 10) }
     }
-    const k = renderer.getPixelRatio(), w = 147, h = 210, at = to.getBoundingClientRect(), [mx, my] = point(at.x + at.width / 2, at.y + at.height / 2), x = Math.atan((screens.mouse.x - mx) / 120), y = Math.atan((screens.mouse.y - my + to.offsetHeight * 0.25) / 120), feet = t1.copy(head).setY(head.y - 1)
+    const k = renderer.getPixelRatio(), w = 147, h = 210, at = to.getBoundingClientRect(), mx = at.x + at.width / 2, my = at.y + at.height / 2, x = Math.atan((screens.mouse.x - mx) / 120), y = Math.atan((screens.mouse.y - my + to.offsetHeight * 0.25) / 120), feet = t1.copy(head).setY(head.y - 1)
     if (to.width !== Math.round(w * k)) { to.width = Math.round(w * k); to.height = Math.round(h * k) }
     doll.camera.position.set(feet.x, feet.y + 1.02, feet.z + 4)
     doll.bodies.begin()
@@ -862,8 +896,14 @@ export function createPlayer(world, canvas, camera, from) {
   const player = {
     portrait, say,
     eye, turn, game, gate, get model() { return modelOf(game.name) }, watch: null, lens: 70,   // watch: { position, quaternion, fov }: the journey looks at the island from there
-    /** Where our own eye is, whoever watches. */
-    own(out) { const e = eye.clone(), q = turn.clone(); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head; out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); return out },
+    /** Where our own eye will be when we stand at `at`, whoever watches. */
+    own(out, at) { const e = eye.clone(), q = turn.clone(), h = head.clone(); head.copy(at).y += EYE.stand; headTurn.setFromEuler(euler.set(pitch, yaw, 0)); film(0); out.position.copy(eye); out.quaternion.copy(turn); out.head = head.clone(); out.third = VIEWS[view] !== 'first'; eye.copy(e); turn.copy(q); head.copy(h); return out },
+    /** On the ship and down from it: this is where we are, for everybody. */
+    fall(at) { falling = true; pos.copy(at); v.set(0, 0, 0); high = pos.y; if (clock - toldAt > 0.08 || clock < toldAt) { toldAt = clock; link.send(['fall', ...pos.toArray().map(k => Math.round(k * 1000) / 1000), Math.round(yaw * 1000) / 1000]) } },
+    /** The world we are in instead of the island, as it was kept: [place, [x, y, z, turn]], or null. */
+    get trip() { return trip },
+    /** We go on there. Without a journey (it did not load) we come back to the gate. */
+    resume(journey) { trip = null; if (!journey) return link.send(['back']); still(); returning = false; player.away = journey; journey.begin() },
     shown: false,   // the island draws us although the journey has the camera
     chase: null,   // { position, quaternion }: we went through the gate and the camera follows on its own, see gate.js
     /** We are on our way back. Returns where we will land and which way we look: beside one of the places of the story, another one each time. The world confirms it later. */
@@ -872,7 +912,9 @@ export function createPlayer(world, canvas, camera, from) {
       while (!stop && left.length) { lastStop = left.splice(Math.floor(Math.random() * left.length), 1)[0]; stop = landing(world.get, { x: m[lastStop * 3], y: m[lastStop * 3 + 1], z: m[lastStop * 3 + 2] }) }
       if (stop) { wings = false; pos.fromArray(stop.at); v.set(0, 0, 0); high = pos.y; yaw = body = lag.x = stop.yaw; pitch = lag.y = -0.06 }
       away = 2; link.send(['menu', 2]); link.send(['back', ...pos.toArray()]); return { at: pos.clone(), yaw } },
-    get spot() { return given },
+    /** Where the world has us, and which way we look there: { at, look }, or null while it has not said so. The film ends there, see intro.js. */
+    get spot() { return given && { at: given, look: gaze } },
+    seen: false,   // the film shows the world already: from then on it is not changed for another
     away: FILM,   // where we are instead: still in the film, or on the journey through the gate
     live,
     /** One frame of the film. from: where it looks from, in blocks, if it sees the world: then draw() between begin and end of the bodies. */
@@ -882,7 +924,7 @@ export function createPlayer(world, canvas, camera, from) {
     arrive(at, sound) {
       Object.assign(from, at)
       withSound = sound
-      player.away = null
+      player.away = null; came = clock
       if (given) pos.fromArray(given); else pos.copy(at.eye).setY(at.eye.y - EYE.stand)   // where we left; the film lands there, see intro.js
       v.set(0, 0, 0); head.copy(at.eye); eye.copy(at.eye); high = pos.y; told = ''
       yaw = body = lag.x = at.yaw; pitch = lag.y = at.pitch
@@ -893,12 +935,12 @@ export function createPlayer(world, canvas, camera, from) {
     get zoom() { return zoom * S.fov / 70 },
     /** Lives dt seconds. Afterwards eye and turn say where we look from, in blocks. */
     update(dt) {
-      const real = Math.min(dt, 0.1), stop = screens.kind in BACK   // a menu stops the world
+      const real = Math.min(dt, 0.1), stop = screens.kind in BACK || !!arrange?.open   // a menu stops the world
       dt = stop ? 0 : Math.min(dt, 0.1)
       clock += dt
       game.awake = !stop && (ours() || touch || !!screens.kind || chat.open || !!life.dead)   // the mouse let go: the world waits for us
       left = Math.min(left + dt, 0.1)
-      while (left >= STEP) { if (!asleep && !player.chase) step(); left -= STEP }
+      while (left >= STEP) { if (!asleep && !player.chase && !falling) step(); left -= STEP }
       const bob = walked / 2.1 * Math.PI
       eyeUp += (EYE[pose] - eyeUp) * Math.min(1, dt * 14)
       head.set(pos.x, pos.y - lift + eyeUp + Math.abs(Math.sin(bob)) * 0.05 * sway, pos.z)
@@ -956,13 +998,13 @@ export function createPlayer(world, canvas, camera, from) {
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
       world.bodies.end()
       minimap(pos, yaw, online.others(crowd.people), relics.marks)
-      bars(); hud(dt)
+      bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
       $('free').hidden = !(wanted && !ours() && playing() && performance.now() > until - 1900)
       $('aim').hidden = !(ours() || touch) || !playing() || VIEWS[view] === 'front' || !!free
       $('aim').style.setProperty('--ready', Math.min(1, since * (ITEMS[slots[slot]?.id]?.tool?.pace || 4)))
-      const as = link.me.as || link.where !== 'shared' && link.where !== 'alone' || !!screens.kind
+      const as = link.me.as || link.where !== 'shared' && link.where !== 'alone' || !!screens.kind || touch && clock - came > 15   // on a small screen it has said so soon
       if ($('guest').hidden !== !!as) $('guest').hidden = !!as
       $('fire').hidden = !(life.fire > 0) || view > 0 || !!free
     },

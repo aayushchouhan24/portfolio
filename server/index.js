@@ -76,14 +76,14 @@ export async function openStore(uri) {
 
 /** Hangs the world onto an http server, at /realm. origins: which pages may come in; nothing: only pages of the same host. */
 export async function attach(http, { uri = process.env.MONGODB_URI, client = process.env.GOOGLE_CLIENT_ID || '', store: given = null, lease = null, grace, origins = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean) } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map()   // present: key -> { p, ws }
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 512, zlibDeflateOptions: { level: 3 } } }), from = new Map(), present = new Map(), leaving = new Map()   // present: key -> { p, ws }; leaving: key -> what is theirs, until it is written down
   let store = null, realm = null, accounts = null, visits = null
   const keyOf = p => [...present].find(([, v]) => v.p === p)?.[0]
   /** Takes somebody out of the world, at once, and writes down what is theirs. name: what they are called from now on. over: they are not coming back in a moment. */
   function release(key, name, over) {
     const { p } = present.get(key), kept = { ...realm.profile(p), ...name && { name } }
-    realm.leave(p); present.delete(key); visits.gone(key, over)
-    return store.savePlayer(key, kept)
+    realm.leave(p); present.delete(key); leaving.set(key, kept); visits.gone(key, over)
+    return store.savePlayer(key, kept).finally(() => { if (leaving.get(key) === kept) leaving.delete(key) })
   }
   const lost = e => console.error('[realm] not kept:', e.message)
   /** Sends somebody out. code: 4013 they may come back, 4014 they may not. */
@@ -199,6 +199,8 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         let known = given && await store.player(on ? on.player : digest(given))
         const stale = !on && known?.account   // a guest who has an account by now: only logging in opens it
         if (stale) known = null
+        const late = given && !stale && leaving.get(on ? on.player : digest(given))   // back before it was written down: what was read is older
+        if (late) known = { ...known, ...late }
         const word = on || known || !stale && present.has(given && digest(given)) ? given : randomBytes(32).toString('base64url')
         key = on ? on.player : digest(word)
         const { role, op, banned, account = {} } = known || {}, owner = !!on && role === 'admin', linked = !!(account.google || account.mail)
@@ -211,9 +213,9 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); part(old.ws, 4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? account.id || 'google' : '', google: client, nonce, linked }]]))
-        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null)
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner)
+        if (wish[5] === 1 && known?.trip) realm.resume(p, known.trip)
         present.set(key, { p, ws, account: !!on, owner, came: Date.now() })
-        if (op || owner) realm.role(p, true)
         log(`${p.name} came${Number.isInteger(wish[4]) ? ` back, the line was cut: ${wish[4]}` : ''}, ${realm.players.length} here`)
       } catch (e) { console.error('[realm]', e.message); part(ws, 4003, 'not now') }
     })

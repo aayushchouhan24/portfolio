@@ -11,7 +11,7 @@ import { createRealm, DAY_HALF } from '../src/world/realm.js'
 
 let now = 5 * DAY_HALF + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
-const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); return p }
+const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.safe = 0; return p }
 const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
 const last = (p, what) => p.mail.findLast(m => m[0] === what), set = (...c) => realm.game.world.set([c]), get = (...c) => realm.game.world.get(...c)
 const a = come(null, 'Ada'), b = come(null, 'Bo')
@@ -179,6 +179,15 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   assert.deepEqual(realm.run(null, '/kill Bo'), ['Bo died']); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin])
   ask(a, '/gamemode creative'); realm.role(a, false); assert(!a.life.god, 'no operator, no creative mode'); ask(a, '/clear'); assert(count() > 0)
 }
+// who comes back plays as they left: an operator only while they are one, anybody else as an operator put them
+{
+  const again = (p, op) => { const kept = JSON.parse(JSON.stringify(realm.profile(p))); realm.leave(p); return realm.join(kept, () => {}, 'Cy', null, op) }
+  let c = again(come(null, 'Cy'), true); assert(c.op && !c.life.god, 'survival to begin with'); realm.run(c, '/gamemode creative'); c = again(c, true); assert(c.life.god, 'still creative')
+  c = again(c, false); assert(!c.op && !c.life.god, 'no operator any more, no creative mode'); c = again(c, true); assert(!c.life.god, 'nor later')
+  realm.run(c, '/gamemode creative'); realm.run(c, '/gamemode survival'); c = again(c, true); assert(!c.life.god, 'survival stays too')
+  c = again(c, false); realm.run(null, '/gamemode creative Cy'); c = again(c, false); assert(c.life.god && !c.op, 'put there by an operator'); realm.run(null, '/gamemode survival Cy'); c = again(c, false); assert(!c.life.god); realm.leave(c)
+  for (const god of ['yes', 1, {}, 'op']) { c = realm.join({ life: { god } }, () => {}, 'Cy'); assert(!c.life.god); realm.leave(c) }
+}
 // a memory is found once, and counts
 { const s = SECRETS[0]; a.me.pos.set(s.x + 1.5, s.y, s.z + 0.5); a.head.set(s.x + 1.5, s.y + 1.62, s.z + 0.5); run(0.2); const side = 0; realm.hear(a, ['use', [s.x, s.y, s.z, side], true, false, 7]); run(0.1); assert(last(a, 'memory')?.[2], 'found'); assert(a.found.has(s.id)) }
 // the map takes us to a chapter, but not out of a fight
@@ -200,7 +209,20 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   const there = () => { b.me.pos.copy(a.me.pos); run(0.3); return b.told.has(`p${a.id}`) }, old = b.me.pos.clone()
   a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); run(0.2); realm.hear(a, ['menu', 2]); realm.hear(a, ['back']); realm.hear(a, ['ok', a.pin]); run(0.3)
   assert(!a.gone && !there() && !a.awake, 'not there before they land'); realm.hear(a, ['menu', 0]); run(0.3); assert(there())
-  realm.hear(a, ['menu', 2]); run(0.2); assert(!there()); realm.hear(a, ['slot', a.slot ? 0 : 1, 1]); run(0.2); assert(there(), 'who does something is seen'); b.me.pos.copy(old)
+  realm.hear(a, ['menu', 2]); run(0.2); assert(!there()); realm.hear(a, ['slot', a.slot ? 0 : 1, 1]); run(0.2); assert(!there(), 'the slot says nothing'); realm.hear(a, ['wave', 1]); run(0.2); assert(there(), 'who does something is seen'); b.me.pos.copy(old)
+}
+// nothing hurts anybody who has no controls yet, nor in the five seconds after; where they stood and looked is kept
+{
+  const mail = [], old = realm.profile(a), c = realm.join({ ...old, pos: [140.5, a.me.pos.y, 206.5], look: [1.2, -0.3] }, news => mail.push(...news), 'Late'), at = c.me.pos.clone(), hurt = () => { const was = c.life.hp; c.struck(4, 'a zombie', at.clone().setX(at.x + 1)); c.life.hurt(4, 'fell'); const by = was - c.life.hp; c.life.hp = 20; run(0.6); return by }
+  realm.post(); const hello = mail.find(m => m[0] === 'hello')[1], back = mail.find(m => m[0] === 'back'); assert.deepEqual(hello.look, [1.2, -0.3]); assert.deepEqual(back.slice(1, 4), at.toArray()); assert.deepEqual(realm.profile(c).look, [1.2, -0.3])
+  // what a page says as soon as it is let in, with the film still running
+  for (const w of [['menu', 2], ['slot', 3], ['ok', c.pin]]) realm.hear(c, w); assert(!c.awake && c.spared); run(30); assert.equal(hurt(), 0, 'the loader is late'); assert(!c.awake && !c.life.dead)
+  realm.hear(c, ['menu', 1]); run(9); assert.equal(hurt(), 0, 'the mouse is not caught yet'); realm.hear(c, ['menu', 0]); assert(c.awake); run(3.5); assert.equal(hurt(), 0, 'five seconds'); run(1.5); assert(hurt() > 0, 'then like everybody')
+  realm.hear(c, ['menu', 0]); assert(!c.spared, 'saying so again helps nobody'); realm.hear(c, ['menu', 1]); run(0.1); realm.hear(c, ['menu', 0]); assert(!c.spared, 'nor does a menu')
+  // nobody walks about unhurt: the first step counts as having the controls
+  realm.hear(c, ['menu', 2]); assert(c.spared); now += 100; realm.hear(c, ['go', at.x + 0.2, at.y, at.z, 0, 0, 0, 0]); assert(c.menu === 0 && !c.fresh); run(5.2); assert(!c.spared)
+  // their page is in the white world, and we missed that they went
+  c.calm = 99; realm.hear(c, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!c.gone, 'not while they walk here'); realm.hear(c, ['menu', 2]); realm.hear(c, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(c.gone && c.trip); realm.leave(c)
 }
 // the ship lets them down beside a place of the story, on firm open ground, and nowhere else
 {
@@ -208,10 +230,30 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   for (const s of SECRETS) { through(); const { at } = landing(get, s); realm.hear(a, ['back', ...at]); assert.deepEqual(a.me.pos.toArray(), at, s.id); realm.hear(a, ['ok', a.pin]) }
   for (const no of [[200, 60, 200], [NaN, 1, 1], ['1', {}, 0], [SECRETS[0].x, SECRETS[0].y + 4, SECRETS[0].z + 5]]) { through(); realm.hear(a, ['back', ...no]); assert(!a.gone); assert.deepEqual(a.me.pos.toArray(), a.gate); realm.hear(a, ['ok', a.pin]) }
 }
+// it is they who jump from the ship: everybody sees them fall, nothing hurts them, and they stand where it let them down, even if their page is gone halfway
+{
+  const at = landing(get, SECRETS[2]).at, [x, y, z] = at, old = b.me.pos.clone(), seen = () => { run(0.2); return b.told.has(`p${a.id}`) }
+  const up = () => { a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['menu', 0]); realm.hear(a, ['gate']); realm.hear(a, ['menu', 2]); run(0.2); realm.hear(a, ['back', ...at]); realm.hear(a, ['ok', a.pin]); b.me.pos.set(x + 3, y, z) }
+  up(); assert(!seen(), 'not before they are over the rim')
+  for (const no of [[x + 60, y + 20, z, 0], [x, y - 5, z, 0], [x, y + 90, z, 0], [NaN, y, z, 0], [x, y + 9, z]]) { realm.hear(a, ['fall', ...no]); assert.deepEqual(a.me.pos.toArray(), at) }
+  for (const h of [24, 16, 8, 2]) { realm.hear(a, ['fall', x + h / 4, y + h, z, 1]); assert(seen()); assert.deepEqual(a.me.pos.toArray(), [x + h / 4, y + h, z]); const was = a.life.hp; a.life.hurt(9, 'fell'); assert(a.life.hp === was && a.spared && !a.awake); assert.deepEqual(realm.profile(a).pos, at, 'kept: where they will stand') }
+  realm.hear(a, ['menu', 0]); assert.deepEqual(a.me.pos.toArray(), at); assert(seen() && a.spared); run(5.2); assert(!a.spared && a.life.hp === 20, 'no fall, no harm')
+  realm.hear(a, ['fall', x, y + 20, z, 0]); assert.deepEqual(a.me.pos.toArray(), at, 'nobody flies without a ship')
+  up(); realm.hear(a, ['fall', x, y + 20, z, 0]); run(15); realm.hear(a, ['fall', x, y + 10, z, 0]); run(15); assert.equal(a.me.pos.y, y + 10, 'a slow machine'); run(6); assert.deepEqual(a.me.pos.toArray(), at, 'nobody hangs in the air'); realm.hear(a, ['menu', 0]); b.me.pos.copy(old)
+}
+// whoever leaves us in another world is still there when they come again: one body, and never on the island at the same time
+{
+  a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); assert.equal(realm.profile(a).trip, null, 'on the way: beside the gate'); realm.hear(a, ['trip', 2, 3, 4, 0, 6, 0.5, 2]); const kept = JSON.parse(JSON.stringify(realm.profile(a))); assert.deepEqual(kept.trip, [2003, [4, 0, 6, 0.5]]); assert.deepEqual(kept.pos, a.gate)
+  const c = come(kept, 'Again'); assert(!c.gone, 'a page that cannot go there: beside the gate'); realm.leave(c)
+  const mail = [], d = realm.join(kept, news => mail.push(...news), 'Again'); realm.resume(d, kept.trip); realm.post(); assert(d.gone && !d.awake); assert.deepEqual(mail.find(m => m[0] === 'resume')[1], kept.trip); b.me.pos.set(...kept.pos); run(0.3); assert(!b.told.has(`p${d.id}`))
+  assert.deepEqual(realm.profile(d).trip, kept.trip, 'kept again, though their page said nothing'); realm.hear(d, ['back']); assert(!d.gone && !realm.profile(d).trip); assert.deepEqual(d.me.pos.toArray(), kept.pos); realm.leave(d)
+  for (const no of [[0, [0, 0, 0, 0]], [3000, [0, 0, 0, 0]], [1000, [0, 0, 0]], [1000, [0, NaN, 0, 0]], 'x', {}]) { const e = realm.join(kept, () => {}, 'No'); realm.resume(e, no); assert(!e.gone); realm.leave(e) }
+  realm.hear(a, ['back']); realm.hear(a, ['ok', a.pin]); assert.equal(realm.profile(a).trip, null)
+}
 // behind the gate they see who is in the same place, and only there
 {
   for (const p of [a, b]) { p.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(p, ['gate']); assert(p.gone) }
-  const mates = p => last(p, 'mates'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2)
+  const mates = p => last(p, 'mates'), since = a.mail.length; realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2)
   assert.deepEqual(mates(a), ['mates', 1000, [[b.id, 'Bo', 4, 0, 6, 0, 2]], []]); assert.deepEqual(mates(b)[2][0].slice(0, 5), [a.id, 'Ada', 1, 2, 3])
   // a fight behind the gate: only near, only in the same place, and the fifth blow is the hard one
   { const blows = [], tell = b.tell; b.tell = (...e) => { if (e[0] === 'blow') blows.push(e[2]); tell(...e) }
@@ -224,6 +266,10 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
     for (const no of [[], ['x'], [null], [{}], [-1], ['constructor']]) { realm.hear(b, ['strike', ...no]); realm.hear(b, ['dare', ...no]) }
     realm.hear(a, ['yield']); assert(!a.duel && !b.duel); assert.equal(last(b, 'duel')[1], 'end'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2) }
   realm.hear(b, ['trip', 2, 3, 4, 0, 6, 0, 2]); run(0.2); assert.deepEqual(mates(a), ['mates', 1000, [], [b.id]], 'gone to another room')
+  // the map of the drawn world shows who is in its other rooms, and nobody else
+  const town = p => last(p, 'town')?.[1]; assert(!a.mail.slice(since).some(m => m[0] === 'town'), 'the white world has no such map'); run(1.1); assert.deepEqual(town(b), [])
+  realm.hear(a, ['trip', 2, 0, 1.2, 2, -40.4, 0.5, 0]); run(1.1); assert.deepEqual(town(b), [[a.id, 'Ada', 0, 1, -40]]); assert.deepEqual(town(a), [[b.id, 'Bo', 3, 4, 6]])
+  realm.hear(b, ['trip', 2, 0, 4, 0, 6, 0, 2]); run(1.1); assert.deepEqual(town(a), [], 'in the same place we see them as they are'); assert.equal(mates(a)[2][0][0], b.id)
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
 }

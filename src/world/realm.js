@@ -405,6 +405,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     }
     if (what === 'dare') return duels.dare(p, players.find(o => o.id === a[0]))
     if (what === 'strike') return duels.strike(p, a[0])
+    if (what === 'aside') return duels.step(p)
     if (what === 'yield') return duels.yield(p)
     if (what === 'blow') {   // a fight behind the gate: nobody dies there, the fifth blow throws one off one's feet
       const o = players.find(o => o.id === a[0] && o !== p && o.gone && o.trip), at = p.gone && p.trip

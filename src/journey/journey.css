@@ -68,7 +68,7 @@
 #trip.touch button{-webkit-tap-highlight-color:transparent}
 #trip.touch .duel .quit:not(.red){background:#fff}
 #trip .duel{position:absolute;inset:0;display:grid;grid-template:auto 1fr/1fr auto 1fr;gap:14px;padding:max(18px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 18px max(24px,env(safe-area-inset-left));align-items:start}
-#trip .duel>div:not(.blows,.thumb,.you){display:grid;gap:6px;justify-items:start;min-width:0}
+#trip .duel>div:not(.blows,.thumb,.you,.ends,.moves){display:grid;gap:6px;justify-items:start;min-width:0}
 #trip .duel>.right{justify-items:end!important}
 #trip .duel b{display:flex;align-items:center;gap:8px;max-width:100%;font-size:22px;white-space:nowrap}
 #trip .duel b span{overflow:hidden;text-overflow:ellipsis;padding-right:.15em}
@@ -88,11 +88,28 @@
 #trip .duel .clock{min-width:74px;text-align:center;font-size:44px;line-height:60px;font-variant-numeric:tabular-nums}
 #trip .duel strong{position:absolute;left:0;right:0;top:32cqh;text-align:center;font-size:min(130px,15cqw,25cqh);line-height:1;color:#fff;-webkit-text-stroke:10px #0b0b0f;paint-order:stroke fill}
 #trip .duel strong.long{font-size:min(70px,9cqw,16cqh)}
-#trip .duel .quit{position:absolute;inset:92px 0 auto;width:max-content;margin:auto}   /* no translate: a pressed button moves by it, and would slip away from under the finger */
-#trip .duel .blows{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:12px;touch-action:none}
-#trip .duel .blows button{width:80px;height:80px;padding:0;justify-content:center;border-radius:50%;white-space:normal;text-align:center;font-size:17px;line-height:1;touch-action:none;background:#fff}
+#trip .duel .ends{position:absolute;inset:92px 0 auto;width:max-content;margin:auto;display:flex;gap:10px}   /* no translate: a pressed button moves by it, and would slip away from under the finger */
+#trip .duel .blows{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);gap:10px;touch-action:none}
+#trip .duel .blows button{width:74px;height:74px;padding:0;justify-content:center;border-radius:50%;white-space:normal;text-align:center;font-size:16px;line-height:1;touch-action:none;background:#fff}
 #trip .duel .blows .punch{background:#ffcf33}
 #trip .duel .blows .kick{background:#e4122f;color:#fff}
+#trip .duel .blows .grip{background:#0b0b0f;color:#fff}
+#trip .duel .blows .now{background:#e4122f;animation:now .25s infinite alternate}
+@keyframes now{to{scale:1.14}}
+#trip .duel .line{display:flex;gap:12px;align-items:center;min-height:26px}
+#trip .duel .right .line{flex-direction:row-reverse}
+.trip:has(.duel:not([hidden]) .moves:not([hidden])) #chat{visibility:hidden}
+#trip .duel .note{white-space:nowrap;margin:0;font-size:24px;color:#e4122f;-webkit-text-stroke:5px #fff;paint-order:stroke fill}
+#trip .duel .moves{position:absolute;inset:0;z-index:3;pointer-events:auto;overflow:auto;display:grid;align-content:center;justify-items:center;gap:10px;padding:16px;background:#ffffffeb;touch-action:pan-y}
+#trip .duel .moves[hidden]{display:none}
+#trip .duel .moves h3{margin:0;font-size:30px;line-height:1}
+#trip .duel .moves ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 28px;width:min(100%,1000px)}
+#trip .duel .moves li{display:grid;grid-template-columns:minmax(120px,auto) 1fr;column-gap:12px;align-items:center;padding:5px 0;border-bottom:2px solid #0b0b0f22}
+#trip .duel .moves li span{grid-row:span 2;display:flex;gap:4px;flex-wrap:wrap}
+#trip .duel .moves code{padding:4px 7px;background:#0b0b0f;color:#fff;font:inherit;font-size:14px;line-height:1.1}
+#trip .duel .moves li b{font-size:17px;white-space:normal}
+#trip .duel .moves small{padding:0;background:none;color:#0b0b0f;font-size:14px;letter-spacing:0}
+#trip .duel .moves p{margin:0;font-size:15px}
 #trip .duel .blows button:active{background:#0b0b0f;color:#fff}
 #trip .duel .thumb{position:absolute;left:calc(max(20px,env(safe-area-inset-left)) + 62px);top:calc(100% - max(28px,env(safe-area-inset-bottom)) - 78px);width:116px;height:116px;margin:-58px;box-sizing:border-box;border:3px solid #0b0b0f;border-radius:50%;background:#ffffff80;opacity:.6}
 #trip .duel .thumb.on{opacity:1}
@@ -104,8 +121,8 @@
 @media (orientation:portrait){.touch.trip:has(.duel:not([hidden])) #chat{top:156px}}
 .touch.trip:has(.duel:not([hidden])) #chat:not(.open) ol{max-height:44px}
 #trip:has(.duel:not([hidden])) :is(.pads,.top,.street,.bar){display:none}
-@container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i:not(.wall){height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .quit{top:104px;font-size:15px;min-height:44px;padding:0 12px}#trip .duel strong{top:20cqh;font-size:16cqw}}
-@container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i:not(.wall){height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .quit{top:54px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:42cqw}}
+@container (max-width:600px){#trip .duel{gap:8px;padding-left:14px;padding-right:14px}#trip .duel b{font-size:17px}#trip .duel i:not(.wall){height:20px}#trip .duel .clock{min-width:52px;font-size:34px;line-height:46px}#trip .duel .ends{top:104px}#trip .duel .ends button{font-size:15px;min-height:44px;padding:0 12px}#trip .duel .note{font-size:17px}#trip .duel .blows{gap:8px;right:14px}#trip.touch .duel .blows button{width:68px;height:68px;font-size:15px}#trip .duel .moves{align-content:start}#trip .duel strong{top:20cqh;font-size:16cqw}}
+@container (max-height:560px){#trip .duel{padding-top:10px}#trip .duel i:not(.wall){height:18px}#trip .duel b,#trip .duel em{font-size:16px}#trip .duel .clock{font-size:30px;line-height:40px}#trip .duel .ends{top:54px}#trip .duel .note{font-size:18px}#trip .duel .moves{align-content:start}#trip.touch .duel .blows button{width:66px;height:66px;font-size:15px}#trip.touch .duel .blows{bottom:18px}#trip.touch:has(.duel:not([hidden])) .hint{bottom:14px;max-width:42cqw}}
 /* the menu, in the look of each world: the pages are menu.js */
 #trip .top.few>button+button{display:none}
 #trip .esc{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:auto;outline:0;background:var(--back);backdrop-filter:blur(7px);color:var(--ink);font:var(--type);letter-spacing:var(--space,0)}

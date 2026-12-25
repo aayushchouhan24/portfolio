@@ -253,7 +253,7 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
 // behind the gate they see who is in the same place, and only there
 {
   for (const p of [a, b]) { p.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(p, ['gate']); assert(p.gone) }
-  const mates = p => last(p, 'mates'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2)
+  const mates = p => last(p, 'mates'), since = a.mail.length; realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2)
   assert.deepEqual(mates(a), ['mates', 1000, [[b.id, 'Bo', 4, 0, 6, 0, 2]], []]); assert.deepEqual(mates(b)[2][0].slice(0, 5), [a.id, 'Ada', 1, 2, 3])
   // a fight behind the gate: only near, only in the same place, and the fifth blow is the hard one
   { const blows = [], tell = b.tell; b.tell = (...e) => { if (e[0] === 'blow') blows.push(e[2]); tell(...e) }
@@ -267,7 +267,7 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
     realm.hear(a, ['yield']); assert(!a.duel && !b.duel); assert.equal(last(b, 'duel')[1], 'end'); realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0.5, 0]); realm.hear(b, ['trip', 1, 0, 4, 0, 6, 0, 2]); run(0.2) }
   realm.hear(b, ['trip', 2, 3, 4, 0, 6, 0, 2]); run(0.2); assert.deepEqual(mates(a), ['mates', 1000, [], [b.id]], 'gone to another room')
   // the map of the drawn world shows who is in its other rooms, and nobody else
-  const town = p => last(p, 'town')?.[1]; assert(!town(a), 'the white world has no such map'); run(1.1); assert.deepEqual(town(b), [])
+  const town = p => last(p, 'town')?.[1]; assert(!a.mail.slice(since).some(m => m[0] === 'town'), 'the white world has no such map'); run(1.1); assert.deepEqual(town(b), [])
   realm.hear(a, ['trip', 2, 0, 1.2, 2, -40.4, 0.5, 0]); run(1.1); assert.deepEqual(town(b), [[a.id, 'Ada', 0, 1, -40]]); assert.deepEqual(town(a), [[b.id, 'Bo', 3, 4, 6]])
   realm.hear(b, ['trip', 2, 0, 4, 0, 6, 0, 2]); run(1.1); assert.deepEqual(town(a), [], 'in the same place we see them as they are'); assert.equal(mates(a)[2][0][0], b.id)
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }

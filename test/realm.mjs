@@ -11,7 +11,7 @@ import { createRealm, DAY_HALF } from '../src/world/realm.js'
 
 let now = 5 * DAY_HALF + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
-const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); return p }
+const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.safe = 0; return p }
 const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
 const last = (p, what) => p.mail.findLast(m => m[0] === what), set = (...c) => realm.game.world.set([c]), get = (...c) => realm.game.world.get(...c)
 const a = come(null, 'Ada'), b = come(null, 'Bo')
@@ -200,7 +200,20 @@ for (const [x, z] of [[128, 128], [60, 60], [100, 190], [180, 90], [128, 90]]) {
   const there = () => { b.me.pos.copy(a.me.pos); run(0.3); return b.told.has(`p${a.id}`) }, old = b.me.pos.clone()
   a.me.pos.set(PORTAL.x + 2.5, PORTAL.y + 1, PORTAL.z + 0.5); realm.hear(a, ['gate']); run(0.2); realm.hear(a, ['menu', 2]); realm.hear(a, ['back']); realm.hear(a, ['ok', a.pin]); run(0.3)
   assert(!a.gone && !there() && !a.awake, 'not there before they land'); realm.hear(a, ['menu', 0]); run(0.3); assert(there())
-  realm.hear(a, ['menu', 2]); run(0.2); assert(!there()); realm.hear(a, ['slot', a.slot ? 0 : 1, 1]); run(0.2); assert(there(), 'who does something is seen'); b.me.pos.copy(old)
+  realm.hear(a, ['menu', 2]); run(0.2); assert(!there()); realm.hear(a, ['slot', a.slot ? 0 : 1, 1]); run(0.2); assert(!there(), 'the slot says nothing'); realm.hear(a, ['wave', 1]); run(0.2); assert(there(), 'who does something is seen'); b.me.pos.copy(old)
+}
+// nothing hurts anybody who has no controls yet, nor in the five seconds after; where they stood and looked is kept
+{
+  const mail = [], old = realm.profile(a), c = realm.join({ ...old, pos: [140.5, a.me.pos.y, 206.5], look: [1.2, -0.3] }, news => mail.push(...news), 'Late'), at = c.me.pos.clone(), hurt = () => { const was = c.life.hp; c.struck(4, 'a zombie', at.clone().setX(at.x + 1)); c.life.hurt(4, 'fell'); const by = was - c.life.hp; c.life.hp = 20; run(0.6); return by }
+  realm.post(); const hello = mail.find(m => m[0] === 'hello')[1], back = mail.find(m => m[0] === 'back'); assert.deepEqual(hello.look, [1.2, -0.3]); assert.deepEqual(back.slice(1, 4), at.toArray()); assert.deepEqual(realm.profile(c).look, [1.2, -0.3])
+  // what a page says as soon as it is let in, with the film still running
+  for (const w of [['menu', 2], ['slot', 3], ['ok', c.pin]]) realm.hear(c, w); assert(!c.awake && c.spared); run(30); assert.equal(hurt(), 0, 'the loader is late'); assert(!c.awake && !c.life.dead)
+  realm.hear(c, ['menu', 1]); run(9); assert.equal(hurt(), 0, 'the mouse is not caught yet'); realm.hear(c, ['menu', 0]); assert(c.awake); run(3.5); assert.equal(hurt(), 0, 'five seconds'); run(1.5); assert(hurt() > 0, 'then like everybody')
+  realm.hear(c, ['menu', 0]); assert(!c.spared, 'saying so again helps nobody'); realm.hear(c, ['menu', 1]); run(0.1); realm.hear(c, ['menu', 0]); assert(!c.spared, 'nor does a menu')
+  // nobody walks about unhurt: the first step counts as having the controls
+  realm.hear(c, ['menu', 2]); assert(c.spared); now += 100; realm.hear(c, ['go', at.x + 0.2, at.y, at.z, 0, 0, 0, 0]); assert(c.menu === 0 && !c.fresh); run(5.2); assert(!c.spared)
+  // their page is in the white world, and we missed that they went
+  c.calm = 99; realm.hear(c, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!c.gone, 'not while they walk here'); realm.hear(c, ['menu', 2]); realm.hear(c, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(c.gone && c.trip); realm.leave(c)
 }
 // the ship lets them down beside a place of the story, on firm open ground, and nowhere else
 {

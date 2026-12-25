@@ -1,7 +1,8 @@
 // Everything that moves and is not us, as the world tells it ten times a second. In between it glides.
 import { wet } from '../world/body.js'
 import * as THREE from 'three'
-import { H } from '../world/land.js'
+import { FALL } from '../world/drops.js'
+import { BLOCKS, H } from '../world/land.js'
 import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
 import { modelOf } from './bodies.js'
@@ -29,6 +30,16 @@ export function createCrowd(game) {
   const unname = e => { if (e.sign) { world.group.remove(e.sign); e.sign.material.map.dispose(); e.sign.material.dispose() } }
   function drop(key) { const e = all.get(key); if (!e) return; all.delete(key); unname(e); const list = LIST[key[0]], i = list.indexOf(e); if (i >= 0) list.splice(i, 1) }
   function head(e, x, y, z, most = 6) { e.from.copy(e.real); e.to.set(x, y, z); e.t = 0; if (e.from.distanceTo(e.to) > most) { e.from.copy(e.to); if (e.flight) { e.flight = null; e.real = e.pos } } }
+  /** Arrows are too fast for the news: they fly here as they do there, and each news only puts them right. */
+  function fly(e, dt) {
+    if (!e.still) {
+      e.v.y -= FALL * dt; M.copy(e.at).addScaledVector(e.v, dt)
+      const solid = !BLOCKS[world.get(Math.floor(M.x), Math.floor(M.y), Math.floor(M.z))].soft
+      if (solid) e.v.y += FALL * dt; else e.at.copy(M)   // it sticks: where exactly we hear in a moment
+      if (e.age > 0.12 && [game.me, ...people].some(o => o && Math.abs(M.x - o.pos.x) < o.half && Math.abs(M.z - o.pos.z) < o.half && M.y > o.pos.y && M.y < o.pos.y + o.tall)) e.over = true   // it has hit
+    }
+    e.pos.copy(e.at).add(e.off.multiplyScalar(Math.exp(-dt * 20)))
+  }
   function take(row) {
     const [t, id] = row, key = t + id, at = { p: 3, m: 4, i: 4, o: 3, a: 2 }[t]
     let e = all.get(key)
@@ -55,7 +66,7 @@ export function createCrowd(game) {
       if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3] }
     else if (t === 'o') e.n = row[2]
-    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8] }
+    else { e.v.set(row[5], row[6], row[7]); e.pearl = !!row[8]; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
   }
   return {
     people,
@@ -83,6 +94,7 @@ export function createCrowd(game) {
     update(dt) {
       for (const [key, e] of all) {
         e.age += dt
+        if (key[0] === 'a') { fly(e, dt); continue }
         if (e.t < 1) {
           M.copy(e.pos)
           e.t = Math.min(1, e.t + dt / (e.soon > 0 ? 0.06 : glide))

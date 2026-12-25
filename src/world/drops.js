@@ -4,6 +4,7 @@ import { BLOCKS } from './land.js'
 import { ITEMS } from './items.js'
 import { burns, move, rayBox, stream, wet } from './body.js'
 
+export const FALL = 14   // how fast an arrow sinks
 const MOST = 140, LIFE = 300   // things at once, and the seconds until they are gone
 const lookAt = (world, p) => world.light(Math.floor(p.x), Math.floor(p.y + 0.3), Math.floor(p.z))
 
@@ -32,7 +33,10 @@ export function createDrops(game) {
       while (points > 0 && orbs.length < 60) { const n = points > 12 ? Math.ceil(points / 4) : Math.min(points, 3); points -= n; orbs.push({ ...body(pos, 0.1, new THREE.Vector3((Math.random() - 0.5) * 3, 4, (Math.random() - 0.5) * 3)), n }) }
     },
     /** from: the player or the mob that shot it. pearl: it takes the player along to where it lands. */
-    arrow(pos, v, hit, from, pearl = false) { if (arrows.length > 30) arrows.shift(); arrows.push({ uid: uid(), pos: pos.clone(), v, hit, from, pearl, age: 0, stuck: false, dead: false }) },
+    arrow(pos, v, hit, from, pearl = false) {   // v is copied: who shoots may go on using theirs
+      if (arrows.length > 30) arrows.shift()
+      arrows.push({ uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, age: 0, stuck: false, dead: false })
+    },
     clear() { items.length = orbs.length = arrows.length = 0 },
     update(dt) {
       const live = game.players.filter(p => p.awake && !p.life.dead), chest = p => to.set(p.me.pos.x, p.me.pos.y + 0.6, p.me.pos.z)
@@ -62,7 +66,7 @@ export function createDrops(game) {
         a.age += dt
         if (a.stuck) { if (a.age > 12 || BLOCKS[world.get(...a.stuck)].soft) a.dead = true; if (a.from?.life) { const [p, far] = nearest(a.pos); if (far < 1.4 && !p.take({ id: 'arrow', n: 1 })) { a.dead = true; p.sfx('pickup', 0.8) } } continue }
         if (a.age > 8) { a.dead = true; continue }
-        a.v.y -= 14 * dt
+        a.v.y -= FALL * dt
         const far = a.v.length() * dt
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
@@ -92,10 +96,12 @@ export function createDrops(game) {
         bodies.sheet(root, 'orb', [1.2, 1.2, 1.2])
       }
       for (const a of arrows) {
+        if (a.over) continue
         if (a.pearl) { bodies.sheet(root.compose(a.pos, game.turn, to.setScalar(0.3)), 'enderpearl', lookAt(world, a.pos)); continue }
         root.compose(a.pos, q.setFromUnitVectors(up, dir.copy(a.v).normalize()), to.setScalar(1))
-        const look = lookAt(world, a.pos)
-        bodies.cube(bodies.place(M, root, 0, 0, -0.3, 0, 0, 0, 0.04, 0.04, 0.6), 'beak', look); bodies.cube(bodies.place(M, root, 0, 0, 0, 0, 0, 0, 0.09, 0.09, 0.1), 'boneSkin', look); bodies.cube(bodies.place(M, root, 0, 0, -0.55, 0, 0, 0, 0.14, 0.02, 0.14), 'hen', look); bodies.cube(bodies.place(M, root, 0, 0, -0.55, 0, 0, 0, 0.02, 0.14, 0.14), 'hen', look)
+        const look = lookAt(world, a.pos).map(v => Math.max(v, 0.45))   // never lost in the night: one has to see it come
+        bodies.cube(bodies.place(M, root, 0, 0, -0.42, 0, 0, 0, 0.06, 0.06, 0.84), 'beak', look); bodies.cube(bodies.place(M, root, 0, 0, 0.02, 0, 0, 0, 0.13, 0.13, 0.14), 'boneSkin', look)
+        for (const [w, h] of [[0.24, 0.03], [0.03, 0.24]]) bodies.cube(bodies.place(M, root, 0, 0, -0.76, 0, 0, 0, w, h, 0.2), 'hen', look)
       }
     },
   }

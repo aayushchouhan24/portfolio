@@ -76,8 +76,9 @@ export function createDuels({ players, now, send, news }) {
     /** p starts a blow. */
     strike(p, kind) {
       const d = p.duel, m = MOVES[kind], i = d?.who.indexOf(p), t = now(), f = d?.f[i]
+      if (d?.part === 'fight' && f.blow && f.blow.at <= t + 0.06) land(d, i)   // the next one of a chain: their page has seen this one land already
       const chained = kind && kind !== FLY && t < f?.chain
-      if (!d || !m || d.part !== 'fight' || t < max(chained ? 0 : f.free, f.stun, f.down) - 0.06 || kind === FLY && !(p.trip?.[1][1] > 0)) return   // a little is given to who is far away
+      if (!m || d?.part !== 'fight' || t < max(chained ? 0 : f.free, f.stun, f.down) - 0.06 || kind === FLY && !(p.trip?.[1][1] > 0)) return   // a little is given to who is far away
       f.free = t + m.long; f.chain = 0; f.blow = { kind, at: t + m.wind - (chained ? QUICK : 0) }; send(d.who[1 - i], 'duel', 'move', i, kind)
     },
     /** Where p says they are: no faster than legs go. was: the place before, or null. */

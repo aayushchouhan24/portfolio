@@ -10,6 +10,20 @@ sight(land)
 const rows = b => Array.from({ length: b.length / STRIDE }, (_, i) => b.slice(i * STRIDE, i * STRIDE + STRIDE).join()).sort()
 ;[[1, 6], [3, 6], [5, 2]].forEach(([x, z], i) => assert.deepEqual(rows(mesh(land, x, z).solid), rows(old[i]), 'the same faces, only in another order'))
 
+{   // farmland is lower than a full block: the upper rim of what stands beside it is seen, and must be drawn
+  let rims = 0
+  const faces = new Map(), has = (x, y, z, side) => {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), key = cx + cz * 100
+    if (!faces.has(key)) { const { solid } = mesh(land, cx, cz), all = new Set(); for (let f = 0; f < solid.length; f += STRIDE) all.add(at(cx * CHUNK + (solid[f] & 15) + 16 * (solid[f + 2] >> 7), solid[f + 1] & 63, cz * CHUNK + (solid[f + 2] & 127)) * 8 + (solid[f + 3] & 7)); faces.set(key, all) }
+    return faces.get(key).has(at(x, y, z) * 8 + side)
+  }
+  for (let c = 0; c < blocks.length; c++) if (blocks[c] === ID.farmland) {
+    const x = c % W, z = Math.floor(c / W) % W, y = Math.floor(c / W / W)
+    for (const side of [0, 1, 4, 5]) { const [i, , k] = SIDES[side].n, id = blocks[at(x - i, y, z - k)]; if (SEEN[id] || id === ID.farmland) continue; rims++; assert(has(x - i, y, z - k, side), `the rim beside the farmland at ${x} ${y} ${z} is open`) }
+  }
+  assert(rims > 40, `${rims} rims`)
+}
+
 /** The faces that are left out for whoever stands in daylight, and those turned away from `eye`, as cell and side. */
 const parts = new Map(), chunk = key => { if (!parts.has(key)) parts.set(key, mesh(land, key % 100, Math.floor(key / 100))); return parts.get(key) }
 function drawn(eye) {

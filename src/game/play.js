@@ -367,20 +367,22 @@ export function createPlayer(world, canvas, camera, from) {
     free.pos.set(Math.max(0.5, Math.min(W - 0.5, free.pos.x)), Math.max(1, Math.min(H + 60, free.pos.y)), Math.max(0.5, Math.min(W - 0.5, free.pos.z)))
   }
 
-  /** Water that runs and lava that boils near by, and us going in and out of the water. */
+  /** Water that runs, fire that burns and lava that boils near by, and us going in and out of the water. */
   function nearby(dt) {
     const now = wet(world, pos, 0.4)
     if (soaked && !now && !wet(world, pos, 0.05)) { soaked = false; sfx('surface', 0.4) } else if (now) { if (!soaked) { sfx('splash', Math.min(0.9, 0.2 + Math.abs(v.y) * 0.07)); if (v.y < -4) world.burst(pos.x, pos.y + 0.6, pos.z, ID.water, 26, undefined, 1.2) } soaked = true }
     if ((heardAt -= dt) > 0) return
     heardAt = 0.3
     const [x, y, z] = [head.x, head.y, head.z].map(Math.floor), R = 6
-    let runs = 0, near = R, lava = null, gate = R + 1
+    let runs = 0, near = R, lava = null, gate = R + 1, fire = R + 1, camp = R + 1
     for (let i = -R; i <= R; i++) for (let j = -4; j <= 4; j++) for (let k = -R; k <= R; k++) {
       const id = world.get(x + i, y + j, z + k)
-      if (LEVEL[id] > 0) { runs++; near = Math.min(near, Math.hypot(i, j, k)) } else if (id === ID.portalx || id === ID.portalz) { gate = Math.min(gate, Math.hypot(i, j, k)); if (Math.random() < 0.12) world.burst(x + i, y + j + 0.4, z + k, id, 1) } else if (HEAT[id] >= 0 && Math.random() < 0.02) lava = [i, j, k]
+      if (LEVEL[id] > 0) { runs++; near = Math.min(near, Math.hypot(i, j, k)) } else if (id === ID.portalx || id === ID.portalz) { gate = Math.min(gate, Math.hypot(i, j, k)); if (Math.random() < 0.12) world.burst(x + i, y + j + 0.4, z + k, id, 1) } else if (id === ID.fire) fire = Math.min(fire, Math.hypot(i, j, k)); else if (id === ID.campfire) camp = Math.min(camp, Math.hypot(i, j, k)); else if (HEAT[id] >= 0 && Math.random() < 0.02) lava = [i, j, k]
     }
     sfx.loop('stream', runs ? 0.4 * (1 - near / (R + 1)) * Math.min(1, 0.4 + runs / 20) : 0)
-    sfx.loop('portal', 0.35 * (1 - gate / (R + 1)))
+    sfx.loop('portal', 0.35 * Math.max(0, 1 - gate / (R + 1)))
+    sfx.loop('burn', life.fire > 0 && !life.dead ? 0.6 : 0.6 * Math.max(0, 1 - fire / (R + 1)))
+    sfx.loop('furnace', 0.7 * Math.max(0, 1 - camp / (R + 1)))   // the crackle of a campfire
     if (lava && Math.random() < 0.25) sfx('lava', 0.6, new THREE.Vector3(x + lava[0], y + lava[1], z + lava[2]), eye)
   }
 
@@ -608,7 +610,7 @@ export function createPlayer(world, canvas, camera, from) {
       return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
     renew,
-    go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
@@ -1029,7 +1031,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (game.awake) {
         sfx.right.x = Math.cos(yaw); sfx.right.z = -Math.sin(yaw)
         nearby(dt)
-      } else { sfx.loop('stream', 0); sfx.loop('portal', 0) }
+      } else for (const n of ['stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0)
       sfx.loop('rain', soar ? 0.5 * Math.min(1, soar.t * 3, (soar.way.long - soar.t) * 4) : flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.5 : 0.15) : 0)   // softer under a roof
       crowd.update(flow); ships.update(flow, clock)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)

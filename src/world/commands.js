@@ -25,6 +25,12 @@ export const OPERATOR = {
   kick: ['<player>', 'Sends somebody out; they may come back'],
   ban: ['<player>', 'Sends somebody out for good; the admin page takes it back'],
 }
+/** Names with a space in them, put in quotes where somebody left those out; phones write curly ones. */
+export function quoted(text, names) {
+  const wide = names.filter(n => /^\w+( +\w+)+$/.test(n)).sort((a, b) => b.length - a.length)
+  text = text.replace(/[\u201c\u201d]/g, '"')
+  return wide.length ? text.replace(new RegExp(`"[^"]*"?|(?<!\\S)(?:${wide.join('|')})(?!\\S)`, 'gi'), m => m[0] === '"' ? m : `"${m}"`) : text
+}
 const plain = s => s.toLowerCase().replace(/^minecraft:/, '').replace(/[^a-z0-9]/g, '')
 const NAMES = new Map(Object.values(ITEMS).flatMap(it => [[plain(it.name), it.id], [plain(it.id), it.id]]))
 class Wrong extends Error {}
@@ -84,7 +90,7 @@ export function createCommands({ game, players, place, send, staff = {} }) {
   }
   /** p: who types, or null for the admin page. Returns the answer, as lines. */
   return function run(p, text) {
-    const [name = '', ...a] = (String(text).slice(0, 200).trim().replace(/^\//, '').match(/"[^"]*"|\S+/g) || []).map(s => s.replace(/^"|"$/g, '')), op = !p || p.op, known = o => Object.hasOwn(o, name)
+    const [name = '', ...a] = (quoted(String(text).slice(0, 200), players.map(p => p.name)).trim().replace(/^\//, '').match(/"[^"]*"|\S+/g) || []).map(s => s.replace(/^"|"$/g, '')), op = !p || p.op, known = o => Object.hasOwn(o, name)
     try {
       if (!known(COMMANDS) && !(op && known(OPERATOR))) return [known(OPERATOR) ? 'Only operators can do that' : `There is no /${name.slice(0, 20)}. /help lists what there is`]
       return [DO[name](p, a, op)].flat().filter(Boolean)

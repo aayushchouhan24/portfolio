@@ -10,6 +10,8 @@ import { landing } from '../src/world/landing.js'
 import { GATE, STOPS, course, bendOf, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
 import { createRealm } from '../src/world/realm.js'
 import { FEATS } from '../src/world/feats.js'
+import { OPERATOR, quoted } from '../src/world/commands.js'
+import { suggest } from '../src/game/chat.js'
 
 let now = 5 * 432e5 + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
@@ -334,12 +336,22 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
     key(c, ''); key(d, ''); key(d, 'Secret'); assert.equal(d.group, 'Secret', 'an empty group forgets its password'); key(d, ''); assert(!JSON.stringify(realm.profile(c)).includes('mango')) }
   join(b, ''); assert.deepEqual(said(a), [], 'gone from it'); assert.match(last(a, 'line')[1], /Bo left/); join(a, ''); assert.deepEqual(said(a).map(r => r[1]), ['Cy'], 'and who is near is heard again'); assert.deepEqual(last(d, 'groups')[1], []); for (const p of [a, b]) realm.hear(p, ['voice', 0]); realm.leave(c); realm.leave(d)
 }
+// what the chat offers while a command is typed, and names with a space in them
+{
+  const all = Object.entries(OPERATOR).map(([n, [args]]) => [n, args]), who = ['Techno Aayush', 'Bo', 'Techno Bo', 'aada'], is = text => suggest(text, all, who).filter(h => h.put).map(h => h.put)
+  assert.deepEqual(is('/ki'), ['/kill', '/kick']); assert.deepEqual(is('/kill '), ['/kill "Techno Aayush"', '/kill Bo', '/kill "Techno Bo"', '/kill aada'])
+  for (const t of ['tech', 'Techno ', '"Techno ', '"tech', '\u201cTech']) assert.deepEqual(is(`/kill ${t}`), ['/kill "Techno Aayush"', '/kill "Techno Bo"'], t)
+  assert.deepEqual(is('/kill techno a'), ['/kill "Techno Aayush"']); assert.deepEqual(is('/kill aa'), ['/kill aada', '/kill "Techno Aayush"'], 'also from the middle'); assert.deepEqual(is('/kill Bo '), [])
+  assert.deepEqual(is('/give Techno Aayush iron_pic'), ['/give "Techno Aayush" iron_pickaxe']); assert.deepEqual(is('/tp Bo te'), ['/tp Bo "Techno Aayush"', '/tp Bo "Techno Bo"']); assert.deepEqual(is('/gamemode creative b'), ['/gamemode creative Bo', '/gamemode creative "Techno Bo"']); assert.deepEqual(is('/time set ni'), ['/time set night', '/time set midnight']); assert.deepEqual(is('hello'), [])
+  assert.equal(suggest('/kill ', all, Array.from({ length: 20 }, (_, i) => `P${i}`)).length, 21, 'also when many are here')
+  assert.equal(quoted('/tp techno aayush Bo', who), '/tp "techno aayush" Bo'); assert.equal(quoted('/tp "Techno Aayush" Bo', who), '/tp "Techno Aayush" Bo'); assert.equal(quoted('/say \u201chi\u201d', who), '/say "hi"')
+}
 // achievements: paid once, also after coming back, and only for what was done
 {
-  const c = come(null, 'Cy'), n = id => c.slots.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0); c.feats.clear(); run(1.2); assert.equal(c.feats.size, 0); assert.equal(n('torch'), 0)
+  const c = come(null, 'Cy'), n = id => c.slots.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0); c.safe = Infinity; c.feats.clear(); run(1.2); assert.equal(c.feats.size, 0); assert.equal(n('torch'), 0)
   c.stats.mined = 99; run(1.2); assert.equal(c.feats.size, 0); c.stats.mined = 100; run(1.2); assert.deepEqual([...c.feats], ['dig']); assert.equal(n('torch'), 32); assert.equal(last(c, 'feat')[1], 'dig'); run(3); assert.equal(n('torch'), 32, 'once')
   for (const s of SECRETS.slice(0, 3)) c.found.add(s.id); run(2.4); assert(c.feats.has('met') && c.feats.has('friend')); assert.equal(c.slots.find(s => s?.id === 'iron_pickaxe').up, 1)
-  const kept = JSON.parse(JSON.stringify(realm.profile(c))); realm.leave(c); const d = come(kept, 'Cy'); realm.hear(d, ['menu', 0]); run(2.4); assert.equal(d.feats.size, 3); assert.equal(d.slots.reduce((n, s) => n + (s?.id === 'torch' ? s.n : 0), 0), 32, 'not again'); assert.equal(last(d, 'hello')[1].feats.length, 3); realm.leave(d)
+  const kept = JSON.parse(JSON.stringify(realm.profile(c))); realm.leave(c); const d = come(kept, 'Cy'); realm.hear(d, ['menu', 0]); d.safe = Infinity; run(2.4); assert.equal(d.feats.size, 3); assert.equal(d.slots.reduce((n, s) => n + (s?.id === 'torch' ? s.n : 0), 0), 32, 'not again'); assert.equal(last(d, 'hello')[1].feats.length, 3); realm.leave(d)
   for (const f of FEATS) { assert(ITEMS[f.item], f.item); for (const [id, n] of f.gift) assert(n <= ITEMS[id]?.max, id) } assert.equal(FEATS.filter(f => f.story).at(-1).of, SECRETS.length)
 }
 // they talk only to whoever is near, in the same world, and does not mind; who only listens hears them too

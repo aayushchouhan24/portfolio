@@ -1,27 +1,41 @@
 // The chat: what one writes everybody on the island reads. A line that begins with / is a command. T opens it, or /, Tab completes, the arrow up brings back what was typed before.
 import { ITEMS } from '../world/items.js'
-import { SUMMON } from '../world/commands.js'
+import { SUMMON, quoted } from '../world/commands.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const KEPT = 60, SHOWN = 9000   // lines, and ms until one fades
 
-/** game: { names() -> who is here, run(text), chat(text), closed() }. */
+/** What could stand where somebody is typing: [{ show, put: the whole line with it, or '' for how the command goes }]. commands: [name, what comes after it]. */
+export function suggest(text, commands, names) {
+  if (text[0] !== '/') return []
+  if (!/\s/.test(text)) return commands.filter(([n]) => n.startsWith(text.slice(1).toLowerCase())).map(([n, args]) => ({ show: `/${n} ${args}`.trim(), put: `/${n}` }))
+  text = quoted(text, names)
+  const parts = [...text.matchAll(/"[^"]*"?|\S+/g)], known = commands.find(([n]) => `/${n}` === parts[0][0].toLowerCase())
+  if (!known) return []
+  const wants = known[1].match(/<[^>]*>|\[[^\]]*\]|\S+/g) || [], ends = parts.at(-1).index + parts.at(-1)[0].length === text.length, low = s => s.toLowerCase()
+  let at = parts.length - (ends && parts.length > 1 ? 1 : 0), from = parts[at]?.index ?? text.length
+  for (let i = 1; i < at; i++) if (/player/.test(wants[i - 1]) && names.some(n => low(n).startsWith(low(text.slice(parts[i].index))))) { at = i; from = parts[i].index }   // the first half of a name with a space in it
+  const want = wants[at - 1] || '', typed = low(text.slice(from).replace(/"/g, ''))
+  const all = /player/.test(want) ? [...new Set(names)] : /item/.test(want) ? typed ? Object.keys(ITEMS) : [] : /creature/.test(want) ? SUMMON : want.replace(/[<>[\]]/g, '').split('|').filter(s => /^[a-z]+$/.test(s) && !['text', 'count'].includes(s))
+  const fit = all.filter(s => low(s).startsWith(typed)), more = typed ? all.filter(s => !fit.includes(s) && low(s).includes(typed)) : []
+  return [{ show: `/${known[0]} ${known[1]}`.trim(), put: '' }, ...[...fit, ...more].map(s => ({ show: s, put: text.slice(0, from) + (/\s/.test(s) ? `"${s}"` : s) }))]
+}
+/** game: { touch, names() -> who is here, run(text), chat(text), closed() }. */
 export function createChat(game) {
-  const list = make('ol'), hints = make('ul'), input = Object.assign(make('input'), { maxLength: 200, ariaLabel: 'Chat', placeholder: 'Say something, or / for commands', autocomplete: 'off', spellcheck: false, enterKeyHint: 'send' }), form = make('form', '', hints, input), root = make('div', '', list, form)
+  const list = make('ol'), hints = make('ul'), input = Object.assign(make('input'), { maxLength: 200, ariaLabel: 'Chat', placeholder: 'Say something, or / for commands', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, enterKeyHint: 'send' }), send = make('button', '', 'Send'), slash = Object.assign(make('button', '', '/'), { type: 'button', ariaLabel: 'Commands' }), shut = Object.assign(make('button', '', 'X'), { type: 'button', ariaLabel: 'Close the chat' }), form = make('form', '', hints, input, ...game.touch ? [slash, send, shut] : []), root = make('div', '', list, form)
   root.id = 'chat'; list.role = 'log'; form.hidden = true
+  root.onmousedown = e => { if (e.target !== input) e.preventDefault() }   // a tap beside the input leaves the keyboard where it is
+  shut.onclick = () => self.hide()
+  slash.onclick = () => { input.value = '/'; draw(); input.focus() }   // hard to find on the keyboard of a phone
+  if (game.touch) window.visualViewport?.addEventListener('resize', () => { list.scrollTop = list.scrollHeight })
   document.getElementById('hud').append(root)
   let commands = [], open = false, typed = [], at = 0, could = [], turn = -1
-  /** What could stand where we are typing, and how the command goes. */
-  function think(text) {
-    if (text[0] !== '/') return { lines: [], could: [] }
-    const words = text.replace(/^\//, '').match(/"[^"]*"?|\S+|\s(?=$)/g) || [''], last = /\s$/.test(text) ? '' : words.at(-1), begin = text.slice(0, text.length - last.length)
-    const fits = (all, put = s => s) => all.filter(s => put(s).toLowerCase().startsWith(last.toLowerCase())).map(s => begin + put(s))
-    if (words.length === 1 && !/\s$/.test(text)) return { lines: commands.filter(([n]) => n.startsWith(last)).map(([n, args]) => `/${n} ${args}`), could: commands.filter(([n]) => n.startsWith(last)).map(([n]) => `/${n}`) }
-    const known = commands.find(([n]) => n === words[0]), want = (known?.[1].match(/<[^>]*>|\[[^\]]*\]|\S+/g) || [])[words.filter(w => w.trim()).length - (last ? 2 : 1)] || ''
-    const all = /player/.test(want) ? fits(game.names(), s => /\s/.test(s) ? `"${s}"` : s) : /item/.test(want) ? fits(Object.keys(ITEMS)) : /creature/.test(want) ? fits(SUMMON) : fits(want.replace(/[<>[\]]/g, '').split('|').filter(s => /^[a-z]+$/.test(s) && !['text', 'count'].includes(s)))
-    return { lines: known ? [`/${known[0]} ${known[1]}`, ...(last || all.length < 9 ? all.map(s => s.slice(begin.length)) : [])] : [], could: all }
+  function draw() {
+    const text = input.value, all = suggest(text, commands, game.names()), choice = all.filter(h => h.put), how = all.filter(h => !h.put)
+    if (game.touch && !/\s/.test(text) && text) choice.unshift(...typed.filter(t => /^\/\S+ ./.test(t) && t.startsWith(text)).slice(-3).reverse().map(t => ({ show: t, put: t })))   // a phone has no arrow up for what was sent before
+    could = choice.map(h => h.put); turn = -1
+    hints.replaceChildren(...(game.touch ? [...choice.slice(0, 30), ...how] : [...how, ...choice.slice(0, 8)]).map(h => { const li = make('li', h.put ? '' : 'how', h.show); if (h.put) li.onclick = () => { input.value = `${h.put} `; draw(); input.focus() }; return li })); hints.scrollLeft = 0
   }
-  function draw() { const t = think(input.value); could = t.could; turn = -1; hints.replaceChildren(...t.lines.slice(0, 8).map((l, i) => { const li = make('li', '', l); li.onpointerdown = e => { e.preventDefault(); const s = could[t.lines.length === could.length ? i : i - 1]; if (s) { input.value = `${s} `; draw() } }; return li })) }
   const self = {
     get open() { return open },
     set commands(all) { commands = all },

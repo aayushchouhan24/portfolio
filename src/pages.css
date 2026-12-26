@@ -1,0 +1,93 @@
+/* The plain pages. About: one day on the island, each part under a picture of its place. Projects: behind the gate all is paper and ink, as in src/journey. */
+@font-face{font-family:Swash;src:url(/swash.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Italic;src:url(/playfair.woff2) format("woff2");font-weight:800;font-style:italic;font-display:swap}
+:root{--edge:max(20px,calc(50vw - 600px))}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;background:#0a1130}
+body{color:#fff;font:18px/1.6 Georgia,"Times New Roman",serif;overflow-x:clip}
+ul{list-style:none;padding:0}
+h1,h2{font-family:Swash,Georgia,serif;font-weight:400;letter-spacing:-.01em;text-wrap:balance}
+h3,a,.sign p,.facts li,.play{font-family:Italic,Georgia,serif;font-weight:800;font-style:italic}
+a{color:#ffd84a;text-decoration-thickness:2px;text-underline-offset:5px;display:inline-block;padding-block:9px}
+a:hover{color:#fff}
+:focus-visible{outline:3px solid #ffd84a;outline-offset:4px}
+.top{position:absolute;z-index:1;inset:12px var(--edge) auto;display:flex;flex-wrap:wrap;gap:0 28px}
+.top a,.place .sign{text-shadow:0 2px 0 #10204a,0 0 22px #10204acc}
+.top a{color:#fff;font-size:19px}
+
+.place{position:relative}
+.view{display:block;width:100%;height:min(86vh,58vw);min-height:460px;object-fit:cover}
+.sign{position:absolute;left:var(--edge);right:var(--edge);top:40px}
+.sign h2{font-size:clamp(52px,8.4vw,128px);line-height:.95}
+.sign h1{font-size:clamp(60px,11.5vw,176px);line-height:.86;margin-top:36px}
+#start h1{max-width:4.2em}
+.sign p{font-size:clamp(20px,2.1vw,29px);line-height:1.3;margin-top:16px;max-width:24em}
+
+#start,#kind-3d{scroll-margin-top:0}
+main:not(.manga)>section{background:var(--hour)}
+.tale{padding:56px var(--edge) 104px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px 72px;align-items:start}
+.tale h2{font-size:clamp(36px,4vw,54px);line-height:1.05;margin-bottom:18px}
+.text{font-size:21px;line-height:1.55}
+.facts{display:flex;flex-wrap:wrap;gap:16px 36px;margin-top:28px}
+.facts li{font-size:17px;line-height:1.3;max-width:9em}
+.facts b{display:block;font:400 50px/1 Swash,Georgia,serif;color:#ffd84a}
+.links{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:20px}
+.rows{display:grid;gap:26px}
+.rows li{display:grid;grid-template-columns:56px 1fr;gap:18px}
+.rows img{width:56px;height:56px;padding:4px;image-rendering:pixelated;background:#8b8b8b;border:4px solid;border-color:#373737 #fff #fff #373737}
+.rows h3{font-size:22px;line-height:1.25}
+.rows p{line-height:1.5}
+.when{color:#ffe9a6;font-size:16px}
+.pics{display:grid;gap:22px;grid-template-columns:repeat(2,1fr)}
+.pics a:first-child:nth-last-child(3){grid-column:1/-1}
+.pics.row{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
+.pics.row a:first-child{grid-column:auto}
+.pics a{color:#fff;padding:0;text-decoration:none;font-size:19px}
+.pics img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;margin-bottom:8px;border:5px solid #fff}
+.pics a:hover{color:#ffd84a}.pics a:hover img{border-color:#ffd84a}
+.chips{grid-column:1/-1;font-size:17px}
+
+.manga{display:block;background:#fff;color:#0b0b0f}
+.manga .sign{color:#fff}
+.manga :is(section,.kinds) a{color:#0b0b0f}
+.manga :is(section,.kinds) a:hover{color:#e4122f}
+.kinds{display:flex;flex-wrap:wrap;gap:0 32px;padding:28px var(--edge) 0;font-size:22px}
+.manga section{padding:72px var(--edge) 24px}
+.manga h2{position:relative;font-size:clamp(46px,7vw,100px);line-height:1;margin-bottom:36px;display:flex;justify-content:space-between;align-items:end;gap:24px}
+.manga h2 span{font:900 .8em/1 "Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;color:#e4122f;white-space:nowrap}
+.works{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+article{grid-column:span 4;display:flex;flex-direction:column;border:5px solid #0b0b0f;background:#fff;scroll-margin-top:24px}
+/* rows of two, three and two; the last row is always full */
+article:nth-child(7n+1){grid-column:span 8}
+article:is(:nth-child(7n+6),:nth-child(7n),:nth-child(7n+3):nth-last-child(2),:nth-child(7n+4):last-child){grid-column:span 6}
+article:is(:nth-child(7n+1),:nth-child(7n+3),:nth-child(7n+6)):last-child{grid-column:1/-1}
+article>:is(img,.none){display:block;width:100%;height:auto;flex:1 0 auto;aspect-ratio:16/10;object-fit:cover;border-bottom:5px solid #0b0b0f;filter:grayscale(1) contrast(1.15);transition:filter .25s}
+article:is(:nth-child(7n+1),:nth-child(7n+3),:nth-child(7n+6)):last-child>img{aspect-ratio:16/6}
+article:is(:hover,:focus-within,:target)>img{filter:none}
+.none{background:radial-gradient(#0b0b0f 28%,#0000 30%) 0 0/12px 12px}
+article>div{padding:16px 18px 12px}
+article h3{font-size:24px;line-height:1.15}
+article p{font-size:16px;line-height:1.5}
+article .kind{color:#5a5a66;margin-bottom:6px}
+article .links{margin-top:4px;font-size:18px}
+article:target{border-color:#e4122f}
+@media (hover:none){article>img{filter:none}}
+
+footer{padding:88px var(--edge) 56px;background:#0a1130}
+.play{font:400 clamp(38px,6vw,84px)/1.05 Swash,Georgia,serif}
+@media (max-width:900px){
+  .tale{grid-template-columns:1fr;padding-block:36px 72px;gap:36px}
+  .view{height:72vh;object-position:62% 50%}
+  #start .view{height:58vh;object-position:86% 50%}
+  #start .sign{position:static;padding:28px var(--edge) 0;text-shadow:none}#start h1{margin:0}
+  .works{grid-template-columns:1fr 1fr}.works article:nth-child(n){grid-column:auto}.works article:nth-child(odd):last-child{grid-column:1/-1}
+}
+@media (max-width:600px){
+  body{font-size:17px}.text{font-size:19px}
+  .works{display:block}article{margin-bottom:16px}
+  .pics.row{grid-template-columns:1fr 1fr}.pics.row a:first-child{grid-column:1/-1}
+  .rows li{grid-template-columns:44px 1fr;gap:14px}.rows img{width:44px;height:44px;border-width:3px}
+  .top{gap:0 20px}.sign{top:52px}.sign h1{margin-top:12px}
+  .manga h2{display:block}.manga h2 span{display:block}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}article>img{transition:none}}

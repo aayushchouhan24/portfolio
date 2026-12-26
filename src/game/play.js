@@ -70,6 +70,14 @@ export function createPlayer(world, canvas, camera, from) {
   const MORNING = 3.4   // seconds in bed until the sun is up
   const keys = {}, stick = { id: null, x: 0, y: 0, dx: 0, dy: 0, far: 0 }, look = { id: null }
   const touch = matchMedia('(pointer: coarse)').matches, ring = touch ? createStick($('hud')) : null
+  if (touch && window.visualViewport) {   // what the keyboard leaves us to see: the chat and every page with a field fit into that
+    const eye = window.visualViewport, page = document.documentElement, fit = () => {
+      const typing = eye.height < page.clientHeight * 0.75, was = page.classList.contains('typing')
+      page.style.setProperty('--seen', `${Math.round(eye.height)}px`); page.style.setProperty('--off', `${Math.round(eye.offsetTop)}px`); page.classList.toggle('typing', typing)
+      if (typing && !was) document.activeElement?.scrollIntoView({ block: 'nearest' })
+    }
+    eye.addEventListener('resize', fit); eye.addEventListener('scroll', fit); fit()
+  }
   const sfx = createSound(), wake = () => { if (withSound && navigator.userActivation?.hasBeenActive !== false) { sfx.wake(); withSound = false } }   // browsers allow sound only after a click
 
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
@@ -664,7 +672,7 @@ export function createPlayer(world, canvas, camera, from) {
       return { x: x * c - z * s, y, z: x * s + z * c, walls }
     },
   }, touch)
-  const chat = createChat({ names: () => [game.name, ...crowd.people.map(p => p.name)], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
+  const chat = createChat({ touch, names: () => [game.name, ...game.folk.map(f => f[1])], run: text => act('cmd', text), chat: text => act('chat', text), closed() { if (!touch && playing()) grab() } })
   /** The line for commands. */
   const command = start => { if (!playing()) return; still(); chat.show(start); if (held) document.exitPointerLock() }
   const arrange = touch ? createArrange($('hud'), sfx) : null

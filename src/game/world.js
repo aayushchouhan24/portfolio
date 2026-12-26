@@ -3,13 +3,14 @@ import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE
 import { SEA, SIGN } from '../world/spot.js'
 import { createBodies, shade } from './bodies.js'
 import { drawSign } from './sign.js'
+import { inner } from './pace.js'
+import { S } from './settings.js'
 import { chip, tileTexture } from './tiles.js'
 
 /**
  * The place behind the eye, and the site's only scene: a block world to walk, mine and build in. One unit is one block.
- * land.worker.js makes it and works out every change.
+ * land.worker.js makes it and works out every change. Only the chunks around the eye are here, as far as the render distance goes.
  */
-const HAZE = 350   // nothing farther off than this is seen through it
 const FLOOR = 13, BRIM = SEA + brim(ID.water)   // the bottom and the top of the open sea
 const vec = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`, list = (k, extra) => `vec3[8](${[...SIDES.map(s => s[k]), ...extra].map(vec).join(',')})`
 
@@ -17,6 +18,7 @@ const common = /* glsl */ `
   precision highp sampler2DArray;
   uniform float uTime, uShow, uScale, uSunk;   // uSunk: 1 with our head under water
   uniform vec3 uEye;                           // the camera, in blocks
+  uniform float uView;                         // the render distance: haze hides where the land ends
   const vec3 SUN = ${vec(SUN)};
   uniform vec3 uHaze, uZenith, uAmb, uBeam, uSun;   // sky.js turns these with the hours
   uniform float uFine;   // 1: the shaders are on, see shine.js
@@ -34,7 +36,7 @@ const common = /* glsl */ `
     float d = distance(p, uEye);
     if (uSunk > 1.5) return mix(vec3(0.95, 0.26, 0.03), c, exp(-d * 1.6)) * uShow;
     if (uSunk > 0.5) return mix(vec3(0.02, 0.12, 0.3) * (1.0 - 0.85 * uNight), c * vec3(0.45, 0.75, 1.0), exp(-d * 0.075)) * uShow;
-    return mix(uHaze + glow((p - uEye) / max(d, 0.01)), c, exp(-pow(d / (165.0 - 75.0 * uRain), 2.0))) * uShow;
+    return mix(uHaze + glow((p - uEye) / max(d, 0.01)), c, exp(-pow(d / (165.0 - 75.0 * uRain), 2.0)) * (1.0 - smoothstep(uView * 0.68, uView * 0.98, distance(p.xz, uEye.xz)))) * uShow;
   }`
 const surface = /* glsl */ `
   ${common}
@@ -121,7 +123,7 @@ const surface = /* glsl */ `
 export function createWorld(anisotropy, scale, touch) {
   const group = new THREE.Group()
   group.scale.setScalar(scale)
-  const uniforms = { uTiles: { value: tileTexture(anisotropy) }, uTime: { value: 0 }, uShow: { value: 0 }, uScale: { value: scale }, uSunk: { value: 0 }, uEye: { value: new THREE.Vector3() },
+  const uniforms = { uTiles: { value: tileTexture(anisotropy) }, uTime: { value: 0 }, uShow: { value: 0 }, uScale: { value: scale }, uSunk: { value: 0 }, uView: { value: 160 }, uEye: { value: new THREE.Vector3() },
     uHaze: { value: new THREE.Vector3(0.56, 0.74, 0.93) }, uZenith: { value: new THREE.Vector3(0.09, 0.27, 0.74) }, uAmb: { value: new THREE.Vector3(0.34, 0.45, 0.66) }, uBeam: { value: new THREE.Vector3(1.02, 0.86, 0.64) }, uSun: { value: new THREE.Vector3(...SUN) }, uNight: { value: 0 }, uBright: { value: 0 }, uRain: { value: 0 },
     uFine: { value: 0 }, uRay: { value: new THREE.Vector3(...SUN) }, uShade: { value: new THREE.Matrix4() }, uDepth: { value: null }, uBoxes: { value: new THREE.DataTexture(Float32Array.from(BOXES.flatMap(b => [...b.slice(0, 3), 0, ...b.slice(3, 6), 0]), v => v / 16), 2, BOXES.length, THREE.RGBAFormat, THREE.FloatType) } }
   uniforms.uBoxes.value.needsUpdate = true
@@ -240,7 +242,7 @@ export function createWorld(anisotropy, scale, touch) {
       const g = m.geometry = u.lists[first] ??= u.list(u.starts[first])
       g.instanceCount = u.starts[last + 1] - u.starts[first]
       g.boundingSphere = all ? u.whole : u.open
-      m.visible = g.instanceCount > 0 && Math.hypot(m.position.x + CHUNK / 2 - e.x, m.position.z + CHUNK / 2 - e.z) < HAZE
+      m.visible = g.instanceCount > 0 && Math.hypot(m.position.x + CHUNK / 2 - e.x, m.position.z + CHUNK / 2 - e.z) < uniforms.uView.value + CHUNK * 0.71
     }
   }
 
@@ -250,7 +252,14 @@ export function createWorld(anisotropy, scale, touch) {
     pick((side, edge) => side & 1 ? e.getComponent(side >> 1) >= edge : e.getComponent(side >> 1) <= edge, inside(x, y, z) && !(land?.sky[c] && SEEN[land.blocks[c]]))
   }
 
-  let coming = true, asked = 0
+  const told = new THREE.Vector3(1e9, 0, 0), waits = []   // what the worker knows of where the eye is; who waits for the land around it
+  /** How far we see, in blocks. */
+  const view = () => (S.view || (touch ? 6 : 10)) * 16 * (S.view ? 1 : inner.far)
+  function follow(eye, asks = 0) { uniforms.uView.value = view(); told.set(eye.x, view(), eye.z); worker.postMessage({ eye: eye.toArray(), range: view(), asks }) }
+  function drop(key) {
+    for (const m of chunks.get(key) || []) { group.remove(m); for (const g of m.userData.lists || [m.geometry]) g?.dispose(); const i = world.fresh.indexOf(m); if (i >= 0) world.fresh.splice(i, 1) }
+    chunks.delete(key)
+  }
   // ---- the open sea around it, out to the haze
   const R = 480, ring = (y, tile, wet) => {
     const shape = new THREE.Shape([[-R, -R], [W + R, -R], [W + R, W + R], [-R, W + R]].map(p => new THREE.Vector2(...p)))
@@ -397,6 +406,7 @@ export function createWorld(anisotropy, scale, touch) {
     },
     paper: null,   // the map as a canvas
     hung: true,
+    lone: [sign],   // things without haze of their own: gone where the land is gone
     /** Whether the map hangs on its wall. It shows as soon as it is drawn. */
     hang(yes = true) { world.hung = yes; sign.visible = yes && !!world.paper },
     changed: null,   // called with the cells after every change
@@ -421,12 +431,15 @@ export function createWorld(anisotropy, scale, touch) {
       const g = world.above.getContext('2d')
       for (const [x, , z] of cells) for (const n of [z, z + 1]) if (n < W) { g.fillStyle = `rgb(${above(world.land.blocks, x, n)})`; g.fillRect(x, n, 1, 1) }   // its shade reaches the next one south
     },
+    /** Resolves when all the land around a place is there. */
+    around: eye => new Promise(done => { waits.push(done); follow(eye, waits.length) }),
     /** dt: seconds since the last frame, eye: the camera in blocks. */
     update(time, dt, eye, show, height) {
       uniforms.uTime.value = time
       uniforms.uShow.value = show
       uniforms.uEye.value.copy(eye)
-      if (coming && world.land && time - asked > 1) { asked = time; worker.postMessage({ eye: eye.toArray() }) }   // the other islands are still being made: ours first
+      if (world.land && (Math.hypot(eye.x - told.x, eye.z - told.z) > 6 || told.y !== view())) follow(eye)
+      for (const m of world.lone) m.layers.mask = +(Math.hypot(m.position.x - eye.x, m.position.z - eye.z) < uniforms.uView.value * 0.85)
       aim()
       sky.position.set(eye.x, 0, eye.z)
       specks.material.uniforms.uHeight.value = height / 2
@@ -446,9 +459,10 @@ export function createWorld(anisotropy, scale, touch) {
   /** Resolves once there is land to stand on. */
   world.ready = new Promise((ready, fail) => {
     worker.onerror = e => fail(new Error(`The world could not be made: ${e.message}`))
-    worker.onmessage = ({ data: { chunks, map, light, whole, ...land } }) => {
-      if (whole) coming = false
+    worker.onmessage = ({ data: { chunks = [], gone, settled, map, light, ...land } }) => {
+      gone?.forEach(drop)
       for (const c of chunks) show(c.key, c)
+      for (let i = 0; i < settled; i++) waits[i]()
       if (map) {
         world.land = land
         world.above = Object.assign(document.createElement('canvas'), { width: W, height: W })

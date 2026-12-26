@@ -9,10 +9,11 @@ import { SECRETS } from '../src/world/tale.js'
 import { landing } from '../src/world/landing.js'
 import { GATE, STOPS, course, bendOf, over, skyOver, stationAt, stationOf } from '../src/world/stations.js'
 import { createRealm } from '../src/world/realm.js'
+import { FEATS } from '../src/world/feats.js'
 
 let now = 5 * 432e5 + 1000
 const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), inbox = p => p.mail
-const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.safe = 0; return p }
+const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, news => mail.push(...news), name); p.mail = mail; realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.safe = 0; if (!known) for (const f of FEATS) p.feats.add(f.id); return p }   // rewards would get in the way: they have a test of their own
 const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
 const last = (p, what) => p.mail.findLast(m => m[0] === what), set = (...c) => realm.game.world.set([c]), get = (...c) => realm.game.world.get(...c)
 const a = come(null, 'Ada'), b = come(null, 'Bo')
@@ -214,7 +215,8 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   // it takes its time, everybody sees it, nothing hurts, and the page has no say in it
   stand(3); b.me.pos.set(...spots[3]); b.me.pos.x += 3; run(0.4); wish(5); assert(a.soar, 'off'); assert.deepEqual(last(a, 'soar')[2], spots[5]); assert.deepEqual(a.me.pos.toArray(), spots[3], 'not at once')
   run(0.1); assert.equal(a.pose, 'sneak', 'on the knees before the leap'); run(1.1); assert(a.me.pos.y > spots[3][1] + 10, 'high up'); assert(a.spared); assert(!a.life.hurt(5, 'fell')); const hp = a.life.hp; assert(!a.struck(9, 'Bo', b.me.pos, 1, null, b)); assert.equal(a.life.hp, hp)
-  const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
+  a.slots[a.slot] = { id: 'bow', n: 1, up: 2 }; a.slots[36] = { id: 'iron_helmet', n: 1, up: 1 }; a.slots[37] = { id: 'iron_chestplate', n: 1 }; run(0.1)
+  const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert.equal(row[9] >> 6, 0b101, 'the others see what is enchanted'); a.slots[a.slot] = a.slots[36] = a.slots[37] = null; assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
   { const was = a.me.pos.clone(); realm.hear(a, ['go', 1, 40, 1, 0, 0, 0, 0]); realm.hear(a, ['gate', 1]); realm.hear(a, ['visit', 7]); assert.deepEqual(a.me.pos.toArray(), was.toArray()); assert(!a.gone); assert.deepEqual(a.soar.to, spots[5]); assert.deepEqual(realm.profile(a).pos, spots[5], 'a line that breaks: they are where they were going') }
   run(5); assert(!a.soar); assert.deepEqual(a.me.pos.toArray(), spots[5]); assert(a.spared, 'and a moment to look around'); assert.equal(last(a, 'back')[4], a.pin); realm.hear(a, ['ok', a.pin]); assert(step(a, 0, 0, 0)); a.safe = 0
   // over everything on the way, from each to each: softly off, softly down
@@ -315,6 +317,30 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   realm.hear(b, ['trip', 2, 0, 4, 0, 6, 0, 2]); run(1.1); assert.deepEqual(town(a), [], 'in the same place we see them as they are'); assert.equal(mates(a)[2][0][0], b.id)
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
+}
+// a voice group: from anywhere, also from behind the gate, and nobody else
+{
+  const said = p => last(p, 'near')?.[1] || [], c = come(null, 'Cy'), d = come(null, 'Di'), join = (p, name) => { run(0.6); realm.hear(p, ['group', name]); run(0.6) }, got = p => p.mail.filter(m => m[0] === 'said')
+  a.me.pos.set(128, 40, 200); b.me.pos.set(20, 40, 20); c.me.pos.set(130, 40, 200); for (const p of [a, b, c, d]) { p.mail.length = 0; realm.hear(p, ['voice', 1]) } d.me.pos.set(300, 40, 300)
+  join(a, ' Red  Team '); assert.equal(a.group, 'Red Team'); join(b, 'red team'); assert.equal(b.group, 'Red Team', 'the same one'); assert.deepEqual(said(a), [[b.id, 'Bo', 1, 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0, 1]]); assert.deepEqual(said(c), [], 'who stands near is not in it')
+  assert.deepEqual(last(d, 'groups'), ['groups', [['Red Team', ['Ada', 'Bo'], 0]], '']); assert.equal(last(b, 'groups')[2], 'Red Team'); assert.match(last(a, 'line')[1], /Bo joined/)
+  realm.hear(a, ['said', [b.id, c.id], 'abc']); assert.equal(got(b).length, 1); assert.equal(got(c).length, 0); realm.hear(a, ['rtc', b.id, 'x']); run(0.1); assert(last(b, 'rtc'))
+  realm.hear(b, ['gate', 1]); realm.hear(b, ['trip', 1, 0, 1, 2, 3, 0, 0]); run(1.2); assert.equal(said(a).length, 1, 'behind the gate too'); realm.hear(b, ['back']); realm.hear(b, ['ok', b.pin])
+  for (const odd of ['x', '<b>hi</b>', 'y'.repeat(17), 5, {}, null]) { run(0.6); realm.hear(d, ['group', odd]); assert.equal(d.group, '', String(odd)) }
+  const more = Array.from({ length: 6 }, (_, i) => come(null, 'M' + i)); for (const p of more) join(p, 'Red Team'); assert.equal([a, b, ...more].filter(p => p.group).length, 8); join(d, 'Red Team'); assert.equal(d.group, '', 'full'); for (const p of more) realm.leave(p)
+  { const no = p => last(p, 'nogroup')?.[1], key = (p, ...w) => { run(0.6); realm.hear(p, ['group', ...w]); run(0.6) }
+    key(c, 'Secret', 'mango'); assert.equal(c.group, 'Secret'); assert.deepEqual(last(d, 'groups')[1].at(-1), ['Secret', ['Cy'], 1], 'one sees that it is locked'); assert(!JSON.stringify(d.mail).includes('mango'), 'and not the password')
+    key(d, 'Secret'); assert.equal(d.group, ''); assert.match(no(d), /needs/); key(d, 'secret', 'kiwi'); assert.equal(d.group, ''); assert.match(no(d), /Wrong/); key(d, 'secret', 'mango'); assert.equal(d.group, 'Secret')
+    key(c, ''); key(d, ''); key(d, 'Secret'); assert.equal(d.group, 'Secret', 'an empty group forgets its password'); key(d, ''); assert(!JSON.stringify(realm.profile(c)).includes('mango')) }
+  join(b, ''); assert.deepEqual(said(a), [], 'gone from it'); assert.match(last(a, 'line')[1], /Bo left/); join(a, ''); assert.deepEqual(said(a).map(r => r[1]), ['Cy'], 'and who is near is heard again'); assert.deepEqual(last(d, 'groups')[1], []); for (const p of [a, b]) realm.hear(p, ['voice', 0]); realm.leave(c); realm.leave(d)
+}
+// achievements: paid once, also after coming back, and only for what was done
+{
+  const c = come(null, 'Cy'), n = id => c.slots.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0); c.feats.clear(); run(1.2); assert.equal(c.feats.size, 0); assert.equal(n('torch'), 0)
+  c.stats.mined = 99; run(1.2); assert.equal(c.feats.size, 0); c.stats.mined = 100; run(1.2); assert.deepEqual([...c.feats], ['dig']); assert.equal(n('torch'), 32); assert.equal(last(c, 'feat')[1], 'dig'); run(3); assert.equal(n('torch'), 32, 'once')
+  for (const s of SECRETS.slice(0, 3)) c.found.add(s.id); run(2.4); assert(c.feats.has('met') && c.feats.has('friend')); assert.equal(c.slots.find(s => s?.id === 'iron_pickaxe').up, 1)
+  const kept = JSON.parse(JSON.stringify(realm.profile(c))); realm.leave(c); const d = come(kept, 'Cy'); realm.hear(d, ['menu', 0]); run(2.4); assert.equal(d.feats.size, 3); assert.equal(d.slots.reduce((n, s) => n + (s?.id === 'torch' ? s.n : 0), 0), 32, 'not again'); assert.equal(last(d, 'hello')[1].feats.length, 3); realm.leave(d)
+  for (const f of FEATS) { assert(ITEMS[f.item], f.item); for (const [id, n] of f.gift) assert(n <= ITEMS[id]?.max, id) } assert.equal(FEATS.filter(f => f.story).at(-1).of, SECRETS.length)
 }
 // they talk only to whoever is near, in the same world, and does not mind; who only listens hears them too
 {

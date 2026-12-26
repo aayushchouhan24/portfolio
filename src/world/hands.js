@@ -1,7 +1,8 @@
 // What a player may do with their hands. Runs where the world is decided: every wish that comes in is checked against what is really there.
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, walk } from './land.js'
-import { ITEMS, ROMAN, breakTime, charms, wear } from './items.js'
+import { TREASURES } from './isles.js'
+import { ITEMS, ROMAN, breakTime, charms, price, wear } from './items.js'
 import { blocked, rayBox, sees, wet } from './body.js'
 
 const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
@@ -61,12 +62,13 @@ export function createHands(game) {
   }
   /** The enchanting table: levels and lapis for what they hold. */
   function enchant(p) {
-    const s = p.slots[p.slot], up = (s?.up || 0) + 1, lapis = p.slots.slice(0, 36).reduce((n, o) => n + (o?.id === 'lapis' ? o.n : 0), 0)
+    const s = p.slots[p.slot], cost = price(s, p.slots)
     if (!charms(s)) return p.tell('say', 'Hold a tool, a weapon or armour, then use the table')
-    if (up > 3) return p.tell('say', 'It cannot get any better')
-    if (!p.life.god && (p.life.level < up * 5 || lapis < up * 3)) return p.tell('say', `Level${ROMAN[up]} costs ${up * 5} levels and ${up * 3} lapis lazuli`)
-    if (!p.life.god) { p.life.level -= up * 5; for (let i = 0, owed = up * 3; i < 36 && owed; i++) if (p.slots[i]?.id === 'lapis') { const k = Math.min(owed, p.slots[i].n); owed -= k; if (!(p.slots[i].n -= k)) p.slots[i] = null } }
-    p.slots[p.slot] = { ...s, up }; p.sfx('level'); world.burst(p.head.x - 0.5, p.head.y - 0.6, p.head.z - 0.5, 0, 24, () => [0.7, 0.4, 1], 1.2)
+    if (!cost) return p.tell('say', 'It cannot get any better')
+    const { up, levels, lapis, have } = cost
+    if (!p.life.god && (p.life.level < levels || have < lapis)) return p.tell('say', `Level${ROMAN[up]} costs ${levels} levels and ${lapis} lapis lazuli`)
+    if (!p.life.god) { p.life.level -= levels; for (let i = 0, owed = lapis; i < 36 && owed; i++) if (p.slots[i]?.id === 'lapis') { const k = Math.min(owed, p.slots[i].n); owed -= k; if (!(p.slots[i].n -= k)) p.slots[i] = null } }
+    p.slots[p.slot] = { ...s, up }; p.stats.charmed++; p.sfx('level'); world.burst(p.head.x - 0.5, p.head.y - 0.6, p.head.z - 0.5, 0, 24, () => [0.7, 0.4, 1], 1.2)
     p.tell('say', `${ITEMS[s.id].name}${ROMAN[up]}`)
   }
 
@@ -163,6 +165,7 @@ export function createHands(game) {
         if (/^Sign/.test(name)) { p.tell('write', ground.key(x, y, z), ground.signs.get(ground.key(x, y, z)) || ''); p.signs = ground.key(x, y, z); return true }
         if (name === 'Enchanter') { enchant(p); return true }
         if (name === 'Memory') { p.remember(x, y, z); return true }
+        if (what?.[0] === 'chest' && TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) p.stats.treasure++
         if (what) { if (what[0] !== 'table') game.sfx(what[0] === 'furnace' ? 'click' : 'chest', 1, at(x, y, z)); p.open(what[0], what[1], [x, y, z]); return true }
       }
       for (const i of [p.slot, SECOND]) if (p.slots[i] && item(p, i, first, to)) return true

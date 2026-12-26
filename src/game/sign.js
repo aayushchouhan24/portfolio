@@ -47,7 +47,7 @@ export async function drawSign(above, touch) {
   await beat()
   // ---- what there is to find
   const body = `"Playfair Display"`, L = 1090;
-  [['Dotted path', `${SECRETS.length} places that tell my story`], ['Purple gate', 'in the village: all my projects'], ['Over the sea', '14 more islands: take a boat'], ['At a station', 'open the map, fly to another']].forEach(([key, what], i) => {
+  [['Dotted path', `${SECRETS.length} places that tell my story`], ['Purple gate', 'in the village: all my projects'], ['Over the sea', 'a whole continent: take a boat'], ['At a station', 'open the map, fly to another']].forEach(([key, what], i) => {
     write(key, 90, 1062 + i * 48, `${TEXT} 42px ${body}`, RED)
     write(what, 420, 1062 + i * 48, `${TEXT} 40px ${body}`)
   })

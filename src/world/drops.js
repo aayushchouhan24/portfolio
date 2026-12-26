@@ -88,7 +88,7 @@ export function createDrops(game) {
         const look = lookAt(world, o.pos), flat = ITEMS[o.stack.id].art || !ITEMS[o.stack.id].block, size = flat ? 0.4 : 0.25, bob = 0.1 + Math.sin(time * 2.4 + o.turn) * 0.05 + size / 2
         for (let i = 0, n = o.stack.n > 32 ? 3 : o.stack.n > 1 ? 2 : 1; i < n; i++) {
           root.makeTranslation(o.pos.x, o.pos.y + bob, o.pos.z)
-          bodies.thing(bodies.place(M, root, i * 0.07, i * 0.05, i * 0.07, 0, time + o.turn, 0, size), o.stack.id, look)
+          bodies.thing(bodies.place(M, root, i * 0.07, i * 0.05, i * 0.07, 0, time + o.turn, 0, size), o.stack.id, look, null, o.stack.up)
         }
       }
       for (const o of orbs) {

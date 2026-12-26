@@ -304,11 +304,11 @@ export async function createIntro(canvas, shape) {
     w.fresh.push(...w.group.children.filter(o => !old.has(o)))
     await Promise.race([guest.live, new Promise(r => setTimeout(r, 20000))])   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
     aim(0); sounds = withSound
+    await Promise.race([w.around(goal.outer), new Promise(r => setTimeout(r, 15000))])   // only now the land is drawn, with all that was changed there
     if (guest.trip) {   // we are not on the island at all: the tunnel ends in the world we are in
       there = await guest.gate.made()
       if (there) { there.resume(guest.trip); glimpse.material.uniforms.uPic.value = there.beyond; tunnel.add(glimpse) } else guest.resume(null)
     }
-    await new Promise(r => setTimeout(r, 300))   // its changed pieces are being built
     await shine.warm(own.copy(goal.outer), camera)
     ready = true
     guest.code().catch(() => {})   // only the file: it is made once we have settled in

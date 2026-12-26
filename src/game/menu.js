@@ -3,14 +3,16 @@ import { createBook } from './book.js'
 import { withGoogle } from './google.js'
 import { S, reset, set } from './settings.js'
 import { stationOf } from '../world/stations.js'
-import { MAIL, SPONSOR } from '../world/tale.js'
+import { MAIL, SECRETS, SPONSOR } from '../world/tale.js'
+import { FEATS, giftOf } from '../world/feats.js'
+import { icon } from './tiles.js'
 
 /** The pages with the login. */
 export const LOGIN = ['account', 'login']
 const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
+export const BACK = { pause: null, group: 'pause', feats: 'pause', chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
 const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
@@ -111,14 +113,44 @@ export function createMenu(go, game, touch, trip) {
     const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }), { here, near, far } = game.station(), name = i => stationOf(i).area, tap = touch ? 'Tap' : 'Click'
     return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another station to fly there.`), button('Close', () => go())))
   }
-  const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online'), true)] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
+  const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online')), button(`Voice Group: ${game.talk.group || 'None'}`, () => go('group'))] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const sponsor = () => button('Sponsor Me', () => open(SPONSOR, '_blank', 'noopener'), true)
+  /** Voice groups: who is in one hears the others from anywhere. */
+  const group = () => {
+    if (!shared()) return [make('p', 'wide', 'Voice groups work in the shared world.')]
+    const { talk } = game, box = make('div', 'groups wide'), WORD = { maxLength: 32, required: false, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, enterKeyHint: 'go' }, note = make('p', 'wide note'), text = field('Name of a new group', { ...NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), word = field('Password, if you want one', WORD), form = make('form', 'write wide', text, word)
+    note.role = 'status'; talk.refused = why => { note.textContent = why }
+    let opening = '', typed = ''   // the group whose password is being typed: the list is made anew whenever somebody joins one
+    const ask = name => { const key = field(`Password of ${name}`, { ...WORD, required: true, value: typed }), f = make('form', 'write', key); key.oninput = () => { typed = key.value }; f.onsubmit = e => { e.preventDefault(); note.textContent = ''; talk.join(name, key.value.trim()) }; f.append(button(`Join ${name}`, () => f.requestSubmit())); f.lastChild.type = 'button'; setTimeout(() => key.focus(), 20); return f }
+    let was = talk.group
+    const draw = talk.changed = () => {
+      if (talk.group !== was) { was = talk.group; opening = typed = note.textContent = '' }
+      const mine = talk.groups.find(g => g[0] === talk.group), others = talk.groups.filter(g => g !== mine)
+      box.replaceChildren(
+        ...(mine ? [make('p', '', `You are in ${mine[0]}: ${mine[1].join(', ')}`), button(`Your Microphone: ${talk.on ? 'On' : 'Off'}`, async () => { if (talk.on) talk.leave(); else await talk.press(); draw() }), button('Leave the Group', () => talk.join(''))] : []),
+        ...others.map(([name, who, locked]) => { if (locked && opening === name) return ask(name); const b = button(`Join ${name} (${who.length} of 8)${locked ? ', Password' : ''}`, () => { note.textContent = ''; if (locked) { opening = name; typed = ''; draw() } else talk.join(name) }); b.title = who.join(', '); b.disabled = who.length > 7; return b }))
+    }
+    form.onsubmit = e => { e.preventDefault(); note.textContent = ''; talk.join(text.value.trim(), word.value.trim()); text.value = word.value = '' }
+    draw()
+    return [make('p', 'wide', 'A group hears each other from anywhere. Players outside it are not part of the talk, even next to you.'), box, note, form, button('Create Group', () => form.requestSubmit(), true)]
+  }
+  /** What one can achieve, how far one is, and what it brings. Reading about Aayush comes first. */
+  const feats = () => {
+    const i = SECRETS.findIndex(s => !game.found.has(s.id)), list = make('ul', 'feats wide', ...FEATS.map(f => {
+      const has = game.feats.has(f.id), n = has ? f.of : Math.min(f.of, Math.floor(f.count(game)))
+      return make('li', has ? 'has' : '', Object.assign(new Image(), { src: icon(f.item), alt: '' }), make('b', '', f.name), make('i', '', has ? 'Done' : `${n} / ${f.of}`), make('span', '', f.text), make('small', '', `${has ? 'You got' : 'Reward:'} ${giftOf(f)}`))
+    }))
+    return [make('p', 'wide', 'Read my story first: it brings the best rewards.'), ...(i < 0 ? [] : [button(`Next Station: ${SECRETS[i].area}`, () => { go(); game.visit(i) }, true)]), list]
+  }
   const PAGES = {
+    feats: ['Achievements', feats],
+    group: ['Voice Group', group],
     write: ['Send a Message', letter],
     pause: ['Game Menu', () => [
       make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. What you build stays` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),
       button('Back to Game', () => go(), true), ...(!shared() && !game.link.banned ? [button(game.link.where === 'elsewhere' ? 'Play Here' : 'Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.projects() }, true)] : []),
+      button(`Achievements: ${game.feats.size} of ${FEATS.length}`, () => go('feats'), true),
       ...players(),
       button('Map', () => go('chart')), button('The Book', () => go('guide')), button('Account', () => go('account')), button('Options...', () => go('options')),
       button('Chat', () => { go(); game.command() }), button('Free Camera', () => { go(); game.float() }),
@@ -133,7 +165,7 @@ export function createMenu(go, game, touch, trip) {
       button('Sounds...', () => go('sounds')), button('Video Settings...', () => go('video')), button('Controls...', () => go('controls')), button('Statistics', () => go('stats')), ...full(),
     ]],
     sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), ...(trip ? [] : [slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100)]), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
-    video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
+    video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), cycle('view', 'Render Distance', [[0, 'Auto'], [4, '4 chunks'], [6, '6 chunks'], [8, '8 chunks'], [10, '10 chunks'], [14, '14 chunks'], [20, '20 chunks']]), cycle('smooth', 'Max Framerate', [[false, '60 fps'], [true, 'Unlimited']]), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
       slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON)]),
       ...(touch ? [make('p', 'wide', 'Gyroscope: turn the phone to look'), cycle('gyro', 'Gyroscope', ON), slider('tilt', v => `Sensitivity: ${v}%`, 10, 300), ...(trip ? [] : [button('Move the Buttons', () => { go(); game.arrange() }, true)])] : trip ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),

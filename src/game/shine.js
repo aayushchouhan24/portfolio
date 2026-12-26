@@ -35,7 +35,7 @@ export function createShine(world, renderer) {
   }), quad = new FullScreenQuad(material)
   /** The last touch on the picture. */
   class Finish extends Pass { render(r, write, read) { material.uniforms.tDiffuse.value = read.texture; r.setRenderTarget(this.renderToScreen ? null : write); quad.render(r) } }
-  const pass = new Finish(), at = new THREE.Vector3()
+  const pass = new Finish(), at = new THREE.Vector3(); let turn = 0
   return {
     pass,
     /** Has the card build all that the shadows and the world need, while nobody looks. */
@@ -54,10 +54,12 @@ export function createShine(world, renderer) {
       const sun = u.uSun.value, day = sun.y >= 0
       L.copy(sun).multiplyScalar(day ? 1 : -1).normalize()
       u.uRay.value.copy(L).multiplyScalar(THREE.MathUtils.smoothstep(Math.abs(sun.y), 0.02, 0.16))
+      if (turn++ % 2 === 0) {   // every second frame: the land stands still, and half the work is saved
       up.set(0, 0, 1).applyQuaternion(spin); cam.up.copy(up)
       group.localToWorld(mid.copy(eye)); cam.position.copy(L).applyQuaternion(spin).multiplyScalar(DEEP * scale).add(mid); cam.lookAt(mid); cam.updateMatrixWorld()
       u.uShade.value.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(group.matrixWorld)
       world.casting(L); renderer.setRenderTarget(target); renderer.clear(); renderer.render(group, cam); renderer.setRenderTarget(null); world.casting()
+      }
       // where the sun stands in the picture
       at.copy(sun).applyQuaternion(spin); const front = at.dot(camera.getWorldDirection(mid)); at.add(camera.position).project(camera)
       material.uniforms.uAt.value.set(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5)

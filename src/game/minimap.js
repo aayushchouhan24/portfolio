@@ -18,7 +18,7 @@ export function drawRoad(g, color, wide, dash) {
   g.stroke(); g.setLineDash([])
 }
 /** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. */
-export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   // all: the whole sea with every island, instead of the first one from near
+export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   // all: the whole world, instead of the first one from near
   const { pos, yaw, people, marks, names, here, crew = [] } = us
   const root = document.createElement('div'), canvas = document.createElement('canvas'), K = all ? 2 : 4, { from, low, size } = all ? SEA : LAND, side = size * K, g = canvas.getContext('2d')
   root.className = here < 0 ? 'chart afoot' : 'chart'; canvas.width = canvas.height = side
@@ -34,12 +34,12 @@ export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   /
   drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
   g.save(); g.translate(pos.x, pos.z); g.scale(4 / K, 4 / K); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
   const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
-  root.append(canvas, Object.assign(document.createElement('button'), { className: 'zoom', type: 'button', textContent: all ? 'First Island' : 'All Islands', onclick: () => root.replaceWith(bigMap(world, us, go, !all)) }))
+  root.append(canvas, Object.assign(document.createElement('button'), { className: 'zoom', type: 'button', textContent: all ? 'First Island' : 'Whole World', onclick: () => root.replaceWith(bigMap(world, us, go, !all)) }))
   const at = (i, name) => i === here ? { cls: ' here', name, more: { disabled: true, ariaLabel: `${name}: you are here` } } : { cls: '', name, more: { onclick: () => go(i), ariaLabel: here < 0 ? `Show the way to ${name}` : `Fly to ${name}` } }
   if (!all) crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
   for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
   if (all) {
-    for (const i of Object.values(ISLES)) pin(i.x, i.z - (i.r < 32 ? 0 : i.r * 0.55), 'p', `pin plain${i.r < 32 ? ' small' : ''}`, [['span', i.name]])
+    for (const i of Object.values(ISLES)) pin(i.x, i.z - (i.flat[0]?.r > 6 ? 26 : 0), 'p', 'pin plain', [['span', i.name]])
     for (const h of HAMLETS) pin(h.x, h.z, 'p', 'pin plain small', [['span', 'Village']])
     pin(128, 60, 'p', 'pin plain', [['span', 'The first island']])
     return root

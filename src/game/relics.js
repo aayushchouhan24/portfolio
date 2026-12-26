@@ -1,10 +1,12 @@
 // The memories, seen: over each wooden stand floats a crystal in two turning frames, with a ring of signs; a beam of light shows each from afar. One that was read turns to gold and rests.
+import { S } from './settings.js'
 import { inner } from './pace.js'
 import * as THREE from 'three'
 import { play } from './motion.js'
 import { icon } from './tiles.js'
 import { PORTAL } from '../world/spot.js'
 import { SECRETS } from '../world/tale.js'
+import { nextStory } from '../world/feats.js'
 
 let all = null
 /** A project of the showcase by its name there. */
@@ -143,14 +145,14 @@ export function createRelics(game, touch) {
     if (!next) { next = left.find(r => all.indexOf(r) > all.findIndex(o => o.id === game.tale)) || left[0]; game.guide = next?.id }
     const at = next ? next.g.position : to.set(PORTAL.x + 1, PORTAL.y, PORTAL.z), dx = at.x - game.me.pos.x, dz = at.z - game.me.pos.z
     relics.marks = all.map(r => ({ x: r.g.position.x, z: r.g.position.z, has: game.found.has(r.id), to: r === next }))
-    const text = `${next ? `${all.indexOf(next) + 1}. ${next.s.area}` : 'The gate to my projects'}|${Math.round(Math.hypot(dx, dz))} blocks|${game.found.size} of ${all.length}`
+    const story = nextStory(game.found), text = `${next ? `${all.indexOf(next) + 1}. ${next.s.area}` : 'The gate to my projects'}|${Math.round(Math.hypot(dx, dz))} blocks|${story ? `Read ${story.more} more: ${story.first}` : ''}`
     if (text !== told) { told = text; const [a, b, c] = text.split('|'); quest.replaceChildren(quest.firstElementChild, ...[['b', a], ['span', b], ['small', c]].map(([tag, t]) => Object.assign(document.createElement(tag), { textContent: t }))) }
     const e = new THREE.Euler().setFromQuaternion(game.turn, 'YXZ')
     quest.firstElementChild.style.rotate = `${e.y - Math.atan2(-dx, -dz)}rad`
   }
   const relics = (time, dt) => {
     const { memories } = world.land || {}
-    quest.hidden = !memories
+    quest.hidden = !memories || S.gone && game.found.size === all.length   // who has seen everything and was behind the gate needs no arrow to it
     if (!memories) return
     all.forEach((r, i) => {
       if (!r.set) { r.g.position.set(memories[i * 3] + 0.5, memories[i * 3 + 1] + 1.6, memories[i * 3 + 2] + 0.5); r.set = true; r.rest = +game.found.has(r.id) }

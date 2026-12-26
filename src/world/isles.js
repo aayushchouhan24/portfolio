@@ -1,19 +1,22 @@
 // What stands on the other islands and lies in the sea between them: a fortress by a mountain of fire, a pyramid, a temple in the jungle, igloos and a tower in the ice, giant mushrooms, wrecks, ruins, and rooms under the ground that monsters come out of. Plain data, run by the worker and by the server.
 import { SEA } from './spot.js'
-import { CRATER, ISLES, mainland } from './island.js'
+import { CRATER, ISLES, ISLETS, mainland } from './island.js'
 
 const { abs, floor, hypot, max, min, round, sin } = Math
 /** Where monsters come out: [x, y, z, which]. Filled by wilds(). */
 export const NESTS = []
-/** The hall at the bottom of the sea, and where people live: [x, z, y, who]. */
-export const MONUMENT = { x: 290, z: 200, y: 7 }
-export const HAMLETS = [[ISLES.meadow, 0, ['farmer', 'smith', 'fletcher', 'librarian', 'butcher', 'cleric']], [ISLES.petal, 0, ['fisher', 'cleric', 'mason']], [ISLES.frost, 3, ['fisher', 'smith', 'librarian']]].map(([isle, n, who]) => ({ ...isle.flat[n], who }))
+/** The halls at the bottom of the sea, in the gulf and in the southern bay. */
+export const MONUMENTS = [{ x: 290, z: 200, y: 7 }, { x: 299, z: 402, y: 7 }]
+/** Chests under the sand, each below a cross of gravel: [x, y, z]. Filled by wilds(). */
+export const TREASURES = []
+/** Where people live: { x, z, y, who }. */
+export const HAMLETS = [[ISLES.meadow, 0, ['farmer', 'smith', 'fletcher', 'librarian', 'butcher', 'cleric']], [ISLES.petal, 0, ['fisher', 'cleric', 'mason']], [ISLES.frost, 3, ['fisher', 'smith', 'librarian']], [ISLES.dunes, 1, ['mason', 'cleric', 'butcher', 'librarian']], [ISLES.acre, 0, ['fletcher', 'farmer', 'smith', 'fisher']]].map(([isle, n, who]) => ({ ...isle.flat[n], who }))
 /** Where the lord of Ember Isle sits. */
 export const THRONE = [370, 34, 136]
 
 /** As settle() in places.js. */
 export function wilds({ get, put: lay, top, hash, ID }) {
-  NESTS.length = 0
+  NESTS.length = TREASURES.length = 0
   const put = (x, y, z, id) => { if (!mainland(x, z)) lay(x, y, z, id) }   // the first island stays as it is
   const fill = (x0, y0, z0, x1, y1, z1, id) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const is = typeof id === 'function' ? id(x, y, z) : id; if (is !== undefined) put(x, y, z, is) } }
   /** A room: walls, floor and roof of one thing, empty inside. */
@@ -118,34 +121,34 @@ export function wilds({ get, put: lay, top, hash, ID }) {
   }
 
   // ---- Mushroom Isle: they are as high as houses
-  for (let gz = 412; gz < 478; gz += 11) for (let gx = 234; gx < 300; gx += 11) {
+  for (let gz = 400; gz < 500; gz += 9) for (let gx = 214; gx < 316; gx += 9) {
     const x = gx + floor(hash(gx, 41, gz) * 6), z = gz + floor(hash(gx, 42, gz) * 6), h = top(x, z), high = 5 + floor(hash(gx, 43, gz) * 5), red = hash(gx, 44, gz) < 0.55
-    if (h < SEA + 2 || hash(gx, 45, gz) < 0.25) continue
+    if (get(x, h, z) !== ID.mycelium || hash(gx, 45, gz) < 0.3) continue
     fill(x, h + 1, z, x, h + high, z, ID.capstem)
     if (red) for (let j = -2; j <= 1; j++) for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) { const far = max(abs(i), abs(k)); if (j === 1 ? far < 3 : far === 3 && !(abs(i) === 3 && abs(k) === 3)) put(x + i, h + high + j, z + k, ID.redcap) }
     else for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) if (!(abs(i) > 3 && abs(k) > 3)) put(x + i, h + high + 1, z + k, ID.browncap)
   }
 
   // ---- in the sea: wrecks, and ruins of a town that went under
-  const taken = [[MONUMENT.x, MONUMENT.z, 34]]
+  const taken = MONUMENTS.map(({ x, z }) => [x, z, 30])
   /** Up to n places in the deep, far enough from each other. */
-  const deeps = (n, salt, r, apart) => { const out = []; for (let i = 0; i < 900 && out.length < n; i++) { const x = 14 + floor(hash(i, salt, 1) * 484), z = 14 + floor(hash(i, salt, 2) * 484); if ([[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => !mainland(x + a, z + b) && top(x + a, z + b) < SEA - 7) && taken.every(([a, b, d]) => hypot(a - x, b - z) > max(d, apart))) { out.push([x, z, i % 2]); taken.push([x, z, apart]) } } return out }
-  for (const [sx, sz, along] of deeps(7, 71, 9, 46)) {
+  const deeps = (n, salt, r, apart) => { const out = []; for (let i = 0; i < 4000 && out.length < n; i++) { const x = 14 + floor(hash(i, salt, 1) * 484), z = 14 + floor(hash(i, salt, 2) * 484); if ([[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => !mainland(x + a, z + b) && top(x + a, z + b) < SEA - 6) && taken.every(([a, b, d]) => hypot(a - x, b - z) > max(d, apart))) { out.push([x, z, i % 2]); taken.push([x, z, apart]) } } return out }
+  for (const [sx, sz, along] of deeps(12, 71, 8, 34)) {
     const keel = top(sx, sz) + 1, p = (i, j, k, id) => put(sx + (along ? i : k), keel + j, sz + (along ? k : i), id), holes = (i, j, k) => hash(sx + i, j + 40, sz + k) < 0.16
     for (let i = -8; i <= 8; i++) { const wide = i < -6 ? 2 : i > 5 ? 8 - i + 1 : 3; for (let k = -wide; k <= wide; k++) for (let j = 0; j <= (i < -4 ? 6 : 4); j++) if ((j === 0 || abs(k) === wide || i === -8 || j === 4 && i < 5) && !(j === 0 && wide > 1 && abs(k) === wide) && !holes(i, j, k)) p(i, j, k, j ? ID.planks : along ? ID.logx : ID.logz) }
     for (let j = 1; j < 13; j++) p(0, j, 0, ID.log)
     p(-6, 1, 0, ID.chest); p(3, 1, 1, ID.chest2)
   }
-  for (const [rx, rz] of deeps(8, 72, 12, 40)) for (let n = 0; n < 7; n++) {
+  for (const [rx, rz] of deeps(6, 72, 12, 34)) for (let n = 0; n < 7; n++) {
     const x = rx + floor(hash(rx, 51, n) * 30) - 15, z = rz + floor(hash(rx, 52, n) * 30) - 15, y = top(x, z), w = 2 + floor(hash(rx, 53, n) * 3), id = (a, h, b) => hash(a, h, b) < 0.5 ? ID.prismarine : hash(a, h, b + 1) < 0.5 ? ID.stonebricks : ID.mossycobblestone
     if (y > SEA - 6) continue
     for (let i = -w; i <= w; i++) for (let k = -w; k <= w; k++) { put(x + i, y, z + k, id(x + i, y, z + k)); if (abs(i) === w || abs(k) === w) for (let h = 1, high = floor(hash(x + i, 54, z + k) * 5); h <= high; h++) put(x + i, y + h, z + k, id(x + i, y + h, z + k)); root(x + i, y - 1, z + k, ID.sand) }
     if (n % 3 === 0) put(x, y + 1, z, ID.sealantern); if (n === 1 || n === 4) put(x, y + 1, z, ID.chest)
   }
 
-  // ---- the monument: a hall of sea stone at the bottom, full of water, with what guards it
-  {
-    const { x, z, y } = MONUMENT, wall = (a, h, b) => hash(a, h, b) < 0.12 ? ID.sealantern : hash(a, h, b + 7) < 0.3 ? ID.stonebricks : ID.prismarine
+  // ---- the monuments: halls of sea stone at the bottom, full of water, with what guards it
+  for (const { x, z, y } of MONUMENTS) {
+    const wall = (a, h, b) => hash(a, h, b) < 0.12 ? ID.sealantern : hash(a, h, b + 7) < 0.3 ? ID.stonebricks : ID.prismarine
     fill(x - 20, y, z - 20, x + 20, SEA, z + 20, (a, _, b) => hypot(a - x, b - z) < 20 && get(a, _, b) !== ID.water ? ID.water : undefined)
     fill(x - 15, y - 1, z - 15, x + 15, y, z + 15, ID.prismarine)
     for (let n = 0; n < 4; n++) { const w = 14 - n * 3; fill(x - w, y + 1 + n * 3, z - w, x + w, y + 3 + n * 3, z + w, wall) }
@@ -157,17 +160,24 @@ export function wilds({ get, put: lay, top, hash, ID }) {
 
   // ---- hamlets: houses around a well, fields, and people who trade (mobs.js brings them)
   /** A house on level ground. way: 1 the door looks south, -1 north. of: what it is built from. */
-  const cottage = (cx, cz, y, w, d, way, { base, wall, post, roof }, inside) => {
+  const cottage = (cx, cz, y, w, d, way, { base, wall, post, roof, flat }, inside, more) => {   // more: a second floor
     const x0 = cx - w, x1 = cx + w, z0 = cz - d, z1 = cz + d, front = way > 0 ? z1 : z0, back = way > 0 ? z0 + 1 : z1 - 1, turn = way > 0 ? 2 : 3
-    fill(x0 - 1, y + 1, z0 - 1, x1 + 1, y + 9, z1 + 1, ID.air)
+    fill(x0 - 1, y + 1, z0 - 1, x1 + 1, y + 9 + more * 4, z1 + 1, ID.air)
     fill(x0, y, z0, x1, y + 3, z1, (a, h, b) => { const ex = a === x0 || a === x1, ez = b === z0 || b === z1; return h === y ? base : !ex && !ez ? ID.air : ex && ez ? post : h === y + 2 && (ex ? abs(b - cz) < 2 : abs(a - cx) === 2) ? ID.glass : h === y + 1 ? base : wall })
-    for (let k = 0; k <= d + 1; k++) { fill(x0 - 1, y + 4 + k, cz - d - 1 + k, x1 + 1, y + 4 + k, cz - d - 1 + k, roof); fill(x0 - 1, y + 4 + k, cz + d + 1 - k, x1 + 1, y + 4 + k, cz + d + 1 - k, roof); for (const a of [x0, x1]) if (k <= d) fill(a, y + 4 + k, cz - d + k, a, y + 4 + k, cz + d - k, wall) }
+    if (more) {   // up a ladder in the corner
+      fill(x0, y + 4, z0, x1, y + 7, z1, (a, h, b) => { const ex = a === x0 || a === x1, ez = b === z0 || b === z1; return h === y + 4 ? post : !ex && !ez ? ID.air : ex && ez ? post : h === y + 6 && (ex ? abs(b - cz) < 2 : abs(a - cx) < 2) ? ID.glass : wall })
+      for (let h = y + 1; h < y + 5; h++) put(x1 - 1, h, cz, ID.ladder + 1)
+      put(x0 + 1, y + 5, cz, ID.chest); put(x0 + 1, y + 5, cz + 1, ID.lantern); y += 4
+    }
+    if (flat) { fill(x0, y + 4, z0, x1, y + 5, z1, (a, h, b) => h === y + 4 ? roof : (a === x0 || a === x1 || b === z0 || b === z1) && (a + b) % 2 ? wall : undefined); for (const a of [x0 + 1, x1 - 1]) put(a, y + 3, z1 + 1, ID.log) }
+    else for (let k = 0; k <= d + 1; k++) { fill(x0 - 1, y + 4 + k, cz - d - 1 + k, x1 + 1, y + 4 + k, cz - d - 1 + k, roof); fill(x0 - 1, y + 4 + k, cz + d + 1 - k, x1 + 1, y + 4 + k, cz + d + 1 - k, roof); for (const a of [x0, x1]) if (k <= d) fill(a, y + 4 + k, cz - d + k, a, y + 4 + k, cz + d - k, wall) }
+    if (more) y -= 4
     put(cx, y + 1, front, ID.doora + turn); put(cx, y + 2, front, ID.doorb + turn); put(cx, y, front + way, ID.gravel); put(cx + 1, y + 1, front + way, ID.torch); put(x1 - 1, y + 1, front - way, ID.torch)
     inside.forEach((name, i) => put(x0 + 1 + i, y + 1, back, ['furnace', 'chest'].includes(name) ? ID[name] + turn : ID[name]))
   }
   const HOMES = [['chest', 'table', 'beda', 'bedb'], ['furnace', 'bookshelf', 'beda', 'bedb'], ['bookshelf', 'table', 'chest', 'furnace'], ['table', 'furnace', 'beda', 'bedb'], ['bookshelf', 'enchanter', 'bookshelf', 'chest'], ['hay', 'chest', 'beda', 'bedb']]
   const hamlet = (cx, cz, y, of, homes, lamp) => {
-    homes.forEach(([i, k, way], n) => { cottage(cx + i, cz + k, y, 3, 2, way, of, HOMES[n % HOMES.length]); let b = cz + k + way * 4; for (; abs(b - cz) > 3; b += Math.sign(cz - b)) fill(cx + i, y, b, cx + i + 1, y, b, ID.gravel); for (let a = cx + i; a !== cx; a += Math.sign(cx - a)) fill(a, y, b, a, y, b + 1, ID.gravel) })
+    homes.forEach(([i, k, way, w = 3, d = 2, more = 0], n) => { cottage(cx + i, cz + k, y, w, d, way, of, HOMES[n % HOMES.length], more); let b = cz + k + way * 4; for (; abs(b - cz) > 3; b += Math.sign(cz - b)) fill(cx + i, y, b, cx + i + 1, y, b, ID.gravel); for (let a = cx + i; a !== cx; a += Math.sign(cx - a)) fill(a, y, b, a, y, b + 1, ID.gravel) })
     fill(cx - 2, y - 2, cz - 2, cx + 2, y + 1, cz + 2, (a, h, b) => max(abs(a - cx), abs(b - cz)) < 2 ? h > y ? ID.air : h > y - 2 ? ID.water : of.base : of.base)
     for (const [i, k] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) fill(cx + i, y + 2, cz + k, cx + i, y + 3, cz + k, of.post)
     fill(cx - 2, y + 4, cz - 2, cx + 2, y + 4, cz + 2, of.roof); put(cx, y + 4, cz, lamp)
@@ -176,19 +186,24 @@ export function wilds({ get, put: lay, top, hash, ID }) {
   const field = (fx, fz, y, w, d, crops) => fill(fx - w, y, fz - d, fx + w, y + 1, fz + d, (a, h, b) => { const rim = abs(a - fx) === w || abs(b - fz) === d; return rim ? h > y ? a === fx && b === fz - d ? ID.gate : ID.fence : ID.log : b === fz ? h > y ? ID.air : ID.water : h > y ? crops[floor((a - fx + w - 1) / 2) % crops.length] + floor(hash(a, 3, b) * 4) : ID.farmland })
   {
     const [m, p, , f] = [ISLES.meadow.flat[0], ISLES.petal.flat[0], 0, ISLES.frost.flat[3]]
-    hamlet(m.x, m.z, m.y, { base: ID.cobblestone, wall: ID.planks, post: ID.log, roof: ID.brick }, [[-11, -8, 1], [0, -13, 1], [11, -8, 1], [-11, 8, -1], [11, 8, -1], [0, 13, -1]], ID.lamp)
+    hamlet(m.x, m.z, m.y, { base: ID.cobblestone, wall: ID.planks, post: ID.log, roof: ID.brick }, [[-11, -9, 1, 4, 3], [0, -13, 1], [11, -8, 1, 3, 2, 1], [-11, 8, -1, 3, 2, 1], [11, 9, -1, 4, 3], [0, 13, -1]], ID.lamp)
     field(m.x - 19, m.z, m.y, 4, 5, [ID.wheat0, ID.carrots0]); field(m.x + 19, m.z, m.y, 4, 5, [ID.potatoes0, ID.beets0, ID.wheat0])
     { const a = m.x + 1, b = m.z - 27, g = top(a, b)   // the windmill
       fill(a - 3, g - 2, b - 3, a + 3, g + 12, b + 3, (i, h, k) => { const w = h < g + 5 ? 3 : 2; if (max(abs(i - a), abs(k - b)) > w) return h > g ? ID.air : undefined; return max(abs(i - a), abs(k - b)) === w || h === g || h === g + 12 ? h < g + 5 ? ID.cobblestone : ID.planks : ID.air })
       fill(a, g + 1, b + 3, a, g + 2, b + 3, ID.air); put(a - 2, g + 1, b - 1, ID.chest); put(a - 2, g + 1, b, ID.hay); put(a + 2, g + 1, b, ID.hay); put(a, g + 13, b, ID.lantern)
       for (let n = -7; n <= 7; n++) { put(a + n, g + 10 + n, b + 4, ID.log); put(a + n, g + 10 - n, b + 4, ID.log); if (abs(n) > 1) { put(a + n, g + 10 + n - Math.sign(n), b + 4, ID.wool); put(a + n, g + 10 - n + Math.sign(n), b + 4, ID.wool) } }
       put(a, g + 10, b + 3, ID.log) }
-    hamlet(p.x, p.z, p.y, { base: ID.stonebricks, wall: ID.wool, post: ID.log, roof: ID.red }, [[-9, -7, 1], [9, -7, 1], [9, 8, -1]], ID.glowstone)
+    hamlet(p.x, p.z, p.y, { base: ID.stonebricks, wall: ID.wool, post: ID.log, roof: ID.red }, [[-9, -7, 1], [9, -7, 1, 3, 2, 1], [9, 8, -1, 3, 3]], ID.glowstone)
     { const a = p.x - 9, b = p.z + 9, y = p.y   // the pagoda
       for (let n = 0; n < 3; n++) { const w = 4 - n, h = y + n * 5; fill(a - w, h + 1, b - w, a + w, h + 4, b + w, (i, _, k) => max(abs(i - a), abs(k - b)) < w ? ID.air : abs(i - a) === w && abs(k - b) === w ? ID.log : _ === h + 3 ? ID.glass : ID.wool); fill(a - w - 1, h + 5, b - w - 1, a + w + 1, h + 5, b + w + 1, ID.red); fill(a - 1, h + 5, b - 1, a - 1, h + 5, b - 1, ID.air) }
       fill(a - 4, y, b - 4, a + 4, y, b + 4, ID.planks); fill(a, y + 1, b - 4, a, y + 2, b - 4, ID.air); for (let h = y + 1; h < y + 16; h++) { put(a - 1, h, b, ID.log); put(a - 1, h, b - 1, ID.ladder + 3) }
       put(a + 1, y + 11, b, ID.chest1); put(a, y + 16, b, ID.gold); put(a, y + 16, b, ID.lantern) }
-    hamlet(f.x, f.z, f.y, { base: ID.cobblestone, wall: ID.log, post: ID.stonebricks, roof: ID.snow }, [[-8, -7, 1], [8, -7, 1], [0, 9, -1]], ID.lamp)
+    hamlet(f.x, f.z, f.y, { base: ID.cobblestone, wall: ID.log, post: ID.stonebricks, roof: ID.snow }, [[-8, -7, 1], [8, -7, 1, 3, 2, 1], [0, 9, -1, 4, 2]], ID.lamp)
+    const e = ISLES.dunes.flat[1], o = ISLES.acre.flat[0]
+    hamlet(e.x, e.z, e.y, { base: ID.sandstone, wall: ID.sandstone, post: ID.logz, roof: ID.sandstone, flat: true }, [[-9, -8, 1, 3, 3, 1], [8, -8, 1], [-8, 8, -1], [9, 9, -1, 4, 3]], ID.lamp)
+    field(e.x, e.z - 14, e.y, 4, 2, [ID.wheat0, ID.beets0])
+    hamlet(o.x, o.z, o.y, { base: ID.mossycobblestone, wall: ID.log, post: ID.stonebricks, roof: ID.planks }, [[-9, -7, 1, 4, 2], [9, -8, 1, 3, 3, 1], [-9, 8, -1, 3, 2, 1], [9, 8, -1]], ID.lamp)
+    field(o.x, o.z + 13, o.y, 4, 3, [ID.potatoes0, ID.wheat0, ID.carrots0])
   }
 
   // ---- the small islands: a lighthouse, a broken gate, a camp of castaways
@@ -206,23 +221,32 @@ export function wilds({ get, put: lay, top, hash, ID }) {
   // ---- under the ground: rooms of mossy stone
   for (const [x, z, y, kind] of [[448, 134, 14, 'skeleton'], [378, 74, 12, 'magmacube'], [386, 412, 13, 'zombie'], [448, 408, 12, 'stray'], [90, 430, 13, 'zombie'], [152, 366, 14, 'skeleton'], [100, 370, 12, 'spider'], [330, 306, 12, 'husk'], [462, 270, 13, 'skeleton'], [404, 236, 12, 'zombie'], [178, 297, 12, 'spider'], [244, 362, 13, 'zombie']]) {
     const wide = 3 + floor(hash(x, 61, z) * 2)
+    if ([-wide, 0, wide].some(i => top(x + i, z) < y + 7)) continue
     fill(x - wide - 1, y, z - 4, x + wide + 1, y + 5, z + 4, (a, h, b) => a === x - wide - 1 || a === x + wide + 1 || b === z - 4 || b === z + 4 || h === y || h === y + 5 ? get(a, h, b) === ID.air && h > y ? undefined : mossy(a, h, b) : ID.air)
     nest(x, y + 1, z, kind); put(x - wide, y + 1, z, ID.chest); put(x + wide, y + 1, z + 1, ID.chest1)
   }
 
-  // ---- a landing on every island: planks into the sea, with a light one sees from afar
-  for (const [id, way] of [['ember', [-1, 0.25]], ['dunes', [-0.75, -0.65]], ['frost', [-0.8, -0.6]], ['jungle', [0.15, -1]], ['shroom', [0.3, -1]], ['meadow', [-1, 0.1]], ['petal', [-0.4, 1]], ['harbour', [-1, 0.2]], ['acre', [-0.2, -1]], ['west', [0.6, -0.8]], ['middle', [0, -1]], ['rock', [-0.5, -1]], ['corner', [0.7, -0.7]], ['point', [-0.7, 0.7]]]) {
-    const { x: a, z: b, r } = ISLES[id], l = hypot(...way), i = way[0] / l, k = way[1] / l; let d = r * 1.18
-    const at = d => [round(a + i * d), round(b + k * d)]
-    while (d > 10 && top(...at(d)) < SEA) d -= 0.5
-    for (let n = -2; n < 9; n += 0.5) { const [x, z] = at(d + n); for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { put(x + p, SEA + 1, z + q, ID.planks); fill(x + p, SEA + 2, z + q, x + p, SEA + 4, z + q, ID.air) } }
+  // ---- buried treasure: on the two tiny islands, and on beaches here and there
+  for (let i = 0; i < 6000 && TREASURES.length < 8; i++) {
+    const [a, b, far] = i < 600 ? ISLETS[floor(i / 300)] : [256, 256, 244], x = a + round((hash(i, 81, 1) * 2 - 1) * far), z = b + round((hash(i, 81, 2) * 2 - 1) * far), y = top(x, z)
+    if (mainland(x, z) || y <= SEA || y > SEA + 4 || TREASURES.some(([a, , b]) => hypot(a - x, b - z) < 60) || ![[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([j, k]) => abs(top(x + j, z + k) - y) < 2 && get(x + j, top(x + j, z + k), z + k) === ID.sand)) continue
+    put(x, y - 3, z, ID.chest); TREASURES.push([x, y - 3, z])
+    for (const [j, k] of [[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) put(x + j, top(x + j, z + k), z + k, ID.gravel)
+  }
+
+  // ---- landings along the coast: planks into the sea, with a light one sees from afar
+  for (const [a, b, ...way] of [[300, 142, -1, 0.1], [300, 60, -1, 0.2], [308, 270, -0.8, -0.8], [178, 297, 0, -1], [60, 300, 0, -1], [120, 300, 0.1, -1], [266, 446, 0.2, -1], [340, 200, -1, 0], [100, 440, -1, 0], [440, 440, 1, 0], [440, 254, 1, 0.1], [440, 60, 1, 0.1], [160, 470, 0, 1]]) {
+    const l = hypot(...way), i = way[0] / l, k = way[1] / l, at = d => [round(a + i * d), round(b + k * d)]; let d = 0
+    while (d < 120 && [0, 5, 9].some(n => top(...at(d + n)) >= SEA - 1)) d++
+    if (d === 120) continue
+    for (let n = -3; n < 9; n += 0.5) { const [x, z] = at(d + n); for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { put(x + p, SEA + 1, z + q, ID.planks); fill(x + p, SEA + 2, z + q, x + p, SEA + 4, z + q, ID.air) } }
     const [x, z] = at(d + 8.5); root(x, SEA, z, ID.log); for (let h = 2; h < 5; h++) put(x, SEA + h, z, ID.fence); put(x, SEA + 5, z, ID.lantern)
     const [u, w] = at(d + 1); root(u, SEA, w, ID.log)
   }
 }
 
 /** The ground out there. x, z, y, h: the height of the column, kind: see isleOf; rough, hash: see island.js. */
-export function groundOf({ x, y, z, h, kind, rough, hash, ID }) {
+export function groundOf({ x, y, z, h, kind, steep, rough, hash, ID }) {
   const beach = h <= SEA + 1, deep = h - y
   if (kind === 'sea') return deep < 4 ? rough(x, z, 12) > 0.6 ? ID.gravel : ID.sand : ID.stone
   if (kind === 'ember') {
@@ -234,6 +258,10 @@ export function groundOf({ x, y, z, h, kind, rough, hash, ID }) {
   if (kind === 'frost') return deep >= 4 ? ID.stone : beach ? ID.gravel : deep ? ID.dirt : rough(x, z + 90, 9) > 0.62 ? ID.packedice : ID.snow
   if (kind === 'dunes') return deep < 4 ? ID.sand : deep < 9 ? ID.sandstone : ID.stone
   if (deep >= 4) return ID.stone
+  if (kind === 'swamp' && beach) return h < SEA && rough(x, z, 7) > 0.5 ? ID.clay : h < SEA || deep ? ID.dirt : ID.grass
   if (beach) return ID.sand
+  if (steep && h > SEA + 5) return ID.stone
+  if (h > 42 + 4 * hash(x, 7, z)) return deep ? ID.stone : ID.snow
+  if (kind === 'peaks' && h > 33 + rough(x, z, 12) * 8) return rough(x, z + 50, 9) > 0.62 ? ID.gravel : ID.stone
   return deep ? ID.dirt : kind === 'shroom' ? ID.mycelium : ID.grass
 }

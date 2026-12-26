@@ -98,7 +98,7 @@ export function createVoice({ send, say, where, show, lost }) {
   setInterval(() => {
     const list = [], now = performance.now(), t = audio.currentTime
     for (const p of peers.values()) {
-      const at = where(p.id), far = at ? Math.hypot(at.x, at.y, at.z) : SILENT, walls = at?.walls || 0, mute = muted.has(p.name)
+      const at = p.group ? { x: 0, y: 0, z: 0 } : where(p.id), far = at ? Math.hypot(at.x, at.y, at.z) : SILENT, walls = at?.walls || 0, mute = muted.has(p.name)
       p.gain.gain.setTargetAtTime(mute ? 0 : loudness(far) * 0.75 ** min(2, walls) * (S.voice / 100) * (S.master / 100), t, 0.08)
       p.low.frequency.setTargetAtTime(clearness(far, walls), t, 0.12)
       if (at) { p.pan.positionX.setTargetAtTime(at.x, t, 0.05); p.pan.positionY.setTargetAtTime(at.y, t, 0.05); p.pan.positionZ.setTargetAtTime(at.z - 1, t, 0.05) }   // a little before us: who stands in us is not suddenly at one ear
@@ -126,10 +126,10 @@ export function createVoice({ send, say, where, show, lost }) {
     start,
     stop() { track.onended = null; track.stop(); track = null; give(); cut() },
     mute(id) { const name = peers.get(id)?.name; if (!muted.delete(name)) muted.add(name) },   // by name: whoever comes back has another number
-    /** list: everybody near whom we hear or who hears us: [[id, name, whether it is us who calls], ...]. */
+    /** list: everybody whom we hear or who hears us: [[id, name, whether it is us who calls, whether they are in our group: then as if they stood next to us], ...]. */
     near(list) {
       for (const p of [...peers.values()]) if (!list.some(r => r[0] === p.id)) part(p)
-      for (const [id, name, calls] of list) { const p = peers.get(id); if (p) p.name = name; else meet(id, name, calls) }
+      for (const [id, name, calls, group] of list) { if (!peers.has(id)) meet(id, name, calls); Object.assign(peers.get(id), { name, group: !!group }) }
     },
     /** What one of them told us. One after the other: a road only makes sense after the call it belongs to. */
     hear(id, text) { const p = peers.get(id); if (p) p.turn = p.turn.then(() => take(p, text)).catch(() => {}) },

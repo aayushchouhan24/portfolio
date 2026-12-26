@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, SEEN, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
-import { ITEMS, ROMAN, breakTime } from '../world/items.js'
+import { ITEMS, ROMAN, breakTime, charms, price } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -25,7 +25,7 @@ import { createMobs } from '../world/mobs.js'
 import { createMoved } from './moved.js'
 import { createLink } from './net.js'
 import { createScreens, paint } from './screens.js'
-import { S, watch } from './settings.js'
+import { S, set, watch } from './settings.js'
 import { tilts } from '../tilt.js'
 import { createSky } from '../world/sky.js'
 import { createSound } from './sound.js'
@@ -36,8 +36,9 @@ import { NOTES } from '../world/landmarks.js'
 import { crown, toss, tossed, under as clear } from '../world/fall.js'
 import { landing } from '../world/landing.js'
 import { SECRETS } from '../world/tale.js'
-import { GATE, course, plunge, skyOver, stationAt, stationOf } from '../world/stations.js'
-import { crumb } from './tiles.js'
+import { FEATS, giftOf, nextStory } from '../world/feats.js'
+import { GATE, course, plunge, stationAt, stationOf } from '../world/stations.js'
+import { crumb, icon as iconOf } from './tiles.js'
 import { pixelFont } from './letters.js'
 
 const $ = id => document.getElementById(id), { lerp } = THREE.MathUtils
@@ -54,7 +55,6 @@ export function createPlayer(world, canvas, camera, from) {
   const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
-  const DOOR = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + 2, PORTAL.z + 0.5)
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
   let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
@@ -64,7 +64,6 @@ export function createPlayer(world, canvas, camera, from) {
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
-  let inward = null   // on our way into the gate, without a hand on the keys: { fly: not there yet, t: seconds, ready: there is something behind it }
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
@@ -76,7 +75,7 @@ export function createPlayer(world, canvas, camera, from) {
   const plain = world.land.blocks.slice()   // the island as it was made: what the world tells us is what differs
   const life = createLife(slots, {})   // only holds the numbers: they come from the world
   const known = new Set(), game = {
-    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], crew: [], stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
+    world, sfx, me, eye, head, life, turn, slots, known, awake: false, players: [], found: new Set(), feats: new Set(), name: '', draft: { id: '', pass: '', kind: '', waits: false }, who: 1, folk: [], crew: [], stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0 },
     hand: () => slots[slot],
     paper: () => ({ canvas: world.paper, links: world.links, island: world.island }),
     /** One move in the bag: here at once, and for real where the world is. Returns whether it was one. */
@@ -90,7 +89,8 @@ export function createPlayer(world, canvas, camera, from) {
   }
   const bag = game.bag = createBag({ slots, known, stats: { crafted: 0 }, life: { get god() { return life.god }, gain() {} }, sfx, drop() { sfx('swing') } })
   const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), screens = createScreens(game), hud = createHud(life), minimap = createMinimap(world)
-  world.changed = cells => sky.changed(cells)
+  const touched = new Set()   // cells that were ever unlike the island as it was made
+  world.changed = cells => { for (const [x, y, z] of cells) touched.add(x + z * W + y * W * W); sky.changed(cells) }
 
   // ---- the line to the world
   let ride = null   // the boat we sit in: { id, yaw, turn: how fast it turns, beat }
@@ -111,18 +111,29 @@ export function createPlayer(world, canvas, camera, from) {
   $('guest').append(Object.assign(document.createElement('b'), { textContent: 'You play as a guest' }), touch ? 'Tap to keep your things' : 'Your things stay in this browser only. Press Esc, then Account, to keep them everywhere.')
   document.addEventListener('visibilitychange', () => { if (document.hidden) link.save() })
   addEventListener('pagehide', () => link.save())
+  /** What was achieved is shown one after the other, once nothing else is open. */
+  const cheer = []; let cheered = false, invited = false
+  setInterval(() => {
+    if (!cheer.length || cheered || !playing() || document.hidden) return
+    const [item, name, ...lines] = cheer.shift(), box = $('feat'); cheered = true
+    box.replaceChildren(Object.assign(new Image(), { src: iconOf(item), alt: '' }), ...[['b', name], ...lines.map(l => ['span', l])].map(([tag, textContent]) => Object.assign(document.createElement(tag), { textContent })))
+    box.hidden = false; setTimeout(() => { box.hidden = true; cheered = false }, 5000)
+  }, 300)
+  /** Whoever has read nothing yet is asked to, once a visit. */
+  function invite() { if (invited) return; invited = true; setTimeout(() => { if (!game.found.size) cheer.push(['book', 'Read about me first', 'Follow the yellow arrow to the first station', `Your reward: ${nextStory(game.found).gift}`]) }, 20000) }
   const HEAR = {
     hello(h) {
       const asking = LOGIN.includes(screens.kind) && (game.draft.waits || !link.me.as) && screens.kind   // they were about to log in
       if (!asking) game.draft.kind = game.draft.pass = ''
       crowd.clear(); ships.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
       gaze = h.look; trip = null; ride = null; me.half = 0.3; seq = 0; truth = {}; away = null; signs = new Map(h.signs)
-      Object.assign(game, { name: h.name, found: new Set(h.found) })
+      Object.assign(game, { name: h.name, found: new Set(h.found), feats: new Set(h.feats) }); invite()
       if (life.dead) back2life()
       if (asleep) { asleep = 0; canvas.style.opacity = '' }
-      const { blocks } = world.land, want = plain.slice(), cells = []
-      for (let i = 0, c = 0; i < h.cells.length; i += 2) want[c += h.cells[i]] = h.cells[i + 1]
-      for (let c = 0; c < want.length; c++) if (blocks[c] !== want[c]) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, want[c]])
+      const { blocks } = world.land, want = new Map(), cells = []
+      for (const c of touched) want.set(c, plain[c])
+      for (let i = 0, c = 0; i < h.cells.length; i += 2) want.set(c += h.cells[i], h.cells[i + 1])
+      for (const [c, id] of want) if (blocks[c] !== id) cells.push([c % W, Math.floor(c / W / W), Math.floor(c / W) % W, id])
       if (cells.length) world.set(cells)
       soar = null
       link.send(['slot', slot])
@@ -158,6 +169,9 @@ export function createPlayer(world, canvas, camera, from) {
     near: people => game.talk.near(people),
     rtc: (id, text) => game.talk.hear(id, text),
     said: (id, text) => game.talk.said(id, text),
+    groups: (list, mine) => game.talk.grouped(list, mine),
+    nogroup: text => screens.kind === 'group' ? game.talk.refused?.(text) : say(text),
+    feat(id) { const f = FEATS.find(f => f.id === id); if (!f) return; game.feats.add(id); cheer.push([f.item, f.name, f.text, `You got ${giftOf(f)}`]) },
     ship: (id, row) => ships.now(id, row),
     wave: id => crowd.wave(id),
     you: adopt,
@@ -252,12 +266,6 @@ export function createPlayer(world, canvas, camera, from) {
     const on = k => +(!!keys[k] && !life.dead && !free)
     let x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy
     if (life.dead || screens.kind || free) x = z = 0
-    if (inward && (x || z || life.dead || screens.kind || free || (inward.t += STEP) > (inward.fly ? 3 : 8))) { const late = !inward.fly && inward.t > 8; inward = null; if (late) game.leave() }   // whoever steers has changed their mind; and if something is in the way, the gate comes to us
-    if (inward && !inward.fly) {
-      const dx = PORTAL.x + PORTAL.w / 2 - pos.x, dz = PORTAL.z + (Math.abs(dx) > 1.5 && pos.z > PORTAL.z ? 11 : 0.5) - pos.z, turn = Math.atan2(-dx, -dz) - yaw
-      yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * STEP)); pitch -= pitch * (1 - Math.exp(-5 * STEP))
-      if (inward.ready || Math.hypot(dx, dz) > 2.5) z = -1   // from beside it first to the foot of the steps
-    }
     const l = Math.hypot(x, z)
     if (l > 1) { x /= l; z /= l }
     const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
@@ -275,7 +283,7 @@ export function createPlayer(world, canvas, camera, from) {
     }
 
     // the auto-jump: only over what one jump clears
-    const over = p => !blocked(world, p, me.half, TALL.stand), hop = (S.hop || inward) && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
+    const over = p => !blocked(world, p, me.half, TALL.stand), hop = S.hop && me.ground && me.wall && l > 0.5 && !low && !flying && !swim && over({ x: pos.x, y: pos.y + 1.05, z: pos.z }) && over({ x: pos.x + wx * 0.35, y: pos.y + 1.05, z: pos.z + wz * 0.35 })
 
     // running: Ctrl, or W twice; not backwards, not when hungry
     running = (running || on('run') || stick.far > RUN) && z < -0.3 && !sneak && !busy && life.food > 6 && (hop || !(me.wall && me.ground))
@@ -354,7 +362,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
 
   /** We fly to another station: the world has said yes, and knows the way as well as we do. */
-  function takeOff(from, to, top, yaw, bend, reach) { land(); still(); wings = flying = false; if (reach) inward = null; soar = { way: reach ? plunge(from, top, reach) : course(from, to, top, bend), t: 0, since: performance.now(), to, yaw, pin: 0, speed: 0, sink: 0 } }
+  function takeOff(from, to, top, yaw, bend, reach) { land(); still(); wings = flying = false; soar = { way: reach ? plunge(from, top, reach) : course(from, to, top, bend), t: 0, since: performance.now(), to, yaw, pin: 0, speed: 0, sink: 0 } }
   /** One more moment of our flight between two stations. */
   function fly(dt) {
     const { way, to } = soar, was = soar.t, t = soar.t = Math.min(way.long, (performance.now() - soar.since) / 1000), late = !way.into && t > way.long - LATE, turn = (late ? soar.yaw : way.heading(t)) - yaw, k = 1 - Math.exp(-(late ? 5.5 * Math.min(1, (t - way.long + LATE) / 0.8) : t < 1 || way.into ? 5 : 0) * dt), bent = late ? 0 : way.heading(t) - way.heading(was), [x, y, z] = way.at(t)
@@ -367,7 +375,7 @@ export function createPlayer(world, canvas, camera, from) {
     link.send(['ok', soar.pin]); alight(to[0], to[2])
   }
   /** Down again, at the other station or wherever the world wants us instead. */
-  function alight(x, z) { const { to, hit } = soar; soar = null; if (inward) Object.assign(inward, { fly: false, t: 0 }); pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; if (!hit) world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
+  function alight(x, z) { const { to, hit } = soar; soar = null; pose = 'stand'; me.tall = TALL.stand; told = ''; if (Math.hypot(x - to[0], z - to[2]) > 0.1) return; pos.fromArray(to); high = pos.y; if (!hit) world.burst(pos.x - 0.5, pos.y, pos.z - 0.5, under(), 30, undefined, 1.6) }
 
   /** The free camera, on and off. Whoever is hurt, dies or lies down is back in their body. */
   const land = () => { if (free) { free = null; still() } }
@@ -633,19 +641,16 @@ export function createPlayer(world, canvas, camera, from) {
       return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, us, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; equip = 0; calmly = 1; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
     renew,
-    go(journey, from, v) { if (soar) { act('gate', 1); soar = null; behind = 0; pose = 'stand'; me.tall = TALL.stand } else act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
+    go(journey, from, v) { set('gone', true); if (soar) { act('gate', 1); soar = null; behind = 0; pose = 'stand'; me.tall = TALL.stand } else act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
   })
   game.gate = () => { land(); if (!player.away) gate.open() }   // called through the menu, the opening comes to us
   game.leave = () => act('gate', 1)
-  /** To the projects: through the air to the gate and in. Under a roof, in a boat or in mid-air the gate comes to us instead. */
-  game.projects = () => {
+  /** To the projects: the gate opens before us, wherever we stand, as soon as there is something behind it. */
+  game.projects = async () => {
     if (player.away || life.dead || soar) return
-    land(); const there = game.station().here === GATE
-    if (!there && (!me.ground || ride || wings || !skyOver(world.get, pos))) return game.leave()
-    if (gate.ready && me.ground && !ride && !wings && skyOver(world.get, pos)) { inward = { fly: true, t: 0, ready: true }; return act('visit', GATE, 1) }   // right in; where there is no way through, the world lets us land before it and we walk
-    const way = inward = { fly: !there, t: 0, ready: false }
-    gate.made().then(j => { way.ready = !!j })
-    if (!there) act('visit', GATE)
+    land(); if (!gate.ready) say('The gate is opening')
+    if (!await gate.made()) return gate.open()   // it says why not
+    if (!player.away && !life.dead && !soar) game.leave()
   }
   game.talk = createTalk({
     send: wish => link.send(wish), say, shared: () => link.where === 'shared', typing: () => !player.away && (chat.open || screens.kind === 'sign' || screens.kind === 'name' || LOGIN.includes(screens.kind)),
@@ -821,7 +826,17 @@ export function createPlayer(world, canvas, camera, from) {
   thumb('sneak', t => { was = keys.sneak; pressed = t; keys.sneak = true }, t => { keys.sneak = !!keys.sneak && !hovers() && !was && t - pressed < 250 })   // a tap: on or off; held: as long as it is
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
-  const words = { mine: '', use: '' }, OPEN = [[/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
+  const words = { mine: '', use: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
+  let priced = ''
+  /** Under the cross, while we look at an enchanting table: what the next step costs, and what we have of it. */
+  function tellPrice() {
+    const s = slots[slot], cost = price(s, slots), on = playing() && !prey && target && BLOCKS[target.id].name === 'Enchanter'
+    const lines = !on ? [] : !charms(s) ? [['Hold a tool, a weapon or armour']] : !cost ? [[`${ITEMS[s.id].name}${ROMAN[s.up]}`], ['It cannot get any better']] : [[`Enchant: ${ITEMS[s.id].name}${ROMAN[cost.up]}`], ...life.god ? [['Free in creative mode']] : [[`${cost.levels} experience levels (you have ${life.level})`, life.level >= cost.levels], [`${cost.lapis} lapis lazuli (you have ${cost.have})`, cost.have >= cost.lapis]]]
+    const key = JSON.stringify(lines)
+    if (key === priced) return
+    priced = key; $('price').hidden = !on
+    $('price').replaceChildren(...lines.map(([text, ok]) => { const b = document.createElement('span'); b.textContent = text; if (ok !== undefined) b.className = ok ? 'ok' : 'short'; return b }))
+  }
   /** The buttons say what they would do right now. */
   function tellThumbs() {
     const it = ITEMS[slots[slot]?.id], what = target && BLOCKS[target.id].name, mind = prey && minds(prey, slots[slot]?.id)
@@ -862,7 +877,7 @@ export function createPlayer(world, canvas, camera, from) {
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
         yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide', roll: soar ? soar.way.bank(soar.t) : 0, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
-        hold: it?.id, off: off?.id, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
+        hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
       })
       return
     }
@@ -893,14 +908,14 @@ export function createPlayer(world, canvas, camera, from) {
         m.visible = true
         return
       }
-      const at = hang(side)
+      const at = hang(side), up = main ? slots[slot]?.id === id && slots[slot]?.up : off?.up
       if (!id) {
         if (!main) return
         at.t(0.64 - 0.3 * sin(r), 0.4 * sin(r * 2) - 0.6 + down * 0.6, -0.72 - 0.4 * sin(s)).y(45).y(sin(r) * 70).z(sin(s * s) * -20)
         arm(at.t(-1, 3.6, 3.5).z(120).x(200).y(-135).t(5.6, 0, 0), 1)
         return
       }
-      if (id === 'shield') { up1 += ((guard ? 1 : 0) - up1) * 0.25; at.t(side * lerp(0.62, 0.3, up1), lerp(-0.5, -0.26, up1) + down * 0.6, -0.8).y(side * lerp(-28, -6, up1)).z(side * lerp(-8, 0, up1)).s(0.62); bodies.thing(at.m, id, look); return }
+      if (id === 'shield') { up1 += ((guard ? 1 : 0) - up1) * 0.25; at.t(side * lerp(0.62, 0.3, up1), lerp(-0.5, -0.26, up1) + down * 0.6, -0.8).y(side * lerp(-28, -6, up1)).z(side * lerp(-8, 0, up1)).s(0.62); bodies.thing(at.m, id, look, null, up); return }
       if (chew && busy) {   // to the mouth, and chewing
         const done = Math.min(1, chew / 1.6), k = 1 - (1 - done) ** 27
         if (done > 0.2) at.t(0, Math.abs(Math.cos(chew * 20 / 4 * Math.PI)) * 0.1, 0)
@@ -913,7 +928,7 @@ export function createPlayer(world, canvas, camera, from) {
         if (k > 0.1) at.t(0, Math.sin((pull * 20 - 0.1) * 1.3) * (k - 0.1) * 0.004, 0)
         at.t(0, 0, k * 0.04).s(1, 1, 1 + k * 0.2).y(side * -45)
       } else at.y(side * (45 - 20 * sin(s * s))).z(side * sin(r) * -20).x(sin(r) * -80).y(side * -45)
-      bodies.thing(lay(at.m, id, 'eye'), id, look)
+      bodies.thing(lay(at.m, id, 'eye'), id, look, id === 'bow' && pull && `bow${pull < 0.6 ? 0 : pull < 0.9 ? 1 : 2}`, up)
     }
     show(shown, 1, true)
     if (shown !== 'map') show(off?.id, -1, false)
@@ -980,7 +995,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (to.width !== Math.round(w * k)) { to.width = Math.round(w * k); to.height = Math.round(h * k) }
     doll.camera.position.set(feet.x, feet.y + 1.02, feet.z + 4)
     doll.bodies.begin()
-    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, worn: [36, 37, 38, 39].map(i => slots[i]) })
+    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, holdUp: slots[slot]?.up, offUp: slots[SECOND]?.up, worn: [36, 37, 38, 39].map(i => slots[i]) })
     doll.bodies.end()
     renderer.setViewport(0, 0, w, h)
     renderer.render(doll.scene, doll.camera)
@@ -1109,7 +1124,7 @@ export function createPlayer(world, canvas, camera, from) {
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
       world.bodies.end()
       minimap(pos, yaw, online.others(crowd.people), relics.marks, game.crew)
-      bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
+      bars(); hud(dt); tellPrice(); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
       $('free').hidden = !(wanted && !ours() && playing() && performance.now() > until - 1900)

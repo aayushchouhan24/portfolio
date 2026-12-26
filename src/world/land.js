@@ -182,9 +182,9 @@ export const ORES = new Set([ID.coal, ID.iron, ID.gold, ID.diamond, ID.emerald, 
  * Where ore lies: a map from cell to block. The numbers in `salt` are the server's secret, so nobody can work out from the page what is under their feet.
  * blocks: an island without ore; only its own stone turns to ore.
  */
-export function scatter(blocks, [a, b, c]) {
+export function scatter(blocks, [a, b, c], from = 1, to = 46) {   // from, to: only these layers
   const ores = new Map(); isles ||= Array.from({ length: W * W }, (_, i) => isleOf(i % W, floor(i / W)))
-  for (let i = W * W; i < W * W * 46; i++) {
+  for (let i = W * W * from; i < W * W * to; i++) {
     if (!blocks[i] || isles[i % LAYER] === 'sea') continue
     const deep = blocks[i] === ID.deepslate
     const hell = blocks[i] === ID.netherrack
@@ -222,7 +222,7 @@ export function generate() {
       let b = AIR
       if (y > h) b = lake && y > SEA ? ID.lava : kind === 'frost' && y === SEA && rough(x, z, 13) > 0.5 ? ID.ice : WATER
       else if (y === 0) b = BEDROCK
-      else if (own) b = groundOf({ x, y, z, h, kind, rough, hash, ID })
+      else if (own) b = groundOf({ x, y, z, h, kind, steep, rough, hash, ID })
       else if (y > h - 4 && !(steep && h > SEA + 5)) b = beach ? (clay ? ID.clay : ID.sand) : y < h ? (h > 38 ? ID.stone : ID.dirt) : snow ? (ice ? ID.ice : ID.snow) : ID.grass
       else {
         b = ID.stone
@@ -252,12 +252,12 @@ export function generate() {
   for (let gz = 0; gz < W; gz += 6) for (let gx = 0; gx < W; gx += 6) {
     const x = gx + floor(hash(gx, 1, gz) * 6), z = gz + floor(hash(gx, 2, gz) * 6)
     const kind = kinds[x + z * W], thick = smooth(0.42, 0.62, rough(x, z, 30))
-    if (x < 6 || z < 6 || x > W - 7 || z > W - 7 || clear(x, z) < (kind === 'blossom' ? 1.5 : 3.5) || kind === 'desert' || BARE.has(kind) || hash(gx, 3, gz) > (kind === 'jungle' ? 0.86 : kind === 'frost' ? 0.05 + 0.4 * thick : kind === 'blossom' ? 0.75 : kind === 'pine' ? 0.1 + 0.7 * thick : kind === 'palm' ? 0.22 : kind === 'plain' ? 0.06 : 0.03 + 0.65 * thick)) continue
+    if (x < 6 || z < 6 || x > W - 7 || z > W - 7 || clear(x, z) < (kind === 'blossom' ? 1.5 : 3.5) || kind === 'desert' || BARE.has(kind) || hash(gx, 3, gz) > (kind === 'jungle' ? 0.86 : kind === 'frost' ? 0.05 + 0.4 * thick : kind === 'blossom' ? 0.75 : kind === 'pine' ? 0.1 + 0.7 * thick : kind === 'peaks' ? 0.3 * thick : kind === 'swamp' ? 0.34 : kind === 'palm' ? 0.22 : kind === 'plain' ? 0.06 : 0.03 + 0.65 * thick)) continue
     const h = top(x, z), trunk = 4 + floor(hash(gx, 4, gz) * 3)
     if (![ID.grass, kind === 'palm' && ID.sand, kind === 'frost' && ID.snow].includes(blocks[at(x, h, z)]) || h > 44 || blocks[at(x, h + 1, z)]) continue
-    for (const [i, y, k, id] of kind === 'oak' || kind === 'plain' ? tree(x, h + 1, z, trunk) : grove(kind === 'frost' ? 'pine' : kind, x, h + 1, z)) if (inside(i, y, k) && (id === ID.log || !blocks[at(i, y, k)])) blocks[at(i, y, k)] = id
+    for (const [i, y, k, id] of /^(oak|plain|swamp)$/.test(kind) ? tree(x, h + 1, z, trunk) : grove(/^(frost|peaks)$/.test(kind) ? 'pine' : kind, x, h + 1, z)) if (inside(i, y, k) && (id === ID.log || !blocks[at(i, y, k)])) blocks[at(i, y, k)] = id
     if (kind === 'palm') continue
-    if (kind === 'oak' && hash(gx, 6, gz) > 0.75 || kind === 'jungle') FACING.forEach((side, i) => { const [a, , c] = SIDES[side].n; if (hash(x + a, 8, z + c) > 0.4) for (let y = h + 2; y < h + trunk - 1; y++) if (!blocks[at(x + a, y, z + c)]) blocks[at(x + a, y, z + c)] = ID.vine + i })
+    if (kind === 'oak' && hash(gx, 6, gz) > 0.75 || kind === 'jungle' || kind === 'swamp') FACING.forEach((side, i) => { const [a, , c] = SIDES[side].n; if (hash(x + a, 8, z + c) > 0.4) for (let y = h + 2; y < h + trunk - 1; y++) if (!blocks[at(x + a, y, z + c)]) blocks[at(x + a, y, z + c)] = ID.vine + i })
     blocks[at(x, h, z)] = ID.dirt
   }
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
@@ -456,7 +456,8 @@ export const summit = (blocks, x, z) => { let y = H - 1; while (y && (!blocks[at
 /** Colour of a column on a map: a step up from the north is lit, a step down in shade. */
 export function above(blocks, x, z) {
   const y = summit(blocks, x, z), rise = z ? y - summit(blocks, x, z - 1) : 0, k = rise > 0 ? 1.1 : rise < 0 ? 0.84 : 1
-  return COLOR[blocks[at(x, y, z)]].map(v => v * k)
+  let deep = 0; while (deep < 14 && y > deep && LEVEL[blocks[at(x, y - deep, z)]] >= 0) deep++   // the sea is darker where it is deep
+  return COLOR[blocks[at(x, y, z)]].map(v => v * (deep ? 1.12 - deep * 0.03 : k))
 }
 
 /** Changes blocks: [[x, y, z, id], ...], close together. Returns the chunks (x + z * 100) to draw again, near at once, far when there is time, and box: between which columns the light may be another. */

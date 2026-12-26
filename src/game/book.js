@@ -1,4 +1,5 @@
 // The pages that tell the story: the book, what people say, and the memories.
+import { nextStory } from '../world/feats.js'
 import { LINKS, SECRETS, TELLERS, pages } from '../world/tale.js'
 import { project } from './relics.js'
 import { icon } from './tiles.js'
@@ -71,7 +72,7 @@ export function createBook(go, game, touch) {
       const d = make('details', '', make('summary', '', ...line), make('p', '', more)); d.name = 'road'; d.ontoggle = () => { if (d.open) { game.sfx('click', 0.4); d.scrollIntoView({ block: 'nearest' }) } }
       return make('li', 'more', d)
     }))
-    const dots = make('div', 'dots', ...SECRETS.map(o => make('i', game.found.has(o.id) ? 'has' : ''))); dots.role = 'img'; dots.ariaLabel = `${game.found.size} of ${SECRETS.length} stations found`
+    const soon = nextStory(game.found), dots = make('div', 'dots', ...SECRETS.map(o => make('i', game.found.has(o.id) ? 'has' : ''))); dots.role = 'img'; dots.ariaLabel = `${game.found.size} of ${SECRETS.length} stations found`
     const on = button(next ? `Next: ${next.area}` : 'To my projects', () => { game.guide = next?.id; go(); if (!next) game.projects() }), stay = button('Close', () => go())
     on.className = 'main'
     return make('div', 'station',
@@ -81,7 +82,7 @@ export function createBook(go, game, touch) {
         ...(s.story ? [make('h3', '', 'Work experience')] : []), ...(s.rows ? [list(s.rows)] : []), ...(s.story ? [make('h3', '', s.story[0]), list(s.story[1])] : []),
         ...(s.chips ? [make('div', 'chips', ...s.chips.map(c => make('span', '', c)))] : []),
         make('nav', '', ...s.links.map(out))),
-      make('footer', '', make('div', '', dots, make('span', '', next ? `${next.hint}.` : 'You found every station. Next we fly to the purple gate.')), stay, on))
+      make('footer', '', make('div', '', dots, make('span', '', next ? `${next.hint}. ${soon ? `Read ${soon.more} more and get ${soon.gift}.` : ''}` : 'You found every station. Next we fly to the purple gate.')), stay, on))
   }
   return { guide, talk, memory }
 }

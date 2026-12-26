@@ -5,7 +5,7 @@ import { ITEMS, RULES, loot, newFurnace, smelt } from './items.js'
 import { SIGN } from './spot.js'
 import { VILLAGE } from './places.js'
 import { isleOf } from './island.js'
-import { HAMLETS, MONUMENT } from './isles.js'
+import { HAMLETS, MONUMENTS, TREASURES } from './isles.js'
 import { createLava, createWater } from './water.js'
 
 const { floor, hypot } = Math
@@ -19,13 +19,14 @@ const LOOT = {
   room: [['bread', 1, 3, 0.6], ['iron', 1, 4, 0.6], ['gold', 1, 4, 0.4], ['bone', 1, 6, 0.6], ['gunpowder', 1, 6, 0.5], ['string', 1, 6, 0.5], ['bucket', 1, 1, 0.3], ['redstone', 2, 6, 0.4], ['goldenapple', 1, 1, 0.25], ['diamond', 1, 2, 0.2], ['enderpearl', 1, 2, 0.3], ['iron_sword', 1, 1, 0.2, 1]],
   ship: [['paper', 2, 8, 0.5], ['potato', 2, 6, 0.5], ['wheat', 4, 12, 0.5], ['emerald', 1, 5, 0.6], ['lapis', 2, 8, 0.5], ['iron', 1, 5, 0.7], ['gold', 1, 5, 0.5], ['compass', 1, 1, 0.3], ['fishingrod', 1, 1, 0.4, 1], ['potion_breath', 1, 1, 0.5], ['diamond', 1, 1, 0.2], ['tnt', 1, 2, 0.3]],
   monument: [['gold', 4, 12, 0.9], ['diamond', 2, 5, 0.8], ['emerald', 2, 7, 0.7], ['prismarine', 8, 24, 0.6], ['sealantern', 2, 6, 0.6], ['sponge', 1, 3, 0.7], ['potion_breath', 1, 1, 0.7], ['goldenapple', 1, 2, 0.5], ['diamond_sword', 1, 1, 0.2, 3], ['diamond_helmet', 1, 1, 0.2, 2], ['scrap', 1, 2, 0.3]],
+  treasure: [['gold', 4, 14, 1], ['emerald', 4, 10, 0.9], ['diamond', 2, 6, 0.9], ['goldenapple', 1, 2, 0.6], ['scrap', 1, 2, 0.35], ['tnt', 1, 3, 0.4], ['cod', 2, 5, 0.5], ['potion_breath', 1, 1, 0.5], ['iron_sword', 1, 1, 0.4, 2], ['diamond_pickaxe', 1, 1, 0.2, 2], ['prismarine', 4, 12, 0.4]],
   dunes: [['gold', 2, 7, 0.9], ['emerald', 1, 5, 0.6], ['diamond', 1, 3, 0.4], ['bone', 3, 8, 0.7], ['rottenflesh', 3, 7, 0.7], ['spidereye', 1, 3, 0.4], ['goldenapple', 1, 2, 0.4], ['golden_sword', 1, 1, 0.3, 2], ['golden_helmet', 1, 1, 0.3, 1], ['potion_strength', 1, 1, 0.3], ['book', 1, 3, 0.4]],
   jungle: [['emerald', 1, 4, 0.7], ['gold', 2, 6, 0.7], ['diamond', 1, 3, 0.5], ['melonslice', 2, 6, 0.6], ['arrow', 6, 20, 0.6], ['bow', 1, 1, 0.4, 2], ['potion_leap', 1, 1, 0.4], ['potion_healing', 1, 1, 0.4], ['slimeball', 1, 4, 0.5], ['diamond_axe', 1, 1, 0.12, 1]],
   frost: [['coal', 2, 8, 0.7], ['apple', 1, 4, 0.6], ['emerald', 1, 4, 0.5], ['lapis', 4, 12, 0.7], ['book', 1, 3, 0.6], ['iron_chestplate', 1, 1, 0.3, 1], ['diamond', 1, 3, 0.4], ['diamond_shovel', 1, 1, 0.12, 2], ['potion_fireproof', 1, 1, 0.5], ['potion_feather', 1, 1, 0.4], ['goldencarrot', 1, 3, 0.4]],
   ember: [['gold', 3, 9, 0.8], ['quartz', 4, 12, 0.7], ['obsidian', 2, 6, 0.6], ['diamond', 1, 4, 0.6], ['scrap', 1, 2, 0.35], ['blazerod', 1, 2, 0.4], ['golden_chestplate', 1, 1, 0.3, 2], ['diamond_sword', 1, 1, 0.15, 2], ['potion_fireproof', 1, 1, 0.5], ['goldenapple', 1, 2, 0.4], ['magmacream', 1, 3, 0.4]],
 }
 /** Which of the lists a chest is filled from. */
-const lootAt = (x, y, z) => { if (hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || HAMLETS.some(h => y > h.y && hypot(x - h.x, z - h.z) < h.r + 5)) return 'village'; if (hypot(x - MONUMENT.x, z - MONUMENT.z) < 20) return 'monument'; const isle = isleOf(x, z); return isle === 'main' ? 'wreck' : isle === 'sea' ? 'ship' : y < 17 ? 'room' : LOOT[isle] ? isle : 'room' }
+const lootAt = (x, y, z) => { if (hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || HAMLETS.some(h => y > h.y && hypot(x - h.x, z - h.z) < h.r + 5)) return 'village'; if (MONUMENTS.some(m => hypot(x - m.x, z - m.z) < 20)) return 'monument'; if (TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) return 'treasure'; const isle = isleOf(x, z); return isle === 'main' ? 'wreck' : isle === 'sea' ? 'ship' : y < 17 ? 'room' : LOOT[isle] ? isle : 'room' }
 const RIPE = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines)[0-2]$/
 const stands = id => (BLOCKS[id].plant || BLOCKS[id].stands) && !BLOCKS[id].web   // needs something under it
 const DRY = [ID.grass, ID.dirt, ID.sand]

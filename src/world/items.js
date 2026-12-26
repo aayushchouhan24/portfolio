@@ -202,5 +202,7 @@ export function wear(slots, i, by = 1) {
 export const usesOf = s => { const it = ITEMS[s.id]; return (it.tool || it.armor || it.shield || it.bow || it.lighter || it.rod)?.uses }
 /** How far a thing is enchanted: stack.up, 1 to 3. Tools dig faster and hit harder, armour holds off more, and all of it lasts longer. */
 export const ROMAN = ['', ' I', ' II', ' III'], charms = s => { const it = s && ITEMS[s.id]; return !!(it && (it.tool || it.armor || it.bow || it.shield || it.rod)) }
+/** What the enchanting table asks for the next step of a thing, and the lapis in the bag; nothing if there is no next step. */
+export const price = (s, slots) => { const up = (s?.up || 0) + 1; return charms(s) && up < 4 ? { up, levels: up * 5, lapis: up * 3, have: slots.slice(0, 36).reduce((n, o) => n + (o?.id === 'lapis' ? o.n : 0), 0) } : null }
 /** Experience needed to get from a level to the next. */
 export const levelCost = l => l < 16 ? 2 * l + 7 : l < 31 ? 5 * l - 38 : 9 * l - 158

@@ -2,6 +2,7 @@ import { DIVE, DURATION, LAND } from './film/story.js'
 import { decipher } from './film/decipher.js'
 import { loadPack } from './film/pack.js'
 import { feel } from './tilt.js'
+import { S } from './game/settings.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
@@ -110,6 +111,7 @@ async function start() {
   let hurry = false   // somebody presses a key or clicks while the camera still comes down on the island: it is there at once, and we are in control
   for (const what of ['keydown', 'pointerdown']) addEventListener(what, () => { if (opened && film.t >= DURATION) { hurry = true; intro.hurry() } })
   const loop = now => {
+    if (!S.smooth && now - last < 10) return requestAnimationFrame(loop)   // a phone with a screen at 120 would only get hot
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
     if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
     if (film.t > DIVE - RUSH) $('skip').hidden = true   // nothing left to skip

@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import * as L from '../src/world/land.js'
 import { createRealm } from '../src/world/realm.js'
-import { ITEMS } from '../src/world/items.js'
-import { HAMLETS, MONUMENT, NESTS, THRONE } from '../src/world/isles.js'
+import { ITEMS, price } from '../src/world/items.js'
+import { HAMLETS, MONUMENTS, NESTS, THRONE, TREASURES } from '../src/world/isles.js'
 import { ISLES, MAIN, isleOf, mainland } from '../src/world/island.js'
 import { SEA } from '../src/world/spot.js'
 
@@ -13,7 +13,9 @@ const come = r => { const p = r.join(null, () => {}, 'Ada'); r.hear(p, ['ok', p.
 const p = come(realm), run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05) } }, stand = (x, y, z) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.high = p.base = y; p.air = 0 }
 
 // the lands: outside the corner of the first one, and high enough to live on
-for (const [id, i] of Object.entries(ISLES)) { assert.equal(isleOf(i.x, i.z), id); let y = 60; while (!world.get(i.x, y, i.z)) y--; assert(y > SEA, `${id} is above the water`) }
+for (const [id, i] of Object.entries(ISLES)) for (const p of [i, ...i.flat]) { assert(!['sea', 'main'].includes(isleOf(p.x, p.z)), id); let y = 60; while (!world.get(p.x, y, p.z)) y--; assert(y > SEA, `${id} is above the water`) }
+for (const kind of ['ember', 'dunes', 'frost', 'jungle', 'shroom']) assert.equal(isleOf(ISLES[kind].x, ISLES[kind].z), kind)
+{ let land = 0, all = 0; for (let z = 0; z < L.W; z += 4) for (let x = 0; x < L.W; x += 4) if (!mainland(x, z)) { all++; if (isleOf(x, z) !== 'sea') land++ } assert(land / all > 0.55, 'a continent, not islands') }
 for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get(x, y, z), ID.spawner, `a nest at ${x} ${y} ${z}`) }
 
 // a world kept when there was only the first island
@@ -21,6 +23,18 @@ for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get
   const old = (x, y, z) => x + z * MAIN + y * MAIN * MAIN, c = old(100, 40, 101), chest = Array(27).fill(null); chest[3] = { id: 'diamond', n: 5 }
   const r = make({ epoch: '1234.4', cells: Uint32Array.from([c * 256 + ID.brick, old(101, 40, 101) * 256 + ID.chest]), chests: [[old(101, 40, 101), chest]], ovens: [], signs: [[c, 'hello']], broken: [], time: 0.3, days: 4 })
   assert.equal(r.game.world.get(100, 40, 101), ID.brick); assert.equal(r.game.world.get(101, 40, 101), ID.chest); assert.equal(r.game.ground.chests.get(L.at(101, 40, 101))[3].n, 5); assert.equal(r.game.ground.signs.get(L.at(100, 40, 101)), 'hello')
+}
+// a world kept when there were round islands: every build stands in its place, on ground, with nothing grown into it, and its chest is full
+{
+  const { before } = await import('../src/world/before.js'), { island } = await import('../src/world/island.js'), { tall } = island(), chest = Array(27).fill(null); chest[0] = { id: 'diamond', n: 7 }
+  const spots = [[150, 372], [446, 300], [404, 446], [300, 122], [196, 300], [330, 484]], cells = [], y0 = (x, z) => Math.floor(before(x, z)) + 1
+  for (const [x, z] of spots) for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) for (let j = 0; j < 4; j++) if (i % 4 === 0 || k % 4 === 0 || j === 3) cells.push([x + i, y0(x, z) + j, z + k, ID.planks])
+  for (const [x, z] of spots) cells.push([x + 2, y0(x, z), z + 2, ID.chest]); cells.push([150, 58, 380, 0], [128, 40, 190, ID.brick])
+  const r = make({ epoch: 'isles.1', cells: Uint32Array.from(cells, ([x, y, z, id]) => L.at(x, y, z) * 256 + id), chests: spots.map(([x, z]) => [L.at(x + 2, y0(x, z), z + 2), chest]), ovens: [], signs: [], broken: [], boats: [[330.5, 24.4, 200.5, 0]], time: 0.3, days: 4 }), { world: w, ground: g } = r.game
+  for (const [x, y, z, id] of cells) if (id) assert.equal(w.get(x, y, z), id, `${x} ${y} ${z}`)
+  let moved = 0; for (const [x, z] of spots) { const y = y0(x, z); moved = Math.max(moved, Math.abs(tall[x + z * L.W] + 1 - y)); assert.equal(g.chests.get(L.at(x + 2, y, z + 2))[0].n, 7); for (let j = 1; j < 3; j++) assert.equal(w.get(x + 2, y + j, z + 2), 0, 'room inside'); assert(w.get(x + 2, y - 1, z + 2), 'ground below'); assert(!w.get(x + 2, y + 5, z + 2), 'sky above') }
+  assert(moved > 1, 'the ground there is another now'); const twice = make(r.keep()); for (const [x, y, z, id] of cells) if (id) assert.equal(twice.game.world.get(x, y, z), id)
+  console.log(`carried over: ${cells.length} cells became ${r.keep().cells.length}`)
 }
 // chests that were always there fill again after three to four days, others do not, and nothing is taken out
 {
@@ -39,14 +53,15 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
 {
   p.life.god = false; const [x, y, z, name] = NESTS.find(n => n[3] === 'blaze'); for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(x + 3.5, y, z + 0.5); run(0.6) } assert(mobs.list.some(m => m.name === name), 'fire comes out of its cage')
   for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(THRONE[0] + 0.5, THRONE[1] - 2, THRONE[2] + 7.5); run(0.4) } const lord = mobs.list.filter(m => m.name === 'emberlord'); assert.equal(lord.length, 1); mobs.hurt(lord[0], 999, null, 0, p); assert(lord[0].dying)
-  for (let n = 0; n < 4; n++) { p.life.hp = 20; p.life.air = 10; stand(MONUMENT.x - 3.5, MONUMENT.y + 1, MONUMENT.z + 6.5); run(0.4) } assert(mobs.list.some(m => m.name === 'guardian'), 'the monument is guarded')
+  for (const m of MONUMENTS) { for (let n = 0; n < 4; n++) { p.life.hp = 20; p.life.air = 10; stand(m.x - 3.5, m.y + 1, m.z + 6.5); run(0.4) } assert(mobs.list.some(o => o.name === 'guardian' && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 25), 'the monument is guarded') }
+  assert(TREASURES.length > 5); for (const [x, y, z] of TREASURES) { assert.equal(world.get(x, y, z), ID.chest); assert(world.get(x, y + 1, z)); assert.equal(world.get(x, y + 3, z), ID.gravel, 'the cross above it') }
 }
 // kelp stands in water, and leaves water
 { let c = 0; while (world.land.blocks[c] !== ID.kelp || world.land.blocks[c + L.W * L.W] === ID.kelp) c++; const at = [c % L.W, Math.floor(c / L.W / L.W), Math.floor(c / L.W) % L.W]; ground.dig([at], null, false, p); assert.equal(world.get(...at), ID.water); run(2); assert.equal(world.get(at[0], at[1] - 1, at[2]) !== ID.air, true) }
 // enchanting costs levels and lapis, and stays on the thing through a restart
 {
   mobs.list.length = 0; const y = 50, table = () => { p.aim.set(0, -0.35, 1).normalize(); run(0.1); stand(300.5, y, 60.5); realm.hear(p, ['use', [300, y, 62, 5], 1, 0]) }; world.set([[300, y - 1, 60, ID.stone], [300, y, 62, ID.enchanter]]); stand(300.5, y, 60.5)
-  p.slots.fill(null); p.slots[0] = { id: 'diamond_sword', n: 1 }; p.slots[1] = { id: 'lapis', n: 4 }; p.slot = 0; p.life.level = 6
+  p.slots.fill(null); p.slots[0] = { id: 'diamond_sword', n: 1 }; p.slots[1] = { id: 'lapis', n: 4 }; p.slot = 0; p.life.level = 6; assert.deepEqual(price(p.slots[0], p.slots), { up: 1, levels: 5, lapis: 3, have: 4 }); assert.equal(price({ id: 'bow', n: 1, up: 3 }, p.slots), null); assert.equal(price(null, p.slots), null)
   table(); assert.equal(p.slots[0].up, 1); assert.equal(p.life.level, 1); assert.equal(p.slots[1].n, 1); table(); assert.equal(p.slots[0].up, 1, 'not for nothing')
   assert.equal(JSON.parse(JSON.stringify(realm.profile(p))).slots[0].up, 1)
 }

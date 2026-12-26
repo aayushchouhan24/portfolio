@@ -56,7 +56,7 @@ export function createCrowd(game) {
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
-      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, worn: worn.map(id => id ? { id } : null) })
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), worn: worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null) })
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, called, hold] = row, teller = e.name === 'teller'
       Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
@@ -64,7 +64,7 @@ export function createCrowd(game) {
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1
       if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
-    } else if (t === 'i') e.stack = { id: row[2], n: row[3] }
+    } else if (t === 'i') e.stack = { id: row[2], n: row[3], up: row[7] }
     else if (t === 'o') e.n = row[2]
     else { e.v.set(row[5], row[6], row[7]); e.pearl = row[8] === 1; e.fire = row[8] === 2; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
   }
@@ -125,7 +125,7 @@ export function createCrowd(game) {
     draw(time) {
       for (const e of people) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
       }
     },
   }

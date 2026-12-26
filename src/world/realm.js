@@ -4,7 +4,9 @@ import { BLOCKS, H, HEAT, ID, LEVEL, ORES, SIDES, W, at, built, generate, inside
 import { ITEMS, breakTime, stow, wear } from './items.js'
 import { PORTAL, SIGN, SPAWN } from './spot.js'
 import { MAIN, mainland } from './island.js'
+import { carry } from './before.js'
 import { SECRETS, TELLERS } from './tale.js'
+import { FEATS } from './feats.js'
 import { GATE, STOPS, course, bendOf, over, plunge, plungeOf, skyOver, stationAt, stationOf, stopAt } from './stations.js'
 import { landing } from './landing.js'
 import { blocked, burns, cellOf, sees, wet } from './body.js'
@@ -21,10 +23,11 @@ import { createMobs } from './mobs.js'
 import { createSky } from './sky.js'
 
 /** Which world this is. A kept one with another word is not taken over: say how it is moved in moved(). */
-const STAMP = 'isles.1', OLD = /^\d+\.4$/   // OLD: one island, made anew every 12 hours
+const STAMP = 'land.1', ISLANDS = 'isles.1', OLD = /^\d+\.4$/   // OLD: one island, made anew every 12 hours
 /** A world kept earlier, in the numbers of today: what people built on the first island is still theirs. */
 function moved(memory) {
   if (!memory || memory.epoch === STAMP) return memory
+  if (memory.epoch === ISLANDS) return { ...memory, epoch: STAMP, moves: true }
   if (!OLD.test(memory.epoch)) return null
   const to = c => at(c % MAIN, floor(c / MAIN / MAIN), floor(c / MAIN) % MAIN), keys = list => (list || []).map(([c, ...is]) => [to(c), ...is])
   return { ...memory, epoch: STAMP, cells: Uint32Array.from(memory.cells, v => to(floor(v / 256)) * 256 + v % 256), ...Object.fromEntries(['chests', 'ovens', 'signs'].map(k => [k, keys(memory[k])])), broken: memory.broken && keys(memory.broken) }
@@ -108,16 +111,17 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
 
   // ---- ore: only what can be seen is ever told to anybody
   const open = c => { const x = c % W, z = floor(c / W) % W, y = floor(c / W / W); return SIDES.some(({ n }) => BLOCKS[world.get(x + n[0], y + n[1], z + n[2])].see) }
-  /** New ore in new places. Holes that people dug stay holes. */
-  function grow() {
-    ground.refill()
-    const before = shown
-    for (const c of ores.keys()) blocks[c] = stone(c)
-    ores = new Map(); shown = new Set()
-    for (const [c, id] of scatter(plain, secret())) if (blocks[c] === plain[c] && !built[c]) { ores.set(c, id); blocks[c] = id }
-    for (const c of ores.keys()) if (open(c)) shown.add(c)
+  const TOP = 46   // no ore above
+  let layer = TOP, slow = 0   // growing: the next layer. All at once would hold up a small server for seconds
+  /** New ore in new places, between two layers. Holes that people dug stay holes. */
+  function grow(from = 1, to = TOP) {
+    if (from === 1) ground.refill()
+    const here = c => c >= from * W * W && c < to * W * W, before = [...shown].filter(here), fresh = []
+    for (const c of ores.keys()) if (here(c)) { blocks[c] = stone(c); ores.delete(c); shown.delete(c) }
+    for (const [c, id] of scatter(plain, secret(), from, to)) if (blocks[c] === plain[c] && !built[c]) { ores.set(c, id); blocks[c] = id }
+    for (const c of ores.keys()) if (here(c) && open(c)) { shown.add(c); fresh.push(c) }
     const news = []
-    for (const c of new Set([...before, ...shown])) news.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c] === ores.get(c) && !shown.has(c) ? stone(c) : blocks[c])
+    for (const c of new Set([...before, ...fresh])) news.push(c % W, floor(c / W / W), floor(c / W) % W, blocks[c] === ores.get(c) && !shown.has(c) ? stone(c) : blocks[c])
     if (players.length && news.length) send('set', news)
   }
   /** Everything that is not as it was made, for somebody who comes in: [how many cells on from the last one, id, ...]. What people build stays for good, so this only grows: it has to be short. */
@@ -152,6 +156,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   /** Everything about the world, as plain data. */
   const keep = () => ({ epoch: STAMP, cells: Uint32Array.from([...changed].filter(c => !ores.has(c) && !repair.poles.has(c)), c => c * 256 + blocks[c]), chests: [...ground.chests], due: [...ground.due], ovens: [...ground.ovens], signs: [...ground.signs], broken: [...repair.broken].map(([c, [when, who]]) => [c, when, who]), boats: mobs.list.filter(m => m.kind.boat && m.pos.y > 0).map(m => [...m.pos.toArray(), m.yaw].map(r2)), time: sky.time, days: sky.days })
   if (memory) {
+    if (memory.moves) memory = carry(memory, blocks, plain, changed)
     for (const v of memory.cells) { const c = floor(v / 256), id = v % 256; if (c < blocks.length && BLOCKS[id] && id !== ID.scaffold) { blocks[c] = id; changed.add(c); if (!memory.broken) repair.note(c, id) } }
     for (const [c, when, who] of memory.broken || []) if (changed.has(c)) repair.broken.set(c, [when, who])
     for (const k of ['chests', 'ovens', 'signs', 'due']) for (const [a, b] of memory[k] || []) ground[k].set(a, b)
@@ -160,7 +165,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   }
   if (light) relight(light)
   grow(); settle()
-  if (memory) for (const [x, y, z, yaw] of memory.boats || []) mobs.add('boat', x, y, z, { yaw })
+  if (memory) for (const [x, y, z, yaw] of memory.boats || []) { let h = y; while (h < H && blocked(world, { x, y: h, z }, 0.6, 0.6)) h++; mobs.add('boat', x, h, z, { yaw }) }
 
   // ---- players
   const KEPT = ['guide', 'enderchest', 'map', 'elytra', 'rocket'], KIT = [['stone_sword', 1], ['stone_pickaxe', 1], ['stone_axe', 1], ['stone_shovel', 1], ['bread', 16], ['torch', 32], ['planks', 64], ['table', 1], ['furnace', 1], ['chest', 1], ['bed', 1], ['boat', 1]]
@@ -179,6 +184,15 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     p.head.set(x, y + EYE.stand, z)
     p.tell('back', r2(x), y, r2(z), p.pin)
   }
+  /** Pays for what they have achieved, one thing a second. */
+  function honour(p) {
+    if (p.firm && (p.me.pos.x > W / 2 || p.me.pos.z > W / 2)) p.stats.far = 1
+    const f = FEATS.find(f => !p.feats.has(f.id) && f.count(p) >= f.of)
+    if (!f) return
+    p.feats.add(f.id); p.life.gain(10); p.sfx('level')
+    for (const [id, n, up] of f.gift) { const s = { id, n, ...(up ? { up } : {}) }, left = p.take(s); if (left) p.drop({ ...s, n: left }) }
+    p.tell('feat', f.id)
+  }
   const slotsOf = list => Array.from({ length: 41 }, (_, i) => stackOf(list?.[i]))
   const stackOf = s => s && typeof s.id === 'string' && Object.hasOwn(ITEMS, s.id) && s.n > 0 ? { id: s.id, n: min(ITEMS[s.id].max, floor(s.n)), ...(s.wear > 0 ? { wear: s.wear } : {}), ...(s.up > 0 ? { up: min(3, floor(s.up)) } : {}) } : null
   /** Where they wake up: beside their bed if it still stands. */
@@ -194,10 +208,10 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   function join(known, post, name, at, op = false, key = null) {
     const slots = slotsOf(known?.slots), when = new Map()
     const p = {
-      id: uid++, key, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), home: known?.home || null,
-      stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, ...known?.stats },
+      id: uid++, key, name, slots, post, news: [], told: new Map(), last: {}, known: new Set(known?.known || []), ender: slotsOf(known?.ender).slice(0, 27), kit: !!known?.kit, found: new Set(known?.found || []), feats: new Set(known?.feats || []), home: known?.home || null,
+      stats: { time: 0, walked: 0, jumps: 0, mined: 0, placed: 0, crafted: 0, killed: 0, deaths: 0, charmed: 0, treasure: 0, gate: 0, far: 0, group: 0, ...known?.stats },
       me: { pos: new THREE.Vector3(), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, head: new THREE.Vector3(), aim: new THREE.Vector3(0, 0, -1), yaw: 0, pitch: 0, pose: 'stand', flags: 0, slot: 0,
-      firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, soar: null, stood: 0, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
+      group: '', groups: '', firm: true, falling: false, run: false, high: 0, base: 0, air: 0, legs: 1, movedAt: 0, knock: 0, flew: -9, blow: null, pins: 0, pin: 0, mine: null, early: 0, busy: null, struckAt: -9, seq: 0, box: null, signs: null, asleep: 0, calm: 99, safe: 0, fresh: true, menu: 0, came: false, fit: 5, bruised: -9, gone: false, trip: null, been: null, jump: null, soar: null, stood: 0, mates: new Map(), hulls: new Map(), duel: null, dare: null, voice: 0, ears: new Map(),
       /** Nothing can hurt them: they are on their way in and have no hands yet, or got them just now. fresh: until their page says that they have the controls, or they do something. */
       get spared() { return p.fresh || p.menu === 2 || !!p.soar || game.time < p.safe },
       get awake() { return !p.gone && !p.fresh && !p.soar && p.menu !== 2 && !(p.menu && p.calm > 8) },
@@ -304,9 +318,9 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     p.bag = createBag(p)
     keepsakes(p)
     players.push(p)
-    const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && (known.epoch === STAMP || OLD.test(known.epoch)) && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : bedside(p), facing = spot === known?.pos && known.look?.length === 2 && known.look.every(num) ? known.look : null
+    const spot = at && at.length === 3 && at.every(num) && !blocked(world, { x: at[0], y: at[1], z: at[2] }, 0.3, 1.8) ? at : at ? bedside({ ...p, home: null }) : known?.pos && (known.epoch === STAMP || known.epoch === ISLANDS && mainland(known.pos[0], known.pos[2]) || OLD.test(known.epoch)) && known.pos.every(num) && !blocked(world, { x: known.pos[0], y: known.pos[1], z: known.pos[2] }, 0.3, 1.8) ? known.pos : bedside(p), facing = spot === known?.pos && known.look?.length === 2 && known.look.every(num) ? known.look : null
     if (facing) [p.yaw, p.pitch] = facing
-    p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, found: [...p.found], look: facing })
+    p.tell('hello', { id: p.id, name, cells: difference(), signs: [...ground.signs], sign: world.sign.visible, found: [...p.found], feats: [...p.feats], look: facing })
     p.life.god = known?.life?.god === true || op && known?.life?.god === 'op'   // as they left; an operator's own creative mode ends with the role, even if they lost it while away
     role(p, op)
     place(p, spot)
@@ -325,7 +339,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     players.splice(i, 1)
   }
   /** What is kept about somebody. Things on their way between two slots are put back first. life.god: false, 'op' for an operator in creative mode, true for somebody an operator put there. */
-  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.soar?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: STAMP } }
+  const profile = p => { const loose = [p.bag.carried, ...p.bag.grid].filter(Boolean), slots = p.slots.map(s => s && { ...s }); for (const s of loose) stow(slots, s, Array(36).keys()); return { name: p.name, slots, ender: p.ender, kit: p.kit, known: [...p.known], found: [...p.found], feats: [...p.feats], home: p.home, stats: p.stats, life: { hp: p.life.dead ? 20 : p.life.hp, food: p.life.dead ? 20 : p.life.food, sat: p.life.sat, xp: p.life.xp, level: p.life.level, god: p.life.god && (p.op ? 'op' : true) }, pos: p.life.dead ? null : p.gone ? p.gate : p.jump?.to || p.soar?.to || p.me.pos.toArray(), look: [p.yaw, p.pitch], trip: p.gone ? p.been : null, epoch: STAMP } }
 
   // ---- beds: the night passes as soon as one of them sleeps
   function rest(p, { x, y, z }) {
@@ -398,6 +412,16 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (what === 'again') { if (p.life.dead) { p.life.revive(); p.life.fire = 0; p.gone = false; p.trip = p.been = p.jump = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
     if (what === 'rise') { if (p.asleep) rise(p); return }
     if (what === 'voice') { p.voice = a[0] === 1 || a[0] === 2 ? a[0] : 0; if (!p.voice) p.ears.clear(); return }
+    if (what === 'group') {   // they talk to a group instead of to who is near; '' leaves it
+      const name = typeof a[0] === 'string' ? a[0].trim().replace(/ +/g, ' ') : '', is = name && players.find(o => o !== p && o.group.toLowerCase() === name.toLowerCase())?.group || name, tell = (group, text) => { for (const o of players) if (group && o !== p && o.group === group) o.tell('line', text) }
+      const no = text => p.tell('nogroup', text), pass = typeof a[1] === 'string' ? a[1].trim().slice(0, 32) : ''
+      if (is === p.group) return
+      if (name && !/^[A-Za-z0-9_ ]{2,16}$/.test(name)) return no('Two to sixteen letters or numbers')
+      if (!p.once('group', 0.5)) return no('Not so fast')
+      if (is && players.filter(o => o.group === is).length > TALKERS) return no('This group is full')
+      if (is && players.some(o => o.group === is)) { if (locks.has(is) && locks.get(is) !== pass) return no(pass ? 'Wrong password' : 'This group needs a password') } else if (is && pass) locks.set(is, pass)   // whoever is first says whether there is one
+      tell(p.group, `${p.name} left the voice group`); p.group = is; tell(is, `${p.name} joined the voice group`); voices(); return
+    }
     if (what === 'rtc') {   // two who hear each other arrange their line. What they say to each other about it is theirs: we only see to it that nobody else is bothered
       const o = p.voice && typeof a[1] === 'string' && a[1].length <= 7000 && players.find(o => o.id === a[0])
       if (o && o.voice && p.ears.has(o.id) && o.ears.has(p.id)) o.tell('rtc', p.id, a[1])
@@ -523,7 +547,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     return !!p.duel || hypot(x - was[1][0], z - was[1][2]) < 9 + 26 * (game.time - p.stood)
   }
   /** They leave the island, body and all. here: from where they stand, not through the gate. */
-  function depart(p, here) { p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); if (p.soar) p.gate = p.soar.to; p.gone = true; p.been = p.jump = p.soar = null; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
+  function depart(p, here) { p.stats.gate++; p.gate = here && !p.air ? p.me.pos.toArray() : besideGate(p.me.pos.distanceTo(PORTAL) < 8 ? { ...p.me.pos, z: PORTAL.z + 4 } : p.me.pos); p.unseat(); if (p.soar) p.gate = p.soar.to; p.gone = true; p.been = p.jump = p.soar = null; p.busy = p.mine = null; if (p.box) p.shut(); p.tell('gate') }
   /** A gate is within a few steps: what we know of their place is a little old. */
   const atGate = ({ x, y, z }) => { for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) for (let k = -3; k <= 3; k++) { const id = FLUID(x + i, y + j + 0.3, z + k); if (id === ID.portalx || id === ID.portalz) return true } return false }
   /** Where the ship lets somebody down: any firm open ground near a place of the story, as their page asks. Or where they walk out of the gate. */
@@ -549,20 +573,26 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   const flag = (...on) => on.reduce((n, v, i) => n + (v ? 1 << i : 0), 0)
   function rows() {
     const out = []
-    for (const p of players) if (!p.gone && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4, p.spared || p.life.god), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
+    for (const p of players) if (!p.gone && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4, p.spared || p.life.god, ...[p.slot, SECOND, 36, 37, 38, 39].map(i => p.slots[i]?.up)), p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...[36, 37, 38, 39].map(i => p.slots[i]?.id || 0)], p])
     for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0, ...(m.hold ? [m.hold] : [])]])
-    for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
+    for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), ...(o.stack.up ? [o.stack.up] : [])]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), o.fire ? 2 : +o.pearl, +!!o.stuck]])
     return out
   }
-  /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world, some steps before they can hear each other, so that the line stands by then. Who is connected stays so a little farther out. */
+  /** Who hears whom: voice is 1 for who talks and 2 for who only listens. The nearest few in the same world, some steps before they can hear each other, so that the line stands by then. Who is connected stays so a little farther out.
+   *  Who is in a group hears all of it, wherever they are, and nobody else. */
+  const locks = new Map()   // the passwords of the groups: only here, and only while somebody is in them
   function voices() {
     const all = players.filter(p => p.voice), where = p => p.gone ? p.trip?.[0] : 0, spot = p => p.gone ? p.trip[1] : [p.me.pos.x, p.me.pos.y, p.me.pos.z], pairs = []
-    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (where(p) === undefined || where(p) !== where(o)) continue; if (p.voice !== 1 && o.voice !== 1) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 40 : 34)) pairs.push([d, p, o]) } })
+    all.forEach((p, i) => { for (const o of all.slice(i + 1)) { if (p.group !== o.group || p.voice !== 1 && o.voice !== 1) continue; if (p.group) { pairs.push([-1, p, o]); continue } if (where(p) === undefined || where(p) !== where(o)) continue; const a = spot(p), b = spot(o), d = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < (p.ears.has(o.id) ? 40 : 34)) pairs.push([d, p, o]) } })
     const next = new Map(all.map(p => [p, new Map()]))
-    for (const [, p, o] of pairs.sort((a, b) => a[0] - b[0])) if (next.get(p).size < TALKERS && next.get(o).size < TALKERS) { next.get(p).set(o.id, o.name); next.get(o).set(p.id, p.name) }
-    for (const [p, ears] of next) { if (ears.size !== p.ears.size || [...ears].some(([id, name]) => p.ears.get(id) !== name)) p.tell('near', [...ears].map(([id, name]) => [id, name, +(p.id < id)])); p.ears = ears }
+    for (const [, p, o] of pairs.sort((a, b) => a[0] - b[0])) if (next.get(p).size < TALKERS && next.get(o).size < TALKERS) { const more = p.group ? [1] : []; next.get(p).set(o.id, [o.name, ...more]); next.get(o).set(p.id, [p.name, ...more]) }
+    for (const [p, ears] of next) { if (ears.size !== p.ears.size || [...ears].some(([id, who]) => String(p.ears.get(id)) !== String(who))) p.tell('near', [...ears].map(([id, [name, ...more]]) => [id, name, +(p.id < id), ...more])); p.ears = ears }
+    const groups = new Map(); for (const p of players) if (p.group) groups.set(p.group, [...groups.get(p.group) || [], p.name])
+    for (const name of locks.keys()) if (!groups.has(name)) locks.delete(name)
+    for (const p of players) if (groups.get(p.group)?.length > 1) p.stats.group = 1
+    const list = [...groups].map(([name, who]) => [name, who, +locks.has(name)]), text = JSON.stringify(list); for (const p of players) if (p.groups !== text + p.group) { if (p.groups || p.group || list.length) p.tell('groups', list, p.group); p.groups = text + p.group }
   }
   let posts = 0
   function post() {
@@ -631,7 +661,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     update(dt) {
       dt = min(dt, 0.1)
       game.time += dt
-      if (oreTime() !== hour) { hour = oreTime(); grow(); send('say', 'New ore has grown under the islands') }
+      if (oreTime() !== hour) { hour = oreTime(); layer = 1; send('say', 'New ore has grown under the islands') }
+      if (layer < TOP && ++slow % 5 === 0) { grow(layer, layer + 1); layer++ }
       if (!players.length) return
       sky.update(dt)
       duels.update()
@@ -648,6 +679,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         }
         if (p.box) { const w = p.box.where, t = p.bag.box; if (w && (hypot(w[0] - p.me.pos.x, w[1] - p.me.pos.y, w[2] - p.me.pos.z) > 8 || !world.get(...w)) || p.box.kind === 'trade' && (t.dying || !mobs.list.includes(t) || t.pos.distanceTo(p.me.pos) > 7) || (p.box.kind === 'chest' || p.box.kind === 'furnace') && !ground.stands(t)) p.shut() }
         if (p.asleep) p.asleep += dt
+        if (p.awake && !p.life.dead && !p.gone && !p.soar && !p.jump && p.once('feats', 1)) honour(p)
         if (p.soar && !p.gone) soar(p); else if (p.soar && game.time > p.soar.till) p.soar = null
       }
       const down = players.filter(p => p.asleep && !p.gone && !p.life.dead)

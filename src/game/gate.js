@@ -1,4 +1,4 @@
-// The gate to the projects. What stands behind it is really there: the journey is made as soon as we have settled in, for in the film it would cost frames, and then drawn from our own eye and shown in the frame, so that walking in is only walking.
+// The gate to the projects. What stands behind it is really there: the journey is made when we come near, for it costs many frames, and then drawn from our own eye and shown in the frame, so that walking in is only walking.
 import { inner } from './pace.js'
 import * as THREE from 'three'
 import { ID } from '../world/land.js'
@@ -6,7 +6,7 @@ import { PLASMA } from './plasma.js'
 import { PORTAL } from '../world/spot.js'
 import { sideOf } from '../world/fall.js'
 
-const SETTLE = 1.5, LOOK = 24, RIM = 0.16
+const SETTLE = 1.5, NEAR = 56, LOOK = 24, RIM = 0.16
 const MID = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + PORTAL.h / 2, PORTAL.z + 0.5), WIDE = PORTAL.w - 2, HIGH = PORTAL.h - 2
 /** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in, pace: how fast we fly into the gate, 0: we walk. The eye alone cannot tell, one uneven frame and we would stand up in the middle of the flight }. fetch(): makes the journey. renew(): starts the page again where we stand; false: it just did. go(from, v): we are through. */
 export function createGate({ world, player, fetch, renew, go, say }) {
@@ -30,7 +30,7 @@ export function createGate({ world, player, fetch, renew, go, say }) {
         c += (vec3(0.42, 0.07, 1.4) * fire * fire + vec3(1.5, 0.6, 1.5) * hot * hot * (0.4 + wild)) * mix(1.0, 0.75, uReal);
         gl_FragColor = vec4(c * uShow, 1.0);
       }` }))
-  world.group.add(pane)
+  world.group.add(pane); world.lone.push(pane)
   // its light on the floor, and square sparks that drift out of it
   const ADD = { uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ ...ADD,
     vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -76,7 +76,7 @@ export function createGate({ world, player, fetch, renew, go, say }) {
       if ((look -= dt) < 0) { look = 0.4; there = world.get(PORTAL.x + 2, PORTAL.y + 2, PORTAL.z) === ID.portalx }
       const far = eye.distanceTo(MID)
       pool.visible = there; sparks.visible = there && far < 60
-      if (here > SETTLE && !player.away) make()
+      if (here > SETTLE && !player.away && far < NEAR) make()
       let see = false
       if (sweep && journey) {
         sweep = Math.min(1, sweep + dt / 1.25); aim.set(0, 0, -1).applyQuaternion(player.turn)

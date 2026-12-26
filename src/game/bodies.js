@@ -171,7 +171,9 @@ export function createBodies(make) {
       vec4 c = vSlab > 0.5 ? cut() : texture(uTiles, vUv);
       if (c.a < 0.5) discard;
       float sun = uFine > 0.5 ? 1.0 + (sunAt(vAt + uRay * 0.2, 1.0) - 0.6) * 0.75 * min(uBeam.g, 1.0) : 1.0;
-      vec3 lit = mix(c.rgb * vL.rgb * sun, vL.a < 0.0 ? vec3(0.9, 0.05, 0.03) : vec3(1.0), abs(vL.a));   // red: hurt, white: about to burst
+      float charm = step(2.0, vL.a), flash = vL.a - 4.0 * charm;   // 4 more: enchanted, a sheen runs over it
+      vec3 lit = mix(c.rgb * vL.rgb * sun, flash < 0.0 ? vec3(0.9, 0.05, 0.03) : vec3(1.0), abs(flash));   // red: hurt, white: about to burst
+      if (charm > 0.5) { vec2 g = vSlab > 0.5 ? vIn.xy : vUv.xy; lit += vec3(0.5, 0.18, 0.95) * (0.16 + 0.6 * pow(0.5 + 0.5 * sin((g.x + g.y * 0.5) * 8.0 - uTime * 2.2), 5.0) + 0.4 * pow(0.5 + 0.5 * sin((g.x * 0.6 - g.y) * 11.0 + uTime * 1.5), 7.0)); }
       gl_FragColor = vec4(far(lit, vAt), 1.0);
     }`), MOST)
   mesh.frustumCulled = false
@@ -193,9 +195,9 @@ export function createBodies(make) {
     begin() { n = 0 },
     end() { mesh.count = n; for (const a of [mesh.instanceMatrix, tiles, light]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true } },
     /** A thing, one block big under the matrix. Flat ones are as thick as one of their pixels. */
-    thing(m, id, look) {
+    thing(m, id, look, art, up) {   // art: another picture of it, as a bow that is drawn; up: enchanted
       const it = ITEMS[id]
-      if (it.art || !it.block) add(place(M, m, 0, 0, 0, 0, 0, 0, 1, 1, PX), [ART.none, ART.none, -1, ART[it.art ?? id]], look, 0, true)
+      if (it.art || !it.block) add(place(M, m, 0, 0, 0, 0, 0, 0, 1, 1, PX), [ART.none, ART.none, -1, ART[art || (it.art ?? id)]], look, up ? 4 : 0, true)
       else if (BLOCKS[it.block].boxes) for (const [a, b, c, d, e, f, own] of BLOCKS[it.block].show || BLOCKS[it.block].boxes) { const t = own ? Array(6).fill(TILE[own]) : TILES[it.block]; add(place(M, m, (a + d) / 32 - 0.5, (b + e) / 32 - 0.5, (c + f) / 32 - 0.5, 0, 0, 0, (d - a) / 16, (e - b) / 16, (f - c) / 16), [t[2], t[0], t[3], t[4]], look, 0, true) }
       else { const t = TILES[it.block]; add(m, [t[2], t[0], t[3], t[4]], look, 0, true) }
     },
@@ -253,14 +255,14 @@ export function createBodies(make) {
               if (!o.fly) sheets(CAPE, 1, 1)
               for (const [size, [x, y], c] of mine?.sign || []) add(place(M, hand, x, y, 0, 0, 0, 0, ...size), all('blank'), dye(look, c), o.flash || 0)
             }
-          } else if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, o.flash || 0) }
+          } else if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
         }
         const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
         if (held) {
           if (held === 'shield') place(hand, joint, r === 'armA' ? -2.6 : 2.6, -7, 1, 0, Math.PI / 2, 0, 15)
           else if (p.size[1] === 10) lay(chain(hand.copy(joint)).x(90).y(180).t(-6.9, 0, -10).s(1.6).m, held, 'fist')   // a copper golem carries it before him with both arms
           else lay(chain(hand.copy(joint)).x(90).y(180).t(0, 2, -10).m, held, 'fist')
-          limb = r === 'armA' ? 'inA' : 'inB'; bodies.thing(hand, held, look)
+          limb = r === 'armA' ? 'inA' : 'inB'; bodies.thing(hand, held, look, held === 'bow' && o.arms === 'aim' && 'bow2', r === 'armA' ? o.holdUp : o.offUp)
         }
       }
     },

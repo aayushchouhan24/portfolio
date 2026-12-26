@@ -35,7 +35,9 @@ export function createDrops(game) {
     /** from: the player or the mob that shot it. pearl: it takes the player along to where it lands. */
     arrow(pos, v, hit, from, pearl = false, fire = false) {   // v is copied: who shoots may go on using theirs
       if (arrows.length > 30) arrows.shift()
-      arrows.push({ uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, fire, age: 0, stuck: false, dead: false })
+      const a = { uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, fire, age: 0, stuck: false, dead: false, flame: false, punch: 0, free: false }   // free: nobody picks it up
+      arrows.push(a)
+      return a
     },
     clear() { items.length = orbs.length = arrows.length = 0 },
     update(dt) {
@@ -64,17 +66,17 @@ export function createDrops(game) {
       }
       for (const a of arrows) {
         a.age += dt
-        if (a.stuck) { if (a.age > 12 || BLOCKS[world.get(...a.stuck)].soft) a.dead = true; if (a.from?.life) { const [p, far] = nearest(a.pos); if (far < 1.4 && !p.take({ id: 'arrow', n: 1 })) { a.dead = true; p.sfx('pickup', 0.8) } } continue }
+        if (a.stuck) { if (a.age > 12 || BLOCKS[world.get(...a.stuck)].soft) a.dead = true; if (a.from?.life && !a.free) { const [p, far] = nearest(a.pos); if (far < 1.4 && !p.take({ id: 'arrow', n: 1 })) { a.dead = true; p.sfx('pickup', 0.8) } } continue }
         if (a.age > 8) { a.dead = true; continue }
         a.v.y -= FALL * dt
         const far = a.v.length() * dt
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
         if (hit && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (hit) { a.dead = true; const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1, null, by, a.fire ? 'burned' : 'shot') && !by) { if (a.fire) hit.life.fire = Math.max(hit.life.fire, 5); if (it?.curse) hit.life.effect(...it.curse) } continue }
+        if (hit) { a.dead = true; const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1 + a.punch, null, by, a.fire ? 'burned' : 'shot') && (!by || a.flame)) { if (a.fire || a.flame) hit.life.fire = Math.max(hit.life.fire, 5); if (it?.curse) hit.life.effect(...it.curse) } continue }
         const mob = a.age > 0.05 && game.mobs.along(a.pos, dir, far, a.from)
         if (mob && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; game.mobs.hurt(mob.mob, a.hit, dir, 0.5, a.from?.life ? a.from : null); continue }
+        if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; const by = a.from?.life ? a.from : null; if (a.flame) game.mobs.ignite(mob.mob, 5, by); game.mobs.hurt(mob.mob, a.hit, dir, 0.5 + 0.35 * a.punch, by); continue }
         for (let n = Math.ceil(far / 0.25), i = 0; i < n; i++) {
           to.copy(a.pos); a.pos.addScaledVector(a.v, dt / n)
           const c = [Math.floor(a.pos.x), Math.floor(a.pos.y), Math.floor(a.pos.z)]

@@ -63,14 +63,23 @@
       <div class="part" id="commands" role="tabpanel" aria-labelledby="to-commands">
         <pre id="log" role="log" tabindex="0" aria-label="Answers">Type /help to see them all.
 </pre>
+        <form class="row" id="tell"><input name="text" maxlength="150" placeholder="Message to everybody" aria-label="Message to everybody" autocomplete="off" required><button>Send</button></form>
         <form class="row" id="type"><input name="text" maxlength="200" placeholder="/" aria-label="Command" autocomplete="off" spellcheck="false" required><button>Run</button></form>
       </div>
       <div class="part" id="settings" role="tabpanel" aria-labelledby="to-settings">
         <label class="set"><span>Monsters</span><select name="monsters"><option value="0">None</option><option value="1">Easy</option><option value="2">Normal</option><option value="3">Hard</option></select></label>
+        <label class="set"><span>Monsters around each player</span><select name="crowd"><option value="5">Few</option><option value="10">Usual</option><option value="16">Many</option><option value="24">A horde</option></select></label>
+        <label class="set"><span>Players can hurt each other</span><select name="fights"><option value="1">Yes</option><option value="0">No</option></select></label>
+        <label class="set"><span>Who dies</span><select name="keep"><option value="0">Drops all</option><option value="1">Keeps the bag</option></select></label>
+        <label class="set"><span>Explosions</span><select name="blasts"><option value="1">Break blocks</option><option value="0">Break nothing</option></select></label>
+        <label class="set"><span>Fire</span><select name="fire"><option value="1">Spreads</option><option value="0">Stays where it is</option></select></label>
         <label class="set"><span>New ore grows every</span><select name="ore"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="720">12 hours</option></select></label>
         <div class="set"><p>Ore under the island</p><button id="ore" type="button">Grow it now</button></div>
         <label class="set"><span>Copper golem comes after</span><select name="golem"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option></select></label>
         <div class="set"><p id="broken" role="status"></p><button id="mend" type="button">Send him now</button></div>
+        <label class="set"><span>Ruins and villages on the other islands stand again after</span><select name="heal"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+        <div class="set"><p id="wild" role="status"></p><button id="rebuild" type="button">Rebuild now</button></div>
+        <label class="set"><span>Chests hold something for the next player after</span><select name="loot"><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
         <div class="set"><p id="sounds"></p><button id="swap" type="button"></button></div>
         <div class="set"><p>Make the first island new<small>What people built there and put into chests is gone. The other islands stay.</small></p><button class="bad" id="renew" type="button">New island</button></div>
       </div>

@@ -5,10 +5,12 @@ import { SEA, SPAWN } from './spot.js'
 import { MAIN, island, isleOf } from './island.js'
 import { HAMLETS, NESTS, THRONE } from './isles.js'
 import { VILLAGE } from './places.js'
+import { levelOf } from './charms.js'
+import { RESTOCK, cry, hello } from './trade.js'
 import { blocked, cellOf, move, rayBox, sees, stream, wet } from './body.js'
 
 const some = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), rnd = (a, b) => a + Math.random() * (b - a)
-const HUNTERS = 10, HERD = 16, FISH = 9, NEAR = 18, FAR = 40, GONE = 64, VILLAGE_LOW = 24
+const HERD = 16, FISH = 9, NEAR = 18, FAR = 40, GONE = 64, VILLAGE_LOW = 24
 // pace: blocks a second, sees: how far it notices us, hit: what a blow costs, food: what it follows and breeds on
 export const KINDS = {
   zombie: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.7, sees: 24, hit: 3, xp: 5, sound: 'zombie', burns: true, loot: () => [['rottenflesh', some(0, 2)], ...(Math.random() < 0.06 ? [[['iron', 'carrot', 'potato'][some(0, 2)], 1]] : [])] },
@@ -19,16 +21,16 @@ export const KINDS = {
   slimelet: { hp: 4, half: 0.26, tall: 0.5, pace: 2.6, sees: 18, hit: 1, xp: 1, sound: 'slime', hops: true, called: 'a slime', size: 1, model: 'slime', loot: () => [['slimeball', some(0, 2)]] },
   enderman: { hp: 40, half: 0.3, tall: 2.9, pace: 4.6, sees: 40, stares: true, hit: 7, xp: 5, sound: 'enderman', called: 'an enderman', loot: () => [['enderpearl', some(0, 1) || +(Math.random() < 0.3)]] },   // stares: it minds us only when we look into its eyes
   // from the other islands. curse: what a blow leaves behind, fireproof: neither fire nor lava hurts it, hovers: it flies, bolts: it throws fire
-  husk: { grabs: true, hp: 22, half: 0.3, tall: 1.9, pace: 2.8, sees: 24, hit: 4, xp: 5, sound: 'zombie', curse: ['weakness', 8], loot: () => [['rottenflesh', some(0, 2)], ['goldnugget', some(0, 3)]] },
+  husk: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.8, sees: 24, hit: 3, xp: 5, sound: 'zombie', curse: ['weakness', 8], loot: () => [['rottenflesh', some(0, 2)], ['goldnugget', some(0, 3)]] },
   stray: { bow: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.5, sees: 20, hit: 3, xp: 6, sound: 'skeleton', shoots: true, curse: ['slowness', 6, 1], loot: () => [['bone', some(0, 2)], ['arrow', some(0, 3)]] },
   blaze: { hp: 20, half: 0.32, tall: 1.8, pace: 2.4, sees: 26, hit: 5, xp: 10, sound: 'burn', shoots: true, bolts: true, hovers: true, fireproof: true, loot: () => [['blazerod', some(0, 2)], ['glowstonedust', some(0, 2)]] },
   magmacube: { hp: 16, half: 0.5, tall: 1, pace: 3.2, sees: 18, hit: 5, xp: 4, sound: 'slime', hops: true, splits: 'magmalet', size: 2, fireproof: true, called: 'a magma cube', model: 'magmacube', loot: () => [['magmacream', some(0, 1)]] },
   magmalet: { hp: 4, half: 0.26, tall: 0.5, pace: 2.8, sees: 18, hit: 2, xp: 1, sound: 'slime', hops: true, size: 1, fireproof: true, called: 'a magma cube', model: 'magmacube', loot: () => [['magmacream', +(Math.random() < 0.3)]] },
-  witherskeleton: { hp: 26, half: 0.35, tall: 2.3, pace: 3.1, sees: 20, hit: 6, xp: 8, sound: 'skeleton', size: 1.2, holds: 'stone_sword', fireproof: true, curse: ['poison', 5], called: 'a wither skeleton', loot: () => [['bone', some(0, 2)], ['coal', some(0, 2)], ['scrap', +(Math.random() < 0.04)]] },
+  witherskeleton: { hp: 20, half: 0.35, tall: 2.3, pace: 3.1, sees: 20, hit: 8, xp: 8, sound: 'skeleton', size: 1.2, holds: 'stone_sword', fireproof: true, curse: ['poison', 5], called: 'a wither skeleton', loot: () => [['bone', some(0, 2)], ['coal', some(0, 2)], ['scrap', +(Math.random() < 0.04)]] },
   emberlord: { hp: 220, half: 0.6, tall: 3.4, pace: 3, sees: 30, hit: 9, xp: 120, sound: 'golem', size: 1.8, holds: 'netherite_axe', fireproof: true, lord: true, curse: ['slowness', 3], called: 'the Ember Lord', loot: () => [['netherite', some(1, 2)], ['diamond', some(4, 8)], ['goldenapple', 2], ['blazerod', some(3, 6)]] },
   mooshroom: { hp: 10, half: 0.45, tall: 1.4, pace: 1.5, food: ['wheat'], sound: 'cow', xp: 2, tame: true, loot: () => [['beef', some(1, 3)], ['leather', some(0, 2)], ['redmushroom', some(0, 2)]] },
   // of the sea. walks: on land it goes on its feet, deep: it goes up and down after us, calm: it leaves us alone until we strike it
-  drowned: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.4, sees: 20, hit: 4, xp: 6, sound: 'zombie', burns: true, swims: true, walks: true, called: 'a drowned', loot: () => [['rottenflesh', some(0, 2)], ['copper', +(Math.random() < 0.2)], ['goldnugget', some(0, 2)]] },
+  drowned: { grabs: true, hp: 20, half: 0.3, tall: 1.9, pace: 2.4, sees: 20, hit: 3, xp: 6, sound: 'zombie', burns: true, swims: true, walks: true, called: 'a drowned', loot: () => [['rottenflesh', some(0, 2)], ['copper', +(Math.random() < 0.2)], ['goldnugget', some(0, 2)]] },
   guardian: { hp: 30, half: 0.45, tall: 0.9, pace: 3.2, sees: 16, hit: 6, xp: 10, swims: true, loot: () => [['prismarine', some(0, 3)], ['cod', some(0, 1)], ['sealantern', +(Math.random() < 0.3)]] },
   tropicalfish: { hp: 3, half: 0.2, tall: 0.35, pace: 1.7, swims: true, xp: 1, loot: () => [['cod', 1]] },
   squid: { hp: 10, half: 0.4, tall: 0.9, pace: 1.1, swims: true, xp: 2, loot: () => [['inksac', some(1, 3)]] },
@@ -106,7 +108,8 @@ export function createMobs(game) {
     if (m.kind.lord) game.players.forEach(p => p.tell('line', `The Ember Lord has fallen${by ? `. ${by.name} struck the last blow` : ''}`, 1))
     if (m.kind.sound) game.sfx(m.kind.sound, 1, m.pos, game.eye)
     if (m.baby > 0) return
-    for (const [id, n] of m.kind.loot(m)) if (n) game.drops.item({ id: m.fire > 0 && COOKED[id] || id, n }, a.copy(m.pos).setY(m.pos.y + 0.4))
+    const more = m.kind.lord ? 0 : levelOf(by?.hand(), 'looting')
+    for (const [id, n] of m.kind.loot(m)) if (n) game.drops.item({ id: m.fire > 0 && COOKED[id] || id, n: n + some(0, more) }, a.copy(m.pos).setY(m.pos.y + 0.4))
     if (by) game.drops.xp(m.kind.xp, a)
   }
   const COOKED = { beef: 'steak', porkchop: 'cookedporkchop', mutton: 'cookedmutton', chicken: 'cookedchicken' }
@@ -133,30 +136,37 @@ export function createMobs(game) {
   let clock = 0
   function appear() {
     const { road, pad } = island()   // only who runs the world needs it: working it out takes a while
-    const p = game.players[some(0, game.players.length - 1)], me = p.me.pos, count = f => list.reduce((n, m) => n + (f(m) && m.pos.distanceTo(me) < GONE), 0), turn = rnd(0, 6.283), far = rnd(NEAR, FAR), x = Math.floor(me.x + Math.cos(turn) * far), z = Math.floor(me.z + Math.sin(turn) * far)
+    const p = game.players[some(0, game.players.length - 1)], me = p.me.pos, count = f => list.reduce((n, m) => n + (f(m) && m.pos.distanceTo(me) < GONE ? 1 : 0), 0), turn = rnd(0, 6.283), far = rnd(NEAR, FAR), x = Math.floor(me.x + Math.cos(turn) * far), z = Math.floor(me.z + Math.sin(turn) * far)
     if (x < 2 || z < 2 || x > W - 3 || z > W - 3) return
     const ys = []
     for (let y = 2; y < H - 2; y++) if (stands(x, y, z)) ys.push(y)
     if (game.players.some(o => o.me.pos.distanceTo(b.set(x, me.y, z)) < NEAR - 1)) return
-    const isle = isleOf(x, z)
-    if (game.hard() && ys.length && p.awake && isle !== 'shroom' && count(m => !tame(m)) < HUNTERS) {
-      const y = ys[some(0, ys.length - 1)]
+    const isle = isleOf(x, z), { crowd } = game.rules, night = game.sky.day < 0.4 && Math.random() < 0.7, y = night ? ys.at(-1) : ys[some(0, ys.length - 1)], cave = roofed(x, y, z)   // who lurks in the caves is counted apart: else those nobody sees would leave the land above empty
+    if (game.hard() && ys.length && p.awake && isle !== 'shroom' && count(m => !tame(m) && roofed(m.pos.x, m.pos.y, m.pos.z) === cave) < (cave ? crowd / 2 : crowd)) {
       if (dark(x, y, z) <= (isle === 'ember' ? 11 : 6) && !(isle === 'main' && y > SEA && Math.min(road[x + z * W], pad[x + z * W] + 6) < 14)) {   // the road and what stands by it are safe
         const r = Math.random(), usual = r < 0.34 ? 'zombie' : r < 0.55 ? 'skeleton' : r < 0.7 ? 'creeper' : r < 0.83 ? 'spider' : r < 0.94 ? 'enderman' : 'slime', wild = isle === 'ember' ? ['magmacube', 'blaze', 'witherskeleton', 'magmacube'][some(0, 3)] : { dunes: { zombie: 'husk', slime: 'husk' }, frost: { skeleton: 'stray', spider: 'stray' } }[isle]?.[usual], name = wild || usual; if (!blocked(world, { x: x + 0.5, y, z: z + 0.5 }, KINDS[name].half, KINDS[name].tall)) add(name, x + 0.5, y, z + 0.5) }
     }
-    const top = ys.at(-1)
-    if (top && Math.random() < 0.05 && GRAZE[world.get(x, top - 1, z)] && dark(x, top, z) > 8 && count(m => m.kind.tame) < HERD) herd(x, top, z, GRAZE[world.get(x, top - 1, z)][some(0, 3)])
+    const top = ys.findLast(y => GRAZE[world.get(x, y - 1, z)] && dark(x, y, z) > 8), grazing = top ? count(m => m.kind.tame) : HERD   // also under trees
+    if (grazing < HERD && Math.random() < (grazing < 6 ? 0.4 : 0.05)) herd(x, top, z, GRAZE[world.get(x, top - 1, z)][some(0, 3)])
     const wet = y => LEVEL[world.get(x, y, z)] >= 0
     if (!ys.includes(24) && wet(22) && wet(21)) {
       let bed = 21; while (bed > 1 && wet(bed - 1)) bed--
       const r = Math.random(), y = some(bed, 21), deep = bed < 17
-      if (game.hard() && p.awake && isle !== 'main' && deep && r < 0.12) { if (count(m => !tame(m)) < HUNTERS) add('drowned', x + 0.5, bed, z + 0.5) }
+      if (game.hard() && p.awake && isle !== 'main' && deep && r < 0.12) { if (count(m => m.name === 'drowned') < crowd / 2) add('drowned', x + 0.5, bed, z + 0.5) }
       else if (count(m => m.kind.swims && !m.kind.sees) < FISH) add(deep && r < 0.25 ? 'squid' : deep && r < 0.32 ? 'dolphin' : isle !== 'frost' && isle !== 'ember' && r < 0.62 ? 'tropicalfish' : r < 0.85 ? 'cod' : 'salmon', x + 0.5, y + 0.3, z + 0.5)
     }
   }
   const GRAZE = { [ID.grass]: ['cow', 'sheep', 'pig', 'chicken'], [ID.mycelium]: Array(4).fill('mooshroom'), [ID.snow]: ['sheep', 'polarbear', 'cow', 'polarbear'] }
   /** The rooms under the ground and the cages of fire: whoever comes near is not alone for long. And the lord of the fortress, who is back some time after he fell. */
-  let lordAt = 0
+  let lordAt = 0, townAt = 0
+  const TOWN = ['farmer', 'smith', 'mason', 'fletcher', 'butcher', 'librarian', 'cleric']
+  /** Somebody for the village on the first island. */
+  function settler(job, i = 0) {
+    for (let tries = 0; tries < 40; tries++) {
+      const x = VILLAGE.x + some(-9, 9), z = VILLAGE.z + some(-6, 8), y = [...Array(16).keys()].map(n => VILLAGE_LOW + n).find(y => stands(x, y, z) && world.land.sky[at(x, y, z)] === 15)
+      if (y) { add('villager', x + 0.5, y, z + 0.5, { job, gap: 3 + i * 4 }); return }
+    }
+  }
   function nests() {
     const by = (x, y, z, far) => game.players.some(p => p.awake && !p.life.dead && !p.life.god && Math.hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
     if (game.hard()) for (const n of NESTS) {
@@ -166,6 +176,7 @@ export function createMobs(game) {
       if (list.reduce((k, m) => k + (m.name === name && m.pos.distanceTo(a.set(x, y, z)) < 12), 0) > 3) continue
       for (let k = 0, put = 0; k < 14 && put < 2; k++) { const i = x + some(-3, 3), j = y + some(-1, 1), l = z + some(-3, 3); if ((KINDS[name].swims ? LEVEL[world.get(i, j, l)] >= 0 : stands(i, j, l)) && !blocked(world, { x: i + 0.5, y: j, z: l + 0.5 }, KINDS[name].half, KINDS[name].tall)) { add(name, i + 0.5, j, l + 0.5); put++; world.burst(i, j + 0.5, l, 0, 10, () => [1, 0.5, 0.2]) } }
     }
+    if (now >= townAt) { townAt = now + 240; const job = now > 1 && TOWN.find(job => !list.some(m => m.job === job && !m.by)); if (job) settler(job) }   // who was killed is followed by somebody else
     for (const h of HAMLETS) {   // people of the hamlets: who is missing comes back while somebody is there
       if (now < (h.next || 0) || !game.players.some(p => Math.hypot(p.me.pos.x - h.x, p.me.pos.z - h.z) < 60)) continue
       h.next = now + 4
@@ -223,6 +234,21 @@ export function createMobs(game) {
     aim.y += 7 * t * t
     game.drops.arrow(from, aim.normalize().multiplyScalar(15).applyAxisAngle(UP, aside), 5, m, false, true); game.sfx('flint', 1, m.pos, game.eye)
   }
+  /** What a villager does besides walking about: runs from monsters, greets who comes by, gets well again, fetches more to sell. */
+  function live2(m, dt, p, far) {
+    m.hp = Math.min(m.kind.hp, m.hp + dt / 4)
+    if (m.sold && (m.fetch = (m.fetch ?? RESTOCK) - dt) < 0) { m.fetch = RESTOCK; m.sold = {} }
+    const say = text => { m.says = text; m.speech = 4 }
+    if (m.says && (m.speech -= dt) < 0) m.says = ''
+    m.quiet = (m.quiet || 0) - dt; m.fear = (m.fear || 0) - dt
+    if (m.fear < 0) {
+      m.fear = 0.4
+      let foe = null, near = 9
+      for (const o of list) if (o.kind.sees && !o.kind.calm && !o.dying) { const d = o.pos.distanceTo(m.pos); if (d < near) { near = d; foe = o } }
+      if (foe && sees(world, a.copy(m.pos).setY(m.pos.y + 1.6), b.copy(foe.pos).setY(foe.pos.y + 1))) { m.scared = 1.5; m.think = 0.6; m.going = Math.atan2(foe.pos.x - m.pos.x, foe.pos.z - m.pos.z) + rnd(-0.4, 0.4); if (!m.says) say(cry()) }
+    }
+    if (m.quiet < 0 && !m.says && far < 5 && p.awake && !p.life.dead && m.scared < 0) { m.quiet = rnd(25, 50); say(hello(m.job, p.name, game.sky.day < 0.3)); game.sfx('villager', 0.6, m.pos, game.eye) }
+  }
   // ---- what one does
   function live(m, dt, near) {
     if (m.kind.boat) return drift(m, dt)
@@ -237,8 +263,10 @@ export function createMobs(game) {
     const lava = HEAT[cell] >= 0
     if (kind.fireproof) m.fire = 0; else if (lava) m.fire = 5; else if (cell === ID.campfire || cell === ID.fire) m.fire = Math.max(m.fire, 2); else if (water || game.sky.rain > 0.5) m.fire = 0
     if (kind.burns && game.sky.day > 0.75 && !water && !game.sky.raining && world.land.sky[at(Math.floor(pos.x), Math.floor(pos.y + 1), Math.floor(pos.z))] === 15) m.fire = Math.max(m.fire, 1.5)
-    if (m.fire > 0) { m.fire -= dt; if ((m.hot -= dt) < 0) { m.hot = 1; game.sfx('burn', 0.6, pos, game.eye); mobs.hurt(m, lava ? 4 : 2) } }
+    if (m.fire > 0) { m.fire -= dt; if ((m.hot -= dt) < 0) { m.hot = 1; game.sfx('burn', 0.6, pos, game.eye); mobs.hurt(m, lava ? 4 : 2, null, 0, lava ? null : m.lit) } } else m.lit = null
     if (m.dying) return
+
+    if (m.job) live2(m, dt, p, far)
 
     // whom does it mind?
     let pace = 0, goal = null
@@ -364,6 +392,8 @@ export function createMobs(game) {
       if (m.hp <= 0) die(m, by); else if (m.kind.stares && Math.random() < 0.4) blink(m)
       return true
     },
+    /** Sets it on fire. by: whose work it is if it burns to death. */
+    ignite(m, seconds, by) { if (m.kind.fireproof || m.kind.safe || m.kind.boat) return; m.fire = Math.max(m.fire, seconds); m.lit = by },
     /** Gives it food. Returns whether it took it. */
     feed(m, id) {
       if (m.kind.guards && id === 'iron' && m.hp < 100 && !m.dying) { m.hp = Math.min(100, m.hp + 25); game.sfx.block(ID.ironblock, 0.8, 'break', m.pos); return true }   // an ingot mends it
@@ -394,12 +424,7 @@ export function createMobs(game) {
         const x = VILLAGE.x + some(-9, 9), z = VILLAGE.z + some(-6, 8), y = [...Array(16).keys()].map(n => VILLAGE_LOW + n).find(y => stands(x, y, z) && world.land.sky[at(x, y, z)] === 15), p = { x: x + 0.5, y, z: z + 0.5 }
         if (y && !blocked(world, p, KINDS.golem.half, KINDS.golem.tall)) { add('golem', p.x, y, p.z); break }
       }
-      ['farmer', 'smith', 'mason', 'fletcher', 'butcher'].forEach((job, i) => {
-        for (let tries = 0; tries < 40; tries++) {
-          const x = VILLAGE.x + some(-9, 9), z = VILLAGE.z + some(-6, 8), y = [...Array(16).keys()].map(n => VILLAGE_LOW + n).find(y => stands(x, y, z) && world.land.sky[at(x, y, z)] === 15)
-          if (y) { add('villager', x + 0.5, y, z + 0.5, { job, gap: 3 + i * 4 }); break }
-        }
-      })
+      TOWN.forEach(settler)
     },
     update(dt) {
       now += dt

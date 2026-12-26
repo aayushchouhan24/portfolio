@@ -13,7 +13,7 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
     return {
       here: r.players.map(p => ({ key: own(p), name: p.name, account: !!present.get(own(p))?.account, op: p.op, owner: !!present.get(own(p))?.owner, creative: p.life.god, hp: p.life.dead ? 0 : p.life.hp, level: p.life.level, at: p.gone ? null : p.me.pos.toArray().map(Math.round), trip: p.gone && p.trip ? [p.trip[0], p.trip[1][0], p.trip[1][2]] : null, minutes: Math.round((Date.now() - present.get(own(p))?.came) / 60e3) })),
       roles: marked.map(d => ({ key: d._id, name: d.name, op: !!d.op, banned: !!d.banned, admin: d.role === 'admin' })),
-      world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, golem: r.repair.next, working: !!r.repair.golem }, rules: r.rules, wiki: await store().wiki(),
+      world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, wild: r.repair.wild.size, golem: r.repair.next, working: !!r.repair.golem }, rules: r.rules, wiki: await store().wiki(),
     }
   }
   const nonces = new Map()   // each is good for one login with Google: until when
@@ -48,6 +48,7 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
     async renew() { realm().renew(); return look() },
     async tune({ rules }) { if (!rules || typeof rules !== 'object' || !realm().tune(rules)) throw new Error('odd'); await store().setRules({ ...realm().rules }); return look() },
     async mend() { realm().repair.hurry(); return look() },
+    async rebuild() { realm().repair.rebuild(); return look() },
     async ore() { realm().grow(); return look() },
     async sounds({ wiki }) { if (typeof wiki !== 'boolean') throw new Error('odd'); await store().setWiki(wiki); return look() },
   }

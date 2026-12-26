@@ -5,6 +5,7 @@ import { ITEMS, RULES, loot, newFurnace, smelt } from './items.js'
 import { SIGN } from './spot.js'
 import { VILLAGE } from './places.js'
 import { isleOf } from './island.js'
+import { charmsOf } from './charms.js'
 import { HAMLETS, MONUMENTS, TREASURES } from './isles.js'
 import { createLava, createWater } from './water.js'
 
@@ -104,19 +105,15 @@ export function createGround(game) {
     washed(x, y, z, id, lava) { if (!lava) for (const s of loot(id, null)) game.drops.item(s, mid(x, y, z)) },
     hiss: (x, y, z) => game.sfx('fizz', 0.7, mid(x, y, z), game.eye),
   }, runs = [createWater(io), createLava(io)]
-  /** The slots of a chest or furnace. Those that stood here before us are filled when somebody first looks in. */
-  const DAY = 864e5, later = () => game.clock() + (3 + Math.random()) * DAY
-  const stock = (slots, x, y, z) => { for (const [id, least, most, often, up] of LOOT[lootAt(x, y, z)]) { const i = floor(Math.random() * 27); if (Math.random() < often && !slots[i]) slots[i] = { id, n: least + floor(Math.random() * (most - least + 1)), ...(up ? { up } : {}) } } }   // up: enchanted
-  /** Three to four days after somebody opened one of the chests that were always here, there is something in it again. What people keep in it stays, and one that is a good part full gets nothing. */
-  function refill() { for (const [k, when] of due) if (game.clock() >= when) { const slots = chests.get(k); if (!slots) { due.delete(k); continue } if (slots.filter(Boolean).length < 7) stock(slots, k % W, floor(k / W / W), floor(k / W) % W); due.set(k, later()) } }
-  function chestAt(x, y, z) {
+  const DAY = 864e5, later = () => game.clock() + (game.rules.loot + Math.random()) * DAY
+  const stock = (slots, x, y, z) => { for (const [id, least, most, often, up] of LOOT[lootAt(x, y, z)]) { const i = floor(Math.random() * 27); if (Math.random() < often && !slots[i]) slots[i] = { id, n: least + floor(Math.random() * (most - least + 1)), ...(up ? { up: charmsOf(id, up) } : {}) } } }   // up: enchanted
+  /** The slots of a chest. In one that was always here somebody finds something, once: whoever comes again finds what others left. Three to four days after that there is something for the next one who was never there. What people keep in it stays, and one that is a good part full gets nothing. */
+  function chestAt(x, y, z, p) {
     const k = key(x, y, z)
-    if (!chests.has(k)) {
-      const slots = Array(27).fill(null)
-      stock(slots, x, y, z)
-      chests.set(k, slots); due.set(k, later())
-    }
-    return chests.get(k)
+    if (!chests.has(k)) { chests.set(k, Array(27).fill(null)); due.set(k, 0) }
+    const slots = chests.get(k)
+    if (p && game.clock() >= due.get(k) && !p.looted.has(k) && slots.filter(Boolean).length < 7) { stock(slots, x, y, z); due.set(k, later()); p.looted.add(k) }
+    return slots
   }
   function ovenAt(x, y, z) { const k = key(x, y, z); if (!ovens.has(k)) ovens.set(k, { ...newFurnace(), c: [x, y, z] }); return ovens.get(k) }
   const around = (x, y, z) => SIDES.map(({ n }) => [x + n[0], y + n[1], z + n[2]])
@@ -150,7 +147,7 @@ export function createGround(game) {
       if (!free && (!blast || Math.random() < 0.35)) for (const s of loot(id, blast ? { id: 'iron_pickaxe', n: 1 } : stack)) game.drops.item(s, mid(x, y, z))
       const xp = RULES[id].xp
       if (xp && !blast && !free && loot(id, stack).length) game.drops.xp(xp[0] + floor(Math.random() * (xp[1] - xp[0] + 1)), mid(x, y, z))
-      for (const store of [kindOf(id) === 'chest' && chestAt(x, y, z), ovens.get(k)?.slots]) for (const s of store || []) if (s) game.drops.item(s, mid(x, y, z))
+      for (const store of [kindOf(id) === 'chest' && chestAt(x, y, z, by), ovens.get(k)?.slots]) for (const s of store || []) if (s) game.drops.item(s, mid(x, y, z))
       if (kindOf(id) === 'chest' && world.built(x, y, z)) chests.set(k, Array(27).fill(null)); else chests.delete(k)   // the golem brings the chest back, not what was in it
       ovens.delete(k); crops.delete(k); fires.delete(k); fuses.delete(k); signs.delete(k)
     }
@@ -186,7 +183,7 @@ export function createGround(game) {
   }
 
   return {
-    dig, signs, key, chests, ovens, crops, due, refill,
+    dig, signs, key, chests, ovens, crops, due,
     /** Bone meal on what we look at: crops and saplings grow, grass brings flowers. */
     nourish({ x, y, z, id }) {
       const kind = nameOf(id), k = key(x, y, z)
@@ -205,7 +202,7 @@ export function createGround(game) {
     /** Something burst. Stone holds a little better. */
     blast(cells, who) {
       for (const c of cells) if (world.get(...c) === ID.tnt) light(c, 0.4 + Math.random() * 0.5, who)
-      dig(cells.filter(([x, y, z]) => RULES[world.get(x, y, z)] && world.get(x, y, z) !== ID.tnt && Math.random() > RULES[world.get(x, y, z)].hard / 14), null, true, null, who)
+      if (game.rules.blasts) dig(cells.filter(([x, y, z]) => RULES[world.get(x, y, z)] && world.get(x, y, z) !== ID.tnt && Math.random() > RULES[world.get(x, y, z)].hard / 14), null, true, null, who)
     },
     /** Puts a block down, see plan. Returns whether it did. */
     build(item, target, aim, free, by) {
@@ -230,9 +227,9 @@ export function createGround(game) {
       return true
     },
     /** What opens at a block: ['chest', slots], or null. */
-    opens({ x, y, z, id }) {
+    opens({ x, y, z, id }, p) {
       const kind = kindOf(id)
-      return kind === 'table' ? ['table'] : kind === 'chest' ? ['chest', chestAt(x, y, z)] : kind === 'furnace' || kind === 'lit' ? ['furnace', ovenAt(x, y, z)] : null
+      return kind === 'table' ? ['table'] : kind === 'chest' ? ['chest', chestAt(x, y, z, p)] : kind === 'furnace' || kind === 'lit' ? ['furnace', ovenAt(x, y, z)] : null
     },
     /** Opens or shuts a door. Returns whether it was one. */
     swing({ x, y, z, id }) {
@@ -283,7 +280,7 @@ export function createGround(game) {
         const eats = around(x, y, z).filter(fuel), c = eats[floor(Math.random() * eats.length)]
         if (c && Math.random() < 0.6) {
           if (world.get(...c) === ID.tnt) light(c, 4, f.who); else dig([c], null, true, null, f.who || 'a fire')
-          if (fires.size < FIRES && f.age < 9) for (const n of around(...c)) if (Math.random() < 0.3) kindle(...n, f.who, f.age + 1)   // it goes nine steps far, or the woods would burn for ever
+          if (game.rules.fire && fires.size < FIRES && f.age < 9) for (const n of around(...c)) if (Math.random() < 0.3) kindle(...n, f.who, f.age + 1)   // it goes nine steps far, or the woods would burn for ever
         }
         if (c && Math.random() < 0.5) f.left = 2 + Math.random() * 3; else { fires.delete(k); set([[x, y, z, ID.air]]) }
       }

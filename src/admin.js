@@ -122,6 +122,7 @@ function show(d) {
   }
   const { broken, golem, working } = d.world, wait = Math.ceil(golem / 1000)
   $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
+  $('wild').textContent = d.world.wild ? `${d.world.wild} blocks missing there. They come back where no player is near and nobody has built.` : 'Nothing is broken on the other islands.'
   place(d.here)
 }
 // ---- who came. Names and devices come from strangers: only ever as text
@@ -155,6 +156,8 @@ function letters({ letters: all }) {
 }
 for (const s of document.querySelectorAll('select')) s.onchange = async () => { const v = +s.value; s.disabled = true; await act('tune', { rules: { [s.name]: v } }); s.disabled = false; s.value = state.rules[s.name] }
 $('mend').onclick = () => act('mend')
+$('rebuild').onclick = async () => { if (await act('rebuild')) note('They are being rebuilt.', false) }
+$('tell').onsubmit = e => { e.preventDefault(); const t = e.target.text; run(`/say ${t.value.trim()}`); t.value = '' }
 $('ore').onclick = async () => { if (await act('ore')) note('New ore has grown.', false) }
 for (const [row, ...all] of [['time', ['Day', '/time set day'], ['Noon', '/time set noon'], ['Night', '/time set night']], ['sky', ['Rain', '/weather rain'], ['Clear', '/weather clear']]]) $(row).append(...all.map(([text, command]) => button(text, () => run(command))))
 $('renew').onclick = async () => { if (confirm('Make the first island new? Everything people built or put into chests on it is gone. The other islands and what they carry stay.') && await act('renew')) { note('The first island is new.', false); chart().catch(() => {}) } }

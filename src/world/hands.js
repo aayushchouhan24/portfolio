@@ -2,8 +2,9 @@
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, walk } from './land.js'
 import { TREASURES } from './isles.js'
-import { ITEMS, ROMAN, breakTime, charms, price, wear } from './items.js'
-import { blocked, rayBox, sees, wet } from './body.js'
+import { ITEMS, breakTime, wear } from './items.js'
+import { SHELVES, charms, charmsOf, levelOf, offers } from './charms.js'
+import { blocked, cellOf, rayBox, sees, wet } from './body.js'
 
 const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
 const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), whole = Number.isInteger
@@ -39,13 +40,13 @@ export function createHands(game) {
     return is
   }
   /** Seconds a block takes them, as they stand now. */
-  const needs = (p, id) => { const t = breakTime(id, p.slots[p.slot]); return p.life.god && t < Infinity ? 0 : t * (wet(world, p.head) ? 5 : 1) * (p.firm || wet(world, p.me.pos, 0.4) ? 1 : 5) }
+  const needs = (p, id) => { const t = breakTime(id, p.slots[p.slot]); return p.life.god && t < Infinity ? 0 : t * (wet(world, p.head) ? 5 : 1) * (p.firm || wet(world, p.me.pos, 0.4) || BLOCKS[cellOf(world, p.me.pos, 0.2)].climb ? 1 : 5) }
   const nobody = p => (x, y, z) => !game.players.some(({ me: { pos, half, tall } }) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall) && !mobs.list.some(m => x + 1 > m.pos.x - m.half && x < m.pos.x + m.half && z + 1 > m.pos.z - m.half && z < m.pos.z + m.half && y + 1 > m.pos.y && y < m.pos.y + m.tall)
 
   /** Throws the line out, or pulls it in with whatever is on it. */
   function fish(p, i) {
     if (p.line && mobs.list.includes(p.line)) {
-      const { line } = p, r = Math.random()
+      const { line } = p, r = Math.random() ** (1 / (1 + 0.5 * levelOf(p.slots[i], 'luckofthesea')))
       p.line = null; line.pos.y = -9; game.sfx('swing', 1, p.head)
       if (line.bite > 0) {
         const id = r < 0.5 ? 'cod' : r < 0.78 ? 'salmon' : r < 0.9 ? ['leather', 'bone', 'string', 'bowl', 'rottenflesh', 'waterbottle'][Math.floor(Math.random() * 6)] : ['emerald', 'lapis', 'goldnugget', 'enderpearl', 'bow', 'book'][Math.floor(Math.random() * 6)], n = p.take({ id, n: 1 })
@@ -58,20 +59,8 @@ export function createHands(game) {
     let on = null
     walk(p.head.toArray(), p.aim.toArray(), 16, (x, y, z) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.8, z + 0.5]; return true } return !!id && !BLOCKS[id].soft })
     if (!on) { p.tell('say', 'Look at the water to fish'); return false }
-    p.line = mobs.add('bobber', ...on, { by: p, wait: 4 + Math.random() * 12, bite: 0 }); game.sfx('splash', 0.4, at(...on)); return true
+    p.line = mobs.add('bobber', ...on, { by: p, wait: (4 + Math.random() * 12) / (1 + levelOf(p.slots[i], 'lure')), bite: 0 }); game.sfx('splash', 0.4, at(...on)); return true
   }
-  /** The enchanting table: levels and lapis for what they hold. */
-  function enchant(p) {
-    const s = p.slots[p.slot], cost = price(s, p.slots)
-    if (!charms(s)) return p.tell('say', 'Hold a tool, a weapon or armour, then use the table')
-    if (!cost) return p.tell('say', 'It cannot get any better')
-    const { up, levels, lapis, have } = cost
-    if (!p.life.god && (p.life.level < levels || have < lapis)) return p.tell('say', `Level${ROMAN[up]} costs ${levels} levels and ${lapis} lapis lazuli`)
-    if (!p.life.god) { p.life.level -= levels; for (let i = 0, owed = lapis; i < 36 && owed; i++) if (p.slots[i]?.id === 'lapis') { const k = Math.min(owed, p.slots[i].n); owed -= k; if (!(p.slots[i].n -= k)) p.slots[i] = null } }
-    p.slots[p.slot] = { ...s, up }; p.stats.charmed++; p.sfx('level'); world.burst(p.head.x - 0.5, p.head.y - 0.6, p.head.z - 0.5, 0, 24, () => [0.7, 0.4, 1], 1.2)
-    p.tell('say', `${ITEMS[s.id].name}${ROMAN[up]}`)
-  }
-
   function item(p, i, first, target) {
     const { id } = p.slots[i], it = ITEMS[id]
     if (it.tool?.kind === 'hoe' && target && ground.till(target)) { worn(p, i, 1); return true }
@@ -103,7 +92,27 @@ export function createHands(game) {
     return built
   }
 
+  /** Bookshelves around a table, two steps away and with nothing in between. */
+  function shelves([x, y, z]) {
+    let n = 0
+    for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) if (Math.max(Math.abs(i), Math.abs(k)) === 2) for (const j of [0, 1]) if (world.get(x + i, y + j, z + k) === ID.bookshelf && BLOCKS[world.get(x + Math.trunc(i / 2), y + j, z + Math.trunc(k / 2))].soft) n++
+    return Math.min(SHELVES, n)
+  }
+  /** What the table in front of somebody offers for what lies on it. */
+  const table = p => { const n = shelves(p.box.where); return { shelves: n, offers: offers(p.bag.box.slots[0], n, p.seed) } }
+
   return {
+    table,
+    /** Takes one of the three offers. */
+    charm(p, i) {
+      if (p.bag.kind !== 'enchant' || !p.box) return false
+      const { slots } = p.bag.box, offer = table(p).offers[i], lapis = p.slots.slice(0, 36).reduce((n, s) => n + (s?.id === 'lapis' ? s.n : 0), 0)
+      if (!offer || !p.life.god && (p.life.level < offer.asks || lapis < offer.pays)) return false
+      if (!p.life.god) { p.life.level -= offer.pays; for (let i = 0, owed = offer.pays; i < 36 && owed; i++) if (p.slots[i]?.id === 'lapis') { const k = Math.min(owed, p.slots[i].n); owed -= k; if (!(p.slots[i].n -= k)) p.slots[i] = null } }
+      slots[0] = { ...slots[0], up: charmsOf(slots[0].id, { ...slots[0].up, ...offer.gives }) }
+      p.seed = Math.floor(Math.random() * 2 ** 31); p.stats.charmed++; p.sfx('level'); world.burst(p.head.x - 0.5, p.head.y - 0.6, p.head.z - 0.5, 0, 24, () => [0.7, 0.4, 1], 1.2)
+      return true
+    },
     /** The first blow on a block: from now on time counts. */
     begin(p, t) { const to = target(p, [...t, 0]) || target(p, [...t, 2]) || target(p, [...t, 4]); p.mine = to && { x: to.x, y: to.y, z: to.z, slot: p.slot, at: game.time, needs: needs(p, to.id) } },
     /** They say it is broken. */
@@ -130,12 +139,15 @@ export function createHands(game) {
       const o = who && game.players.find(o => o.id === id && o !== p && !o.gone && !o.life.dead), m = who ? o && { pos: o.me.pos, half: o.me.half, tall: o.me.tall } : mobAt(p, id), tool = ITEMS[p.slots[p.slot]?.id]?.tool, since = game.time - p.struckAt
       if (!m || since < 0.1 || p.life.dead) return false
       if (rayBox(p.head, t1.set(m.pos.x, Math.max(m.pos.y, Math.min(p.head.y, m.pos.y + m.tall)), m.pos.z).sub(p.head).normalize(), m.pos, m.half, m.tall) > ARM + LATE || !sees(world, p.head, t2.set(m.pos.x, m.pos.y + m.tall * 0.7, m.pos.z))) return false
+      if (o ? o.life.numb : m.sore > 0) return false   // it cannot be hurt yet: that costs no swing, or who strikes fast would never strike hard
       p.struckAt = game.time
-      const f = Math.min(1, since * (tool?.pace || 4)), crit = !p.firm && p.falling && f > 0.9 && !p.run
-      const hit = Math.max(0, (1 + (tool?.hit || 0) + (tool && p.slots[p.slot].up || 0)) * (0.2 + 0.8 * f * f) * (crit ? 1.5 : 1) + 3 * p.life.has('strength') - 4 * p.life.has('weakness'))
+      const held = p.slots[p.slot], sharp = levelOf(held, 'sharpness'), back = levelOf(held, 'knockback'), burn = levelOf(held, 'fireaspect') * 4, f = Math.min(1, since * (tool?.pace || 4)), crit = !p.firm && p.falling && f > 0.9 && !p.run
+      const hit = Math.max(0, (tool?.hit || 1) + 3 * p.life.has('strength') - 4 * p.life.has('weakness')) * (0.2 + 0.8 * f * f) * (crit ? 1.5 : 1) + (sharp && (sharp + 1) / 2 * f)
       if (o) p.safe = 0   // who strikes is no longer spared
       if (o && (o.menu === 2 || game.time < o.safe || o.life.god)) { if (p.once('spared', 2)) p.tell('say', o.life.god ? `${o.name} is in creative mode, nothing hurts them` : `${o.name} has just arrived. Wait a few seconds`); return false }
-      if (o ? !o.struck(hit, p.name, p.me.pos, p.run && f > 0.9 ? 1.5 : 1, null, p) : !mobs.hurt(m, hit, t1.set(p.aim.x, 0, p.aim.z).normalize().clone(), p.run && f > 0.9 ? 0.85 : 0.4, p)) return false
+      if (m.kind && burn) mobs.ignite(m, burn, p)
+      if (o ? !o.struck(hit, p.name, p.me.pos, back || p.run && f > 0.9 ? 1.5 : 1, null, p) : !mobs.hurt(m, hit, t1.set(p.aim.x, 0, p.aim.z).normalize().clone(), (p.run && f > 0.9 ? 0.85 : 0.4) + 0.4 * back, p)) return false
+      if (o && burn) o.life.fire = Math.max(o.life.fire, burn)
       if (crit) { game.sfx('crit', 1, m.pos); world.burst(m.pos.x - 0.5, m.pos.y + m.tall * 0.6, m.pos.z - 0.5, 0, 9, () => [1, 0.95, 0.6]) }
       p.life.tired += 0.1
       if (tool) worn(p, p.slot, tool.kind === 'sword' ? 1 : 2)
@@ -159,11 +171,15 @@ export function createHands(game) {
       const to = t && target(p, t)
       if (t && !to) return false
       if (first && to && !sneak) {
-        const { x, y, z, id } = to, name = BLOCKS[id].name, what = /^Ender/.test(name) ? ['ender', p.ender] : ground.opens(to)
+        const { x, y, z, id } = to, name = BLOCKS[id].name, what = /^Ender/.test(name) ? ['ender', p.ender] : ground.opens(to, p)
         if (ground.swing(to)) return true
         if (/^Bed/.test(name)) { p.rest(to); return true }
         if (/^Sign/.test(name)) { p.tell('write', ground.key(x, y, z), ground.signs.get(ground.key(x, y, z)) || ''); p.signs = ground.key(x, y, z); return true }
-        if (name === 'Enchanter') { enchant(p); return true }
+        if (name === 'Enchanter') {
+          p.open('enchant', { slots: [null] }, [x, y, z])
+          if (charms(p.slots[p.slot])) { p.bag.box.slots[0] = p.slots[p.slot]; p.slots[p.slot] = null }   // what they hold lies on it already
+          return true
+        }
         if (name === 'Memory') { p.remember(x, y, z); return true }
         if (what?.[0] === 'chest' && TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) p.stats.treasure++
         if (what) { if (what[0] !== 'table') game.sfx(what[0] === 'furnace' ? 'click' : 'chest', 1, at(x, y, z)); p.open(what[0], what[1], [x, y, z]); return true }
@@ -190,9 +206,10 @@ export function createHands(game) {
       if (b.kind !== 'bow' || long < 0.15) return false
       const n = [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
       if (n === undefined && !p.life.god) return false
-      const f = Math.min(1, long), k = (f * f + 2 * f) / 3
-      drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round((2 + 7 * k) * (1 + 0.25 * (now.up || 0)))), p)
-      if (n !== undefined) spend(p, n)
+      const f = Math.min(1, long), k = (f * f + 2 * f) / 3, power = levelOf(now, 'power'), endless = !!levelOf(now, 'infinity')
+      const a = drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round((2 + 7 * k) * (power ? 1.25 + 0.25 * power : 1))), p)
+      Object.assign(a, { flame: !!levelOf(now, 'flame'), punch: levelOf(now, 'punch'), free: endless })
+      if (n !== undefined && !endless) spend(p, n)
       game.sfx('bow', 1, p.head); worn(p, b.i, 1)
       return true
     },

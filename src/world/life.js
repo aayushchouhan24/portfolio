@@ -1,5 +1,6 @@
 // Being alive: hearts, hunger, air, fire, effects, experience. No picture in here.
 import { ITEMS, WORN, levelCost, wear } from './items.js'
+import { levelOf } from './charms.js'
 import { SPARE } from './knock.js'
 
 export const EFFECTS = { speed: 'Speed', slowness: 'Slowness', strength: 'Strength', weakness: 'Weakness', regeneration: 'Regeneration', poison: 'Poison', fireresistance: 'Fire resistance', waterbreathing: 'Water breathing', jumpboost: 'Jump boost', slowfalling: 'Slow falling', resistance: 'Resistance' }
@@ -24,21 +25,30 @@ export function createLife(slots, on) {
     /** Hurts us, unless we were hurt just now. from: where it came from, for the push. Returns whether it did. */
     hurt(amount, cause, from) {
       if (life.dead || safe > 0 || amount <= 0 || life.god && cause !== 'fell out of the world') return false
-      if (life.has('fireresistance') && /burned|lava|fire/.test(cause)) return false
+      const hot = /^(was )?burned|^swam in lava|^stood in the fire/.test(cause)
+      if (life.has('fireresistance') && hot) return false
+      // as in Minecraft: armour first, which gives way to hard blows unless it is tough, then what is enchanted. Not rounded: small blows would all cost the same, whatever one wears
       if (!BARE.has(cause)) {
-        amount *= 1 - Math.min(20, life.armor()) * 0.04
-        for (let i = 36; i < 40; i++) amount *= 1 - 0.03 * (slots[i]?.up || 0)
-        for (let i = 36; i < 40; i++) if (wear(slots, i)) on.broke()
+        const points = life.armor(), tough = WORN.reduce((n, _, i) => n + (slots[36 + i] && ITEMS[slots[36 + i].id].armor.tough || 0), 0), raw = amount
+        amount *= 1 - Math.min(20, Math.max(points / 5, points - 4 * raw / (tough + 8))) / 25
+        for (let i = 36; i < 40; i++) if (wear(slots, i, Math.max(1, Math.floor(raw / 4)))) on.broke()
       }
       amount *= Math.max(0, 1 - 0.2 * life.has('resistance'))
-      if (amount < 0.05) return false
-      life.hp = Math.max(0, life.hp - Math.max(0.5, Math.round(amount * 2) / 2))
+      if (cause !== 'starved' && cause !== 'fell out of the world') {
+        let guard = 0
+        for (let i = 36; i < 40; i++) guard += levelOf(slots[i], 'protection') + 2 * (hot ? levelOf(slots[i], 'fireprotection') : cause.startsWith('was blown up') ? levelOf(slots[i], 'blastprotection') : cause.startsWith('was shot') ? levelOf(slots[i], 'projectileprotection') : 0) + 3 * (cause === 'fell' ? levelOf(slots[i], 'featherfalling') : 0)
+        amount *= 1 - Math.min(20, guard) / 25
+      }
+      if (amount < 0.01) return false
+      life.hp = life.hp - amount < 0.01 ? 0 : life.hp - amount
       life.tired += 0.1
       safe = SPARE
       on.hurt(from, amount, cause)
       if (!life.hp) { life.dead = cause; on.die(cause) }
       return true
     },
+    /** Struck a moment ago: no other blow counts yet. */
+    get numb() { return safe > 0 },
     /** Whatever they wear, and in any mode. */
     kill(cause) { if (life.dead) return; life.hp = 0; life.dead = cause; on.die(cause) },
     eat({ eat: [food, sat], effects = [], cures }) {
@@ -48,6 +58,7 @@ export function createLife(slots, on) {
       for (const [name, seconds, strength, chance] of effects) if (Math.random() < chance) life.effect(name, seconds, strength)
     },
     gain(points) {
+      while (points > 0) { const s = slots.find(s => s?.wear > 0 && levelOf(s, 'mending')); if (!s) break; const k = Math.min(points, Math.ceil(s.wear / 2)); points -= k; s.wear -= k * 2; if (s.wear <= 0) delete s.wear }
       life.xp += points
       while (life.xp >= levelCost(life.level)) { life.xp -= levelCost(life.level++); on.level() }
     },
@@ -70,7 +81,7 @@ export function createLife(slots, on) {
       starve = life.food ? 0 : starve + dt
       if (starve >= 4) { starve = 0; if (life.hp > 1) life.hurt(1, 'starved') }
       if (head === 'water' && !life.has('waterbreathing')) {
-        life.air = Math.max(0, life.air - dt)
+        life.air = Math.max(0, life.air - dt / (1 + levelOf(slots[36], 'respiration')))
         if (!life.air && (breath += dt) >= 1) { breath = 0; life.hurt(2, 'drowned') }
       } else { life.air = Math.min(15, life.air + dt * 6); breath = 0 }
       if (head === 'solid') life.hurt(1, 'suffocated')

@@ -1,16 +1,17 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
-import { COOK, ITEMS, RECIPES, ROMAN, WORN, usesOf } from '../world/items.js'
+import { COOK, ITEMS, RECIPES, WORN, usesOf } from '../world/items.js'
+import { CHARMS, SHELVES, charms, levelOf, titleOf } from '../world/charms.js'
 import { icon } from './tiles.js'
-import { TRADES } from '../world/trade.js'
+import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
 
 const $ = id => document.getElementById(id)
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
-export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
+export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {
-  const uses = stack && usesOf(stack), key = stack ? `${stack.id},${stack.n},${stack.wear || 0},${stack.up || 0}` : ''
+  const uses = stack && usesOf(stack), key = stack ? `${stack.id},${stack.n},${stack.wear || 0},${JSON.stringify(stack.up) || ''}` : ''
   if (el.key === key) return
   el.key = key
   el.replaceChildren(); el.classList.toggle('charmed', !!stack?.up)
@@ -83,35 +84,60 @@ export function createScreens(game) {
     }), ...range(0, fill).map(() => make('span', 'slot')))
   }
   const offers = job => TRADES[job].slice(1).map((d, i) => {
-    const b = pin(make('button', 'deal'), 8 + i % 2 * 81, 17 + Math.floor(i / 2) * 18), [take, cost, give, n] = d, sides = [make('span', 'slot'), make('span', 'slot')]
-    paint(sides[0], { id: take, n: cost }); paint(sides[1], { id: give, n })
+    const b = make('button', 'deal'), [take, cost, give, n, up] = d, sides = [make('span', 'slot'), make('span', 'slot')]
+    paint(sides[0], { id: take, n: cost }); paint(sides[1], { id: give, n, up })
     b.append(sides[0], make('i', 'arrow'), sides[1])
     b.ariaLabel = `${cost} ${ITEMS[take].name} for ${n} ${ITEMS[give].name}`
-    sides[0].tip = sides[1].tip = [`${n} ${ITEMS[give].name}`, `for ${cost} ${ITEMS[take].name.toLowerCase()}`]
-    b.deal = d
+    b.says = [`${n} ${ITEMS[give].name}`, `for ${cost} ${ITEMS[take].name.toLowerCase()}`, ...Object.entries(up || {}).map(([id, l]) => titleOf(id, l))]
+    b.deal = d; b.no = i + 1; b.sides = sides
     b.onclick = e => { game.sfx(game.move(['deal', i + 1, +e.shiftKey]) ? 'villager' : 'click', 0.7); refresh() }
     return b
   })
 
+  const count = id => slots.slice(0, 36).reduce((sum, s) => sum + (s?.id === id ? s.n : 0), 0)
+  /** The three rows of the enchanting table. */
+  function tellOffers() {
+    const { slots: [on], offers: all = [], shelves = 0 } = bag.box, lapis = count('lapis'), { level, god } = game.life
+    panel.querySelector('.shelves').textContent = `Shelves ${shelves}/${SHELVES}`
+    panel.querySelectorAll('.offer').forEach((b, i) => {
+      const o = on && all[i], short = o && !god && (level < o.asks ? `You need level ${o.asks}` : lapis < o.pays ? `You need ${o.pays} lapis lazuli` : ''), names = o ? Object.entries(o.gives).map(([id, l]) => titleOf(id, l)) : []
+      const text = o ? [names[0], names.length > 1 ? `+${names.length - 1}` : '', `Lv ${o.asks}`] : [i === 1 ? !on ? 'Put something on the table' : charms(on) && all.length ? 'Nothing more to add' : '' : '', '', '']
+      const key = text.join() + short
+      b.tip = o ? [names[0], CHARMS[Object.keys(o.gives)[0]].text, ...names.slice(1), `Costs ${o.pays} level${o.pays > 1 ? 's' : ''} and ${o.pays} lapis lazuli`, ...short ? [short] : []] : null
+      if (b.key === key) return
+      b.key = key; b.disabled = !o; b.classList.toggle('poor', !o || !!short); b.replaceChildren(...text.map(t => make('span', '', t))); b.ariaLabel = o ? b.tip.join('. ') : text[0] || 'No offer'
+    })
+  }
+  const offer = i => { const b = pin(make('button', 'offer'), 44, 17 + i * 18); b.onclick = () => { game.move(['charm', i]); refresh() }; return b }
+
   function refresh() {
     if (!kind) return
-    if (kind === 'trade') for (const b of panel.querySelectorAll('.deal')) b.classList.toggle('poor', slots.slice(0, 36).reduce((sum, s) => sum + (s?.id === b.deal[0] ? s.n : 0), 0) < b.deal[1])
+    if (kind === 'trade' && bag.box) {
+      const done = bag.box.done || 0, rank = rankOf(done), next = RANKS[rank + 1]
+      panel.querySelector('.rank').textContent = next ? `${RANKS[rank][0]} ${done}/${next[1]}` : RANKS[rank][0]
+      for (const b of panel.querySelectorAll('.deal')) {
+        const late = rankFor(b.no) > rank, out = (bag.box.sold?.[b.no] || 0) >= STOCK
+        b.classList.toggle('poor', late || out || count(b.deal[0]) < b.deal[1]); b.classList.toggle('late', late)
+        for (const s of b.sides) s.tip = late ? [`For ${RANKS[rankFor(b.no)][0]}s`, 'Trade more with this villager'] : out ? [...b.says, 'Sold out. Come back later'] : b.says
+      }
+    }
+    if (kind === 'enchant' && bag.box) tellOffers()
     for (const c of cells) paint(c.el, c.stack)
     paint(hand, bag.carried)
     hand.hidden = !bag.carried
     if (list && !list.hidden) list.className === 'all' ? everything() : recipes()
     if (bars && bag.box) { bars[0].style.setProperty('--done', bag.box.burn / bag.box.full); bars[1].style.setProperty('--done', bag.box.cook / COOK) }
-    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name + ROMAN[s.up || 0], ...about(s)] : null)
+    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name, ...about(s)] : null)
     tip.hidden = !text
     if (text && tip.key !== String(text)) { tip.key = String(text); tip.replaceChildren(...text.map((t, i) => make(i ? 'span' : 'b', '', t))) }
   }
   const about = s => {
     const it = ITEMS[s.id], uses = usesOf(s), lines = []
     if (s.n > 1) lines.push(`${s.n} of them`)
-    if (s.up) lines.push('Enchanted: stronger, and lasts longer')
+    if (s.up) lines.push(...Object.entries(s.up).map(([id, l]) => titleOf(id, l)))
     if (it.drink) lines.push('Hold right click to drink'); else if (it.eat) lines.push(`Fills ${it.eat[0] / 2} hunger`)
-    if (it.tool) lines.push(`${it.tool.hit + 1 + (s.up || 0)} attack damage`)
-    if (it.armor) lines.push(`${it.armor.points} armour`)
+    if (it.tool) lines.push(`${it.tool.hit + (levelOf(s, 'sharpness') && (levelOf(s, 'sharpness') + 1) / 2)} attack damage`)
+    if (it.armor) lines.push(`${it.armor.points} armour${it.armor.tough ? `, ${it.armor.tough} toughness` : ''}`)
     if (uses) lines.push(`${uses - (s.wear || 0)} of ${uses} uses left`)
     if (s.id === 'map' || s.id === 'guide') lines.push('Right click with it in hand to read it')
     if (s.id === 'enderchest') lines.push('Only you see what is inside')
@@ -157,7 +183,8 @@ export function createScreens(game) {
             bars = [pin(make('i', 'flame'), 57, 36), pin(make('i', 'arrow'), 80, 35)]
             gui.append(pin(make('h2', 'mid', 'Furnace'), 0, 6), ...row('b', 0, 1, 56, 17), ...bars, ...row('b', 1, 1, 56, 53), ...row('b', 2, 1, 116, 35, 9, { cls: 'big' }))
           }
-          if (what === 'trade') gui.append(label(TRADES[box.job][0], 8, 6), ...offers(box.job))
+          if (what === 'trade') gui.append(label(TRADES[box.job][0], 8, 6), pin(make('h2', 'rank'), 76, 6), pin(make('div', 'deals', ...offers(box.job)), 8, 17))
+          if (what === 'enchant') gui.append(label('Enchant', 8, 6), pin(make('h2', 'shelves'), 96, 6), pin(cell('b0'), 17, 35), ...range(0, 3).map(offer))
           if (what === 'chest' || what === 'ender') gui.append(label(TITLES[what], 8, 6), ...row('b', 0, 27, 8, 18))
           if (what !== 'bag') gui.append(label('Inventory', 8, 72.5))
           gui.append(...own())
@@ -203,7 +230,7 @@ export function createScreens(game) {
   }
 
   const follow = e => { const { clientX: x, clientY: y } = e; screens.mouse.x = x; screens.mouse.y = y; hand.style.translate = `${x}px ${y}px`; tip.style.translate = `${Math.min(x + 16, $('hud').clientWidth - 240)}px ${Math.max(8, y - 30)}px` }
-  const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.slot')
+  const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.slot,.offer')
   root.addEventListener('pointerdown', e => {
     follow(e)
     const el = under(e), c = el?.cell

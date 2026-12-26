@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, SEEN, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
-import { ITEMS, ROMAN, breakTime, charms, price } from '../world/items.js'
+import { ITEMS, breakTime } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -11,6 +11,7 @@ import { REACH as THUMB, RUN, createStick } from './stick.js'
 import { blocked, cellOf, glide, move, rayBlock, rayBox, stream, wet } from '../world/body.js'
 import { knock as blow, thrown as hurl } from '../world/knock.js'
 import { createRelics } from './relics.js'
+import { createBoards } from './boards.js'
 import { createChat } from './chat.js'
 import { createCrowd } from './crowd.js'
 import { createShips } from './ships.js'
@@ -56,7 +57,7 @@ export function createPlayer(world, canvas, camera, from) {
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
-  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
+  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
   const LATE = 1.7, trail = new THREE.Vector3()   // seconds before the end from which the camera turns to the station; where the camera believes we are
@@ -96,7 +97,7 @@ export function createPlayer(world, canvas, camera, from) {
     },
   }
   const bag = game.bag = createBag({ slots, known, stats: { crafted: 0 }, life: { get god() { return life.god }, gain() {} }, sfx, drop() { sfx('swing') } })
-  const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), screens = createScreens(game), hud = createHud(life), minimap = createMinimap(world)
+  const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), boards = createBoards(world), screens = createScreens(game), hud = createHud(life), minimap = createMinimap(world)
   const touched = new Set()   // cells that were ever unlike the island as it was made
   world.changed = cells => { for (const [x, y, z] of cells) touched.add(x + z * W + y * W * W); sky.changed(cells) }
 
@@ -228,7 +229,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (!bag.kind || !truth.more) return
     bag.carried = carried && { ...carried }
     bag.grid.forEach((_, i) => { bag.grid[i] = grid[i] ? { ...grid[i] } : null })
-    if (Array.isArray(box) && Array.isArray(bag.box)) box.forEach((s, i) => { bag.box[i] = s && { ...s } }); else if (box?.slots && bag.box) Object.assign(bag.box, box, { slots: box.slots.map(s => s && { ...s }) })
+    if (Array.isArray(box) && Array.isArray(bag.box)) box.forEach((s, i) => { bag.box[i] = s && { ...s } }); else if (box && bag.box) Object.assign(bag.box, box, box.slots && { slots: box.slots.map(s => s && { ...s }) })
   }
   /** Where we are and how we look, about twelve times a second. */
   function report(dt) {
@@ -276,7 +277,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (life.dead || screens.kind || free) x = z = 0
     const l = Math.hypot(x, z)
     if (l > 1) { x /= l; z /= l }
-    const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
+    const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb || BLOCKS[cellOf(world, pos, 0.01)].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
     const low = on('sneak') && !screens.kind, sneak = low && !flying, jump = on('jump') && !screens.kind, busy = chew > 0 || pull > 0 || guard
 
     // on wings: until there is ground, water or anything else to hold on to
@@ -344,6 +345,7 @@ export function createPlayer(world, canvas, camera, from) {
     move(world, me, STEP, me.ground ? 0.6 : 0, sneak && pose !== 'flat')
     if (stood && me.ground && pos.y > was.y + 0.01) lift = Math.min(1, lift + pos.y - was.y)   // up a step: the eye comes after
     if (!stood && me.ground) tellSpot()   // the world must hear of every landing: who hops on at once would seem to hang in the air
+    if (Math.min(pos.x, pos.z, W - pos.x, W - pos.z) < 0.9) { if (clock - edged > 4) say('The world border: nobody gets any farther'); edged = clock }
     lifting += (-324 * lift - 36 * lifting) * STEP; lift = Math.max(0, lift + lifting * STEP); if (!lift) lifting = 0
     if (flying) {
       pos.x = Math.max(0.5, Math.min(W - 0.5, pos.x)); pos.z = Math.max(0.5, Math.min(W - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)   // there is nothing past the edge
@@ -595,7 +597,7 @@ export function createPlayer(world, canvas, camera, from) {
     boxes.forEach((b, i) => paint(b, slots[i === 9 ? SECOND : i]))
     boxes[9].hidden = !slots[SECOND]
     const s = slots[slot], id = s ? `${slot}${s.id}` : ''
-    if (id !== named) { named = id; say(s ? ITEMS[s.id].name + ROMAN[s.up || 0] : '') }
+    if (id !== named) { named = id; say(s ? ITEMS[s.id].name : '') }
   }
   function toss(whole) {
     const s = slots[slot]
@@ -835,16 +837,6 @@ export function createPlayer(world, canvas, camera, from) {
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
   const words = { mine: '', use: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
-  let priced = ''
-  /** Under the cross, while we look at an enchanting table: what the next step costs, and what we have of it. */
-  function tellPrice() {
-    const s = slots[slot], cost = price(s, slots), on = playing() && !prey && target && BLOCKS[target.id].name === 'Enchanter'
-    const lines = !on ? [] : !charms(s) ? [['Hold a tool, a weapon or armour']] : !cost ? [[`${ITEMS[s.id].name}${ROMAN[s.up]}`], ['It cannot get any better']] : [[`Enchant: ${ITEMS[s.id].name}${ROMAN[cost.up]}`], ...life.god ? [['Free in creative mode']] : [[`${cost.levels} experience levels (you have ${life.level})`, life.level >= cost.levels], [`${cost.lapis} lapis lazuli (you have ${cost.have})`, cost.have >= cost.lapis]]]
-    const key = JSON.stringify(lines)
-    if (key === priced) return
-    priced = key; $('price').hidden = !on
-    $('price').replaceChildren(...lines.map(([text, ok]) => { const b = document.createElement('span'); b.textContent = text; if (ok !== undefined) b.className = ok ? 'ok' : 'short'; return b }))
-  }
   /** The buttons say what they would do right now. */
   function tellThumbs() {
     const it = ITEMS[slots[slot]?.id], what = target && BLOCKS[target.id].name, mind = prey && minds(prey, slots[slot]?.id)
@@ -1129,10 +1121,10 @@ export function createPlayer(world, canvas, camera, from) {
       lag.x += (yaw - lag.x) * late; lag.y += (pitch - lag.y) * late
       zoom += ((soar ? 1 + 0.26 * Math.min(1, soar.speed / 70) : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * (soar ? 4 : 9))
       world.bodies.begin()
-      mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt)
+      mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt); if (!(frames % 12)) boards(signs, eye)
       world.bodies.end()
       minimap(pos, yaw, online.others(crowd.people), relics.marks, game.crew)
-      bars(); hud(dt); tellPrice(); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
+      bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
       $('free').hidden = !(wanted && !ours() && playing() && performance.now() > until - 1900)

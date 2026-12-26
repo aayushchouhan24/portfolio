@@ -31,6 +31,14 @@ function island() {
   // scaffolding is not kept
   w.dig(wall.map(c => c.slice(0, 3))); w.run(60, () => w.realm.repair.poles.size > 0); assert(w.left() > 0); const again = createRealm({ clock: () => 1e12 + 90e3, memory: w.realm.keep() }); assert(!again.game.world.land.blocks.includes(ID.scaffold)); assert(!again.game.world.sign.visible, 'nor does the map hang in the air after a restart')
 }
+{   // what somebody puts on a station goes again, all but a chest with something in it; a house elsewhere stays, and so does all of it after a restart
+  const { stationOf } = await import('../src/world/stations.js'), w = island(), s = stationOf(1), top = (x, z) => { let y = L.H - 2; while (L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y + 1 }
+  const x = Math.floor(s.x) + 4, z = Math.floor(s.z) + 4, y = top(x, z), junk = [[x, y, z, ID.glass], [x, y + 1, z, ID.glass], [x, y + 2, z, ID.planks], [x + 1, top(x + 1, z), z, ID.sign], [x, top(x, z + 2), z + 2, ID.lava]], chest = [x - 2, top(x - 2, z), z], was = junk.map(c => w.world.get(...c.slice(0, 3)))
+  let far = null; for (let i = 60; i < 200 && !far; i += 3) for (let k = 60; k < 200 && !far; k += 3) { const h = top(i, k); if (Array.from({ length: 13 }, (_, n) => stationOf(n)).filter(Boolean).every(o => Math.hypot(o.x - i, o.z - k) > 24) && Math.hypot(SIGN.x + 6 - i, SIGN.z - k) > 24 && w.world.get(i, h - 1, k) === ID.grass) far = [i, h, k] }
+  w.stand(s.x, 45, s.z); w.run(1); w.world.set([...junk, [...chest, ID.chest], [...far, ID.brick]]); w.realm.game.ground.chests.set(L.at(...chest), [{ id: 'dirt', n: 1 }]); assert(w.realm.repair.broken.has(L.at(x, y, z))); assert(!w.realm.repair.broken.has(L.at(...far)))
+  const { tidy, ...old } = w.realm.keep(), again = createRealm({ clock: () => 2e12, memory: { ...old, broken: [] } }); assert(tidy && again.repair.broken.has(L.at(x, y, z)), 'what stood there before this was so goes too')
+  const clean = () => junk.every((c, i) => w.world.get(...c.slice(0, 3)) === was[i]); w.run(150, clean); assert(clean(), junk.map(c => w.world.get(...c.slice(0, 3))).join()); assert.equal(w.world.get(...chest), ID.chest); assert.equal(w.world.get(...far), ID.brick); assert(w.seen.step < 1.5, 'on foot')
+}
 {   // two places at once
   const w = island(), top = (x, z) => { let y = L.H - 2; while (!w.world.get(x, y, z) || L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y }, holes = [[118, 200], [118, 160]].map(([x, z]) => [x, top(x, z), z]), had = holes.map(c => w.world.get(...c))
   w.stand(128, 40, 180); w.run(1); w.dig(holes); const all = () => holes.every((c, i) => w.world.get(...c) === had[i]), long = w.run(120, all); assert(all()); assert.equal(w.seen.most, 2, 'one for each place'); console.log(`two holes: ${long.toFixed(0)} s`, w.seen); assert(w.seen.step < 1.5 && w.seen.reach < 5)

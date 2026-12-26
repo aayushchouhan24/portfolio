@@ -56,7 +56,7 @@ food('driedkelp', 'Dried kelp', [1, 0.6]); food('mushroomstew', 'Mushroom stew',
 
 // ---- tools and armour. level: what they can break, speed: how fast, hit: damage, pace: blows a second, uses: until they break
 export const MATTER = { wooden: { of: 'planks', name: 'Wooden', level: 0, speed: 2, uses: 59, more: 0, fuel: 10 }, stone: { of: 'cobblestone', name: 'Stone', level: 1, speed: 4, uses: 131, more: 1 }, iron: { of: 'iron', name: 'Iron', level: 2, speed: 6, uses: 250, more: 2 }, diamond: { of: 'diamond', name: 'Diamond', level: 3, speed: 8, uses: 1561, more: 3 }, golden: { of: 'gold', name: 'Golden', level: 0, speed: 12, uses: 32, more: 0 }, netherite: { of: 'netherite', name: 'Netherite', level: 3, speed: 9, uses: 2031, more: 4 } }
-const KINDS = { pickaxe: { hit: 2, pace: 1.2, shape: ['###', ' | ', ' | '] }, axe: { hit: 7, pace: 0.9, shape: ['##', '#|', ' |'] }, shovel: { hit: 2.5, pace: 1, shape: ['#', '|', '|'] }, sword: { hit: 4, pace: 1.6, shape: ['#', '#', '|'] }, hoe: { hit: 1, pace: 2, shape: ['##', ' |', ' |'] } }
+const KINDS = { pickaxe: { hit: 2, pace: 1.2, shape: ['###', ' | ', ' | '] }, axe: { hit: 7, pace: 1, shape: ['##', '#|', ' |'] }, shovel: { hit: 2.5, pace: 1, shape: ['#', '|', '|'] }, sword: { hit: 4, pace: 1.6, shape: ['#', '#', '|'] }, hoe: { hit: 1, pace: 2, shape: ['##', ' |', ' |'] } }
 const ARMOR = { helmet: ['###', '# #'], chestplate: ['# #', '###', '###'], leggings: ['###', '# #', '# #'], boots: ['# #', '# #'] }
 export const WORN = Object.keys(ARMOR)
 export const RECIPES = []
@@ -65,18 +65,18 @@ recipe('planks', 4, ['L'], { L: 'log' })
 recipe('stick', 4, ['P', 'P'], { P: 'planks' })
 recipe('table', 1, ['PP', 'PP'], { P: 'planks' })
 for (const [m, { of, name, level, speed, uses, more, fuel }] of Object.entries(MATTER)) for (const [kind, { hit, pace, shape }] of Object.entries(KINDS)) {
-  thing(`${m}_${kind}`, `${name} ${kind}`, { max: 1, fuel, tool: { kind, level, speed, uses, pace, hit: kind === 'hoe' ? 1 : kind === 'axe' ? Math.min(9, hit + 2 * more) : hit + more } })
+  thing(`${m}_${kind}`, `${name} ${kind}`, { max: 1, fuel, tool: { kind, level, speed, uses, pace: kind === 'hoe' ? Math.min(4, more + 1) : kind === 'axe' ? { wooden: 0.8, stone: 0.8, iron: 0.9 }[m] || 1 : pace, hit: kind === 'hoe' ? 1 : kind === 'axe' ? { stone: 9, iron: 9, diamond: 9, netherite: 10 }[m] || 7 : hit + more } })
   if (m === 'netherite') recipe(`${m}_${kind}`, 1, ['DN'], { D: `diamond_${kind}`, N: of }); else recipe(`${m}_${kind}`, 1, shape, { '#': of, '|': 'stick' })
 }
 for (const [m, name, points, uses] of [['leather', 'Leather', [1, 3, 2, 1], [55, 80, 75, 65]], ['iron', 'Iron', [2, 6, 5, 2], [165, 240, 225, 195]], ['diamond', 'Diamond', [3, 8, 6, 3], [363, 528, 495, 429]], ['golden', 'Golden', [2, 5, 3, 1], [77, 112, 105, 91]], ['netherite', 'Netherite', [3, 8, 6, 3], [407, 592, 555, 481]]]) WORN.forEach((slot, i) => {
-  thing(`${m}_${slot}`, `${name} ${slot}`, { max: 1, armor: { slot: i, points: points[i], uses: uses[i] } })
+  thing(`${m}_${slot}`, `${name} ${slot}`, { max: 1, armor: { slot: i, points: points[i], tough: { diamond: 2, netherite: 3 }[m] || 0, uses: uses[i] } })   // tough: how well it holds against hard blows
   if (m === 'netherite') recipe(`${m}_${slot}`, 1, ['DN'], { D: `diamond_${slot}`, N: m }); else recipe(`${m}_${slot}`, 1, ARMOR[slot], { '#': MATTER[m]?.of || m })
 })
 // for whoever found every station: wings, worn like a chestplate, and a rocket that is never used up
 thing('elytra', 'Elytra', { max: 1, armor: { slot: 1, points: 0 } }); thing('rocket', 'Endless rocket', { max: 1 })
 thing('shield', 'Shield', { max: 1, shield: { uses: 336 } })
 thing('bow', 'Bow', { max: 1, bow: { uses: 384 } })
-thing('shears', 'Shears', { max: 1, tool: { kind: 'shears', level: 0, speed: 5, uses: 238, pace: 4, hit: 0 } })
+thing('shears', 'Shears', { max: 1, tool: { kind: 'shears', level: 0, speed: 5, uses: 238, pace: 4, hit: 1 } })
 const RING = ['###', '# #', '###']
 recipe('chest', 1, RING, { '#': 'planks' }); recipe('boat', 1, ['P P', 'PPP'], { P: 'planks' }); recipe('furnace', 1, RING, { '#': 'cobblestone' })
 recipe('torch', 4, ['C', '|'], { C: 'coal', '|': 'stick' }); recipe('torch', 4, ['C', '|'], { C: 'charcoal', '|': 'stick' })
@@ -176,10 +176,17 @@ const fits = (rule, tool) => rule.need === undefined || (tool?.kind === rule.too
 /** Seconds to break a block with a stack in hand; Infinity for bedrock, water and the like. */
 export function breakTime(id, stack) {
   const rule = RULES[id], tool = stack && ITEMS[stack.id].tool
-  return rule ? rule.hard * (fits(rule, tool) ? 1.5 : 5) / (tool && (tool.kind === rule.tool || tool.kind === 'shears' && rule.shear) ? tool.speed * (1 + 0.3 * (stack.up || 0)) : 1) : Infinity
+  return rule ? rule.hard * (fits(rule, tool) ? 1.5 : 5) / (tool && (tool.kind === rule.tool || tool.kind === 'shears' && rule.shear) ? tool.speed + (stack.up?.efficiency ? stack.up.efficiency ** 2 + 1 : 0) : 1) : Infinity
 }
 /** What falls out of it. */
-export const loot = (id, stack) => stack?.id === 'shears' && RULES[id].shear ? [{ id: RULES[id].shear, n: 1 }] : fits(RULES[id], stack && ITEMS[stack.id].tool) ? RULES[id].drop() : []
+export function loot(id, stack) {
+  if (stack?.id === 'shears' && RULES[id].shear) return [{ id: RULES[id].shear, n: 1 }]
+  if (!fits(RULES[id], stack && ITEMS[stack.id].tool)) return []
+  const list = RULES[id].drop(), luck = stack?.up?.fortune
+  if (luck && ORES.has(id) && id !== ID.ancientdebris) for (const s of list) s.n *= Math.max(1, Math.floor(Math.random() * (luck + 2)))
+  else if (luck && /^(Wheat|Beets|Carrots|Potatoes)3$/.test(BLOCKS[id].name)) for (const s of list) s.n += Math.floor(Math.random() * (luck + 1))
+  return list
+}
 
 // ---- stacks
 /** Puts a stack into slots, first onto its like, then into free ones. Returns how many are left over. where: the slots to use, in order. */
@@ -193,16 +200,13 @@ export function stow(slots, stack, where = slots.keys()) {
 /** One more use of a tool or a piece of armour in slots[i]. Returns true if that broke it. */
 export function wear(slots, i, by = 1) {
   const s = slots[i], it = s && ITEMS[s.id], uses = s && usesOf(s)
-  if (!uses || s.up && Math.random() < s.up / (s.up + 1)) return false
+  const firm = s?.up?.unbreaking || 0
+  if (!uses || firm && Math.random() < (it.armor ? 0.4 : 1) * firm / (firm + 1)) return false
   s.wear = (s.wear || 0) + by
   if (s.wear < uses) return false
   slots[i] = null
   return true
 }
 export const usesOf = s => { const it = ITEMS[s.id]; return (it.tool || it.armor || it.shield || it.bow || it.lighter || it.rod)?.uses }
-/** How far a thing is enchanted: stack.up, 1 to 3. Tools dig faster and hit harder, armour holds off more, and all of it lasts longer. */
-export const ROMAN = ['', ' I', ' II', ' III'], charms = s => { const it = s && ITEMS[s.id]; return !!(it && (it.tool || it.armor || it.bow || it.shield || it.rod)) }
-/** What the enchanting table asks for the next step of a thing, and the lapis in the bag; nothing if there is no next step. */
-export const price = (s, slots) => { const up = (s?.up || 0) + 1; return charms(s) && up < 4 ? { up, levels: up * 5, lapis: up * 3, have: slots.slice(0, 36).reduce((n, o) => n + (o?.id === 'lapis' ? o.n : 0), 0) } : null }
 /** Experience needed to get from a level to the next. */
 export const levelCost = l => l < 16 ? 2 * l + 7 : l < 31 ? 5 * l - 38 : 9 * l - 158

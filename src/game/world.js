@@ -261,10 +261,14 @@ export function createWorld(anisotropy, scale, touch) {
     chunks.delete(key)
   }
   // ---- the open sea around it, out to the haze
-  const R = 480, ring = (y, tile, wet) => {
+  const R = 480, ring = y => {
     const shape = new THREE.Shape([[-R, -R], [W + R, -R], [W + R, W + R], [-R, W + R]].map(p => new THREE.Vector2(...p)))
     shape.holes.push(new THREE.Path([[0, 0], [0, W], [W, W], [W, 0]].map(p => new THREE.Vector2(...p))))
-    const g = new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).translate(0, y, 0)
+    return new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).translate(0, y, 0)
+  }
+  /** Four walls along the edge of the world, from y0 up to y1. */
+  const fence = (y0, y1) => new THREE.BoxGeometry(W, y1 - y0, W).translate(W / 2, (y0 + y1) / 2, W / 2)
+  const spread = (g, tile, wet, uv = 'position.xz') => {
     const m = new THREE.Mesh(g, make(/* glsl */ `
       varying vec3 vUv; centroid varying vec3 vLight, vAt;
       centroid varying float vSunk;
@@ -273,7 +277,7 @@ export function createWorld(anisotropy, scale, touch) {
         vN = vec3(0.0, 1.0, 0.0); vRaw = vec3(${wet ? '1.0' : '0.05'}, 0.0, 0.0);
         vSunk = 1.0;
         vAt = position;
-        vUv = vec3(${wet ? 'position.xz * 0.5 + vec2(uTime * 0.05, uTime * 0.035)' : 'position.xz'}, ${tile.toFixed(1)});
+        vUv = vec3(${wet ? 'position.xz * 0.5 + vec2(uTime * 0.05, uTime * 0.035)' : uv}, ${tile.toFixed(1)});
         vLight = lightOn(vec3(0.0, 1.0, 0.0), ${wet ? '1.0, 1.0' : '0.05, 0.9'}, 0.0);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`, surface, { side: THREE.DoubleSide, transparent: wet, defines: wet ? { WET: 1 } : {} }))
@@ -321,7 +325,21 @@ export function createWorld(anisotropy, scale, touch) {
     }`, { side: THREE.BackSide, depthWrite: false }))
   sky.frustumCulled = false
   sky.renderOrder = -1
-  group.add(sky, ring(FLOOR + 1, TILE.sand, false), ring(BRIM, TILE.water, true))
+  // where the bed of our sea lies deeper than the one outside, one would look out through the gap between them
+  group.add(sky, spread(ring(FLOOR + 1), TILE.sand, false), spread(fence(0, FLOOR + 0.99), TILE.sand, false, 'vec2(position.x + position.z, position.y)'), spread(ring(BRIM), TILE.water, true))
+  // ---- the border: nobody gets any farther. One sees it from close by, as stripes that wander up a wall of light
+  const border = new THREE.Mesh(fence(-64, H + 160), make('varying vec3 vAt; void main() { vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', /* glsl */ `
+    ${common}
+    varying vec3 vAt;
+    void main() {
+      if (abs(vAt.y - ${((H + 96) / 2).toFixed(1)}) > ${((H + 160 + 64) / 2 - 0.1).toFixed(1)}) discard;
+      vec2 wall = floor(vec2(min(vAt.x, ${W}.0 - vAt.x) < 0.01 ? vAt.z : vAt.x, vAt.y) * 8.0) / 8.0;
+      float near = 1.0 - smoothstep(3.0, 26.0, distance(vAt, uEye)), stripe = step(0.5, fract((wall.x + wall.y - uTime * 1.6) / 2.0));
+      if (near < 0.01) discard;
+      gl_FragColor = vec4(vec3(0.13, 0.72, 0.95) * uShow, near * near * (0.12 + 0.32 * stripe));
+    }`, { side: THREE.DoubleSide, transparent: true, depthWrite: false }))
+  border.frustumCulled = false; border.renderOrder = 4
+  group.add(border)
 
   // ---- the block we look at, and its cracks
   const box = new THREE.BoxGeometry(1.004, 1.004, 1.004)

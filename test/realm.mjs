@@ -136,8 +136,8 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   const now = 1e12, own = createRealm({ clock: () => now }), { world, ground } = own.game, p = own.join(null, () => {}, 'Muskan'), pick = { id: 'diamond_pickaxe', n: 1 }, find = id => { const c = world.land.blocks.indexOf(id); return [c % L.W, Math.floor(c / L.W / L.W), Math.floor(c / L.W) % L.W] }, got = c => { own.game.drops.clear(); ground.dig([c], pick, false, p); return own.game.drops.items.map(d => d.stack.id) }
   for (const name of ['diamondblock', 'goldblock', 'ironblock', 'copperblock', 'rawironblock']) { assert(!world.land.blocks.includes(ID[name]), name); assert.deepEqual(got(find(ID[`fake${name}`])), [`fake${name}`]) }
   const mine = [20, 60, 20]; world.set([[...mine, ID.diamondblock]]); const later = createRealm({ clock: () => now, memory: own.keep() }); assert.equal(later.game.world.get(...mine), ID.diamondblock); assert.deepEqual(got(mine), ['diamondblock'])
-  const chest = find(world.land.blocks.find(id => /^Chest/.test(L.BLOCKS[id].name))), look = { x: chest[0], y: chest[1], z: chest[2], id: world.get(...chest) }, full = () => ground.opens(look)[1].filter(Boolean).length
-  for (let i = 0; i < 50 && !full(); i++) ground.chests.clear(); assert(full()); ground.dig([chest], null, false, p); world.set([[...chest, look.id]]); assert.equal(full(), 0)
+  const chest = find(world.land.blocks.find(id => /^Chest/.test(L.BLOCKS[id].name))), look = { x: chest[0], y: chest[1], z: chest[2], id: world.get(...chest) }, full = () => ground.opens(look, p)[1].filter(Boolean).length
+  for (let i = 0; i < 50 && !full(); i++) { ground.chests.clear(); p.looted.clear() } assert(full()); ground.dig([chest], null, false, p); world.set([[...chest, look.id]]); assert.equal(full(), 0)
 }
 // everything can be broken; ten minutes later a copper golem comes, puts it back and swears at whoever did it
 {
@@ -350,7 +350,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
 {
   const c = come(null, 'Cy'), n = id => c.slots.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0); c.safe = Infinity; c.feats.clear(); run(1.2); assert.equal(c.feats.size, 0); assert.equal(n('torch'), 0)
   c.stats.mined = 99; run(1.2); assert.equal(c.feats.size, 0); c.stats.mined = 100; run(1.2); assert.deepEqual([...c.feats], ['dig']); assert.equal(n('torch'), 32); assert.equal(last(c, 'feat')[1], 'dig'); run(3); assert.equal(n('torch'), 32, 'once')
-  for (const s of SECRETS.slice(0, 3)) c.found.add(s.id); run(2.4); assert(c.feats.has('met') && c.feats.has('friend')); assert.equal(c.slots.find(s => s?.id === 'iron_pickaxe').up, 1)
+  for (const s of SECRETS.slice(0, 3)) c.found.add(s.id); run(2.4); assert(c.feats.has('met') && c.feats.has('friend')); assert.deepEqual(c.slots.find(s => s?.id === 'iron_pickaxe').up, { efficiency: 1, unbreaking: 1 })
   const kept = JSON.parse(JSON.stringify(realm.profile(c))); realm.leave(c); const d = come(kept, 'Cy'); realm.hear(d, ['menu', 0]); d.safe = Infinity; run(2.4); assert.equal(d.feats.size, 3); assert.equal(d.slots.reduce((n, s) => n + (s?.id === 'torch' ? s.n : 0), 0), 32, 'not again'); assert.equal(last(d, 'hello')[1].feats.length, 3); realm.leave(d)
   for (const f of FEATS) { assert(ITEMS[f.item], f.item); for (const [id, n] of f.gift) assert(n <= ITEMS[id]?.max, id) } assert.equal(FEATS.filter(f => f.story).at(-1).of, SECRETS.length)
 }

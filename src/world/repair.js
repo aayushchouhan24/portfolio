@@ -1,8 +1,9 @@
 // What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it. What is broken before their eyes they mend at once; whoever does that a second time has them at his throat.
-import { BLOCKS, H, HEAT, ID, LEVEL, W, at } from './land.js'
+import { BLOCKS, H, HEAT, ID, LEVEL, ORES, W, at } from './land.js'
 import { ITEMS } from './items.js'
 import { SIGN } from './spot.js'
 import { mainland } from './island.js'
+import { GATE, stationOf } from './stations.js'
 import { blocked, sees } from './body.js'
 
 const { ceil, floor, hypot, max, min, random } = Math, REACH = 3.6, FAR = 18, ONCE = 500   // how far their arms go, how far where nobody can get any nearer, how many blocks they look at together
@@ -10,6 +11,8 @@ const CREW = 6, EACH = 30, PLACE = 20   // golems at once, blocks for each of th
 const ROUND = 45   // how far they go from where they are: all that is broken there they mend, however fresh it is
 const GUARD = 20, SWEEP = 2.5, GRUDGE = 600, RAGE = 30   // how near they have to be to mind what somebody breaks, seconds that count as one offence, that they remember it, and that they are after somebody
 const PACE = 0.45, LOOK = 6000   // seconds from block to block; cells a way is looked for in
+const OURS = 14, WILD = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines|Farmland|Grass|Dirt|Weed|TallGrass|SnowLayer|Lit|Sapling|Poppy|Dandelion|Ice|Snow$)/   // how far around a station is ours; what comes and goes by itself
+const ALONE = 48   // how far away everybody has to be before the other islands heal
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 const xyz = c => [c % W, floor(c / W / W), floor(c / W) % W], any = list => list[floor(random() * list.length)]
 const lost = id => !id || id === ID.fire || id === ID.scaffold || LEVEL[id] >= 0 || HEAT[id] >= 0, source = id => !LEVEL[id] || !HEAT[id]
@@ -23,11 +26,16 @@ const CURSES = [
 /** What he says about somebody: the name of a player, 'a creeper', or '' when nobody knows. */
 export const curse = who => { const text = any(CURSES)(!who ? 'you vandal' : who.replace(/^an? /, 'stupid ')); return text[0].toUpperCase() + text.slice(1) }
 
-/** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until they come. */
-export function createRepair(game, { plain, built, clock, wait }) {
-  const { world, mobs } = game, broken = new Map(), poles = new Map()   // cell: [when, who], the oldest first; cell of scaffolding: what was there before
+/** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until they come, heals() -> ms until what is broken on the other islands comes back. */
+export function createRepair(game, { plain, built, clock, wait, heals: days }) {
+  const { world, mobs } = game, broken = new Map(), wild = new Map(), poles = new Map()   // wild: the same on the other islands, cell: when; cell: [when, who], the oldest first; cell of scaffolding: what was there before
   const guilty = new Map()   // name: when he broke something before their eyes
   let crew = [], beat = 0, pause = 0, missed = 0, due = [], places = [], pits = new Set()
+  // the stations, the gate and the wall with the map: what others put there is cleared away again, elsewhere on the island everybody builds as they like
+  const kept = new Uint8Array(W * W)
+  for (const [px, pz, r] of [...Array.from({ length: GATE + 1 }, (_, i) => stationOf(i)).map(s => [s.x, s.z, OURS]), [SIGN.x + SIGN.w / 2, SIGN.z, 9]]) for (let z = floor(pz - r); z <= pz + r; z++) for (let x = floor(px - r); x <= px + r; x++) if (x >= 0 && z >= 0 && mainland(x, z) && hypot(x + 0.5 - px, z + 0.5 - pz) <= r) kept[x + z * W] = 1
+  /** Whether somebody put that there who had no business to. Not what grows, opens or burns by itself, and no chest or furnace with something in it. */
+  const alien = (c, id) => !!id && !!kept[c % (W * W)] && id !== plain[c] && (!lost(id) || LEVEL[id] === 0 || HEAT[id] === 0) && !ORES.has(id) && !WILD.test(BLOCKS[id].name) && (!plain[c] || ITEM[id] !== ITEM[plain[c]]) && !game.holds?.(c)
   const near = (x, y, z, far) => game.players.some(p => !p.gone && hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
   const inCell = ({ pos, half, tall }, x, y, z) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall
   const grounded = g => g.v.y < 2 && blocked(world, { x: g.pos.x, y: g.pos.y - 0.12, z: g.pos.z }, g.half, 0.1)   // firm ground under the feet: the flag of the body flickers while it rests
@@ -44,7 +52,7 @@ export function createRepair(game, { plain, built, clock, wait }) {
   const covers = c => pits.has(c - W * W) && broken.has(c - W * W) && !loose(plain[c - W * W]) && !lost(plain[c - W * W])
   const EYE = { x: 0, y: 0, z: 0 }, AIM = { x: 0, y: 0, z: 0 }
   /** Whether eyes over that point see the cell: nobody builds through a wall. */
-  const visible = (x, y, z, c) => { const [a, b, d] = xyz(c); EYE.x = x; EYE.y = y + 1.2; EYE.z = z; AIM.x = a + 0.5; AIM.y = b + 0.5; AIM.z = d + 0.5; return sees(world, EYE, AIM) }
+  const visible = (x, y, z, c) => { const [a, b, d] = xyz(c); EYE.x = x; EYE.y = y + 1.2; EYE.z = z; AIM.x = a + 0.5; AIM.y = b + 0.5; AIM.z = d + 0.5; if (!lost(world.get(a, b, d))) { const l = hypot(EYE.x - AIM.x, EYE.y - AIM.y, EYE.z - AIM.z) || 1; for (const k of ['x', 'y', 'z']) AIM[k] += (EYE[k] - AIM[k]) / l * min(l, 0.88) } return sees(world, EYE, AIM) }
 
   // ---- blocks
   const thump = (x, y, z, id) => { if (near(x, y, z, 24)) { world.burst(x, y, z, id, 5); if (!lost(id) || id === ID.scaffold) game.sfx.block(id, 0.6, 'break', { x: x + 0.5, y: y + 0.5, z: z + 0.5 }) } }
@@ -59,13 +67,13 @@ export function createRepair(game, { plain, built, clock, wait }) {
   /** Puts a cell back, with its other half. Returns false when somebody stands in it. */
   function mend(c) {
     const [x, y, z] = xyz(c), id = plain[c], is = world.get(x, y, z)
-    if (is === id || !lost(is) && !built[c]) { broken.delete(c); return true }   // somebody has built here meanwhile: that stays
+    if (is === id || !lost(is) && !built[c] && !alien(c, is)) { broken.delete(c); return true }   // somebody has built here meanwhile: that stays
     if (!BLOCKS[id].soft && !lift(x, y, z)) return false
     const cells = [c]
     if (halves(id)) for (const d of [1, -1, W, -W, W * W, -W * W]) if (broken.has(c + d) && halves(plain[c + d])) cells.push(c + d)
     world.set(cells.map(c => [...xyz(c), plain[c]]))
     for (const c of cells) { broken.delete(c); poles.delete(c) }
-    thump(x, y, z, id)
+    thump(x, y, z, id || is)
     return true
   }
   /** What somebody steps on up there: the block that belongs there, or else scaffolding. */
@@ -173,7 +181,7 @@ export function createRepair(game, { plain, built, clock, wait }) {
   }
   function leave(g) { spark(g.pos); game.sfx('copperup', 0.6, g.pos); const i = mobs.list.indexOf(g); if (i >= 0) mobs.list.splice(i, 1); crew = crew.filter(o => o !== g); if (!crew.length) for (const c of [...poles.keys()]) unprop(c) }
   // what stands on something comes after it, and they build from below
-  const order = (g, c) => (loose(plain[c]) ? 1e3 : 0) + (holdsOn(c) && !covers(c) ? 0 : 500) + floor(c / W / W) * 3 + far(g, c)
+  const order = (g, c) => (loose(plain[c]) ? 1e3 : 0) + (holdsOn(c) && !covers(c) ? 0 : 500) + floor(c / W / W) * (plain[c] ? 3 : -3) + far(g, c)   // what has to go goes from above
   let looked = false   // one search for a way in a moment is enough
   function work(g, dt) {
     if (chase(g, dt)) return
@@ -223,13 +231,38 @@ export function createRepair(game, { plain, built, clock, wait }) {
     for (let i = SIGN.x; i < SIGN.x + SIGN.w; i++) for (let j = floor(SIGN.y); j < SIGN.y + SIGN.h; j++) { const id = world.get(i, j, SIGN.z - 1); if (BLOCKS[id].soft || BLOCKS[id].plant || id === ID.scaffold) return false }
     return true
   }
+  let heals = 0
+  /** On the other islands what people of old built comes back by itself, days later and while nobody is near. Where somebody has built since, everything stays as it is: that is their home now. */
+  function heal(after = days()) {
+    const now = clock(), cells = []
+    let seen = 0
+    for (const [c, when] of wild) {
+      if (now - when < after || cells.length >= 60 || ++seen > 2000) break
+      const [x, y, z] = xyz(c)
+      if (near(x, y, z, ALONE)) continue
+      wild.delete(c)
+      if (lost(world.get(x, y, z)) && !lived(x, y, z)) cells.push([x, y, z, plain[c]])
+    }
+    if (cells.length) world.set(cells)
+  }
+  /** Whether somebody put something down around here. */
+  function lived(x, y, z) {
+    for (let j = max(0, y - 4); j <= min(H - 1, y + 4); j++) for (let k = max(0, z - 4); k <= min(W - 1, z + 4); k++) for (let i = max(0, x - 4); i <= min(W - 1, x + 4); i++) { const id = world.get(i, j, k); if (id !== plain[at(i, j, k)] && !lost(id) && !ORES.has(id)) return true }
+    return false
+  }
   return {
-    broken, poles, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
+    broken, wild, poles, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
     /** A cell is something else now. */
     note(c, id) {
-      if (id === ID.scaffold || !mainland(c % W, floor(c / W) % W)) return   // the other islands belong to whoever lives there
+      if (id === ID.scaffold) return
+      if (!mainland(c % W, floor(c / W) % W)) {   // no golem there: see heal()
+        if (!built[c]) return
+        if (!lost(id) || id === plain[c]) wild.delete(c); else if (plain[c] && plain[c] !== ID.fire && (!lost(plain[c]) || source(plain[c])) && !wild.has(c)) wild.set(c, clock())
+        return
+      }
       poles.delete(c)
-      if (id === plain[c]) broken.delete(c)
+      if (id === plain[c] || lost(id) && !plain[c] && !alien(c, id)) broken.delete(c)
+      else if (alien(c, id)) { if (!broken.has(c)) broken.set(c, [clock(), world.culprit || '']) }
       else if (lost(id) && plain[c] && plain[c] !== ID.fire && (!lost(plain[c]) || source(plain[c])) && !broken.has(c)) {
         const at = xyz(c), by = crew.filter(g => hypot(g.pos.x - at[0], g.pos.y - at[1], g.pos.z - at[2]) < GUARD)
         broken.set(c, [by.length ? 0 : clock(), world.culprit || ''])   // before their eyes: that is mended at once
@@ -239,6 +272,7 @@ export function createRepair(game, { plain, built, clock, wait }) {
     update(dt) {
       crew = crew.filter(g => mobs.list.includes(g))
       if ((beat -= dt) <= 0) { beat = max(0, beat + 0.25); if (!world.sign.visible && whole()) world.hang(); plan() }
+      if ((heals -= dt) <= 0) { heals = 1; heal() }
       looked = false
       for (const g of [...crew]) { work(g, dt); talk(g, dt); tread(g) }
     },
@@ -246,6 +280,8 @@ export function createRepair(game, { plain, built, clock, wait }) {
     get next() { const [first] = broken.values(); return first ? max(0, first[0] + wait() - clock()) : null },
     /** Whatever is broken now is due at once. */
     hurry() { for (const b of broken.values()) b[0] = 0 },
+    /** The other islands heal now, wherever nobody is near. */
+    rebuild() { for (const c of wild.keys()) wild.set(c, 0) },
     clear() { broken.clear(); poles.clear(); guilty.clear(); crew = [] },
   }
   /** Copper feet are heard. */

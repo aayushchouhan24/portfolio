@@ -61,7 +61,19 @@ console.log('ok', n)
   let l = createLife(slots, on); l.hurt(10, 'fell'); assert.equal(l.hp, 10); run(l, 60); assert(l.hp > 14)
   l = createLife(slots, on); l.food = l.sat = 0; run(l, 200); assert.equal(l.hp, 1); assert(!l.dead)
   l = createLife(slots, on); run(l, 14, { head: 'water' }); assert.equal(l.hp, 20); run(l, 30, { head: 'water' }); assert.equal(l.dead, 'drowned'); l.revive(); assert.equal(l.hp, 20)
-  slots[37] = { id: 'iron_chestplate', n: 1 }; l = createLife(slots, on); l.hurt(10, 'zombie'); assert(l.hp > 12 && l.hp < 13); assert.equal(slots[37].wear, 1)
+  slots[37] = { id: 'iron_chestplate', n: 1 }; l = createLife(slots, on); l.hurt(10, 'zombie'); assert(Math.abs(l.hp - 10.48) < 0.01, `iron chestplate: ${l.hp}`); assert.equal(slots[37].wear, 2)
+  // the numbers of Minecraft: armour, toughness, protection. What is better costs less, down to the last level
+  {
+    const took = (m, up, hit, cause) => { const s = Array(41).fill(null); if (m) ['helmet', 'chestplate', 'leggings', 'boots'].forEach((part, i) => { s[36 + i] = { id: `${m}_${part}`, n: 1, up } }); const l = createLife(s, on); l.hurt(hit, cause); return 20 - l.hp }, near = (a, b) => assert(Math.abs(a - b) < 0.01, `${a}, not ${b}`), max = { protection: 4 }
+    near(took(null, null, 3, 'zombie'), 3); near(took('iron', null, 3, 'zombie'), 3 * (1 - (15 - 1.5) / 25)); near(took('diamond', null, 3, 'zombie'), 3 * (1 - (20 - 12 / 16) / 25)); near(took('diamond', max, 3, 'zombie'), 3 * (1 - (20 - 12 / 16) / 25) * 0.36)
+    assert(took('netherite', max, 8, 'x') < took('diamond', max, 8, 'x')); near(took('netherite', max, 5, 'burned'), 5 * 0.36); near(took('diamond', { fireprotection: 4 }, 5, 'burned'), 1); near(took('diamond', { protection: 4, featherfalling: 4 }, 10, 'fell'), 10 * 0.2 ); near(took('diamond', max, 5, 'starved'), 5)
+  }
+  // the table: always something, never twice the same kind of guard, better with shelves and nothing past the highest level
+  {
+    const { CHARMS, charmsOf, offers } = await import('../src/world/charms.js'); let most = 0
+    for (let seed = 0; seed < 300; seed++) for (const id of ['diamond_sword', 'netherite_chestplate', 'bow', 'fishingrod', 'iron_pickaxe', 'shield']) for (const shelves of [0, 15]) offers({ id, n: 1 }, shelves, seed).forEach((o, i) => { if (!o) return; assert(o.asks >= 1 && o.asks <= 30 && o.pays === i + 1); if (!shelves) assert(o.asks <= 8); assert.deepEqual(charmsOf(id, o.gives), o.gives); const kinds = Object.keys(o.gives).map(c => CHARMS[c].one).filter(Boolean); assert.equal(new Set(kinds).size, kinds.length); most = Math.max(most, o.gives.sharpness || 0) })
+    assert(most >= 4, `sharpness ${most}`); assert.deepEqual(offers({ id: 'dirt', n: 1 }, 15, 1), [null, null, null]); assert.deepEqual(charmsOf('diamond_sword', 3), { sharpness: 3, unbreaking: 3 }); assert.equal(charmsOf('diamond_sword', { protection: 4, x: 1, sharpness: -1 }), null)
+  }
   l = createLife(slots, on); l.effect('fireresistance', 30); run(l, 5, { head: '', lava: true }); assert.equal(l.hp, 20)
   l.gain(7); assert.equal(l.level, 1)
   // bodies: a step up, no walking off an edge, landing on a low block

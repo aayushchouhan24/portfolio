@@ -1,6 +1,7 @@
 // Moving things between slots: the bag, crafting, chests, furnaces, trade. The server does it for real; the page does the same at once, so that a click is felt.
 import { ITEMS, RECIPES, SMELT, match, stow } from './items.js'
-import { TRADES } from './trade.js'
+import { STOCK, TEACHES, TRADES, rankFor, rankOf } from './trade.js'
+import { charms } from './charms.js'
 
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
 export const HOT = range(0, 9), BAG = range(9, 36)
@@ -24,13 +25,13 @@ export function createBag(who) {
     const [, of, no] = /^([sgb])(\d{1,2})$/.exec(name) || [], i = +no, list = { s: slots, g: bag.grid, b: inside() }[of]
     if (!list || i >= list.length) return null
     const armor = of === 's' && i > 35 && i < 40, oven = of === 'b' && bag.kind === 'furnace'
-    return { list, i, paid: oven && i === 2, can: armor ? s => ITEMS[s.id].armor?.slot === i - 36 : oven && i === 1 ? s => !!ITEMS[s.id].fuel : null }
+    return { list, i, paid: oven && i === 2, can: armor ? s => ITEMS[s.id].armor?.slot === i - 36 : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : null }
   }
   const product = () => bag.grid.length ? match(bag.grid.map(s => s && s.id), bag.wide) : null
   function craft() {
     const r = product()
     if (!r) return null
-    const up = Math.max(0, ...bag.grid.map(s => s?.up || 0))
+    const up = bag.grid.find(s => s?.up)?.up
     bag.grid.forEach((s, i) => { if (s && !--s.n) bag.grid[i] = null })
     who.sfx('craft', 0.7)
     who.known.add(r.id)
@@ -45,6 +46,7 @@ export function createBag(who) {
     const it = ITEMS[s.id], send = (to, where) => { const left = stow(to, s, where); put(c.list, c.i, { ...s, n: left }) }
     if (c.list !== slots || c.i > 35) { if (c.paid) paid(); send(slots, [...BAG, ...HOT]) }
     else if (bag.kind === 'chest' || bag.kind === 'ender') send(bag.box, bag.box.keys())
+    else if (bag.kind === 'enchant' && charms(s) && !bag.box.slots[0]) send(bag.box.slots, [0])
     else if (bag.kind === 'furnace' && SMELT[s.id]) send(bag.box.slots, [0])
     else if (bag.kind === 'furnace' && it.fuel) send(bag.box.slots, [1])
     else if (bag.kind === 'bag' && it.armor && !slots[36 + it.armor.slot]) send(slots, [36 + it.armor.slot])
@@ -81,13 +83,14 @@ export function createBag(who) {
     r.shape.forEach((row, y) => row.forEach((id, x) => { const i = x + y * wide, one = id && (!grid[i] || grid[i].n < ITEMS[id].max) && take(id); if (one) { if (grid[i]) grid[i].n++; else grid[i] = one } }))
   }
   const empty = () => bag.grid.forEach((s, i) => { if (s) back(s); bag.grid[i] = null })
-  /** One deal with a villager. Returns whether it was made. */
-  function deal(d) {
-    const [take, owed0, give, n] = d
-    if (count(take) < owed0) return false
+  /** One deal with a villager: the box says how well we know them and what they are out of. Returns whether it was made. */
+  function deal(d, no) {
+    const [take, owed0, give, n, up] = d, { box } = bag, key = `with_${box.job}`, rank = rankFor(no), sold = box.sold ??= {}
+    if (count(take) < owed0 || rankOf(who.stats[key] || 0) < rank || (sold[no] || 0) >= STOCK) return false
     let owed = owed0
     for (const i of [...BAG, ...HOT]) if (owed && slots[i]?.id === take) { const k = Math.min(owed, slots[i].n); owed -= k; put(slots, i, { ...slots[i], n: slots[i].n - k }) }
-    back({ id: give, n })
+    back({ id: give, n, ...(up ? { up: { ...up } } : {}) })
+    sold[no] = (sold[no] || 0) + 1; who.stats[key] = (who.stats[key] || 0) + TEACHES[rank]
     who.known.add(give)
     who.life.gain(2)
     return true
@@ -104,9 +107,9 @@ export function createBag(who) {
       const same = product() === r, lying = id => same ? 0 : bag.grid.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0)
       return r.shape.length <= bag.wide && r.shape[0].length <= bag.wide && Object.entries(cost(r)).every(([id, n]) => count(id) + lying(id) >= n) && !(same && bag.grid.some(s => s && s.n >= ITEMS[s.id].max))
     },
-    /** kind: bag, table, furnace, chest, ender or trade. box: its slots, the furnace, or who trades. */
+    /** kind: bag, table, furnace, chest, ender, enchant or trade. box: its slots, the furnace, or who trades. */
     open(kind, box = null) { bag.close(); bag.kind = kind; bag.box = box; bag.wide = kind === 'table' ? 3 : 2; bag.grid = kind === 'bag' || kind === 'table' ? Array(bag.wide ** 2).fill(null) : [] },
-    close() { empty(); if (bag.carried) back(bag.carried); bag.carried = bag.kind = bag.box = null; bag.grid = [] },
+    close() { empty(); if (bag.carried) back(bag.carried); if (bag.kind === 'enchant' && bag.box.slots[0]) { back(bag.box.slots[0]); bag.box.slots[0] = null } bag.carried = bag.kind = bag.box = null; bag.grid = [] },
     /**
      * One move. Whatever comes in is checked here, because it comes from strangers.
      * ['click', cell, 0 | 1 | 2 (right, shift)], ['key', cell, slot of the bar], ['toss', cell, all], ['out', all] what we carry, ['lay', recipe, all], ['deal', number, all], ['any', item, all] in creative mode. Returns whether it was one.
@@ -115,7 +118,7 @@ export function createBag(who) {
       if (!bag.kind) return false
       if (op === 'out') { const { carried } = bag; if (!carried) return false; const n = b || a ? carried.n : 1; who.drop({ ...carried, n }); if (!(carried.n -= n)) bag.carried = null; return true }
       if (op === 'lay') { const r = Number.isInteger(a) && RECIPES[a]; if (!r || !bag.grid.length) return false; for (let n = b ? 64 : 1; n-- && bag.affords(r);) lay(r); return true }
-      if (op === 'deal') { const d = bag.kind === 'trade' && Number.isInteger(a) && a > 0 && TRADES[bag.box.job]?.[a]; if (!d) return false; let made = 0; while (deal(d) && ++made < (b ? 64 : 1)); return made > 0 }
+      if (op === 'deal') { const d = bag.kind === 'trade' && Number.isInteger(a) && a > 0 && TRADES[bag.box.job]?.[a]; if (!d) return false; let made = 0; while (deal(d, a) && ++made < (b ? 64 : 1)); return made > 0 }
       if (op === 'any') {
         if (!who.life.god || typeof a !== 'string' || !Object.hasOwn(ITEMS, a)) return false
         const { max } = ITEMS[a], { carried } = bag

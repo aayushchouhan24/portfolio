@@ -58,22 +58,42 @@ export function wilds({ get, put: lay, top, hash, ID }) {
     }
   }
 
-  // ---- the Dunes: a pyramid, and under it what it was built for
+  // ---- the Dunes: a pyramid between two towers. A hall with pillars, a chamber above it, and under it what it was built for
   {
-    const { x, z, y } = ISLES.dunes.flat[0], R = 15, S = ID.sandstone
-    for (let n = 0; n <= R; n++) fill(x - R + n, y + n, z - R + n, x + R - n, y + n, z + R - n, (a, _, b) => { const edge = max(abs(a - x), abs(b - z)) === R - n; return edge && (n === 5 || n === 9) ? ID.orange : n === R ? ID.goldblock : S })
-    room(x - 7, y, z - 7, x + 7, y + 6, z + 7, S)
-    fill(x - 7, y, z - 7, x + 7, y, z + 7, (a, _, b) => abs(a - x) === abs(b - z) ? ID.orange : a === x && b === z ? ID.blue : S)
-    fill(x - 1, y + 1, z + 7, x + 1, y + 3, z + R + 1, ID.air)
-    for (const [i, k] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) { fill(x + i, y + 1, z + k, x + i, y + 4, z + k, S); put(x + i, y + 5, z + k, ID.glowstone) }
-    // the shaft: whoever jumps in lands on the plate of TNT. The slow way is a ladder behind the pillar
-    fill(x - 1, y - 12, z - 1, x + 1, y - 1, z + 1, ID.air); fill(x - 1, y, z - 1, x + 1, y, z + 1, (a, _, b) => a === x && b === z ? ID.blue : ID.air)
-    room(x - 5, y - 14, z - 5, x + 5, y - 9, z + 5, S); fill(x - 1, y - 9, z - 1, x + 1, y - 9, z + 1, ID.air)
-    for (let h = y - 13; h <= y; h++) put(x - 1, h, z - 1, ID.ladder)
-    for (let h = y - 13; h <= y - 1; h++) if (h > y - 9) put(x - 2, h, z - 1, S); else if (h > y - 14) put(x - 2, h, z - 1, S)
+    const { x, z, y } = ISLES.dunes.flat[0], R = 15, S = ID.sandstone, G = ID.fakegoldblock, O = ID.orange, B = ID.blue
+    for (let n = 0; n <= R; n++) fill(x - R + n, y + n, z - R + n, x + R - n, y + n, z + R - n, (a, _, b) => { const edge = max(abs(a - x), abs(b - z)) === R - n; return edge && (n === 5 || n === 9) ? O : edge && n === 7 && (a + b) % 2 ? B : n >= R - 1 ? G : S })
+    // two towers at the front, a sign of orange and blue on each
+    for (const s of [-1, 1]) {
+      const c = x + s * 12, f = z + 12
+      fill(c - 3, y, f - 3, c + 3, y + 11, f + 3, (a, h, b) => { const i = abs(a - c), k = abs(b - f), wall = i === 3 || k === 3; return !wall ? h === y || h === y + 10 ? S : ID.air : h === y + 11 ? (a + b) % 2 ? S : ID.air : h === y + 10 ? O : (k === 3 ? i : k) + abs(h - y - 6) === 2 ? O : (k === 3 ? i : k) + abs(h - y - 6) === 0 ? B : S })
+      fill(c - s * 3, y + 1, f, c - s * 3, y + 2, f, ID.air); for (let h = y + 1; h <= y + 10; h++) put(c + s * 2, h, f, ID.ladder + (s > 0 ? 1 : 0))
+      put(c, y + 9, f - 2, ID.glowstone); put(c - s, y + 11, f, ID.glowstone)
+    }
+    // the way in: a gate, and a passage with lamps in its walls
+    fill(x - 4, y, z + 13, x + 4, y + 8, z + R, (a, h) => abs(a - x) === 4 && h < y + 8 ? S : h === y + 7 ? O : h === y + 8 ? (a + x) % 2 ? S : undefined : h === y + 6 ? abs(a - x) === 0 ? B : S : h === y ? S : abs(a - x) < 2 && h < y + 5 ? ID.air : S)
+    fill(x - 1, y + 1, z + 7, x + 1, y + 4, z + R + 1, ID.air)
+    for (const b of [z + 9, z + 12]) for (const s of [-2, 2]) put(x + s, y + 3, b, ID.glowstone)
+    // the hall
+    room(x - 7, y, z - 7, x + 7, y + 6, z + 7, (a, h, b) => { const i = abs(a - x) === 7 ? b - z : a - x; return h === y + 5 ? O : h === y + 3 && i % 3 === 0 ? B : S })
+    fill(x - 7, y, z - 7, x + 7, y, z + 7, (a, _, b) => { const i = abs(a - x), k = abs(b - z); return i === k || i + k === 7 ? O : i + k === 0 ? B : S })
+    fill(x - 1, y + 1, z + 7, x + 1, y + 4, z + 7, ID.air)
+    for (const i of [-4, 4]) for (const k of [-4, 0, 4]) { fill(x + i, y + 1, z + k, x + i, y + 5, z + k, (_, h) => h === y + 1 || h === y + 5 ? O : S); put(x + i, y + 3, z + k, ID.glowstone) }
+    nest(x + 5, y + 1, z - 6, 'husk')
+    // up a ladder behind a pillar: where the king lies
+    room(x - 4, y + 6, z - 4, x + 4, y + 10, z + 4, (a, h) => h === y + 9 ? B : S)
+    for (let h = y + 1; h <= y + 6; h++) put(x + 3, h, z + 4, S), put(x + 3, h, z + 3, ID.ladder + 2)
+    fill(x - 1, y + 7, z - 3, x + 1, y + 7, z - 1, (a, _, b) => a === x ? b === z - 3 ? ID.quartzblock : G : O); put(x, y + 8, z - 3, G)
+    put(x - 3, y + 7, z - 3, ID.chest2); put(x + 3, y + 7, z - 3, ID.chest2); for (const i of [-3, 3]) put(x + i, y + 9, z, ID.glowstone)
+    // the shaft: whoever jumps in lands on the plate of TNT. The slow way is the ladder in its corner
+    fill(x - 1, y - 12, z - 1, x + 1, y - 1, z + 1, ID.air); fill(x - 1, y, z - 1, x + 1, y, z + 1, (a, _, b) => a === x && b === z ? B : ID.air)
+    room(x - 5, y - 14, z - 5, x + 5, y - 9, z + 5, (a, h, b) => h === y - 11 ? O : S); fill(x - 1, y - 9, z - 1, x + 1, y - 9, z + 1, ID.air)
+    for (let h = y - 13; h <= y; h++) { put(x - 1, h, z - 1, ID.ladder); if (h < y) put(x - 2, h, z - 1, S) }
     fill(x - 1, y - 14, z - 1, x + 1, y - 14, z + 1, ID.tnt)
     put(x - 4, y - 13, z, ID.chest); put(x + 4, y - 13, z, ID.chest1); put(x, y - 13, z - 4, ID.chest2); put(x, y - 13, z + 4, ID.chest3)
-    nest(x + 5 - 1, y + 1, z - 6, 'husk')
+    // and behind a wall that sounds hollow, one blue stone in it, a last room
+    room(x - 14, y - 14, z - 3, x - 7, y - 9, z + 3, (a, h, b) => (a + h + b) % 4 ? S : B); fill(x - 6, y - 13, z + 2, x - 6, y - 12, z + 2, ID.air); fill(x - 7, y - 13, z + 2, x - 7, y - 12, z + 2, ID.air); put(x - 5, y - 12, z + 2, B)
+    put(x - 13, y - 13, z, ID.chest); put(x - 13, y - 13, z - 2, G); put(x - 13, y - 13, z + 2, G); put(x - 10, y - 10, z, ID.glowstone)
+    nest(x - 10, y - 13, z - 2, 'husk')
   }
 
   // ---- Jungle Isle: a temple in steps, overgrown

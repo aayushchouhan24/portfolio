@@ -52,6 +52,7 @@ nav{display:flex;gap:8px}
 .map{position:relative;aspect-ratio:1;overflow-x:clip;background:#7a9fa3}
 .map canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .map span{position:absolute;display:grid;justify-items:center;translate:-50% -14px;pointer-events:none;transition:left 3s linear,top 3s linear}
+.map span i{width:14px;height:14px;background:#ff8a4c;outline:2px solid #000}
 .map span canvas{width:28px;height:28px;outline:2px solid #000}
 .map span b{font-weight:400;margin-top:4px;padding:0 6px;background:#000c;white-space:nowrap}
 .map span[hidden]{display:none}

@@ -59,7 +59,7 @@ export function createCrowd(game) {
       Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), worn: worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null) })
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, called, hold] = row, teller = e.name === 'teller'
-      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
+      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
       if (on(flags, 3) && !e.dying) e.dying = 0.001
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1

@@ -1,17 +1,17 @@
-// What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it. What is broken before their eyes they mend at once; whoever does that a second time has them at his throat.
+// What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it. What is broken before their eyes they mend at once; whoever goes on after three warnings has them at his throat.
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, W, at } from './land.js'
 import { ITEMS } from './items.js'
 import { SIGN } from './spot.js'
-import { mainland } from './island.js'
+import { ROADS, follow, mainland } from './island.js'
 import { GATE, stationOf } from './stations.js'
 import { blocked, sees } from './body.js'
 
 const { ceil, floor, hypot, max, min, random } = Math, REACH = 3.6, FAR = 18, ONCE = 500   // how far their arms go, how far where nobody can get any nearer, how many blocks they look at together
 const CREW = 6, EACH = 30, PLACE = 20   // golems at once, blocks for each of them (three at most in one place), how far apart two places are
 const ROUND = 45   // how far they go from where they are: all that is broken there they mend, however fresh it is
-const GUARD = 20, SWEEP = 2.5, GRUDGE = 600, RAGE = 30   // how near they have to be to mind what somebody breaks, seconds that count as one offence, that they remember it, and that they are after somebody
+const GUARD = 20, SWEEP = 2.5, GRUDGE = 600, RAGE = 60, WARNINGS = 3   // how near they have to be to mind what somebody breaks, seconds that count as one offence, that they remember it, and that they are after somebody
 const PACE = 0.45, LOOK = 6000   // seconds from block to block; cells a way is looked for in
-const OURS = 14, WILD = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines|Farmland|Grass|Dirt|Weed|TallGrass|SnowLayer|Lit|Sapling|Poppy|Dandelion|Ice|Snow$)/   // how far around a station is ours; what comes and goes by itself
+const OURS = 14, ROADSIDE = 4, WILD = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines|Farmland|Grass|Dirt|Weed|TallGrass|SnowLayer|Lit|Sapling|Poppy|Dandelion|Ice|Snow$)/   // how far around a station and from the middle of a road is ours; what comes and goes by itself
 const ALONE = 48   // how far away everybody has to be before the other islands heal
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 const xyz = c => [c % W, floor(c / W / W), floor(c / W) % W], any = list => list[floor(random() * list.length)]
@@ -29,13 +29,14 @@ export const curse = who => { const text = any(CURSES)(!who ? 'you vandal' : who
 /** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until they come, heals() -> ms until what is broken on the other islands comes back. */
 export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   const { world, mobs } = game, broken = new Map(), wild = new Map(), poles = new Map()   // wild: the same on the other islands, cell: when; cell: [when, who], the oldest first; cell of scaffolding: what was there before
-  const guilty = new Map()   // name: when he broke something before their eyes
+  const guilty = new Map()   // name: [when they broke something before their eyes and were warned, how often]
   let crew = [], beat = 0, pause = 0, missed = 0, due = [], places = [], pits = new Set()
-  // the stations, the gate and the wall with the map: what others put there is cleared away again, elsewhere on the island everybody builds as they like
-  const kept = new Uint8Array(W * W)
+  // the stations, the gate, the wall with the map and the roads: what others put there is cleared away again, elsewhere on the island everybody builds as they like
+  const kept = new Uint8Array(W * W)   // from which height on, plus one: under a road and under a bridge people may build
+  for (const way of ROADS) follow(way, 1, (px, pz, y) => { for (let z = floor(pz - ROADSIDE); z <= pz + ROADSIDE; z++) for (let x = floor(px - ROADSIDE); x <= px + ROADSIDE; x++) if (hypot(x + 0.5 - px, z + 0.5 - pz) <= ROADSIDE) kept[x + z * W] = min(kept[x + z * W] || 255, floor(y) - 1) })
   for (const [px, pz, r] of [...Array.from({ length: GATE + 1 }, (_, i) => stationOf(i)).map(s => [s.x, s.z, OURS]), [SIGN.x + SIGN.w / 2, SIGN.z, 9]]) for (let z = floor(pz - r); z <= pz + r; z++) for (let x = floor(px - r); x <= px + r; x++) if (x >= 0 && z >= 0 && mainland(x, z) && hypot(x + 0.5 - px, z + 0.5 - pz) <= r) kept[x + z * W] = 1
   /** Whether somebody put that there who had no business to. Not what grows, opens or burns by itself, and no chest or furnace with something in it. */
-  const alien = (c, id) => !!id && !!kept[c % (W * W)] && id !== plain[c] && (!lost(id) || LEVEL[id] === 0 || HEAT[id] === 0) && !ORES.has(id) && !WILD.test(BLOCKS[id].name) && (!plain[c] || ITEM[id] !== ITEM[plain[c]]) && !game.holds?.(c)
+  const alien = (c, id) => !!id && kept[c % (W * W)] > 0 && c / W / W >= kept[c % (W * W)] - 1 && id !== plain[c] && (!lost(id) || LEVEL[id] === 0 || HEAT[id] === 0) && !ORES.has(id) && !WILD.test(BLOCKS[id].name) && (!plain[c] || ITEM[id] !== ITEM[plain[c]]) && !game.holds?.(c)
   const near = (x, y, z, far) => game.players.some(p => !p.gone && hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
   const inCell = ({ pos, half, tall }, x, y, z) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall
   const grounded = g => g.v.y < 2 && blocked(world, { x: g.pos.x, y: g.pos.y - 0.12, z: g.pos.z }, g.half, 0.1)   // firm ground under the feet: the flag of the body flickers while it rests
@@ -144,20 +145,25 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   }
 
   // ---- whoever breaks it again
-  /** Somebody broke something before the eyes of these: a warning first, then they come for him. */
+  /** Somebody broke something before the eyes of these: three warnings, then they come for them. */
   function offend(who, by) {
     const p = game.players.find(p => !p.gone && p.name === who), now = clock(); if (!p) return
-    if (!(now - guilty.get(who) < GRUDGE * 1e3)) {
-      guilty.set(who, now); for (const g of crew) g.says = ''
-      by[0].says = `Hands off, ${who}! Once more and we come for you!`; by[0].speech = 8; game.sfx('copper', 1, by[0].pos); p.tell('say', 'The copper golems saw that. Break it again and they will kill you')
-    } else if (now - guilty.get(who) > SWEEP * 1e3 && !p.life.god && !p.life.dead) for (const g of by) if (!g.foe) { Object.assign(g, { foe: p, angry: true, rage: RAGE, way: null, to: null, at: null, hold: null, target: null }); game.sfx('copperup', 1, g.pos) }
+    const last = guilty.get(who), [at, told] = last && now - last[0] < GRUDGE * 1e3 ? last : [-Infinity, 0]
+    if (now - at <= SWEEP * 1e3) return
+    if (told < WARNINGS) {
+      guilty.set(who, [now, told + 1]); for (const g of crew) g.says = ''
+      const left = WARNINGS - told - 1
+      by[0].says = left ? `Hands off, ${who}! Warning ${told + 1} of ${WARNINGS}!` : `Hands off, ${who}! Once more and we come for you!`; by[0].speech = 8; game.sfx('copper', 1, by[0].pos)
+      p.tell('say', `The copper golems saw that. Warning ${told + 1} of ${WARNINGS}${left ? '' : ': break it again and they will kill you'}`)
+    } else if (!p.life.god && !p.life.dead) for (const g of by) if (!g.foe) { Object.assign(g, { foe: p, angry: true, rage: RAGE, way: null, to: null, at: null, hold: null, target: null }); game.sfx('copperup', 1, g.pos) }
   }
   /** Whether he is still after somebody. The chase itself is that of every hunter: mobs.js. */
   function chase(g, dt) {
     if (!g.foe) return false
     if (g.angry && !g.foe.gone && !g.foe.life.dead && (g.rage -= dt) > 0) return true
     if (g.foe.life.dead) { guilty.delete(g.foe.name); if (!crew.some(o => o.says)) { g.says = `That is what you get, ${g.foe.name}!`; g.speech = 8 } }
-    g.foe = null; g.angry = false; g.fails = 0
+    g.foe = null; g.angry = g.glide = false; g.fails = 0
+    if (!grounded(g) || !mainland(g.pos.x, g.pos.z)) { leave(g); return true }   // the chase has led it into the air or out to sea
     return false
   }
 
@@ -221,7 +227,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
       const [x, y, z] = xyz(c); let p = places.find(p => hypot(p.x - x, p.y - y, p.z - z) < PLACE)
       if (!p) places.push(p = { x, y, z, cells: [] }); p.cells.push(c)
     }
-    for (const g of crew) if (!near(...g.pos.toArray(), 70)) leave(g)
+    for (const g of crew) if (!g.foe && !near(...g.pos.toArray(), 70)) leave(g)
     let next = null, most = 0
     for (const p of places) { const n = p.cells.length, lack = min(3, ceil(n / EACH)) - crew.filter(g => hypot(g.pos.x - p.x, g.pos.y - p.y, g.pos.z - p.z) < PLACE + 14).length; if (n && lack > most) { most = lack; next = p } }
     if (next && crew.length < CREW && now >= pause) { const low = next.cells.sort((a, b) => a - b), c = missed ? any(low) : low[0]; if (come(c, missed > 3 ? FAR : REACH)) missed = 0; else { missed++; pause = now + 1500 } }   // nowhere to stand: somewhere else in a moment, and in the end from farther away

@@ -77,7 +77,7 @@ d = await ask('map'); assert.equal(d.code, 200); assert.equal(inflateRawSync(Buf
 assert.match((await ask('run', { text: '/list' })).lines[0], /2 here/); assert.equal((await ask('sounds', { wiki: false })).wiki, false); assert.equal((await ask('renew')).code, 200)
 d = await ask('tune', { rules: { golem: 30, monsters: 0 } }); assert.deepEqual(d.rules, { golem: 30, ore: 60, monsters: 0, crowd: 10, heal: 3, loot: 3, blasts: 1, fire: 1, fights: 1, keep: 0 })
 for (const rules of [{ golem: 0 }, { golem: '30' }, { golem: 1e9 }, { constructor: 1 }, null]) assert.equal((await ask('tune', { rules })).code, 500)
-assert.equal((await ask('mend')).rules.golem, 30); assert.equal((await ask('ore')).code, 200); assert.equal((await ask('tune', { rules: { monsters: 3 } }, a.word)).code, 401)
+d = await ask('mend'); assert.equal(d.rules.golem, 30); assert(Array.isArray(d.world.crew), 'where the golems are'); assert.equal((await ask('ore')).code, 200); assert.equal((await ask('tune', { rules: { monsters: 3 } }, a.word)).code, 401)
 {   // in the game the owner is Aayush and an operator, whatever others do
   const o = await come('Nobody', mine); d = await ask('look'); const me = d.here.find(p => p.owner); assert.equal(me.name, 'Aayush'); assert(me.op)
   assert.equal((await ask('role', { key: me.key, op: false, banned: true })).code, 500); await ask('run', { text: '/ban Aayush' }); await ask('run', { text: '/kick Aayush' }); await wait(200); assert.equal(o.code, 0)

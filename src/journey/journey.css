@@ -25,6 +25,7 @@
 #trip .live iframe.on{opacity:1}
 #trip .live.use iframe{pointer-events:auto}
 #trip .live>iframe{position:absolute;inset:0 0 72px;width:100%;height:calc(100% - 72px)}
+#trip .facts{position:absolute;left:20px;top:84px;margin:0;padding:6px 10px;font:15px/1.4 var(--pixel);letter-spacing:0;text-align:left;text-transform:none;color:#fff;background:#000a;white-space:pre-wrap}#trip.touch .facts{top:128px;font-size:14px}
 #trip .hint{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));translate:-50% 0;margin:0;padding:6px 12px;background:#fff;border:2px solid #0b0b0f;box-shadow:3px 3px 0 #0b0b0f;text-align:center;font-size:15px;width:max-content;max-width:min(80cqw,420px);box-sizing:border-box}
 #trip:has(.bar:not([hidden])) .hint{bottom:86px}
 #trip.dark .hint{background:#1b0736cc;color:#fff;border-color:#b98cff;box-shadow:none}

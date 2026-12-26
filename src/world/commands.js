@@ -12,7 +12,7 @@ export const COMMANDS = {
   list: ['', 'Who is here'],
 }
 export const OPERATOR = {
-  gamemode: ['<survival|creative> [player]', 'Changes how somebody plays'],
+  gamemode: ['<survival|creative|spectator> [player]', 'Changes how somebody plays'],
   give: ['<player> <item> [count]', 'Gives things'],
   clear: ['[player]', 'Empties a bag, all but the book and the ender chest'],
   tp: ['<player|x y z> [player|x y z]', 'Takes you there, or the first one to the second'],
@@ -37,7 +37,7 @@ class Wrong extends Error {}
 const wrong = text => { throw new Wrong(text) }
 
 /** world: { game, players, place(p, pos), send(what, ...) }. staff: { kick(p), ban(p) }, where there is somebody to do it. */
-export function createCommands({ game, players, place, wake, send, staff = {} }) {
+export function createCommands({ game, players, place, mode: play, send, staff = {} }) {
   /** Somebody who is here, by name. Names are not theirs alone, so two of the same name are nobody. */
   function who(name, me) {
     if (!name || name === '@s') return me || wrong('Say which player')
@@ -56,10 +56,10 @@ export function createCommands({ game, players, place, wake, send, staff = {} })
     list: () => `${players.length} here: ${players.map(p => p.name).join(', ')}`,
     kill(p, [name], op) { const o = here(op ? who(name, p) : p); o.life.kill(o === p ? 'gave up' : 'was killed by a command'); return o !== p && `${o.name} died` },
     gamemode(p, [mode, name]) {
-      const god = { survival: false, s: false, 0: false, creative: true, c: true, 1: true }[mode] ?? wrong('Survival or creative?'), o = who(name, p)
-      wake(o)
-      if (o.life.god !== god) { o.life.god = god; o.high = o.base = o.me.pos.y; o.air = 0; if (god) game.mobs.calm() }
-      return `${o.name} plays in ${god ? 'creative' : 'survival'} mode`
+      const to = new Map([['survival', 'survival'], ['s', 'survival'], ['0', 'survival'], ['creative', 'creative'], ['c', 'creative'], ['1', 'creative'], ['spectator', 'spectator'], ['sp', 'spectator'], ['3', 'spectator']]).get(mode) || wrong('Survival, creative or spectator?'), o = who(name, p)
+      if (o.soar) wrong(`${o.name} is flying right now`)
+      play(o, to)
+      return `${o.name} plays in ${to} mode`
     },
     give(p, [name, item, count = '1']) {
       const o = here(who(name, p)), id = NAMES.get(plain(item || '')) || wrong(`There is no ${item || 'such thing'}`), n = +count
@@ -73,7 +73,7 @@ export function createCommands({ game, players, place, wake, send, staff = {} })
     tp(p, a) {
       const number = s => /^[~\d.-]+$/.test(s || ''), first = number(a[0]) ? p || wrong('Say which player') : who(a[0]), rest = number(a[0]) ? a : a.slice(1), one = rest.length ? first : p || wrong('Where to?')
       const to = rest.length ? number(rest[0]) ? spot(rest, one.me.pos) : here(who(rest.join(' '))).me.pos.toArray() : here(first).me.pos.toArray()
-      here(one); wake(one); if (one.box) one.shut(); one.busy = one.mine = null; place(one, to)
+      here(one); if (one.box) one.shut(); one.busy = one.mine = null; place(one, to)
       return `${one.name} is at ${to.map(n => Math.floor(n)).join(' ')}`
     },
     time(p, [set, t]) { const n = TIMES[t] ?? (/^\d+$/.test(t || '') ? +t : -1); if (set !== 'set' || n < 0 || n > 24000) wrong('/time set day, noon, night, midnight or 0 to 24000'); game.sky.time = n % 24000 / 24000; return `The time is ${t}` },

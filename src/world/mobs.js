@@ -10,6 +10,7 @@ import { RESTOCK, cry, hello } from './trade.js'
 import { blocked, cellOf, move, rayBox, sees, stream, wet } from './body.js'
 
 const some = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), rnd = (a, b) => a + Math.random() * (b - a)
+const WINGS = [null, { id: 'elytra' }]   // what a copper golem wears that is after somebody
 const HERD = 16, FISH = 9, NEAR = 18, FAR = 40, GONE = 64, VILLAGE_LOW = 24
 // pace: blocks a second, sees: how far it notices us, hit: what a blow costs, food: what it follows and breeds on
 export const KINDS = {
@@ -115,7 +116,7 @@ export function createMobs(game) {
   const COOKED = { beef: 'steak', porkchop: 'cookedporkchop', mutton: 'cookedmutton', chicken: 'cookedchicken' }
 
   function boom(m) { m.dying = 1; explode(a.copy(m.pos).setY(m.pos.y + 0.8).clone(), 3, 'a creeper', LEVEL[cellOf(world, m.pos, 0.3)] < 0) }
-  /** at: the middle, R: how far the ground goes, dry: under water nothing breaks. */
+  /** at: the middle, R: how far the ground goes, dry: under water nothing breaks. A creeper hurts badly but kills nobody. */
   function explode(c, R, who, dry = true, by = who) {
     const cells = [], wide = R * 2
     game.sfx('boom', 1, c, game.eye)
@@ -127,7 +128,8 @@ export function createMobs(game) {
     for (let i = 0; i < 5; i++) world.burst(c.x + rnd(-1.5, 1.5) - 0.5, c.y + rnd(-1, 1), c.z + rnd(-1.5, 1.5) - 0.5, ID.stone, 14, () => { const g = rnd(0.5, 1); return [g, g, g] })
     for (const p of game.players) {
       const far = c.distanceTo(b.copy(p.me.pos).setY(p.me.pos.y + 0.9))
-      if (far < wide) p.struck(Math.round((1 - far / wide) * 28 * (sees(world, c, b) ? 1 : 0.35)), who, c, 1.6, null, null, 'blown up')
+      const hit = Math.round((1 - far / wide) * 28 * (sees(world, c, b) ? 1 : 0.35))
+      if (far < wide) p.struck(who === 'a creeper' ? Math.min(hit, Math.max(0, Math.ceil(p.life.hp) - 1)) : hit, who, c, 1.6, null, null, 'blown up')
     }
     for (const o of list) if (!o.dying && o.pos.distanceTo(c) < wide - 1) mobs.hurt(o, 14 * (1 - o.pos.distanceTo(c) / wide), b.copy(o.pos).sub(c).normalize(), 1.2)
   }
@@ -250,6 +252,21 @@ export function createMobs(game) {
     if (m.quiet < 0 && !m.says && far < 5 && p.awake && !p.life.dead && m.scared < 0) { m.quiet = rnd(25, 50); say(hello(m.job, p.name, game.sky.day < 0.3)); game.sfx('villager', 0.6, m.pos, game.eye) }
   }
   // ---- what one does
+  /** A copper golem after somebody who gets away from it: on wings, a little faster than they are, over whatever is in between. Returns whether it flies. */
+  function soar(m, p, dt) {
+    const { pos, v } = m, to = p.me.pos, off = Math.hypot(to.x - pos.x, to.z - pos.z), up = to.y - pos.y
+    m.flees ??= 0; if (m.seen && dt > 0) m.flees = Math.min(50, m.flees + (Math.min(200, m.seen.distanceTo(to) / dt) - m.flees) * Math.min(1, dt * 4))
+    m.seen = (m.seen || to.clone()).copy(to)
+    if (!m.angry || p.life.dead) return m.glide = false
+    const under = roofed(to.x, to.y + 1, to.z) && off < 9   // indoors it goes on foot
+    if (!m.glide) { if (under || roofed(pos.x, pos.y + 1, pos.z) || off < 7 && up < 2.5) return false; m.glide = true; v.y = 9; game.sfx('swing', 1, pos, game.eye) }
+    else if (under || m.ground && off < 2.5 && up < 1.6) return m.glide = false
+    const clear = sees(world, a.copy(pos).setY(pos.y + 0.7), p.head), pace = m.flees + Math.max(4, Math.min(14, off * 2)), aim = b.copy(to).sub(pos)
+    if (!clear || m.wall) aim.set(aim.x, Math.max(8, off), aim.z)   // something is in the way: over it
+    v.lerp(aim.normalize().multiplyScalar(pace), Math.min(1, dt * 5))
+    m.look[1] = Math.asin(Math.max(-1, Math.min(1, v.y / (v.length() || 1)))); m.high = pos.y
+    return true
+  }
   function live(m, dt, near) {
     if (m.kind.boat) return drift(m, dt)
     if (m.kind.bob) return bob(m, dt)
@@ -270,7 +287,7 @@ export function createMobs(game) {
 
     // whom does it mind?
     let pace = 0, goal = null
-    const prey = p.awake && !p.life.dead && !p.life.god && (kind.sees || kind.guards || m.foe && 40)
+    const prey = p.awake && !p.life.dead && !p.life.god && (kind.sees || kind.guards || m.foe && 100)
     if (kind.stares) {
       const open = game.sky.rain > 0.5 && !roofed(pos.x, pos.y + 2, pos.z)
       if ((water || open) && (m.damp = (m.damp || 0) - dt) < 0) { m.damp = 0.5; m.angry = false; mobs.hurt(m, 1); if (m.dying) return }
@@ -333,13 +350,13 @@ export function createMobs(game) {
     }
 
     // and its body
-    const face = m.face ?? goal
+    const face = m.face ?? goal, flies = m.foe && soar(m, p, dt)
     if (face !== null) { let d = (face - m.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; m.yaw += d * Math.min(1, dt * 8) }
     const grip = 1 - Math.exp(-(m.ground || water ? 9 : 1.2) * dt)
     let px = goal === null ? 0 : -Math.sin(goal) * pace, pz = goal === null ? 0 : -Math.cos(goal) * pace
     if (water && !kind.swims) { px *= 0.6; pz *= 0.6 }
     if (water) { const s = stream(world, pos); px += s.x * 1.4; pz += s.z * 1.4 }
-    if (kind.swims && (water || !kind.walks)) {
+    if (flies) { /* its speed is set */ } else if (kind.swims && (water || !kind.walks)) {
       if (water) { v.x += (px - v.x) * grip; v.z += (pz - v.z) * grip; v.y += ((m.angry ? Math.max(-2.4, Math.min(2.4, (me.pos.y + 0.4 - pos.y) * 1.6)) : kind.walks ? -1.5 : wet(world, pos, 1.1) ? Math.sin(m.walk * 0.13) * 0.4 : -0.6) - v.y) * grip; if (kind.walks && m.wall && m.angry) v.y = 5; if (m.wall) m.think = 0 }
       else { v.y -= 24 * dt; if (m.ground) { v.set(rnd(-1.5, 1.5), 4, rnd(-1.5, 1.5)); if ((m.dry = (m.dry || 0) + 1) > 12) return die(m) } }
     } else {
@@ -357,6 +374,7 @@ export function createMobs(game) {
     const going = Math.hypot(v.x, v.z)
     m.walk += (kind.swims ? 9 : going * (m.tall < 1 ? 4.5 : 2.66)) * dt
     m.stride += ((m.ground ? Math.min(1, going / 4.4) : 0.1) - m.stride) * Math.min(1, dt * 10)
+    if (flies) return
     // it looks at us when we are near
     if (kind.works && m.at != null && m.eyes) { m.look[0] += -m.look[0] * dt * 8; m.look[1] += (Math.max(-0.9, Math.min(0.9, -Math.atan2(m.eyes[1] - pos.y - 1, Math.hypot(m.eyes[0] - pos.x, m.eyes[2] - pos.z)))) - m.look[1]) * dt * 8; return }   // his eyes are on his work
     const seen = far < (m.home ? 16 : 8) && (m.angry || m.home || Math.sin(m.walk + m.yaw * 9) > -0.4), n = seen ? Math.atan2(-(p.head.x - pos.x), -(p.head.z - pos.z)) - m.yaw : 0, turn = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(n), Math.cos(n))))
@@ -463,7 +481,7 @@ export function createMobs(game) {
         const shiver = m.kind.stares && m.angry ? 0.04 : 0
         bodies.figure(m.bare > 0 ? 'shorn' : m.skin || m.job || m.kind.model || m.name, shiver ? { x: m.pos.x + rnd(-shiver, shiver), y: m.pos.y, z: m.pos.z + rnd(-shiver, shiver) } : m.pos, m.fire > 0 ? [Math.max(look[0], 1), Math.max(look[1], 0.7), Math.max(look[2], 0.4)] : look, {
           yaw: m.yaw, head: [m.look[0], m.look[1]], walk: m.walk, stride: m.stride, age: time, swing: m.swing, both: m.kind.guards, size: (baby ? 0.55 : 1) * (m.kind.size || 1) * puff, big: baby ? 1.5 : 1, squash: m.kind.hops ? m.squash : 0,
-          arms: m.kind.grabs || m.name === 'copper' && m.hold ? 'out' : m.kind.bow && m.angry ? 'aim' : null, hold: m.kind.bow ? 'bow' : m.kind.holds || m.hold || null, flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
+          arms: m.kind.grabs || m.name === 'copper' && m.hold ? 'out' : m.kind.bow && m.angry ? 'aim' : null, hold: m.kind.bow ? 'bow' : m.kind.holds || m.hold || null, worn: m.name === 'copper' && m.angry ? WINGS : null, fly: m.glide, dive: m.look[1], flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
           tilt: m.dying ? Math.min(1, m.dying * 1.6) * Math.PI / 2 : 0, flash: m.dying || m.sore > 0.1 ? -0.55 : m.fuse && Math.sin(m.fuse * m.fuse * 22) > 0 ? 0.6 : 0,
         })
       }

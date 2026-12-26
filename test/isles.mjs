@@ -48,7 +48,7 @@ for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get
 // no golem mends the other islands. What was built there comes back days later, when nobody is near, and not where somebody has built
 {
   const [h, k] = HAMLETS, a = [h.x - 2, h.y, h.z - 2], b = [k.x - 2, k.y, k.z - 2], { wild } = realm.repair, c = at => L.at(...at), was = world.get(...a), whole = L.built[c(a)] && L.built[c(b)]; assert(whole, 'part of the village')
-  wild.clear(); stand(128.5, 40, 190.5); world.set([[128, 39, 190, ID.stone]]); ground.dig([a, b], null, false, p); assert.equal(realm.repair.broken.size, 0); assert.equal(wild.size, 2); world.set([[b[0] + 1, b[1] + 1, b[2], ID.brick]])
+  wild.clear(); stand(128.5, 40, 190.5); world.set([[128, 39, 190, ID.stone]]); realm.repair.broken.clear(); ground.dig([a, b], null, false, p); assert.equal(realm.repair.broken.size, 0); assert.equal(wild.size, 2); world.set([[b[0] + 1, b[1] + 1, b[2], ID.brick]])
   run(3); assert.equal(world.get(...a), 0, 'not yet'); now += 3 * 864e5; stand(a[0] + 9, 70, a[2]); run(2); assert.equal(world.get(...a), 0, 'not while somebody is near')
   const again = make(realm.keep()); assert.equal(again.repair.wild.size, 1, 'known after a restart'); stand(128.5, 40, 190.5); run(3); assert.equal(world.get(...a), was, 'it stands again'); assert.equal(world.get(...b), 0, 'somebody lives here now'); assert.equal(wild.size, 0)
 }

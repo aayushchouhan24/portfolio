@@ -223,7 +223,7 @@ export function createBodies(make) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
         if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2) continue   // hair does not fit under a helmet
-        if (o.worn?.[1] && !r && p.size[1] !== 12 && (o.worn[1].id !== 'elytra' || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
+        if (o.worn?.[1] && !r && p.size[1] !== 12 && name !== 'copper' && (o.worn[1].id !== 'elytra' || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
         if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
         else if (r === 'armA') { rx = (o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
@@ -250,9 +250,9 @@ export function createBodies(make) {
           if (piece?.id === 'elytra') {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
             if (!r) {
               limb = 'back'
-              const mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
-              if (o.fly) for (const i of [-1, 1]) { place(hand, joint, i * 0.4, 5, -2.9, 0.06, i * 0.14, i * 1.42); sheets(WING, i, 1.75) }
-              place(hand, joint, 0, o.fly ? 6.4 : 5.4, -3, o.fly ? 0.03 : 0.12)
+              const low = name === 'copper' ? 2.6 : 0, mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
+              if (o.fly) for (const i of [-1, 1]) { place(hand, joint, i * 0.4, 5 - low, -2.9 - low / 2, 0.06, i * 0.14, i * 1.42); sheets(WING, i, 1.75) }
+              place(hand, joint, 0, (o.fly ? 6.4 : 5.4) - low, -3 - low / 2, o.fly ? 0.03 : 0.12)
               if (!o.fly) sheets(CAPE, 1, 1)
               for (const [size, [x, y], c] of mine?.sign || []) add(place(M, hand, x, y, 0, 0, 0, 0, ...size), all('blank'), dye(look, c), o.flash || 0)
             }

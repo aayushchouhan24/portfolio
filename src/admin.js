@@ -71,7 +71,7 @@ function paint() {
 }
 function toView(to) {
   view = to; $('zoom').textContent = view === VIEWS.all ? 'First island' : 'Whole world'; $('names').hidden = view !== VIEWS.all
-  paint(); if (state) place(state.here)
+  paint(); if (state) place(state)
 }
 $('zoom').onclick = () => toView(view === VIEWS.all ? VIEWS.first : VIEWS.all)
 $('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES)].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${x / WIDE * 100}%`; e.style.top = `${z / WIDE * 100}%`; return e }))
@@ -92,13 +92,14 @@ function whereIs(p) {
 }
 /** People on a map keep their own sign, so that it glides to where they are now. */
 const signs = new Map()
-function place(here) {
+function place({ here, world: { crew = [] } }) {
   const all = here.map(p => ({ p, ...whereIs(p) }))
   for (const t of $('worlds').children) { const n = all.filter(o => o.world === t.getAttribute('aria-controls')).length, b = t.querySelector('b'); b.textContent = n; b.className = n ? 'some' : '' }
+  crew.forEach((at, i) => all.push({ p: { key: `golem ${i}`, name: 'Golem', golem: true }, world: 'island', spot: at.map((v, j) => (v - view.from[j]) / view.side) }))
   for (const [k, e] of signs) if (!all.some(o => o.p.key === k && o.world === e.world && o.p.name === e.lastChild.textContent)) { e.remove(); signs.delete(k) }
   for (const { p, world, spot } of all) if (world) {
     let e = signs.get(p.key)
-    if (!e) { signs.set(p.key, e = make('span', { world }, head(p.name), make('b', { textContent: p.name }))); mapOf(world).append(e) }
+    if (!e) { signs.set(p.key, e = make('span', { world }, p.golem ? make('i') : head(p.name), make('b', { textContent: p.name }))); mapOf(world).append(e) }
     const at = i => `${Math.max(2, Math.min(98, spot[i] * 100))}%`; e.style.left = at(0); e.style.top = at(1); e.hidden = world === 'island' && spot.some(s => s < 0 || s > 1)
   }
 }
@@ -130,7 +131,7 @@ function show(d) {
   $('world').replaceChildren(make('b', { textContent: `Day ${days + 1}, ${two(Math.floor(m / 60))}:${two(m % 60)}${raining ? ', rain' : ''}` }), `. ${creatures} creatures.`)
   $('count').textContent = !d.here.length ? 'Nobody here' : d.here.length === 1 ? '1 player' : `${d.here.length} players`
   for (const [i, b] of [...$('sky').children].entries()) b.ariaPressed = raining === !i
-  fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.creative ? ', creative' : ''}`, true]), 'Whoever comes in shows up here and on the map.')
+  fill($('here'), d.here.map(p => [p, `${whereIs(p).text}. ${p.account ? 'Account' : 'Guest'}, ${p.minutes} min${p.spectator ? ', spectator' : p.creative ? ', creative' : ''}`, true]), 'Whoever comes in shows up here and on the map.')
   fill($('roles'), d.roles.map(r => [r, d.here.some(p => p.key === r.key) ? 'Here now' : 'Not here']), 'Nobody yet.')
   fill($('found'), found.map(p => [p, p.seen ? `Last here ${new Date(p.seen).toLocaleString()}` : 'Here now']), missing)
   $('sounds').textContent = d.wiki ? 'Visitors hear the sounds of minecraft.wiki.' : 'Visitors hear our own free sounds.'
@@ -143,7 +144,7 @@ function show(d) {
   const { broken, golem, working, lonely } = d.world, wait = Math.ceil(golem / 1000)
   $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait <= 0 && lonely ? `No player is near. He starts once somebody is within 60 blocks of ${lonely.join(' ')}.` : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
   $('wild').textContent = d.world.wild ? `${d.world.wild} blocks missing there. They come back where no player is near and nobody has built.` : 'Nothing is broken on the other islands.'
-  place(d.here)
+  place(d)
 }
 // ---- who came. Names and devices come from strangers: only ever as text
 const long = s => s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`, PLACES = { island: 'Island', white: 'White World', drawn: 'Drawn World' }

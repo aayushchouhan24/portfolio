@@ -39,6 +39,13 @@ function island() {
   const { tidy, ...old } = w.realm.keep(), again = createRealm({ clock: () => 2e12, memory: { ...old, broken: [] } }); assert(tidy && again.repair.broken.has(L.at(x, y, z)), 'what stood there before this was so goes too')
   const clean = () => junk.every((c, i) => w.world.get(...c.slice(0, 3)) === was[i]); w.run(150, clean); assert(clean(), junk.map(c => w.world.get(...c.slice(0, 3))).join()); assert.equal(w.world.get(...chest), ID.chest); assert.equal(w.world.get(...far), ID.brick); assert(w.seen.step < 1.5, 'on foot')
 }
+{   // nor does anybody build on a road or right beside it; some steps away and deep under it they may
+  const w = island(), top = (x, z) => { let y = L.H - 2; while (L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y + 1 }, { ROADS, follow } = await import('../src/world/island.js'), way = []; follow(ROADS[0], 1, (x, z, _, i, k) => way.push([x, z, i, k]))
+  const [px, pz, i, k] = way[Math.floor(way.length / 2)], beside = n => { const x = Math.floor(px + i * n), z = Math.floor(pz + k * n); return [x, top(x, z), z] }, road = [0, 2].flatMap(n => { const [x, y, z] = beside(n); return [[x, y, z, ID.lamp], [x, y + 1, z, ID.glass]] }), away = beside(8), deep = [Math.floor(px), 12, Math.floor(pz)]
+  w.stand(px, 45, pz); w.run(1); w.world.set([...road, [...away, ID.brick], [...deep, ID.brick]]); assert.equal(w.realm.repair.broken.size, road.length)
+  const again = createRealm({ clock: () => 2e12, memory: { ...w.realm.keep(), tidy: 1, broken: [] } }); assert.equal(again.repair.broken.size, road.length, 'what stood there before this was so goes too')
+  const clean = () => road.every(c => w.world.get(...c.slice(0, 3)) !== c[3]); w.run(120, clean); assert(clean()); assert.equal(w.world.get(...away), ID.brick); assert.equal(w.world.get(...deep), ID.brick)
+}
 {   // a hole far from everybody: nobody comes, and the admin page can say where it is
   const w = island(); w.stand(128, 40, 200); w.run(1); assert.equal(w.realm.repair.lonely, null); let y = L.H - 2; while (w.world.get(60, y, 120) !== ID.grass && y) y--; w.dig([[60, y, 120]]); w.run(15); assert.deepEqual(w.realm.repair.lonely, [60, y, 120]); assert.equal(w.crew().length, 0)
   w.stand(70, y + 6, 120); w.run(1); assert.equal(w.realm.repair.lonely, null)
@@ -56,13 +63,20 @@ function island() {
   w.stand(x, 36, z + 12); w.run(1); w.dig([[SIGN.x, Math.floor(SIGN.y), SIGN.z - 1]]); w.run(30, () => w.crew().length); const [g] = w.crew(); assert(g)
   w.dig(niche); assert(w.realm.repair.broken.size >= 2); g.pos.set(x + 0.5, y, z + 0.5); g.way = null; w.realm.repair.hurry(); w.run(8); assert(!w.crew().includes(g), 'he goes, and it is closed after him')
 }
-{   // what is broken before their eyes is mended at once; whoever does it again is killed, and not whoever stands by
+{   // what is broken before their eyes is mended at once; whoever does it again after three warnings is killed, and not whoever stands by
   const w = island(), y = Math.floor(SIGN.y), row = Array.from({ length: SIGN.w }, (_, i) => [SIGN.x + i, y, SIGN.z - 1]), had = row.map(c => w.world.get(...c)), all = () => row.every((c, i) => w.world.get(...c) === had[i])
   w.p.life.god = false; w.p.fresh = false; w.stand(SIGN.x + 6, y, SIGN.z + 5); w.run(4); w.dig(row); w.run(30, () => w.crew().length); assert(!w.crew().some(g => g.foe), 'what was broken before they came is only mended')
-  w.run(30, () => w.world.get(...row[0]) === had[0] || all()); const again = row.find((c, i) => w.world.get(...c) === had[i]); w.dig([again]); assert(!w.crew().some(g => g.foe), 'a warning first'); assert(w.crew().some(g => /Hands off/.test(g.says)))
+  w.run(30, () => w.world.get(...row[0]) === had[0] || all()); const again = row.find((c, i) => w.world.get(...c) === had[i]); w.dig([again]); assert(!w.crew().some(g => g.foe), 'warnings first'); assert(w.crew().some(g => /Hands off/.test(g.says)))
   w.run(40, all); assert(all(), 'mended at once'); assert(w.crew().length)
+  for (const n of [2, 3]) { w.dig([row[2 + n]]); w.dig([row[7]]); assert(!w.crew().some(g => g.foe), 'still a warning'); w.run(3); assert(w.news.some(m => m[0] === 'say' && m[1].includes(`Warning ${n} of 3`)), `warning ${n}`); assert(w.crew().length) }
   const t = w.crew()[0].pos; w.stand(t.x, t.y, t.z + 6); w.dig([row[3]]); assert(w.crew().some(g => g.foe === w.p), 'now they come')
   let i = 0; for (; i < 400 && !w.p.life.dead; i++) w.tick(); assert(w.p.life.dead, 'he is killed'); assert.match(w.p.life.dead, /copper golem/); console.log(`killed after ${i / 20} s`)
   w.run(60, () => !w.crew().length); assert(all(), 'and then they go on'); assert.equal(w.left(), 0); assert(!w.crew().some(g => g.foe))
+}
+for (const [how, pace, up] of [['on foot', 7.6, 0], ['on wings', 30, 12]]) {   // running away does not help, nor does flying: they have wings for that
+  const w = island(), y = Math.floor(SIGN.y), row = Array.from({ length: SIGN.w }, (_, i) => [SIGN.x + i, y, SIGN.z - 1]); w.p.life.god = false; w.p.fresh = false; w.stand(SIGN.x + 6, y, SIGN.z + 5); w.run(4); w.dig(row); w.run(30, () => w.crew().length)
+  const [g] = w.crew(), { pos } = w.p.me; Object.assign(g, { foe: w.p, angry: true, rage: 60, way: null, to: null }); let i = 0, flew = false, turn = 0; const top = (x, z) => { let h = L.H - 2; while (h > 1 && L.BLOCKS[w.world.get(Math.floor(x), h, Math.floor(z))].soft) h--; return h + 1 }
+  for (; i < 1000 && !w.p.life.dead; i++) { turn += pace / 20 / 45; const x = 128 + Math.sin(turn) * 45, z = 150 + Math.cos(turn) * 45; pos.set(x, top(x, z) + up, z); w.p.head.set(x, pos.y + 1.6, z); w.p.safe = 0; w.tick(); flew ||= g.glide }
+  assert(flew, 'on wings'); assert(w.p.life.dead, `${how}: caught`); assert.match(w.p.life.dead, /copper golem/); console.log(`${how}: caught after ${i / 20} s`); w.run(20); assert(!w.mobs.list.some(m => m.name === 'copper' && (m.foe || m.glide)), 'and down again')
 }
 console.log('repair ok'); process.exit(0)

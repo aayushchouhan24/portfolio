@@ -19,7 +19,7 @@ const come = (known, name = 'Test') => { const mail = [], p = realm.join(known, 
 const run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05); if (n % 2) realm.post() } }
 const last = (p, what) => p.mail.findLast(m => m[0] === what), set = (...c) => realm.game.world.set([c]), get = (...c) => realm.game.world.get(...c)
 const a = come(null, 'Ada'), b = come(null, 'Bo')
-const { add } = realm.game.mobs; realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({})   // quiet
+const { add } = realm.game.mobs; realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({ pos: { x: 0, y: 0, z: 0 } })   // quiet; a golem may still ask for one
 run(1)
 assert.equal(a.slots[8].id, 'guide'); assert.equal(a.slots[7].id, 'enderchest')
 assert(last(a, 'hello')[1].cells.length > 1000, 'ore that can be seen is told'); assert(b.told.has(`p${a.id}`))
@@ -129,7 +129,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   const e = mobs.add('enderman', 145.5, h, 206.5), look = on => { e.pos.set(145.5, h, 206.5); e.v.set(0, 0, 0); e.angry = false; put(a, 139.5, h, 206.5, 6, on ? 1.03 : -2, 0); a.calm = 0 }, sky = realm.game.sky; sky.rain = 0
   put(b, 20, 60, 20, 0, 0, 1)
   look(false); run(0.6); assert(!e.angry, 'it lets us be'); for (let i = 0; i < 12; i++) { const was = e.angry; if (!was) look(true); run(0.05); if (e.angry) break } assert(e.angry, 'not when we stare')
-  mobs.list.splice(mobs.list.indexOf(e), 1); mobs.add = () => ({}); a.slots[0] = null; a.life.hp = 20; run(1)
+  mobs.list.splice(mobs.list.indexOf(e), 1); mobs.add = () => ({ pos: { x: 0, y: 0, z: 0 } }); a.slots[0] = null; a.life.hp = 20; run(1)
 }
 // the buildings give fakes; what a player builds of the real thing stays real, also after a restart; a chest that is broken does not come back full
 {
@@ -171,7 +171,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
 {
   const quiet = make(), who = ['Ada', 'Bo'].map(name => { const mail = [], p = quiet.join(null, news => mail.push(...news), name); p.mail = mail; quiet.hear(p, ['ok', p.pin]); return p }), { sky } = quiet.game
   const go = s => { for (let n = 0; n < s * 20; n++) { now += 50; quiet.update(0.05); quiet.post() } }
-  quiet.game.mobs.list.length = 0; quiet.game.mobs.add = () => ({}); go(0.2); sky.time = 0.7; const days = sky.days; who[0].asleep = 0.001; go(2); assert(sky.time > 0.6, 'still night'); go(5)
+  quiet.game.mobs.list.length = 0; quiet.game.mobs.add = () => ({ pos: { x: 0, y: 0, z: 0 } }); go(0.2); sky.time = 0.7; const days = sky.days; who[0].asleep = 0.001; go(2); assert(sky.time > 0.6, 'still night'); go(5)
   assert(sky.time < 0.1 && sky.days === days + 1, `morning, ${sky.time}`); assert(!who[0].asleep, 'and up'); assert(who[1].mail.some(m => m[0] === 'say' && m[1] === 'Ada slept until morning'))
 }
 
@@ -320,16 +320,25 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
 }
-// a ghost: through walls, unseen, without hands, and back in its body in the end
+// a spectator: only by command of an operator, through walls, unseen, without hands, and not left inside of a wall
 {
   const g = come(null, 'Gus'), o = come(null, 'Olga'), spot = [300.5, 45, 300.5], sees = () => { o.mail.length = 0; o.told?.clear?.(); run(0.3); return o.mail.some(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === g.id)) }
   for (let x = 297; x < 308; x++) for (let z = 298; z < 304; z++) for (let y = 44; y < 50; y++) set(x, y, z, y === 44 || x === 303 ? ID.stone : 0)
   const put = (p, at) => { p.me.pos.set(...at); p.head.set(at[0], at[1] + 1.62, at[2]); p.high = p.base = at[1]; p.air = 0; p.calm = 99 }; put(g, spot); put(o, [299.5, 45, 299.5]); assert(sees())
-  const step = x => { run(0.2); realm.hear(g, ['go', x, 45, 300.5, 0, 0, 0, 0]) }; step(300.6); g.calm = 1; realm.hear(g, ['ghost', 1]); assert(!g.ghost, 'not out of a fight'); g.calm = 99; run(0.6); g.calm = 99; realm.hear(g, ['ghost', 2]); assert(g.ghost); assert(!sees(), 'nobody sees it')
-  const kept = realm.profile(g); assert.equal(kept.life.god, false); assert(Math.abs(kept.pos[0] - 300.6) < 0.2, 'what is kept is the body')
-  for (let x = 301; x < 306; x += 0.5) step(x); assert.equal(g.me.pos.x, 305.5, 'through the wall'); set(306, 45, 300, ID.dirt); realm.hear(g, ['dig', 306, 45, 300, 3]); g.life.hurt(5, 'x'); run(0.2); assert.equal(get(306, 45, 300), ID.dirt, 'no hands'); assert.equal(g.life.hp, 20)
-  run(0.6); realm.hear(g, ['ghost', 4]); assert(!g.ghost && !g.life.god); assert(Math.abs(g.me.pos.x - 300.6) < 0.2, 'back in its body'); assert(sees()); realm.hear(g, ['ok', g.pin])
-  g.calm = 99; run(0.6); realm.hear(g, ['ghost', 5]); assert(g.ghost); realm.run(null, '/gamemode creative Gus'); assert(!g.ghost && g.life.god, 'a command ends it'); realm.leave(g); realm.leave(o)
+  const step = x => { run(0.2); realm.hear(g, ['go', x, 45, 300.5, 0, 0, 0, 0]) }; step(300.6)
+  realm.run(g, '/gamemode spectator'); realm.hear(g, ['ghost', 1]); assert(!g.watching && !g.life.god, 'not for everybody'); assert(sees())
+  realm.run(null, '/gamemode spectator Gus'); assert(g.watching && g.life.god); assert(!sees(), 'nobody sees them')
+  for (let x = 301; x < 303.6; x += 0.5) step(x); assert.equal(g.me.pos.x, 303.5, 'into the wall'); set(306, 45, 300, ID.dirt); realm.hear(g, ['dig', 306, 45, 300, 3]); g.life.hurt(5, 'x'); run(0.2); assert.equal(get(306, 45, 300), ID.dirt, 'no hands'); assert.equal(g.life.hp, 20)
+  realm.run(null, '/gamemode survival Gus'); assert(!g.watching && !g.life.god); assert.deepEqual([g.me.pos.x, g.me.pos.y], [303.5, 50], 'on top of the wall'); realm.hear(g, ['ok', g.pin]); assert(sees())
+  const again = (p, op) => { const kept = JSON.parse(JSON.stringify(realm.profile(p))); realm.leave(p); return realm.join(kept, () => {}, p.name, null, op) }
+  let c = again(g, true); realm.run(c, '/gamemode spectator'); c = again(c, true); assert(c.watching, 'as they left'); realm.role(c, false); assert(!c.watching && !c.life.god, 'no operator, no spectator')
+  realm.role(c, true); realm.run(c, '/gamemode spectator'); c = again(c, false); assert(!c.watching && !c.life.god); realm.leave(c); realm.leave(o)
+}
+// a creeper kills nobody, TNT does
+{
+  const c = come(null, 'Cleo'), at = [300.5, 45, 299.5], bang = who => { c.safe = 0; c.calm = 99; run(1); c.safe = 0; c.me.pos.set(...at); c.head.set(at[0], at[1] + 1.62, at[2]); realm.game.mobs.explode(c.me.pos.clone().setX(at[0] + 1), 3, who, false) }
+  for (const hp of [20, 7, 1]) { c.life.hp = hp; bang('a creeper'); assert(!c.life.dead && c.life.hp >= 1 && (hp === 1 || c.life.hp < hp), `${hp} to ${c.life.hp}`) }
+  c.life.hp = 20; bang('TNT'); assert(c.life.dead); realm.leave(c)
 }
 // a voice group: from anywhere, also from behind the gate, and nobody else
 {

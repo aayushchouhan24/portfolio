@@ -15,7 +15,7 @@ const WAY = 52, FRAME = 1000 / 60, STEP = 1 / 120
 let now = 60 * 3600e3 + 1000, line = []
 performance.now = () => now
 const realm = createRealm({ clock: () => now }), later = f => line.push([now + WAY, f]), world = realm.game.world
-realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({})
+realm.game.mobs.list.length = 0; realm.game.mobs.add = () => ({ pos: { x: 0, y: 0, z: 0 } })
 /** A page: it moves its own player, tells the world, and shows the others. */
 function page(name, x, z, yaw) {
   const me = { pos: new THREE.Vector3(x, 50, z), v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }, log = []

@@ -36,7 +36,7 @@ export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   /
   const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
   root.append(canvas, Object.assign(document.createElement('button'), { className: 'zoom', type: 'button', textContent: all ? 'First Island' : 'Whole World', onclick: () => root.replaceWith(bigMap(world, us, go, !all)) }))
   const at = (i, name) => i === here ? { cls: ' here', name, more: { disabled: true, ariaLabel: `${name}: you are here` } } : { cls: '', name, more: { onclick: () => go(i), ariaLabel: here < 0 ? `Show the way to ${name}` : `Fly to ${name}` } }
-  if (!all) crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
+  crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
   for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
   if (all) {
     for (const i of Object.values(ISLES)) pin(i.x, i.z - (i.flat[0]?.r > 6 ? 26 : 0), 'p', 'pin plain', [['span', i.name]])

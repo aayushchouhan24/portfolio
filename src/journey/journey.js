@@ -41,7 +41,7 @@ const HELP = {
 }
 const UP = new THREE.Vector3(0, 1, 0), SMALL = 8   // SMALL: how much larger the world in the book is than the book
 /** Made once, while the film runs, and kept: going through the gate again starts it anew. island: { view(pose, dt): draws the block world from there and gives its picture, show(pose, dt): the same on the screen, home(): where we stand and look, back(): we are on our way }. menu(go, trip): the menu of the game, see menu.js. onEnd: we stand there. */
-export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, us, send, menu: createMenu, onEnd }) {
+export async function createJourney({ renderer, canvas, sfx, touch, options, island, who, numbers, vitals, us, send, menu: createMenu, onEnd }) {
   const tone = createTones(sfx), few = touch, keys = {}, once = {}, root = make('div', { id: 'trip', className: touch ? 'touch dark' : 'dark' }), hint = make('p', { className: 'hint', hidden: true })
   hint.setAttribute('role', 'status')
   let been = false
@@ -76,7 +76,8 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   const esc = make('div', { className: 'esc', hidden: true, tabIndex: -1, role: 'dialog', ariaLabel: 'Menu' })
   const cross = make('i', { className: 'cross', hidden: true })
   const town = createTown({ manga, mates, make, open: () => go('town'), fly(i) { go(); send(['soar', i]) } })   // whether we may is for the world to say
-  root.append(cross, live, hint, town.mini, top, pads, bar, list, esc)
+  const facts = make('pre', { className: 'facts', hidden: true })
+  root.append(facts, cross, live, hint, town.mini, top, pads, bar, list, esc)
   const duel = white.duel = manga.duel = createDuel({ root, white, manga, mates, make, touch, send, tone, stick, act: { jump() { once.jump = true }, guard(held) { keys.guard = held } }, who, paused: () => !esc.hidden })
   let news = '', until = 0
   const tips = {}, tip = text => text && performance.now() < (tips[text] ??= performance.now() + 5000) ? text : ''   // each is told once, for five seconds: the menu has all of it
@@ -210,6 +211,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
   at(window, 'keydown', e => {
     if (e.metaKey || e.altKey || e.ctrlKey && !/^Control/.test(e.code)) return
     if (e.code === 'Escape') pressed = true
+    if (e.code === 'F3') { e.preventDefault(); if (!e.repeat) { numbers(true); counted = 1 } return }
     if (!esc.hidden) { if ((e.code === 'Escape' || e.code === 'KeyM' && shown === 'town') && !e.repeat && performance.now() - shownAt > 200) { go(BACK[shown]); e.preventDefault() } return }
     if (!list.hidden) { if (e.code === 'Escape' || e.code === 'Tab' && e.target === document.body) { shut(); e.preventDefault() } return }
     if (e.target !== document.body && e.target !== canvas && /^(Space|Enter|Tab)$/.test(e.code)) return   // a button has it
@@ -286,6 +288,14 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
     if (coming) return   // the first word from here says that we have the controls: until then, and a little longer, nobody can strike us
     const row = ['trip', state ? where : 0, room, ...rest.map(v => Math.round(v * 100) / 100)], text = row.join()
     if (text !== sent || (still += past) > 2) { sent = text; still = 0; send(row) }   // now and then again: the world may have missed it
+  }
+  // F3, as on the island
+  let frames = 0, counted = 0, fps = 0
+  function debug(dt) {
+    frames++; if ((counted += dt) < 0.5) return
+    fps = Math.round(frames / counted); frames = counted = 0; facts.hidden = !numbers(); if (facts.hidden) return
+    const w = { flight, paper, white, manga }[part], at = part === 'white' ? white.hero.group.position : part === 'manga' ? manga.hero.pos : w?.camera.position, look = w && w.camera.getWorldDirection(new THREE.Vector3()), f = n => n.toFixed(3)
+    facts.textContent = [...vitals(fps), `Place: ${WHERE[part]?.[0] || 'On the Way Home'}${part === 'manga' && manga.inside ? ', at a project' : ''}`, ...w ? [part === 'flight' ? `Way: ${Math.round(flight.s)} of ${Math.round(flight.LONG)}` : `Players near: ${mates.list.length}`, '', `XYZ: ${f(at.x)} / ${f(at.y)} / ${f(at.z)}`, `Facing: ${['south (towards +Z)', 'west (towards -X)', 'north (towards -Z)', 'east (towards +X)'][(Math.round(Math.atan2(-look.x, look.z) / Math.PI * 2) + 4) % 4]} (${(Math.atan2(-look.x, look.z) * 180 / Math.PI).toFixed(1)} / ${(-Math.asin(look.y) * 180 / Math.PI).toFixed(1)})`, ...w.vel ? [`Speed: ${w.vel.length().toFixed(2)} a second`] : []] : []].join('\n')
   }
   /** We are home. All of it stays as it was made, for the next time. */
   function end() {
@@ -420,6 +430,7 @@ export async function createJourney({ renderer, canvas, sfx, touch, options, isl
       flight.enter(from, speed, us())
     },
     render(dt) {
+      debug(dt)
       if (!list.hidden || part === 'away') return   // the showcase covers it all
       if (!esc.hidden) { if (shownIn !== part) { if (WHERE[part]) go('pause'); else esc.hidden = true } if (part === 'flight' || part === 'paper') return }   // where we are alone all stands still
       dt = Math.min(dt, 0.05); t += dt; time += dt; swoop -= dt

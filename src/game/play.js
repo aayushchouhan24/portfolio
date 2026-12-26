@@ -65,7 +65,7 @@ export function createPlayer(world, canvas, camera, from) {
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
   let slot = 0, view = 0, held = false, zoom = 1, swing = 0, tilt = 0, bare = false
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
-  let ghost = false   // see haunt() in realm.js
+  let ghost = false   // a spectator, see mode() in realm.js
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
@@ -222,9 +222,9 @@ export function createPlayer(world, canvas, camera, from) {
       Object.assign(life, { hp, food, sat, air, fire, xp, level, god })
       life.effects.clear()
       for (const [name, left, strength] of effects) life.effects.set(name, { left, strength })
-      ghost = game.ghost = !!spirit
-      if (ghost !== been) { flying = wings = false; v.set(0, 0, 0); high = pos.y; keys.sneak = false; release(); $('hud').classList.toggle('ghost', ghost); $('haunt').hidden = !ghost; sfx('level', 0.5); if (!ghost) say('You are back in your body') }
-      if (god !== was && ghost === been) { flying = false; high = pos.y; sfx('level'); say(god ? 'Creative mode' : 'Survival mode') }
+      ghost = !!spirit
+      if (ghost !== been) { flying = wings = false; v.set(0, 0, 0); high = pos.y; keys.sneak = false; release(); $('hud').classList.toggle('ghost', ghost) }
+      if (god !== was || ghost !== been) { game.mode = ghost ? 'spectator' : god ? 'creative' : 'survival'; flying = false; high = pos.y; sfx('level'); say(`${ghost ? 'Spectator' : god ? 'Creative' : 'Survival'} mode`) }
       if (god !== was) { $('hud').classList.toggle('creative', god); bars() }   // bars names what is in slot 6 first, so that it does not talk over this
     }
     if (truth.seq !== seq || !(you.slots || you.more || 'seq' in you)) return
@@ -641,9 +641,7 @@ export function createPlayer(world, canvas, camera, from) {
   /** Where one can fly from: the station we stand at, or -1, and the nearest one with the blocks to it. */
   game.station = () => { const near = stationAt(pos, Infinity), s = stationOf(near); return { here: stationAt(pos), near, far: Math.round(Math.hypot(s.x - pos.x, s.z - pos.z)) } }
   /** A station on the map: from another one we fly there, from anywhere else we are shown the way. */
-  const haunt = () => { if (player.away || life.dead || asleep || soar || ride) return; land(); act('ghost') }
-  $('haunt').onclick = () => haunt(); $('haunt').textContent = touch ? 'You are a ghost. Tap to go back' : 'You are a ghost. Press G to go back'
-  game.visit = i => { if (ghost && i !== GATE) return say('Go back to your body first'); if (i === GATE) return game.projects(); const { here } = game.station(); if (i === here) return; if (SECRETS[i]) game.guide = SECRETS[i].id; if (here >= 0) act('visit', i); else say(SECRETS[i] ? `The arrow leads you to ${SECRETS[i].area}` : 'The purple gate is behind the village') }
+  game.visit = i => { if (ghost && i !== GATE) return say('Not in spectator mode'); if (i === GATE) return game.projects(); const { here } = game.station(); if (i === here) return; if (SECRETS[i]) game.guide = SECRETS[i].id; if (here >= 0) act('visit', i); else say(SECRETS[i] ? `The arrow leads you to ${SECRETS[i].area}` : 'The purple gate is behind the village') }
   /** The journey as a file, long before anybody comes to the gate: a newer version of the site may take it away from under us at any time. */
   const code = () => import('../journey/journey.js')
   let renewing = false
@@ -664,7 +662,7 @@ export function createPlayer(world, canvas, camera, from) {
     world, player: { get eye() { return eye }, get turn() { return turn }, get lens() { return player.lens }, get away() { return player.away }, get head() { return head }, get third() { return VIEWS[view] !== 'first' || !!soar }, get pace() { return soar?.way.into ? soar.way.rush : 0 }, get chase() { return player.chase }, set chase(c) { player.chase = c }, game }, say,
     async fetch() {
       const { createJourney } = await code()
-      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, us, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; equip = 0; calmly = 1; falling = false; still(); if (!held && !touch) until = 0; askName() } })
+      return createJourney({ renderer: player.renderer, canvas, sfx, touch, options: S, island: player.island, who: () => game.name, numbers: game.numbers, vitals, us, send: wish => link.send(wish), menu: (go, trip) => createMenu(go, game, touch, trip), onEnd() { player.away = null; equip = 0; calmly = 1; falling = false; still(); if (!held && !touch) until = 0; askName() } })
     },
     renew,
     go(journey, from, v) { set('gone', true); if (soar) { act('gate', 1); soar = null; behind = 0; pose = 'stand'; me.tall = TALL.stand } else act('gate'); link.send(['menu', away = 2]); still(); for (const n of ['rain', 'stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0); if (screens.kind) { shut = true; screens.close(true); shut = false } returning = false; free = null; player.away = journey; journey.enter(from, v) },
@@ -695,7 +693,7 @@ export function createPlayer(world, canvas, camera, from) {
   const command = start => { if (!playing()) return; still(); chat.show(start); if (held) document.exitPointerLock() }
   const arrange = touch ? createArrange($('hud'), sfx) : null
   game.arrange = () => { still(); arrange.start() }
-  game.command = command; game.float = float; game.haunt = haunt; game.staff = staff; game.numbers = turn => { if (turn) numbers(); return debug }
+  game.command = command; game.float = float; game.play = mode => act('cmd', `/gamemode ${mode}`); game.mode = 'survival'; game.staff = staff; game.numbers = turn => { if (turn) numbers(); return debug }
   const pause = () => { if (playing()) { paused = performance.now(); go('pause') } }
   const still = () => { for (const k in keys) keys[k] = false; mining = running = false; stick.dx = stick.dy = stick.far = 0; stick.id = null; ring?.up(); release() }
   const openBag = () => { if (soar || ghost) return; act('bag'); bag.open('bag'); show('bag') }
@@ -758,7 +756,6 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyF') swap()
     else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
-    else if (e.code === 'KeyG') { if (!e.repeat) haunt() }
     else if (/^F[345]$/.test(e.code)) {   // F4 with F3 or F5 changes the mode, whichever comes first; F3 and F5 alone do their own
       const two = e.code === 'F4' ? [...down] : down.has('F4') ? ['F4'] : []
       if (two.length) { if (two.includes('F3')) numbers(); if (two.includes('F5')) view = (view + 2) % 3; act('cmd', `/gamemode ${life.god ? 'survival' : 'creative'}`) } else if (e.code === 'F3') numbers(); else if (e.code === 'F5') look3()
@@ -975,15 +972,14 @@ export function createPlayer(world, canvas, camera, from) {
     if (!wet(world, head)) for (let i = 0; i < 30 && wet(world, eye, -0.15); i++) eye.y += 0.1   // we swim at the surface: the camera stays above it too
   }
 
+  /** The first lines of it, in every world. */
+  const vitals = fps => { const heap = performance.memory?.usedJSHeapSize; return [`${fps} fps`, heap && `Memory: ${Math.round(heap / 1048576)} MB`, `World: ${link.where === 'shared' ? `shared, ${game.who} online` : 'alone'}`, link.where === 'shared' && `Ping: ${link.line.ping ?? '-'} ms, loss: ${link.line.loss}%${link.line.cut ? `, last cut: ${link.line.cut.code} after ${link.line.cut.after} s` : ''}`].filter(Boolean) }
   /** What F3 shows, twice a second. */
   function debugText() {
     const f = v => v.toFixed(3), [x, y, z] = [pos.x, pos.y, pos.z].map(Math.floor), c = x + z * W + Math.max(0, Math.min(H - 1, Math.floor(head.y))) * W * W, { sky: open, lamp } = world.land, turned = ((-yaw * 180 / Math.PI + 180) % 360 + 540) % 360 - 180
-    const dir = [['south', '+Z'], ['west', '-X'], ['north', '-Z'], ['east', '+X']][((Math.round(turned / 90) % 4) + 4) % 4], minutes = Math.floor((sky.time * 24 + 6) % 24 * 60), heap = performance.memory?.usedJSHeapSize, count = f => mobs.list.filter(f).length
+    const dir = [['south', '+Z'], ['west', '-X'], ['north', '-Z'], ['east', '+X']][((Math.round(turned / 90) % 4) + 4) % 4], minutes = Math.floor((sky.time * 24 + 6) % 24 * 60), count = f => mobs.list.filter(f).length
     $('debug').innerText = [
-      `${fps} fps`,
-      heap && `Memory: ${Math.round(heap / 1048576)} MB`,
-      `World: ${link.where === 'shared' ? `shared, ${game.who} online` : 'alone'}`,
-      link.where === 'shared' && `Ping: ${link.line.ping ?? '-'} ms, loss: ${link.line.loss}%${link.line.cut ? `, last cut: ${link.line.cut.code} after ${link.line.cut.after} s` : ''}`,
+      ...vitals(fps),
       `Creatures: ${count(m => !m.kind.boat)}, boats: ${count(m => m.kind.boat)}, things: ${drops.items.length}`,
       '',
       `XYZ: ${f(pos.x)} / ${f(pos.y)} / ${f(pos.z)}`,

@@ -39,6 +39,10 @@ function island() {
   const { tidy, ...old } = w.realm.keep(), again = createRealm({ clock: () => 2e12, memory: { ...old, broken: [] } }); assert(tidy && again.repair.broken.has(L.at(x, y, z)), 'what stood there before this was so goes too')
   const clean = () => junk.every((c, i) => w.world.get(...c.slice(0, 3)) === was[i]); w.run(150, clean); assert(clean(), junk.map(c => w.world.get(...c.slice(0, 3))).join()); assert.equal(w.world.get(...chest), ID.chest); assert.equal(w.world.get(...far), ID.brick); assert(w.seen.step < 1.5, 'on foot')
 }
+{   // a hole far from everybody: nobody comes, and the admin page can say where it is
+  const w = island(); w.stand(128, 40, 200); w.run(1); assert.equal(w.realm.repair.lonely, null); let y = L.H - 2; while (w.world.get(60, y, 120) !== ID.grass && y) y--; w.dig([[60, y, 120]]); w.run(15); assert.deepEqual(w.realm.repair.lonely, [60, y, 120]); assert.equal(w.crew().length, 0)
+  w.stand(70, y + 6, 120); w.run(1); assert.equal(w.realm.repair.lonely, null)
+}
 {   // two places at once
   const w = island(), top = (x, z) => { let y = L.H - 2; while (!w.world.get(x, y, z) || L.BLOCKS[w.world.get(x, y, z)].soft || L.BLOCKS[w.world.get(x, y, z)].plant) y--; return y }, holes = [[118, 200], [118, 160]].map(([x, z]) => [x, top(x, z), z]), had = holes.map(c => w.world.get(...c))
   w.stand(128, 40, 180); w.run(1); w.dig(holes); const all = () => holes.every((c, i) => w.world.get(...c) === had[i]), long = w.run(120, all); assert(all()); assert.equal(w.seen.most, 2, 'one for each place'); console.log(`two holes: ${long.toFixed(0)} s`, w.seen); assert(w.seen.step < 1.5 && w.seen.reach < 5)

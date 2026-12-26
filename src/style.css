@@ -69,10 +69,26 @@ body:not(.plain){overflow:hidden}
 @media (prefers-reduced-motion:reduce){#feat{animation:none}}
 .touch #feat{top:84px;padding:7px 12px;font-size:14px;max-width:min(340px,92cqw)}
 #hud:has(#screen:not([hidden])) #chat:not(.open){visibility:hidden}
-.feats{list-style:none;margin:0;padding:0;display:grid;gap:4px;text-align:left}
-.feats li{display:grid;grid-template-columns:36px 1fr auto;gap:2px 12px;align-items:center;padding:8px 10px;background:#0009;color:#fff}
-.feats img{grid-row:1/4;width:36px;height:36px;image-rendering:pixelated}.feats :is(b,i,span,small){font-weight:400;font-style:normal;font-size:inherit}
-.feats i{color:#c8c8d2}.feats :is(span,small){grid-column:2/4;color:#c8c8d2}.feats small{color:#ffe07a}.feats .has{background:#12401ccc}.feats .has i{color:#8ae83a}
+/* every achievement in a frame of its own: its picture in a slot, how far one is, and what it brings */
+.menu:has(.feats){width:min(calc(300*var(--u)),94cqw);grid-template-columns:repeat(2,minmax(0,1fr));font-size:max(calc(6*var(--u)),14px);text-shadow:none}
+.menu:has(.feats)>:is(h2,button){font-size:calc(8*var(--u));text-shadow:var(--u) var(--u) #3f3f3f}
+.menu h3{display:flex;justify-content:space-between;align-items:baseline;margin:calc(4*var(--u)) 0 0;font:inherit;font-size:calc(7*var(--u));color:#ffe07a}.menu h3 span{color:#c8c8d2}
+.feats,.feats ul{list-style:none;margin:0;padding:0}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(3*var(--u));text-align:left}
+.feats>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:calc(2*var(--u)) calc(4*var(--u));padding:calc(4*var(--u));background:#15151bf2;color:#fff;box-shadow:inset 0 0 0 max(1px,calc(var(--u)/1.5)) #4a4a55}
+.feats>li>i{display:grid;place-items:center;align-self:start;width:calc(22*var(--u));height:calc(22*var(--u));background:#3a3a42;box-shadow:inset calc(var(--u)/1.5) calc(var(--u)/1.5) #1c1c20,inset calc(var(--u)/-1.5) calc(var(--u)/-1.5) #70707c}
+.feats img{width:calc(16*var(--u));height:calc(16*var(--u));image-rendering:pixelated}
+.feats p{display:grid;align-content:start;gap:var(--u)}.feats b{font-weight:400;font-size:calc(7*var(--u))}.feats p span{color:#c8c8d2}
+.feats .far,.total{display:flex;align-items:center;gap:calc(4*var(--u))}
+.menu progress{appearance:none;flex:1;min-width:0;height:calc(4*var(--u));border:0;background:#3a3a42;accent-color:#8ae83a}
+.menu progress::-webkit-progress-bar{background:#3a3a42}.menu progress::-webkit-progress-value{background:#8ae83a}.menu progress::-moz-progress-bar{background:#8ae83a}
+.total{color:#fff}.total progress{height:calc(6*var(--u))}
+.feats>li>ul{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--u) calc(6*var(--u));padding-top:calc(3*var(--u));color:#ffe07a}
+.feats ul li{display:flex;align-items:center;gap:calc(2*var(--u))}.feats ul img{width:calc(9*var(--u));height:calc(9*var(--u))}
+.feats>li:last-child:nth-child(odd){grid-column:1/-1}
+.feats .has{background:#123a1cf2;box-shadow:inset 0 0 0 max(1px,calc(var(--u)/1.5)) #ffd23f}.feats .has>i{background:#a8761c;box-shadow:inset calc(var(--u)/1.5) calc(var(--u)/1.5) #ffe89a,inset calc(var(--u)/-1.5) calc(var(--u)/-1.5) #6e4a0c}
+.feats .has b::after{content:" Done";color:#8ae83a}
+@container (max-width:560px){.feats{grid-template-columns:minmax(0,1fr)}}
 #guest{position:absolute;right:calc(clamp(124px,12cqw,190px) + 34px);top:max(20px,env(safe-area-inset-top));width:min(250px,30cqw);padding:9px 12px;background:#0007;color:#fff;opacity:.72;font:15px/1.35 var(--pixel);text-align:right;text-shadow:2px 2px #3f3f3f}
 #debug{position:absolute;left:8px;top:8px;margin:0;color:#fff;font:15px/1.4 var(--pixel);text-shadow:2px 2px #3f3f3f;background:#0005;padding:6px 10px;white-space:pre-wrap}
 #guest b{display:block;font-weight:400;color:#ffe07a}
@@ -313,6 +329,14 @@ body:not(.touch) .finger{display:none}
 .menu{display:grid;grid-template-columns:repeat(2,calc(100*var(--u)));gap:calc(4*var(--u));max-height:100cqh;padding:calc(6*var(--u));overflow:auto;scrollbar-width:none;font:400 calc(8*var(--u))/1.2 var(--pixel);text-shadow:var(--u) var(--u) #3f3f3f}
 .menu h2{grid-column:1/-1;margin-bottom:calc(4*var(--u));text-align:center;font:inherit}
 .menu .wide{grid-column:1/-1}
+.menu>button.first{background:#3f8f3a}
+@media (max-width:480px){.menu:has(.first)>button:not(.wide){font-size:16px!important;letter-spacing:-.04em;white-space:nowrap}}
+.touch #debug{top:128px;left:10px;font-size:14px}.touch #hud:has(#debug:not([hidden])) #quest{display:none}   /* below the buttons */
+.menu .keys{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(3*var(--u)) calc(7*var(--u));margin-top:calc(3*var(--u));padding:calc(3*var(--u));background:#000a;font-size:calc(6*var(--u));text-shadow:none}
+.menu .keys span{white-space:nowrap}.menu kbd{margin-right:calc(2*var(--u));padding:0 calc(2*var(--u));font:inherit;color:#fff;background:#000a;box-shadow:inset 0 0 0 1px #8a8a8a}
+/* a ghost has neither hands nor hearts */
+#hud.ghost :is(#life,#bar,#effects,#mine,#use,#open,#aim){display:none}#hud.ghost{box-shadow:inset 0 0 120px #bfe6ff59}
+#haunt{position:absolute;left:50%;bottom:24px;translate:-50% 0;z-index:3;width:max-content;max-width:90cqw;padding:10px 16px;border:0;background:#0009;color:#d8f0ff;font:18px/1.2 var(--pixel);cursor:pointer;pointer-events:auto}#haunt[hidden]{display:none}
 .menu>button,.groups button,.google button,.menu>a,.slide{position:relative;display:grid;place-items:center;height:max(calc(20*var(--u)),40px);padding:0 4px;border:0;box-shadow:inset 0 0 0 max(1px,calc(var(--u)/1.5)) #000,inset calc(1.6*var(--u)) calc(1.6*var(--u)) #ffffff70,inset calc(-1.6*var(--u)) calc(-2.4*var(--u)) #0006;background:#6f6f6f;color:#fff;font:inherit;text-align:center;text-decoration:none;text-shadow:inherit;cursor:pointer}
 .menu>:is(button,a):is(:hover,:focus-visible),.groups button:is(:hover,:focus-visible),.google:is(:hover,:focus-within) button{background:#7c88c4;color:#ffffa0;outline:max(1px,calc(var(--u)/1.5)) solid #fff;outline-offset:0;border-radius:0}
 .slide{padding:0;background:#2c2c2c;box-shadow:inset 0 0 0 max(1px,calc(var(--u)/1.5)) #000}
@@ -430,7 +454,7 @@ body:not(.touch) .finger{display:none}
 @container (orientation:landscape){.chart .zoom{left:calc(100% + 12px)}}
 @container (max-height:500px) or (max-width:500px){#hud .chart .pin{font-size:12px}.chart .pin b{width:20px;height:20px}#hud .chart .pin.small{display:none}}
 /* the sheen of what is enchanted, cut out along its picture; in steps, for a phone paints it anew each time */
-.slot.charmed::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,#4a1c9080 20%,#b070ff 34%,#4a1c9080 48%,#4a1c9080 62%,#8a48e8 74%,#4a1c9080 88%) 0 0/300% 100%;-webkit-mask:var(--pic) 50%/contain no-repeat;mask:var(--pic) 50%/contain no-repeat;animation:sheen 4s steps(32) infinite}
+.slot.charmed::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,#3a187030 24%,#9058e0a0 34%,#3a187030 44%,#3a187030 66%,#7038c890 74%,#3a187030 82%) 0 0/300% 100%;-webkit-mask:var(--pic) 50%/contain no-repeat;mask:var(--pic) 50%/contain no-repeat;animation:sheen 4s steps(32) infinite}
 #bar .slot.charmed::before{inset:var(--u)}
 @keyframes sheen{from{background-position:150% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.slot.charmed::before{animation:none}}

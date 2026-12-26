@@ -320,11 +320,22 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   for (const no of [[9, 0, 1, 1, 1, 0, 0], [1, 0, NaN, 0, 0, 0, 0], [1, -1, 0, 0, 0, 0, 0], [1, 0, 1e9, 0, 0, 0, 0], [1]]) { const was = b.trip; realm.hear(b, ['trip', ...no]); assert.equal(b.trip, was) }
   for (const p of [a, b]) { realm.hear(p, ['back']); assert(!p.trip); realm.hear(p, ['ok', p.pin]) } realm.hear(a, ['trip', 1, 0, 1, 2, 3, 0, 0]); assert(!a.trip, 'not from the island')
 }
+// a ghost: through walls, unseen, without hands, and back in its body in the end
+{
+  const g = come(null, 'Gus'), o = come(null, 'Olga'), spot = [300.5, 45, 300.5], sees = () => { o.mail.length = 0; o.told?.clear?.(); run(0.3); return o.mail.some(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === g.id)) }
+  for (let x = 297; x < 308; x++) for (let z = 298; z < 304; z++) for (let y = 44; y < 50; y++) set(x, y, z, y === 44 || x === 303 ? ID.stone : 0)
+  const put = (p, at) => { p.me.pos.set(...at); p.head.set(at[0], at[1] + 1.62, at[2]); p.high = p.base = at[1]; p.air = 0; p.calm = 99 }; put(g, spot); put(o, [299.5, 45, 299.5]); assert(sees())
+  const step = x => { run(0.2); realm.hear(g, ['go', x, 45, 300.5, 0, 0, 0, 0]) }; step(300.6); g.calm = 1; realm.hear(g, ['ghost', 1]); assert(!g.ghost, 'not out of a fight'); g.calm = 99; run(0.6); g.calm = 99; realm.hear(g, ['ghost', 2]); assert(g.ghost); assert(!sees(), 'nobody sees it')
+  const kept = realm.profile(g); assert.equal(kept.life.god, false); assert(Math.abs(kept.pos[0] - 300.6) < 0.2, 'what is kept is the body')
+  for (let x = 301; x < 306; x += 0.5) step(x); assert.equal(g.me.pos.x, 305.5, 'through the wall'); set(306, 45, 300, ID.dirt); realm.hear(g, ['dig', 306, 45, 300, 3]); g.life.hurt(5, 'x'); run(0.2); assert.equal(get(306, 45, 300), ID.dirt, 'no hands'); assert.equal(g.life.hp, 20)
+  run(0.6); realm.hear(g, ['ghost', 4]); assert(!g.ghost && !g.life.god); assert(Math.abs(g.me.pos.x - 300.6) < 0.2, 'back in its body'); assert(sees()); realm.hear(g, ['ok', g.pin])
+  g.calm = 99; run(0.6); realm.hear(g, ['ghost', 5]); assert(g.ghost); realm.run(null, '/gamemode creative Gus'); assert(!g.ghost && g.life.god, 'a command ends it'); realm.leave(g); realm.leave(o)
+}
 // a voice group: from anywhere, also from behind the gate, and nobody else
 {
   const said = p => last(p, 'near')?.[1] || [], c = come(null, 'Cy'), d = come(null, 'Di'), join = (p, name) => { run(0.6); realm.hear(p, ['group', name]); run(0.6) }, got = p => p.mail.filter(m => m[0] === 'said')
-  a.me.pos.set(128, 40, 200); b.me.pos.set(20, 40, 20); c.me.pos.set(130, 40, 200); for (const p of [a, b, c, d]) { p.mail.length = 0; realm.hear(p, ['voice', 1]) } d.me.pos.set(300, 40, 300)
-  join(a, ' Red  Team '); assert.equal(a.group, 'Red Team'); join(b, 'red team'); assert.equal(b.group, 'Red Team', 'the same one'); assert.deepEqual(said(a), [[b.id, 'Bo', 1, 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0, 1]]); assert.deepEqual(said(c), [], 'who stands near is not in it')
+  a.me.pos.set(128, 40, 200); b.me.pos.set(20, 40, 20); c.me.pos.set(130, 40, 200); for (const p of [a, b, c, d]) { p.mail.length = 0; realm.hear(p, ['voice', 1, +(p !== a && p !== b)]) } d.me.pos.set(300, 40, 300)
+  join(a, ' Red  Team '); assert.equal(a.group, 'Red Team'); join(b, 'red team'); assert.equal(b.group, 'Red Team', 'the same one'); assert.deepEqual(said(a), [[b.id, 'Bo', 1, 1]]); assert.deepEqual(said(b), [[a.id, 'Ada', 0, 1]]); assert.deepEqual(said(c), [], 'who stands near is not in it, for they turned that off'); const near = on => { for (const p of [a, b]) realm.hear(p, ['voice', 1, on]); run(0.6) }; near(1); assert.deepEqual(said(a).map(r => [r[1], r[3]]), [['Bo', 1], ['Cy', undefined]], 'else they talk with who is near as well'); assert.deepEqual(said(c).map(r => r[1]), ['Ada']); near(0); assert.deepEqual(said(c), [])
   assert.deepEqual(last(d, 'groups'), ['groups', [['Red Team', ['Ada', 'Bo'], 0]], '']); assert.equal(last(b, 'groups')[2], 'Red Team'); assert.match(last(a, 'line')[1], /Bo joined/)
   realm.hear(a, ['said', [b.id, c.id], 'abc']); assert.equal(got(b).length, 1); assert.equal(got(c).length, 0); realm.hear(a, ['rtc', b.id, 'x']); run(0.1); assert(last(b, 'rtc'))
   realm.hear(b, ['gate', 1]); realm.hear(b, ['trip', 1, 0, 1, 2, 3, 0, 0]); run(1.2); assert.equal(said(a).length, 1, 'behind the gate too'); realm.hear(b, ['back']); realm.hear(b, ['ok', b.pin])

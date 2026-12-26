@@ -278,6 +278,8 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     },
     /** ms until they come, or null when nothing is broken. */
     get next() { const [first] = broken.values(); return first ? max(0, first[0] + wait() - clock()) : null },
+    /** Where the oldest hole is that waits for a player to come near, or null when they can start: nobody mends where nobody is. */
+    get lonely() { const [first] = broken.keys(); return first === undefined || crew.length || due.length ? null : xyz(first) },
     /** Whatever is broken now is due at once. */
     hurry() { for (const b of broken.values()) b[0] = 0 },
     /** The other islands heal now, wherever nobody is near. */

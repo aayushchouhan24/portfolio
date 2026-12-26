@@ -266,8 +266,8 @@ export function createWorld(anisotropy, scale, touch) {
     shape.holes.push(new THREE.Path([[0, 0], [0, W], [W, W], [W, 0]].map(p => new THREE.Vector2(...p))))
     return new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).translate(0, y, 0)
   }
-  /** Four walls along the edge of the world, from y0 up to y1. */
-  const fence = (y0, y1) => new THREE.BoxGeometry(W, y1 - y0, W).translate(W / 2, (y0 + y1) / 2, W / 2)
+  /** Four walls along the edge of the world, from y0 up to y1. Without the box's lid and floor: they would lie across every cave at that height. */
+  const fence = (y0, y1) => { const g = new THREE.BoxGeometry(W, y1 - y0, W).translate(W / 2, (y0 + y1) / 2, W / 2); return g.setIndex([...g.index.array].filter((_, i) => i < 12 || i > 23)) }
   const spread = (g, tile, wet, uv = 'position.xz') => {
     const m = new THREE.Mesh(g, make(/* glsl */ `
       varying vec3 vUv; centroid varying vec3 vLight, vAt;

@@ -27,13 +27,13 @@
     </header>
     <div id="left">
       <div class="tabs" id="worlds" role="tablist" aria-label="Worlds">
-        <button type="button" role="tab" id="to-island" aria-controls="island">Island <b></b></button>
+        <button type="button" role="tab" id="to-island" aria-controls="island">Islands <b></b></button>
         <button type="button" role="tab" id="to-white" aria-controls="white">White <span>World</span> <b></b></button>
         <button type="button" role="tab" id="to-drawn" aria-controls="drawn">Drawn <span>World</span> <b></b></button>
       </div>
       <div id="island" role="tabpanel" aria-labelledby="to-island">
-        <div class="map"><canvas role="img" aria-label="The island from above"></canvas></div>
-        <div class="row" id="quick"><div class="row" id="time" role="group" aria-label="Time of day"></div><div class="row" id="sky" role="group" aria-label="Weather"></div></div>
+        <div class="map"><canvas role="img" aria-label="The islands from above"></canvas><ul id="names" aria-hidden="true"></ul></div>
+        <div class="row" id="quick"><div class="row" id="time" role="group" aria-label="Time of day"></div><button id="zoom" type="button">First island</button><div class="row" id="sky" role="group" aria-label="Weather"></div></div>
       </div>
       <div id="white" role="tabpanel" aria-labelledby="to-white"><div class="map"><canvas role="img" aria-label="The White World from above"></canvas></div></div>
       <div id="drawn" role="tabpanel" aria-labelledby="to-drawn"><div class="map"><canvas role="img" aria-label="The Drawn World from above"></canvas></div></div>

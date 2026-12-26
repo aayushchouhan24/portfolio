@@ -38,7 +38,7 @@ export function createChat(game) {
   }
   const self = {
     get open() { return open },
-    set commands(all) { commands = all },
+    set commands(all) { commands = all }, get commands() { return commands },
     /** start: what stands there already. */
     show(start = '') { open = true; form.hidden = false; root.classList.add('open'); input.value = start; at = typed.length; draw(); input.focus(); list.scrollTop = list.scrollHeight },
     hide() { if (!open) return; open = false; form.hidden = true; root.classList.remove('open'); input.blur(); game.closed() },

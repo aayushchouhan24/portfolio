@@ -6,13 +6,14 @@ import { drawRoad } from './game/minimap.js'
 import { drawWhite, spotInWhite } from './journey/blank.js'
 import { drawTown, spotInTown, titleOf } from './journey/plan.js'
 import { lookOf, tone } from './world/looks.js'
+import { ISLES, WIDE, isleOf, mainland } from './world/island.js'
 
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 // The machines the world may run on, as in game/net.js. Only the one that runs it answers.
-const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), FROM = [20, 7], SIDE = 222, K = 4   // the part of the world the map shows, and its pixels to a block
+const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), K = 4, VIEWS = { all: { from: [0, 0], side: WIDE }, first: { from: [20, 7], side: 222 } }   // pixels to a block; what the map of the island can show: the whole world, or the first island from near
 const $ = id => document.getElementById(id), mapOf = world => $(world).querySelector('.map'), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const box = (where, name, value) => { try { if (value === '') where.removeItem(name); else if (value) where.setItem(name, value); return where.getItem(name) } catch { return null } }   // private windows may refuse
-let word = '', state = null, found = [], missing = '', noted = 0, island = null, beat = 0
+let word = '', state = null, found = [], missing = '', noted = 0, island = null, beat = 0, view = VIEWS.all, plain = null
 
 async function ask(what, more, patience = 70e3) {
   let last = new Error('The server does not answer.')
@@ -57,16 +58,34 @@ tabs($('parts'), toEnd)   // what is hidden cannot be scrolled
 }
 async function chart() {
   const { size, map } = await ask('map', {}, 9000), raw = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
-  const plain = make('canvas', { width: size, height: size }), p = plain.getContext('2d'), dots = p.createImageData(size, size), c = mapOf('island').querySelector('canvas'), g = c.getContext('2d')
+  const from = make('canvas', { width: size, height: size }), p = from.getContext('2d'), dots = p.createImageData(size, size)
   for (let i = 0; i < size * size; i++) dots.data.set([raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255], i * 4)
-  p.putImageData(dots, 0, 0); c.width = c.height = SIDE * K; g.imageSmoothingEnabled = false
-  g.setTransform(K, 0, 0, K, -FROM[0] * K, -FROM[1] * K); g.drawImage(plain, 0, 0); drawRoad(g, '#0006', 2.6, []); drawRoad(g, '#ffe58a', 1.1, [3, 3.4])
+  p.putImageData(dots, 0, 0); plain = from; paint()
 }
+/** The part of the world that is wanted, with its road, and the names of the islands when it is all of it. */
+function paint() {
+  if (!plain) return
+  const { from, side } = view, c = mapOf('island').querySelector('canvas'), g = c.getContext('2d')
+  c.width = c.height = side * K; g.imageSmoothingEnabled = false
+  g.setTransform(K, 0, 0, K, -from[0] * K, -from[1] * K); g.drawImage(plain, 0, 0); drawRoad(g, '#0006', 2.6, []); drawRoad(g, '#ffe58a', 1.1, [3, 3.4])
+}
+function toView(to) {
+  view = to; $('zoom').textContent = view === VIEWS.all ? 'First island' : 'Whole world'; $('names').hidden = view !== VIEWS.all
+  paint(); if (state) place(state.here)
+}
+$('zoom').onclick = () => toView(view === VIEWS.all ? VIEWS.first : VIEWS.all)
+$('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES)].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${x / WIDE * 100}%`; e.style.top = `${z / WIDE * 100}%`; return e }))
 // the two worlds behind the gate never change: they are painted once
-for (const [world, draw] of [['white', drawWhite], ['drawn', drawTown]]) { const c = mapOf(world).querySelector('canvas'); c.width = c.height = SIDE * K; draw(c.getContext('2d'), SIDE * K) }
+for (const [world, draw] of [['white', drawWhite], ['drawn', drawTown]]) { const c = mapOf(world).querySelector('canvas'); c.width = c.height = 888; draw(c.getContext('2d'), 888) }
+/** The island somebody is on. */
+function nameOf(x, z) {
+  if (mainland(x, z)) return 'First island'
+  if (isleOf(x, z) === 'sea') return 'At sea'
+  return Object.values(ISLES).reduce((a, b) => Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b).name
+}
 /** Where somebody is: { world, spot: 0 to 1 from the west and from the north on its map, text }. Without a world they are on their way between two. trip: see server/admin.js. */
 function whereIs(p) {
-  if (p.at) return { world: 'island', spot: [0, 1].map(i => (p.at[i * 2] - FROM[i]) / SIDE), text: `On the island, ${p.hp / 2} hearts, at ${p.at.join(' ')}` }
+  if (p.at) return { world: 'island', spot: [0, 1].map(i => (p.at[i * 2] - view.from[i]) / view.side), text: `${nameOf(p.at[0], p.at[2])}, ${p.hp / 2} hearts, at ${p.at.join(' ')}` }
   if (!p.trip) return { text: 'Behind the gate, between the worlds' }
   const [place, x, z] = p.trip, room = place % 1000
   return place < 2000 ? { world: 'white', spot: spotInWhite(x, z), text: 'In the White World' } : { world: 'drawn', spot: spotInTown(room, x, z), text: room ? `In the Drawn World, in the room of ${titleOf(room)}` : 'In the Drawn World' }
@@ -80,13 +99,14 @@ function place(here) {
   for (const { p, world, spot } of all) if (world) {
     let e = signs.get(p.key)
     if (!e) { signs.set(p.key, e = make('span', { world }, head(p.name), make('b', { textContent: p.name }))); mapOf(world).append(e) }
-    const at = i => `${Math.max(2, Math.min(98, spot[i] * 100))}%`; e.style.left = at(0); e.style.top = at(1)
+    const at = i => `${Math.max(2, Math.min(98, spot[i] * 100))}%`; e.style.left = at(0); e.style.top = at(1); e.hidden = world === 'island' && spot.some(s => s < 0 || s > 1)
   }
 }
 /** Turns to the map somebody is on and marks them there for a while. */
 function seek(key) {
   const p = state.here.find(o => o.key === key), { world } = p ? whereIs(p) : {}, e = signs.get(key)
   if (!world || !e) return note('They are between two worlds right now.')
+  if (e.hidden) toView(VIEWS.all)
   toWorld(world); e.classList.add('sought'); setTimeout(() => e.classList.remove('sought'), 5000); mapOf(world).scrollIntoView({ block: 'nearest' })
 }
 
@@ -120,8 +140,8 @@ function show(d) {
     if (![...s.options].some(o => +o.value === v)) s.add(new Option(v, v))
     if (!s.disabled) s.value = v
   }
-  const { broken, golem, working } = d.world, wait = Math.ceil(golem / 1000)
-  $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
+  const { broken, golem, working, lonely } = d.world, wait = Math.ceil(golem / 1000)
+  $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait <= 0 && lonely ? `No player is near. He starts once somebody is within 60 blocks of ${lonely.join(' ')}.` : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
   $('wild').textContent = d.world.wild ? `${d.world.wild} blocks missing there. They come back where no player is near and nobody has built.` : 'Nothing is broken on the other islands.'
   place(d.here)
 }

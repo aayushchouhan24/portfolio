@@ -173,7 +173,8 @@ export function createBodies(make) {
       float sun = uFine > 0.5 ? 1.0 + (sunAt(vAt + uRay * 0.2, 1.0) - 0.6) * 0.75 * min(uBeam.g, 1.0) : 1.0;
       float charm = step(2.0, vL.a), flash = vL.a - 4.0 * charm;   // 4 more: enchanted, a sheen runs over it
       vec3 lit = mix(c.rgb * vL.rgb * sun, flash < 0.0 ? vec3(0.9, 0.05, 0.03) : vec3(1.0), abs(flash));   // red: hurt, white: about to burst
-      if (charm > 0.5) { vec2 g = vSlab > 0.5 ? vIn.xy : vUv.xy; lit += vec3(0.5, 0.18, 0.95) * (0.16 + 0.6 * pow(0.5 + 0.5 * sin((g.x + g.y * 0.5) * 8.0 - uTime * 2.2), 5.0) + 0.4 * pow(0.5 + 0.5 * sin((g.x * 0.6 - g.y) * 11.0 + uTime * 1.5), 7.0)); }
+      if (charm > 0.5) { vec2 g = vSlab > 0.5 ? vIn.xy : vUv.xy; g = floor(g * 16.0) / 16.0; float run = pow(0.5 + 0.5 * sin((g.x + g.y * 0.6) * 7.0 - uTime * 1.3), 14.0) + 0.6 * pow(0.5 + 0.5 * sin((g.x * 0.5 - g.y) * 9.0 + uTime * 0.9), 18.0);
+        lit += vec3(0.5, 0.25, 0.85) * (0.03 + 0.42 * run) * (0.3 + 0.7 * dot(c.rgb, vec3(0.33))) * clamp(dot(vL.rgb, vec3(0.33)), 0.35, 1.0); }   // thin bands on the pixels of the thing: what it is made of stays to be seen
       gl_FragColor = vec4(far(lit, vAt), 1.0);
     }`), MOST)
   mesh.frustumCulled = false

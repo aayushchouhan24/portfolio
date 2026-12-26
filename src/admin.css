@@ -54,6 +54,10 @@ nav{display:flex;gap:8px}
 .map span{position:absolute;display:grid;justify-items:center;translate:-50% -14px;pointer-events:none;transition:left 3s linear,top 3s linear}
 .map span canvas{width:28px;height:28px;outline:2px solid #000}
 .map span b{font-weight:400;margin-top:4px;padding:0 6px;background:#000c;white-space:nowrap}
+.map span[hidden]{display:none}
+#names{position:absolute;inset:0;margin:0;padding:0;list-style:none;pointer-events:none;font-size:14px;color:#fff;text-shadow:1px 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000}
+#names[hidden]{display:none}
+#names li{display:block;position:absolute;padding:0;border:0;translate:-50% -50%;white-space:nowrap}
 .map .sought{z-index:1}
 .map .sought canvas{outline:4px solid var(--gold)}
 .map .sought b{background:var(--gold);color:#000}
@@ -105,5 +109,5 @@ nav{margin-left:auto}
 .part{overflow:visible;padding:16px 14px;min-height:60svh}
 #log{height:50svh}
 }
-@media (max-width:480px){#parts button{padding:0 2px;font-size:14px}#all h1{font-size:20px}header{gap:8px}nav .stone,nav button{padding:0 12px}#worlds span{display:none}#quick button{padding:0 11px}#visits li{flex-wrap:wrap}#visits li>p{flex:1 0 100%;padding-left:52px;text-align:left}.set select,.set button{flex-grow:1}}
+@media (max-width:480px){#names{font-size:10px}#parts button{padding:0 2px;font-size:14px}#all h1{font-size:20px}header{gap:8px}nav .stone,nav button{padding:0 12px}#worlds span{display:none}#quick button{padding:0 11px}#visits li{flex-wrap:wrap}#visits li>p{flex:1 0 100%;padding-left:52px;text-align:left}.set select,.set button{flex-grow:1}}
 @media (prefers-reduced-motion:reduce){.map span{transition:none}}

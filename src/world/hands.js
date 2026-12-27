@@ -1,8 +1,8 @@
 // What a player may do with their hands. Runs where the world is decided: every wish that comes in is checked against what is really there.
 import * as THREE from 'three'
-import { BLOCKS, HEAT, ID, LEVEL, SIDES, walk } from './land.js'
+import { BLOCKS, HEAT, ID, LEVEL, SIDES, inside, walk } from './land.js'
 import { TREASURES } from './isles.js'
-import { ITEMS, breakTime, wear } from './items.js'
+import { acts, BACK, ITEMS, POWER, breakTime, wear } from './items.js'
 import { SHELVES, charms, charmsOf, levelOf, offers } from './charms.js'
 import { blocked, cellOf, rayBox, sees, wet } from './body.js'
 
@@ -61,13 +61,39 @@ export function createHands(game) {
     if (!on) { p.tell('say', 'Look at the water to fish'); return false }
     p.line = mobs.add('bobber', ...on, { by: p, wait: (4 + Math.random() * 12) / (1 + levelOf(p.slots[i], 'lure')), bite: 0 }); game.sfx('splash', 0.4, at(...on)); return true
   }
+  /** The powers of the great lords. Only monsters feel them. */
+  function power(p, id) {
+    const from = p.head.clone(), aim = p.aim.clone(), foes = list => mobs.list.filter(m => m.kind.sees && !m.dying && !m.sleeps && !m.hid && list(m)), hurt = (m, n, hard = 0, way = -1) => mobs.hurt(m, n, t1.copy(from).sub(m.pos).setY(0).normalize().multiplyScalar(way), hard, p), { fx } = game
+    const end = from.clone(), solid = () => !BLOCKS[world.get(Math.floor(end.x), Math.floor(end.y), Math.floor(end.z))].soft
+    if (id === 'thunderfruit') {
+      const { mob } = mobs.along(from, aim, 28, null) || {}; if (mob) end.copy(mob.pos); else for (let n = 0; n < 56 && !solid(); n++) end.addScaledVector(aim, 0.5)
+      fx('strike', end.x, end.y, end.z, 4, 2.6); game.sfx('bolt', 1, end); for (const m of foes(m => m.pos.distanceTo(end) < 3 + m.half)) hurt(m, 14, 0.3)
+    } else if (id === 'dragonfruit') {
+      for (let n = 0; n < 32 && !solid(); n++) end.addScaledVector(aim, 0.5)
+      const far = end.distanceTo(from); fx('beam', from.x + aim.x, from.y - 0.4 + aim.y, from.z + aim.z, end.x, end.y, end.z, 10, 0.6); game.sfx('breath', 1, from)
+      for (const m of foes(m => { const d = m.pos.clone().setY(m.pos.y + m.tall / 2).sub(from), on = Math.max(0, Math.min(far, d.dot(aim))); return d.addScaledVector(aim, -on).length() < 1.3 + m.half })) { hurt(m, 12, 0.4); mobs.ignite(m, 4, p) }
+    } else if (id === 'darkfruit') {
+      fx('slam', from.x, p.me.pos.y, from.z, 8, 8); game.sfx('dark', 1, from); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 11)) hurt(m, 8, 0.7, 1)
+    } else if (id === 'grimoire') {
+      const near = foes(m => m.pos.distanceTo(p.me.pos) < 20 + m.half).sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from)).slice(0, 5), blades = new Map(); for (let n = 0; n < 5 && near.length; n++) blades.set(near[n % near.length], (blades.get(near[n % near.length]) || 0) + 1)
+      fx('burst', from.x, from.y + 0.6, from.z, 11, 1.2); game.sfx('blade', 1, from)
+      for (const [m, n] of blades) { const y = m.pos.y + m.tall * 0.6; for (let i = 0; i < n; i++) { const t = Math.random() * 6.283; fx('punch', from.x + Math.cos(t) * 1.6, from.y + 1.4, from.z + Math.sin(t) * 1.6, m.pos.x, y, m.pos.z, 11); fx('slash', m.pos.x, y, m.pos.z, t, 1.4 + m.half, 11, i % 3) } hurt(m, 5 * n, 0.3) }
+      if (!near.length) { end.addScaledVector(aim, 9); fx('punch', from.x, from.y, from.z, end.x, end.y, end.z, 11); fx('slash', end.x, end.y, end.z, p.yaw, 2.4, 11, 0) }
+    } else {
+      fx('wave', from.x, p.me.pos.y, from.z, 8, 0.8, 5); game.sfx('sand', 1, from); p.life.effect('resistance', 8, 1); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 8)) hurt(m, 5, 1.1)
+    }
+    return true
+  }
+  const unleash = (p, id) => !!ITEMS[id]?.power && !p.life.dead && p.once(id, ITEMS[id].power.every - 0.3) && power(p, id)
+  const quiver = p => [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
   function item(p, i, first, target) {
     const { id } = p.slots[i], it = ITEMS[id]
     if (it.tool?.kind === 'hoe' && target && ground.till(target)) { worn(p, i, 1); return true }
     if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
     if (!first && !it.block) return false
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
-    if (id === 'rocket') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); return true }   // never used up
+    if (it.power) return unleash(p, id)
+    if (id === 'rocket' || id === 'firework') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); if (id === 'firework') spend(p, i); return true }
     if (id === 'boat') {
       let on = null
       walk(p.head.toArray(), p.aim.toArray(), REACH, (x, y, z, face) => { const id = world.get(x, y, z); if (LEVEL[id] >= 0 && HEAT[id] < 0) { while (LEVEL[world.get(x, y + 1, z)] >= 0) y++; on = [x + 0.5, y + 0.75, z + 0.5]; return true } if (!id || BLOCKS[id].soft) return false; if (face?.[1] === 1) on = [x + 0.5, y + 1.01, z + 0.5]; return true })
@@ -81,14 +107,15 @@ export function createHands(game) {
     if (id === 'bucket') { const s = source(p); if (!s) return false; ground.scoop(s[0], s[1], s[2], p.name); become(p, i, HEAT[s[3]] ? 'waterbucket' : 'lavabucket'); game.sfx('fill', 1, at(...s)); return true }
     if (it.pours) { if (!target || !ground.pour(it.pours, target, p.name)) return false; game.sfx(it.pours === ID.lava ? 'lava' : 'pour', 1, at(target.x, target.y, target.z)); become(p, i, it.back); return true }
     if (it.lighter) { if (!target || !ground.ignite(target, p.name)) return false; game.sfx('flint', 1, at(target.x, target.y, target.z)); worn(p, i, 1); return true }
+    if (id === 'stormwings' && !p.slots[BACK]) { p.slots[BACK] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
     if (it.armor && !p.slots[36 + it.armor.slot]) { p.slots[36 + it.armor.slot] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
     if (id === 'bonemeal') { if (!target || !ground.nourish(target)) return false; spend(p, i); return true }
     if (id === 'map') { if (!target || !ground.hang(target)) return false; spend(p, i); return true }
     if (!it.block || !target) return false
     game.quiet = p   // their page has done it already
-    const built = ground.build(id, target, p.aim, nobody(p), p)
+    const built = ground.build(id, target, p.aim, nobody(p), p, p.slots[i])
     game.quiet = null
-    if (built) { p.stats.placed++; spend(p, i) }
+    if (built) { p.stats.placed++; if (id === 'shellbox') p.slots[i] = null; else spend(p, i) }   // the box is gone from the hand in creative mode too: else all in it would be there twice
     return built
   }
 
@@ -103,6 +130,8 @@ export function createHands(game) {
 
   return {
     table,
+    /** The power in its own slot, let loose. */
+    power: p => unleash(p, p.slots[POWER]?.id),
     /** Takes one of the three offers. */
     charm(p, i) {
       if (p.bag.kind !== 'enchant' || !p.box) return false
@@ -119,7 +148,7 @@ export function createHands(game) {
     dig(p, [x, y, z]) {
       const m = p.mine, id = world.get(x, y, z), time = Math.min(needs(p, id), m?.needs ?? Infinity)
       p.mine = null
-      if (!p.head || at(x, y, z).distanceTo(p.head) > REACH + LATE + 0.87 || time === Infinity) return false
+      if (!inside(x, y, z) || !p.head || at(x, y, z).distanceTo(p.head) > REACH + LATE + 0.87 || time === Infinity) return false
       if (time) {
         if (!m || m.x !== x || m.y !== y || m.z !== z || m.slot !== p.slot) return false
         const short = time - (game.time - m.at)   // the news comes unevenly: a little early is fine, always a little early is not
@@ -172,6 +201,7 @@ export function createHands(game) {
       if (t && !to) return false
       if (first && to && !sneak) {
         const { x, y, z, id } = to, name = BLOCKS[id].name, what = /^Ender/.test(name) ? ['ender', p.ender] : ground.opens(to, p)
+        if (what?.[0] === 'ender') p.stock()
         if (ground.swing(to)) return true
         if (/^Bed/.test(name)) { p.rest(to); return true }
         if (/^Sign/.test(name)) { p.tell('write', ground.key(x, y, z), ground.signs.get(ground.key(x, y, z)) || ''); p.signs = ground.key(x, y, z); return true }
@@ -184,12 +214,13 @@ export function createHands(game) {
         if (what?.[0] === 'chest' && TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) p.stats.treasure++
         if (what) { if (what[0] !== 'table') game.sfx(what[0] === 'furnace' ? 'click' : 'chest', 1, at(x, y, z)); p.open(what[0], what[1], [x, y, z]); return true }
       }
-      for (const i of [p.slot, SECOND]) if (p.slots[i] && item(p, i, first, to)) return true
+      for (const i of acts(p.slots[p.slot]?.id) ? [p.slot] : [p.slot, SECOND]) if (p.slots[i] && item(p, i, first, to)) return true
       return false
     },
     /** Starts to eat, to draw the bow or to hold up the shield. */
     start(p, i) {
       const it = (i === p.slot || i === SECOND) && ITEMS[p.slots[i]?.id]
+      if (it?.bow && !p.life.god && quiver(p) === undefined) return
       if (it && (it.eat || it.bow || it.shield)) p.busy = { i, id: p.slots[i].id, at: game.time, kind: it.eat ? 'eat' : it.bow ? 'bow' : 'shield' }
     },
     stop(p) {
@@ -204,7 +235,7 @@ export function createHands(game) {
         return true
       }
       if (b.kind !== 'bow' || long < 0.15) return false
-      const n = [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
+      const n = quiver(p)
       if (n === undefined && !p.life.god) return false
       const f = Math.min(1, long), k = (f * f + 2 * f) / 3, power = levelOf(now, 'power'), endless = !!levelOf(now, 'infinity')
       const a = drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(9 + 36 * k), Math.max(1, Math.round((2 + 7 * k) * (power ? 1.25 + 0.25 * power : 1))), p)

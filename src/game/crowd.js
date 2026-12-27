@@ -5,6 +5,7 @@ import { FALL } from '../world/drops.js'
 import { BLOCKS, H } from '../world/land.js'
 import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
+import { ACTS, POSES } from '../world/lords.js'
 import { modelOf } from './bodies.js'
 
 const on = (flags, i) => !!(flags >> i & 1), near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
@@ -22,6 +23,8 @@ export function label(text, color, back = '#0007') {
   s.scale.set(c.width / c.height * 0.24, 0.24, 1)
   return s
 }
+/** What is written over the lords, their people and our friends. */
+const titleOf = kind => kind.title || (kind.lord || kind.voice || kind.ally) && kind.called.replace(/^(an?|the) /, '').replace(/(^| )[a-z]/g, c => c.toUpperCase())
 /** game: { world, mobs, drops, eye }. people: other players, { uid, name, pos, half, tall }. */
 export function createCrowd(game) {
   const { world, mobs, drops } = game, all = new Map(), people = [], M = new THREE.Vector3()
@@ -56,17 +59,20 @@ export function createCrowd(game) {
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
-      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), worn: worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null) })
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, worn: worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null) })
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, called, hold] = row, teller = e.name === 'teller'
-      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
+      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || '', fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
       if (on(flags, 3) && !e.dying) e.dying = 0.001
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1
-      if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
+      const title = titleOf(e.kind); if (title) {   // a name, or what they say just now
+        const text = e.kind.lord ? e.sleeps ? `${title} (asleep)` : title : called || title; e.said = called
+        if (e.named !== text) { unname(e); e.named = text; world.group.add(e.sign = label(text, e.kind.lord ? e.sleeps ? '#b8c0d8' : '#ffb27a' : e.kind.ally ? '#9affa8' : '#ff9a8a')); if (e.kind.lord) e.sign.scale.multiplyScalar(1.7) }
+      } else if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called && !e.kind.lord) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3], up: row[7] }
     else if (t === 'o') e.n = row[2]
-    else { e.v.set(row[5], row[6], row[7]); e.pearl = row[8] === 1; e.fire = row[8] === 2; e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
+    else { e.v.set(row[5], row[6], row[7]); e.pearl = row[8] === 1; e.fire = Math.max(0, row[8] - 1); e.still = !!row[9]; e.over = false; e.off = e.off ? e.pos.clone().sub(e.to) : new THREE.Vector3(); e.at = e.to.clone() }
   }
   return {
     people,
@@ -110,6 +116,13 @@ export function createCrowd(game) {
           e.yaw = near(e.yaw, e.turned, k)
           e.look[0] += (e.aim[0] - e.look[0]) * k; e.look[1] += (e.aim[1] - e.look[1]) * k
           e.sore -= dt
+          if (titleOf(e.kind)) {   // what they do comes and goes softly: how much of it one sees just now
+            const mix = e.mix ??= { air: 0, sleep: 0 }, to = (k, on, fast) => { mix[k] = (mix[k] || 0) + (on - (mix[k] || 0)) * (1 - Math.exp(-dt * fast)) }
+            if (e.doing && !(e.doing in mix)) mix[e.doing] = 0
+            for (const k in mix) to(k, k === 'air' ? +e.glide : k === 'sleep' ? +e.sleeps : +(k === e.doing), k === 'air' ? 5 : k === 'sleep' ? 3 : k === e.doing ? 13 : 9)
+            const turns = Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)); e.climb = (e.climb || 0) + ((dt ? (e.pos.y - M.y) / dt : 0) - (e.climb || 0)) * Math.min(1, dt * 5); e.bank = (e.bank || 0) + (Math.max(-0.6, Math.min(0.6, turns * 1.6)) - (e.bank || 0)) * Math.min(1, dt * 4)
+            const r = e.run ??= [0, 0], X = dt ? (e.pos.x - M.x) / dt : 0, Z = dt ? (e.pos.z - M.z) / dt : 0, s = Math.sin(e.yaw), c = Math.cos(e.yaw), soft = Math.min(1, dt * 5); r[0] += (-X * s - Z * c - r[0]) * soft; r[1] += (X * c - Z * s - r[1]) * soft   // how fast it goes ahead and to the side
+          }
           if (e.dying) e.dying = Math.min(0.99, e.dying + dt / 0.7)
           e.squash += ((e.ground ? 1 : 1.18) - e.squash) * Math.min(1, dt * 9)
         } else {   // the body follows the feet, then the head
@@ -119,13 +132,13 @@ export function createCrowd(game) {
           if (Math.abs(ahead) > 0.85) e.yaw = e.turned - Math.sign(ahead) * 0.85
           e.look = [Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)), -e.pitch]
         }
-        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + e.tall + (e.pose === 1 ? 0.15 : e.kind?.works ? 0.85 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind ? 24 : 48) }
+        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works ? 0.85 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid }
       }
     },
     draw(time) {
       for (const e of people) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn })
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book })
       }
     },
   }

@@ -1,6 +1,6 @@
 // Where the buttons for thumbs lie. One can drag them about; every way to hold the phone has places of its own, kept in this browser.
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
-const PARTS = ['.stick', '#mine', '#use', '#sneak', '#jump', '#pause', '#view', '#talk', '#write', '#turn'], NEAR = 14   // NEAR: how far beside one a finger may land
+const PARTS = ['.stick', '#mine', '#use', '#sneak', '#dodge', '#jump', '#pause', '#view', '#talk', '#write', '#turn'], NEAR = 14   // NEAR: how far beside one a finger may land
 
 /** root: the interface. Returns { open: whether they are being moved, start(), stop() }. */
 export function createArrange(root, sfx) {

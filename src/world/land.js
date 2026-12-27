@@ -2,13 +2,13 @@
 import { SEA, SIGN, SPAWN } from './spot.js'
 import { settle } from './places.js'
 import { sight } from './sight.js'
-import { CRATER, MAIN, WIDE, hash, island, isleOf, kindOf, mainland, noise, rough, smooth } from './island.js'
+import { CRATER, MAIN, SKY, WIDE, hash, island, isleOf, kindOf, mainland, noise, onSky, rough, smooth } from './island.js'
 import { groundOf, wilds } from './isles.js'
 
-export const W = WIDE, H = 64, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
+export const W = WIDE, H = 112, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
 export const SUN = [-0.5, 0.7, 0.5].map(v => v / Math.hypot(0.5, 0.7, 0.5))
 
-export const TILE = Object.fromEntries('grassTop grassSide dirt stone cobble sand logSide logTop leaves planks brick glass lamp water snow snowSide coal gold bedrock weed poppy dandelion crack0 crack1 crack2 crack3 iron tableTop tableSide torch campfire farmland sprout wheat1 wheat2 wheat3 carrots3 potatoes3 lava wool furnaceTop furnaceSide furnaceFront furnaceLit chestTop chestSide chestFront ladder diamond emerald obsidian gravel tntTop tntSide doorLow doorHigh fire bookshelf clay sandstone sandstoneTop ice sapling copper redstone lapis deepslate cobbledDeep grassLow grassHigh cactusSide cactusTop cane vine deadbush cobweb sponge wetsponge pumpkinSide pumpkinTop melonSide melonTop stem1 stem2 beets3 lantern blanket ironBlock goldBlock diamondBlock emeraldBlock redstoneBlock lapisBlock copperBlock coalBlock rawIronBlock rawCopperBlock rawGoldBlock portal enderTop enderSide enderFront memory memoryTop lilac purple red orange yellow lime blue cyan black gray skinny brown pink cherry needles stonebricks neon neonpink scaffoldTop scaffoldSide netherrack netherBricks soulSand magma glowstone quartz quartzBlock ancientDebris basalt packedIce mossyCobblestone mycelium myceliumSide redCap brownCap capStem prismarine seaLantern spawner netheriteBlock hayTop haySide canopy redMushroom brownMushroom enchanterTop enchanterSide kelp seagrass coralPink coralYellow coralBlue coralRed fanPink fanYellow seaPickle'.split(' ').map((n, i) => [n, i]))
+export const TILE = Object.fromEntries('grassTop grassSide dirt stone cobble sand logSide logTop leaves planks brick glass lamp water snow snowSide coal gold bedrock weed poppy dandelion crack0 crack1 crack2 crack3 iron tableTop tableSide torch campfire farmland sprout wheat1 wheat2 wheat3 carrots3 potatoes3 lava wool furnaceTop furnaceSide furnaceFront furnaceLit chestTop chestSide chestFront ladder diamond emerald obsidian gravel tntTop tntSide doorLow doorHigh fire bookshelf clay sandstone sandstoneTop ice sapling copper redstone lapis deepslate cobbledDeep grassLow grassHigh cactusSide cactusTop cane vine deadbush cobweb sponge wetsponge pumpkinSide pumpkinTop melonSide melonTop stem1 stem2 beets3 lantern blanket ironBlock goldBlock diamondBlock emeraldBlock redstoneBlock lapisBlock copperBlock coalBlock rawIronBlock rawCopperBlock rawGoldBlock portal enderTop enderSide enderFront memory memoryTop lilac purple red orange yellow lime blue cyan black gray skinny brown pink cherry needles stonebricks neon neonpink scaffoldTop scaffoldSide netherrack netherBricks soulSand magma glowstone quartz quartzBlock ancientDebris basalt packedIce mossyCobblestone mycelium myceliumSide redCap brownCap capStem prismarine seaLantern spawner netheriteBlock hayTop haySide canopy redMushroom brownMushroom enchanterTop enchanterSide kelp seagrass coralPink coralYellow coralBlue coralRed fanPink fanYellow seaPickle shellTop shellSide'.split(' ').map((n, i) => [n, i]))
 /** The sides a block can look to, as numbers into SIDES. Blocks with a front come four times, one for each. */
 export const FACING = [0, 1, 4, 5]
 const turned = (name, tiles, front, more) => FACING.map((face, i) => ({ name: name + (i || ''), tiles, front, face, ...more }))
@@ -95,6 +95,7 @@ BLOCKS.push(...[['Netherrack'], ['NetherBricks'], ['SoulSand'], ['Magma', { glow
   cut('Enchanter', ['enchanterTop', 'enchanterSide', 'obsidian'], [[0, 0, 0, 16, 12, 16]], { glow: 7 }))   // what the other islands are made of
 const SUNK = { see: true, soft: true, plant: true, wet: true }   // wet: it stands in water, and is water to whoever swims
 BLOCKS.push(...[['Kelp', SUNK], ['Seagrass', SUNK], ['CoralPink'], ['CoralYellow'], ['CoralBlue'], ['CoralRed'], ['FanPink', SUNK], ['FanYellow', SUNK], ['SeaPickle', { ...SUNK, glow: 9 }]].map(([name, more]) => ({ name, tiles: [name[0].toLowerCase() + name.slice(1)], ...more })))
+BLOCKS.push({ name: 'ShellBox', tiles: ['shellTop', 'shellSide', 'shellTop'] }, { name: 'FakeTNT', tiles: ['tntTop', 'tntSide', 'tntTop'] })   // FakeTNT: never burns nor goes off
 export const ID = Object.fromEntries(BLOCKS.map((b, i) => [b.name.toLowerCase(), i]))
 const FAKE = new Map(FAKES.map(([name]) => [ID[name.toLowerCase()], ID['fake' + name.toLowerCase()]]))
 export const AIR = ID.air
@@ -137,6 +138,19 @@ export const firmAt = (get, x, y, z) => { const id = get(x, y, z); return id ===
 
 export const inside = (x, y, z) => x >= 0 && z >= 0 && y >= 0 && x < W && z < W && y < H
 export const at = (x, y, z) => x + z * W + y * W * W
+/** How far the open sea goes on past the last blocks. There one can sail and swim, but nothing is kept there, so nobody can build. */
+export const ROAM = 96
+/** What is out there: water over sand, from the height of the last blocks down to the bottom of the open sea. blocks: a function, for the page has them only later. */
+export function offing(blocks) {
+  const rim = new Map(), high = (x, z) => { const k = x + z * W; if (!rim.has(k)) { let y = SEA; while (y > 0 && (b => b.soft || b.plant || b.see)(BLOCKS[blocks()[at(x, y, z)]])) y--; rim.set(k, y + 1) } return rim.get(k) }
+  return (x, y, z) => {
+    if (y >= H) return ID.air
+    const far = max(-x, -z, x - W + 1, z - W + 1); if (y < 0 || far > ROAM) return ID.bedrock
+    if (y > SEA) return ID.air
+    const t = min(1, far / 40), e = t * t * (3 - 2 * t)
+    return y < high(max(0, min(W - 1, x)), max(0, min(W - 1, z))) * (1 - e) + 14 * e - 0.5 ? ID.sand : ID.water
+  }
+}
 
 // ---- the shape of the land
 const { min, max, hypot, floor, abs, round } = Math
@@ -182,15 +196,17 @@ export const ORES = new Set([ID.coal, ID.iron, ID.gold, ID.diamond, ID.emerald, 
  * Where ore lies: a map from cell to block. The numbers in `salt` are the server's secret, so nobody can work out from the page what is under their feet.
  * blocks: an island without ore; only its own stone turns to ore.
  */
-export function scatter(blocks, [a, b, c], from = 1, to = 46) {   // from, to: only these layers
+export function scatter(blocks, [a, b, c], from = 1, to = SKY.y + 8) {   // from, to: only these layers
   const ores = new Map(); isles ||= Array.from({ length: W * W }, (_, i) => isleOf(i % W, floor(i / W)))
   for (let i = W * W * from; i < W * W * to; i++) {
+    if (i === W * W * 46 && to > SKY.y - 20) i = W * W * (SKY.y - 20)   // nothing between the mountains and the sky
     if (!blocks[i] || isles[i % LAYER] === 'sea') continue
     const deep = blocks[i] === ID.deepslate
     const hell = blocks[i] === ID.netherrack
     if (!deep && !hell && blocks[i] !== ID.stone) continue
     const x = i % W, z = floor(i / W) % W, y = floor(i / W / W), r = hash((x >> 1) ^ a, (y >> 1) ^ b, (z >> 1) ^ c)
     if (hash(x ^ c, y ^ a, z ^ b) > 0.7) continue
+    if (y > 45) { if (onSky(x, y, z)) { if (r < 0.018) ores.set(i, ID.lapis); else if (r > 0.982) ores.set(i, ID.gold) } continue }   // so high only the island in the sky has any
     if (hell) { if (r < 0.03) ores.set(i, ID.quartz); else if (r > 0.98) ores.set(i, ID.gold); continue }
     if (!mainland(x, z)) {   // each island has something the others have less of, and all of them more than the first
       const kind = isles[i % LAYER], id = kind === 'ember' && y < 14 && r > 0.6 && r < 0.606 ? ID.ancientdebris : kind === 'frost' && (r > 0.8 && r < 0.812 ? ID.emerald : r > 0.55 && r < 0.565 && y < 30 ? ID.lapis : y < 14 && r > 0.7 && r < 0.706 && ID.diamond) || kind === 'jungle' && (r > 0.98 && y < 30 ? ID.gold : r > 0.2 && r < 0.222 && y < 20 ? ID.redstone : y < 14 && r > 0.7 && r < 0.706 && ID.diamond) || kind === 'dunes' && r > 0.97 && y < 26 && ID.gold || kind === 'ember' && y < 14 && r > 0.7 && r < 0.708 && ID.diamond
@@ -210,6 +226,8 @@ const WILD = /^(air|grass|dirt|sand|water|lava|cobweb|obsidian|fire)$/   // what
 const lasts = (id, y) => +!(WILD.test(BLOCKS[id].name.toLowerCase()) && !(id === ID.obsidian && y > SEA) || BLOCKS[id].plant && id !== ID.torch && id !== ID.campfire)
 
 /** The island, without ore: see scatter. */
+/** The land in one number: a page and a world that made different ones must not play together, we would walk into hills that only one of them has. */
+export function markOf(blocks) { const all = new Uint32Array(blocks.buffer, blocks.byteOffset, blocks.length >> 2); let h = 2166136261; for (let i = 0; i < all.length; i++) h = Math.imul(h ^ all[i], 16777619); return h >>> 0 }
 export function generate() {
   built = new Uint8Array(W * W * H)
   const blocks = new Uint8Array(W * W * H), { tall, road, pad, land } = island(), kinds = Array.from({ length: W * W }, (_, i) => kindOf(i % W, floor(i / W)))
@@ -217,7 +235,7 @@ export function generate() {
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
     const h = top(x, z), steep = max(abs(top(x - 1, z) - top(x + 1, z)), abs(top(x, z - 1) - top(x, z + 1))) > 3, snow = h > 43 + 5 * hash(x, 7, z), beach = h <= SEA + 1 || kinds[x + z * W] === 'desert', clay = h < SEA && h > SEA - 7 && rough(x + 200, z, 11) > 0.6, ice = snow && rough(x, z + 90, 8) > 0.62
     const kind = kinds[x + z * W], own = !mainland(x, z), lake = kind === 'ember' && hypot(x - CRATER.x, z - CRATER.z) < CRATER.r + 2
-    if (kind === 'sea') { for (let y = 0, c = at(x, 0, z); y <= max(h, SEA); y++, c += LAYER) blocks[c] = y > h ? WATER : y ? groundOf({ x, y, z, h, kind, rough, hash, ID }) : BEDROCK; continue }
+    if (kind === 'sea' || kind === 'oni') { for (let y = 0, c = at(x, 0, z); y <= max(h, SEA); y++, c += LAYER) blocks[c] = y > h ? WATER : y ? groundOf({ x, y, z, h, kind: 'sea', rough, hash, ID }) : BEDROCK; continue }
     for (let y = 0; y <= max(h, SEA, lake ? CRATER.y : 0); y++) {
       let b = AIR
       if (y > h) b = lake && y > SEA ? ID.lava : kind === 'frost' && y === SEA && rough(x, z, 13) > 0.5 ? ID.ice : WATER
@@ -315,6 +333,7 @@ export function relight({ blocks, sky, lamp }, x0 = 0, z0 = 0, x1 = W - 1, z1 = 
   let roof = 0   // above it all is in full light
   for (let y = H - 1; y >= 0; y--) for (let z = z0, k = 0; z <= z1; z++) for (let x = x0, c = at(x0, y, z); x <= x1; x++, c++, k++) {
     const id = blocks[c]
+    if (y === SKY.y - 26 && from[k] < 13 && onSky(x, SKY.y, z)) from[k] = 13   // the island in the sky hangs so high that it is day below it
     if (id) { if (!SEE[id]) from[k] = 0; else if (PASS[id] > 1) from[k] = max(0, from[k] - 2); if (!roof && from[k] < 15) roof = y; if (GLOW[id]) glow.push(c) }
     sky[c] = from[k]; lamp[c] = GLOW[id]
   }
@@ -353,7 +372,7 @@ export const SIDES = [
   { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
 ]
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]], SHADE = [0.42, 0.62, 0.82, 1]
-export const STRIDE = 20, WET_STRIDE = 24   // bytes per face: x % 16 + 16 (tile / 32) + 128 under water, y + 64 thin + 128 flag, z + 128 if x > 15, side + 8 (tile % 32); then sky, sun and lamp light for its four corners; then for water how high it stands there and the two numbers of its chunk, for the rest the number of its box, the chunk and a free byte
+export const STRIDE = 20, WET_STRIDE = 24   // bytes per face: x % 16 + 16 (tile / 32) + 128 under water, y % 64 + 64 thin + 128 flag, z + 32 if y > 63 + 128 if x > 15, side + 8 (tile % 32); then sky, sun and lamp light for its four corners; then for water how high it stands there and the two numbers of its chunk, for the rest the number of its box, the chunk and a free byte
 /** The solid faces lie in the order of the sides they look to, so that those turned away from us are one end of the list and need not be drawn. In the middle what may be seen from both sides, at the end what cannot be seen from the light (sight.js). */
 export const ORDER = [3, 5, 0, 6, 1, 4, 7], ANY = 3   // 6: from both sides and up, 7: hidden
 const PLACE = [2, 4, ANY, 0, 5, 1]
@@ -380,7 +399,7 @@ export function mesh(land, cx, cz) {
     const c = at(x, y, z)
     if (!known[c]) {
       hit = false
-      walk([x + 0.5, y + 0.5, z + 0.5], SUN, 70, (a, b, d) => { if (!inside(a, b, d)) return true; const id = blocks[at(a, b, d)]; return hit = !SEE[id] || (LEAFY[id] && (a !== x || b !== y || d !== z)) })
+      walk([x + 0.5, y + 0.5, z + 0.5], SUN, 70, (a, b, d) => { if (!inside(a, b, d)) return true; if (y < SKY.y - 26 && b >= SKY.y - 26 && onSky(a, SKY.y, d)) return false; const id = blocks[at(a, b, d)]; return hit = !SEE[id] || (LEAFY[id] && (a !== x || b !== y || d !== z)) })
       known[c] = hit ? 1 : 2
     }
     return known[c] - 1
@@ -394,18 +413,18 @@ export function mesh(land, cx, cz) {
       for (const box of boxesAt(get, x, y, z)) for (let side = 0; side < 6; side++) {
         const { n } = SIDES[side], k = side >> 1, tile = box[6] ? TILE[box[6]] : TILES[b][side]
         if (box[side & 1 ? k : k + 3] === (side & 1 ? 0 : 16) && hides(get(x + n[0], y + n[1], z + n[2]), side)) continue
-        solid.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), cx, cz, 0)
+        solid.push((x - X & 15) + 16 * (tile >> 5), y & 63, z - Z + (y >> 6) * 32 + (x - X & 16) * 8, side + 8 * (tile & 31), ...l, numberOf(box), cx, cz, 0)
       }
       continue
     }
     if (PLANT[b] || THIN[b]) {
       const c = at(x, y, z), l = [sky[c] * 17, lit(x, y, z) * 255, lamp[c] * 17]
-      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5) + (FLUID[b] ? 128 : 0), y + 64 * THIN[b], z - Z + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, cx, cz, 0)
+      for (const side of THIN[b] ? [BLOCKS[b].face] : [6, 7]) solid.push((x - X & 15) + 16 * (TILES[b][0] >> 5) + (FLUID[b] ? 128 : 0), (y & 63) + 64 * THIN[b], z - Z + (y >> 6) * 32 + (x - X & 16) * 8, side + 8 * (TILES[b][0] & 31), ...l.flatMap(v => [v, v, v, v]), 0, cx, cz, 0)
       if (!FLUID[b]) continue   // the water it stands in
     }
     if (b === ID.portalx || b === ID.portalz) {   // one sheet through the middle, seen from both sides (world.js)
       const c = at(x, y, z), side = b === ID.portalx ? 4 : 0, tile = TILES[b][0]
-      water.push((x - X & 15) + 16 * (tile >> 5), y, z - Z + (x - X & 16) * 8, side + 8 * (tile & 31), ...[sky[c] * 17, 0, 255].flatMap(v => [v, v, v, v]), ...CORNERS.map(([, j]) => j > 0 ? 255 : 0), cx, cz, 0, 0)
+      water.push((x - X & 15) + 16 * (tile >> 5), y & 63, z - Z + (y >> 6) * 32 + (x - X & 16) * 8, side + 8 * (tile & 31), ...[sky[c] * 17, 0, 255].flatMap(v => [v, v, v, v]), ...CORNERS.map(([, j]) => j > 0 ? 255 : 0), cx, cz, 0, 0)
       continue
     }
     for (let side = 0; side < 6; side++) {
@@ -428,7 +447,7 @@ export function mesh(land, cx, cz) {
       }
       const flag = !wet && dark[0] + dark[2] < dark[1] + dark[3]   // split along the other diagonal
       const tile = wet && PLANT[b] ? TILE.water : TILES[b][side]
-      out.push((x - X & 15) + 16 * (tile >> 5) + (LEVEL[f] >= 0 ? 128 : 0), y + (flag ? 128 : 0) + (b === ID.farmland && side === 2 ? 64 : 0), z - Z + (x - X & 16) * 8, side + 8 * (tile & 31))
+      out.push((x - X & 15) + 16 * (tile >> 5) + (LEVEL[f] >= 0 ? 128 : 0), (y & 63) + (flag ? 128 : 0) + (b === ID.farmland && side === 2 ? 64 : 0), z - Z + (y >> 6) * 32 + (x - X & 16) * 8, side + 8 * (tile & 31))
       for (let c = 0; c < 3; c++) for (const l of light) out.push(l[c])
       if (wet) for (const [i, j] of CORNERS) out.push(n[1] + v[1] * j > 0 ? rim(x + (1 + n[0] + u[0] * i + v[0] * j) / 2, y, z + (1 + n[2] + u[2] * i + v[2] * j) / 2, FLUID[b]) * 255 : 0)
       else out.push(0)
@@ -439,7 +458,7 @@ export function mesh(land, cx, cz) {
   solids.forEach((s, i) => {
     let low = H, high = 0, edge = ORDER[i] & 1 ? -1 : 999   // looking to +x, a face is seen from beyond its own plane; the first plane counts, or the last for -x
     for (let f = 0; f < s.length; f += STRIDE) {
-      const y = s[f + 1] & 63, side = s[f + 3] & 7, p = side < 2 ? X + (s[f] & 15) + 16 * (s[f + 2] >> 7) : side < 4 ? y : Z + (s[f + 2] & 127)
+      const y = (s[f + 1] & 63) + 2 * (s[f + 2] & 32), side = s[f + 3] & 7, p = side < 2 ? X + (s[f] & 15) + 16 * (s[f + 2] >> 7) : side < 4 ? y : Z + (s[f + 2] & 31)
       low = min(low, y); high = max(high, y + 1); edge = side & 1 ? max(edge, p) : min(edge, p + 1)
     }
     parts.set([s.length / STRIDE, low, high, edge], i * 4)

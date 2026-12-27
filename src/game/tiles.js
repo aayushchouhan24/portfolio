@@ -4,7 +4,7 @@ import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS, MATTER, POTIONS } from '../world/items.js'
 import { lookOf } from '../world/looks.js'
 
-const SKINS = 'none bow0 bow1 bow2 golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb elytraSkin elytraTrim ironSkin leatherSkin diamondSkin ironTrim leatherTrim diamondTrim villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard tenFace goldenSkin goldenTrim netheriteSkin netheriteTrim husk huskFace stray strayFace blaze blazeFace magmaCube magmaFace wither witherFace lordFace mooshroom mooshroomFace bobber robeFisher robeCleric robeLibrarian drowned drownedFace guardian guardianFace spike reefFish squid squidFace dolphin dolphinFace bear bearFace'.split(' ')
+const SKINS = 'none grain marks marks2 bow0 bow1 bow2 golem golemRust golemFace hoodie sleeve jeans shoe skin hair face haired zombie zombieFace rag boneSkin skull creeper creeperFace spider spiderFace slime slimeFace cow cowFace pig pigFace snout sheepFace hen henFace beak codSkin salmonSkin horn orb elytraSkin elytraTrim ironSkin leatherSkin diamondSkin ironTrim leatherTrim diamondTrim villager villagerFace nose robeFarmer robeSmith robeMason robeFletcher robeButcher pelt ender enderEye copper copperDark copperFace blank eyes beard tenFace goldenSkin goldenTrim netheriteSkin netheriteTrim husk huskFace stray strayFace blaze blazeFace blazeStick magmaCube magmaFace wither witherFace lordFace lordPlate lordCape mooshroom mooshroomFace bobber robeFisher robeCleric robeLibrarian drowned drownedFace guardian guardianFace spike reefFish squid squidFace dolphin dolphinFace bear bearFace scale hide weave plume'.split(' ')
 /** The layer of every picture, by name. */
 export const ART = { ...TILE }
 for (const name of [...Object.values(ITEMS).map(it => it.art).filter(Boolean), ...SKINS]) ART[name] ??= Object.keys(ART).length
@@ -213,6 +213,15 @@ draw('bone', '#6a6a5a', t => { line(t, 4, 12, 11, 5, '#f0eee0', 2); for (const [
 draw('string', 0, t => { line(t, 3, 13, 6, 8, '#f0f0f0'); line(t, 6, 8, 9, 9, '#dcdcdc'); line(t, 9, 9, 12, 3, '#f0f0f0'); line(t, 3, 5, 7, 4, '#dcdcdc') })
 draw('gunpowder', '#3a3a3f', t => { blob(t, 7.5, 11, 5, 2.6, ['#6a6b72', '#55565c', '#808288']); blob(t, 7.5, 9, 2.6, 2, ['#808288', '#6a6b72']) })
 draw('elytra', '#3a3a46', t => { for (let y = 2; y < 14; y++) for (let x = 0; x < 6; x++) if (x >= (y - 6) * 0.7 - 1 && x <= 6 - Math.max(0, 4 - y)) for (const i of [7 - x, 8 + x]) put(t, i, y, any(['#a9a9bb', '#9c9caf', '#b6b6c6'])) })
+fill('shellTop', (x, y) => { const r = Math.floor(Math.hypot(x - 7.5, y - 7.5)); return r === 7 || r === 3 ? '#4c7f86' : any(['#8fc4c2', '#84b8b8', '#9ad0cc']) }); fill('shellSide', (x, y) => y === 6 || y === 7 ? '#2c5058' : y % 5 === 2 ? '#6aa0a4' : any(['#8fc4c2', '#84b8b8', '#9ad0cc']))
+draw('shell', '#24444a', t => { blob(t, 7.5, 9, 6, 4.6, ['#8fc4c2', '#84b8b8', '#9ad0cc']); for (const x of [3, 6, 9, 12]) line(t, 7, 13, x, 6, '#4c7f86') })
+draw('stormwings', '#1a2440', t => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) line(t, 7.5 + s, 4 + i, 7.5 + s * (7 - i), 3 + i * 2.4, ['#8fb4ff', '#b8d0ff', '#6a8ce8'], 2); line(t, 8, 2, 7, 8, '#ffe07a'); line(t, 7, 8, 8, 13, '#ffe07a') })
+// the powers of the great lords: a fruit covered with curls, and a gourd
+for (const [name, edge, c, curl] of [['thunderfruit', '#5a4408', ['#ffe04a', '#f4c82a', '#fff09a'], '#9a6a10'], ['dragonfruit', '#101c4a', ['#4a7af0', '#3a62d8', '#7aa4ff'], '#1a2a7a'], ['darkfruit', '#0a0614', ['#5a3a86', '#482c70', '#7450a4'], '#1c0f30']]) draw(name, edge, t => { blob(t, 7.5, 9, 5.4, 5, c); for (const [x, y] of [[4, 6], [9, 6], [6, 10], [11, 11]]) { line(t, x, y, x + 2, y, curl); put(t, x + 2, y + 1, curl); line(t, x, y + 2, x + 1, y + 2, curl); put(t, x, y + 1, curl) } line(t, 7, 1, 8, 4, '#4a8a2a'); line(t, 9, 2, 11, 1, '#6ab03a') })
+draw('grimoire', '#2a2010', t => { for (let y = 2; y < 14; y++) for (let x = 3; x < 13; x++) put(t, x, y, x === 12 ? '#efe4c4' : x === 3 || y === 2 || y === 13 ? '#c79a3c' : any(['#d9d2bd', '#cfc7b0', '#e2dcca'])); for (const [x, y] of [[6, 5], [9, 5], [6, 8], [9, 8]]) blob(t, x, y + 0.5, 1.3, 1.3, ['#2f9d58', '#46c274']); line(t, 8, 9, 7, 12, '#1c6b3e') })
+draw('powersign', '#3a3a3a', t => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = i % 2 ? 3.4 : 6.6; line(t, 7.5, 7.5, 7.5 + Math.cos(a) * r, 7.5 + Math.sin(a) * r, '#d8d8d8') } blob(t, 7.5, 7.5, 2.6, 2.6, ['#ffffff', '#f0f0f0']) })   // the empty place for a power: a star, for it may be a fruit, a gourd or a book
+draw('sandgourd', '#4a3410', t => { blob(t, 7.5, 11, 4.6, 3.8, ['#d9b877', '#c8a462', '#e6c98c']); blob(t, 7.5, 5.6, 3, 2.8, ['#d9b877', '#c8a462', '#e6c98c']); line(t, 7, 1, 8, 2, '#7a5a2a'); line(t, 5, 8, 10, 8, '#a82a24'); for (const x of [5, 8, 10]) line(t, x, 10, x + 1, 13, '#3a4660') })
+draw('firework', '#3b1512', t => { for (let y = 5; y < 11; y++) for (let x = 6; x < 10; x++) put(t, x, y, x % 2 ? '#d8d4cc' : '#4a78d8'); blob(t, 7.5, 3.6, 1.6, 1.4, '#2f5ab0'); line(t, 7, 11, 7, 14, '#8a6a3c') })
 draw('rocket', '#3b1512', t => { for (let y = 3; y < 11; y++) for (let x = 6; x < 10; x++) put(t, x, y, (x + y) % 4 < 2 ? '#d8d4cc' : '#c7352b'); for (const [x, y] of [[7, 1], [8, 1], [6, 2], [7, 2], [8, 2], [9, 2]]) put(t, x, y, '#a3261f'); for (let y = 11; y < 15; y++) put(t, 7, y, '#8a6a3c') })
 fill('elytraSkin', (x, y) => any(x % 3 === 2 ? ['#8f90a8', '#9596ad'] : ['#b3b4c8', '#abacc1', '#babbce'])); fill('elytraTrim', () => any(['#5f6078', '#66677f', '#595a71']))
 draw('enderpearl', '#0c2a26', t => { blob(t, 7.5, 8, 5, 5, ['#1f6b5e', '#18584d', '#2a8272']); blob(t, 7.5, 8, 2.4, 2.4, ['#0f3b34', '#134a41']); for (const [x, y] of [[5, 5], [6, 5], [5, 6]]) put(t, x, y, '#b8f5e0') })
@@ -221,7 +230,13 @@ draw('slimeball', '#2a5a1c', t => { blob(t, 7.5, 8.5, 4.6, 4.4, ['#7ac85a', '#6a
 draw('arrow', '#2b2118', t => { line(t, 4, 12, 11, 5, HANDLE); blob(t, 12, 4, 1.3, 1.3, '#c8cace'); line(t, 2, 12, 4, 14, '#f0f0f0'); line(t, 3, 11, 5, 13, '#d8d8d8') })
 draw('bow', '#2b2118', t => { line(t, 12, 3, 5, 3, HANDLE); line(t, 5, 3, 2, 6, HANDLE); line(t, 2, 6, 2, 13, HANDLE); line(t, 12, 3, 2, 13, '#e8e8e8') })
 for (const n of [0, 1, 2]) draw(`bow${n}`, '#2b2118', t => { line(t, 12, 3, 5, 3, HANDLE); line(t, 5, 3, 2, 6, HANDLE); line(t, 2, 6, 2, 13, HANDLE); const e = 8 + n; line(t, 12, 3, e, e + 1, '#e8e8e8'); line(t, 2, 13, e, e + 1, '#e8e8e8'); line(t, 2 + n, 3 + n, e, e + 1, '#b08a50'); blob(t, 1.5 + n, 2.5 + n, 1.2, 1.2, '#dfe3ea'); put(t, e, e, '#ffffff'); put(t, e - 1, e + 1, '#ffffff') })
-draw('shield', '#2b2118', t => { for (let y = 2; y < 14; y++) for (let x = 3; x < 13; x++) if (y < 9 || Math.abs(x - 7.5) < 14 - y) put(t, x, y, x === 7 || x === 8 || y === 6 ? '#c8cace' : any(['#9a7340', '#8c6636'])) })
+draw('shield', '#1e1610', t => {   // dark boards in an iron rim, with a boss in the middle
+  const wide = y => y < 10 ? 5 : [5, 4, 3, 2, 1][y - 10], inside = (x, y) => y > 0 && y < 15 && Math.abs(x - 7.5) < wide(y)
+  for (let y = 1; y < 15; y++) for (let x = 2; x < 14; x++) if (inside(x, y)) {
+    const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1), d = Math.hypot(x - 7.5, y - 6.5)
+    put(t, x, y, edge ? x < 8 && y < 9 ? '#b9bec6' : '#7f858e' : d < 1 ? '#e2e5ea' : d < 2.2 ? '#8d939c' : x % 3 === 1 ? '#4a321c' : any(['#6b4a2a', '#75522f', '#624325']))
+  }
+})
 draw('map', '#5a4426', t => { for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) put(t, x, y, '#e8d4a6'); blob(t, 7.5, 8, 4.4, 4, '#7aa0a4'); blob(t, 7, 8, 3, 2.8, ['#76a04a', '#6a9440']); put(t, 8, 9, '#c0281c'); put(t, 9, 8, '#c0281c') })
 
 for (const [t, c, edge] of [['copperIngot', ['#d8764a', '#f0a07a', '#c2643a'], '#6a2e14']]) draw(t, edge, () => { blob(t, 7.5, 8, 6, 2.8, c, 0.4); line(t, 3, 9, 12, 5, c[1]) })
@@ -289,6 +304,14 @@ draw('inksac', '#0a0a12', t => { blob(t, 7.5, 9, 4.4, 4, ['#23232e', '#2e2e3c'])
 
 // ---- skins. Faces fill their side of the head; the rest repeats like cloth.
 const cloth = (t, colors, marks) => { fill(t, () => any(colors)); if (marks) spots(t, marks, 9, 2, 2) }
+// grey, to be dyed: scales, skin or leather, cloth, feathers or hair
+fill('grain', (x, y) => any((y + Math.round(Math.sin(x * 0.785) * 1.2) + 16) % 5 ? ['#f0f0f0', '#e6e6e6', '#ebebeb', '#dedede', '#f7f7f7'] : ['#d6d6d6', '#cecece', '#dedede']))   // loose sand with the ripples of the wind
+for (const tile of ['marks', 'marks2']) {   // the same sand, and dark lines that wander over it
+  copy('grain', tile)
+  for (let n = 0; n < 4; n++) { let x = n * 4.1 + rnd() * 2, y = rnd() * N, way = rnd() * 6.28; for (let i = 0, long = 5 + rnd() * 5; i < long; i++) { put(tile, Math.floor(x + N) % N, Math.floor(y + N) % N, '#343c62'); way += (rnd() - 0.5) * 1.5; x += Math.cos(way); y += Math.sin(way) } }
+}
+fill('scale', (x, y) => { const row = y >> 2, a = (x + (row & 1) * 2) & 3, b = y & 3; return any(b === 3 || b === 2 && (a === 0 || a === 3) ? ['#a2a2a2', '#9a9a9a'] : b ? ['#e2e2e2', '#d8d8d8'] : ['#f6f6f6', '#eeeeee']) })
+fill('hide', () => any(['#f2f2f2', '#e8e8e8', '#ececec', '#dedede'])); fill('weave', (x, y) => any((x + y) % 4 ? ['#ececec', '#e4e4e4'] : ['#d2d2d2', '#cacaca']) ); fill('plume', (x, y) => any((x + (y >> 2)) % 3 ? ['#eeeeee', '#e2e2e2'] : ['#bcbcbc', '#b4b4b4']))
 const face = (t, base, dots) => { copy(base, t); for (const [x, y, w, h, c] of dots) for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) put(t, x + i, y + j, c) }
 clear('none')
 cloth('hoodie', ['#b9a7dc', '#b19fd6', '#c0afe2']); cloth('sleeve', ['#a492cb', '#9d8bc5', '#ab9ad0']); cloth('jeans', ['#33415e', '#2e3b56', '#394867']); cloth('shoe', ['#2f9a52', '#2a8d4a', '#35a55b']); cloth('skin', ['#c98f68', '#c58a63', '#cd946d']); cloth('hair', ['#241a16', '#2c201a', '#1d1512'])
@@ -321,9 +344,12 @@ cloth('pelt', ['#e2c4ae', '#dabaa2', '#e8ccb8']); cloth('hen', ['#fafafa', '#f0f
 cloth('codSkin', ['#a88c62', '#9c8058', '#b4986e'], ['#d8c8a4']); cloth('salmonSkin', ['#b8443c', '#a83a34', '#c44e44'], ['#5a6a50'])
 cloth('husk', ['#b09a6a', '#a68f60', '#baa474'], ['#8a764c']); face('huskFace', 'husk', [[2, 7, 4, 2, '#1c1710'], [10, 7, 4, 2, '#1c1710'], [6, 10, 4, 2, '#8a764c'], [4, 13, 8, 1, '#5a4a2c']])
 cloth('stray', ['#a8bcc4', '#9cb0b8', '#b4c8d0'], ['#7c929c']); face('strayFace', 'stray', [[2, 7, 4, 3, '#1c2a34'], [10, 7, 4, 3, '#1c2a34'], [7, 10, 2, 2, '#4a5c68'], [3, 13, 10, 1, '#4a5c68']])
-cloth('blaze', ['#f0a82e', '#e8961e', '#ffc84a'], ['#fff0a0', '#b8640e']); face('blazeFace', 'blaze', [[2, 6, 4, 3, '#4a1c04'], [10, 6, 4, 3, '#4a1c04'], [3, 7, 2, 1, '#ffffff'], [11, 7, 2, 1, '#ffffff'], [4, 12, 8, 2, '#8a4a0c']])
+cloth('blaze', ['#e0982a', '#d4841c', '#eeb03a'], ['#ffd968', '#a85a10'])
+fill('blazeStick', (x, y) => any(y < 2 ? ['#fff3b0', '#ffe88a'] : y > 13 ? ['#a8480c', '#c25e10'] : x < 3 || x > 12 ? ['#d07818', '#c06a12'] : y > 9 ? ['#ea9a26', '#dc8a1e'] : ['#ffc840', '#ffd65a', '#f6b832']))   // white hot above, dying down below
+face('blazeFace', 'blaze', [[1, 4, 6, 2, '#6e3408'], [9, 4, 6, 2, '#6e3408'], [5, 6, 2, 1, '#6e3408'], [9, 6, 2, 1, '#6e3408'], [2, 6, 3, 3, '#2a0e02'], [11, 6, 3, 3, '#2a0e02'], [3, 7, 2, 1, '#fff6d0'], [11, 7, 2, 1, '#fff6d0'], [6, 9, 4, 2, '#b8640e'], [3, 12, 10, 1, '#6e3408'], [4, 13, 8, 1, '#8a4a0c']])
 cloth('magmaCube', ['#3a1410', '#2e100c', '#461a14'], ['#e8641a', '#ffb52e']); face('magmaFace', 'magmaCube', [[2, 5, 4, 3, '#ffc23d'], [10, 5, 4, 3, '#ffc23d'], [3, 11, 10, 2, '#f07c1f']])
-cloth('wither', ['#2a2a2e', '#232327', '#323238'], ['#17171a']); face('witherFace', 'wither', [[2, 7, 4, 3, '#0a0a0c'], [10, 7, 4, 3, '#0a0a0c'], [7, 10, 2, 2, '#0a0a0c'], [3, 13, 10, 1, '#0a0a0c']]); face('lordFace', 'wither', [[2, 6, 4, 3, '#ff7a1a'], [10, 6, 4, 3, '#ff7a1a'], [3, 7, 2, 1, '#fff0a0'], [11, 7, 2, 1, '#fff0a0'], [3, 12, 10, 2, '#c03a0c']])
+cloth('wither', ['#2a2a2e', '#232327', '#323238'], ['#17171a']); face('witherFace', 'wither', [[2, 7, 4, 3, '#0a0a0c'], [10, 7, 4, 3, '#0a0a0c'], [7, 10, 2, 2, '#0a0a0c'], [3, 13, 10, 1, '#0a0a0c']]); face('lordFace', 'wither', [[1, 4, 6, 2, '#0a0a0c'], [9, 4, 6, 2, '#0a0a0c'], [7, 9, 2, 2, '#0a0a0c'], [2, 12, 12, 3, '#7a1f08'], ...[2, 5, 8, 11].map(x => [x, 12, 2, 1, '#d9d2c0']), ...[3, 6, 9, 12].map(x => [x, 14, 1, 1, '#d9d2c0'])])
+cloth('lordPlate', ['#4a4650', '#403c46', '#56515e'], ['#2a272e', '#6e6878']); fill('lordCape', (x, y) => y > 13 && (x + y) % 3 ? any(['#ff8a2a', '#e0560f']) : any(x % 5 === 2 ? ['#4a0d10', '#420b0e'] : ['#7a161a', '#6c1216', '#861a1e']))
 cloth('mooshroom', ['#a82620', '#9c201c', '#b42e26']); for (const [x, y, rx, ry] of [[3, 4, 3, 2.4], [12, 9, 3.4, 3], [5, 13, 2.4, 2]]) blob('mooshroom', x, y, rx, ry, ['#e8e4dc', '#f2efe8'])
 face('mooshroomFace', 'mooshroom', [[0, 0, 16, 16, '#a82620'], [6, 0, 4, 9, '#f0ede6'], [1, 5, 4, 2, '#ffffff'], [11, 5, 4, 2, '#ffffff'], [3, 5, 2, 2, '#141414'], [11, 5, 2, 2, '#141414'], [3, 10, 10, 6, '#d8b0a0'], [4, 12, 2, 2, '#5a3a32'], [10, 12, 2, 2, '#5a3a32']]); fill('bobber', (x, y) => y < 8 ? '#d8342b' : '#f4f4f4')
 cloth('drowned', ['#4a9a88', '#40907e', '#56a694'], ['#2f7060']); face('drownedFace', 'drowned', [[2, 7, 4, 2, '#8af0f0'], [10, 7, 4, 2, '#8af0f0'], [6, 10, 4, 2, '#2f7060'], [4, 13, 8, 1, '#1f4a42']])

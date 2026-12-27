@@ -146,7 +146,9 @@ console.log('water ok')
   asked.push('ore.dig', 'ore.break', 'rain', 'stream')
   for (const what of ['stone', 'wood', 'grass', 'dirt', 'sand', 'snow', 'glass', 'cloth']) for (const how of ['step', 'dig', 'break']) asked.push(`${what}.${how}`)
   const { INSTEAD, WIKI } = await import('../src/game/wiki.js')
-  for (const name of new Set(asked)) if (name !== 'portal') assert(clips[INSTEAD[name] || name]?.length, `no recording: ${name}`)
+  const foes = JSON.parse(readFileSync(new URL('game/foes.json', src))), { LORDS, FOES } = await import('../src/world/lords.js')
+  for (const [name, { voice, lord }] of Object.entries({ ...LORDS, ...FOES })) for (const how of ['say', 'hurt', 'die', ...lord ? ['roar'] : []]) assert(foes[`${voice}.${how}`]?.length, `${name} has no voice: ${how}`)
+  for (const name of new Set(asked)) if (name !== 'portal' && name !== 'battle') assert((foes[name] || clips[INSTEAD[name] || name])?.length, `no recording: ${name}`)
   for (const name of Object.keys(clips)) assert(WIKI[name]?.every(u => /^https:\/\/minecraft\.wiki\/images\/\w+\.ogg$/.test(u)), `no link: ${name}`)
   let end = 0
   for (const [from, long] of Object.values(clips).flat()) { assert(from >= end && long > 0.02); end = from + long }

@@ -1,10 +1,12 @@
 // node test/isles.mjs: the other islands. What people built stays, a world kept before there were any is taken over, chests fill again, people and monsters come, and one can fish, brew and enchant.
 import assert from 'node:assert/strict'
+import * as THREE from 'three'
 import * as L from '../src/world/land.js'
 import { createRealm } from '../src/world/realm.js'
 import { ITEMS } from '../src/world/items.js'
 import { HAMLETS, MONUMENTS, NESTS, THRONE, TREASURES } from '../src/world/isles.js'
-import { ISLES, MAIN, isleOf, mainland } from '../src/world/island.js'
+import { ISLES, MAIN, ONI, isleOf, mainland, onOni } from '../src/world/island.js'
+import { move } from '../src/world/body.js'
 import { SEA } from '../src/world/spot.js'
 
 let now = 1e12
@@ -59,7 +61,14 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
 // monsters where they belong
 {
   p.life.god = false; const [x, y, z, name] = NESTS.find(n => n[3] === 'blaze'); for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(x + 3.5, y, z + 0.5); run(0.6) } assert(mobs.list.some(m => m.name === name), 'fire comes out of its cage')
-  for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(THRONE[0] + 0.5, THRONE[1] - 2, THRONE[2] + 7.5); run(0.4) } const lord = mobs.list.filter(m => m.name === 'emberlord'); assert.equal(lord.length, 1); mobs.hurt(lord[0], 999, null, 0, p); assert(lord[0].dying)
+  for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(THRONE[0] + 0.5, THRONE[1] - 2, THRONE[2] + 7.5); run(0.4) } const lord = mobs.list.filter(m => m.name === 'emberlord'); assert.equal(lord.length, 1)
+  {   // he throws fire, leaps, calls for help as he weakens, never leaves his hall, and gets well when he is alone
+    const [m] = lord, seen = new Set(), base = THRONE[1] - 1; let high = 0; p.life.fire = 0
+    for (const hp of [220, 120, 50]) { m.hp = hp; for (let n = 0; n < 24 * 20; n++) { p.life.hp = 20; p.life.dead = null; p.safe = 0; p.me.pos.set(THRONE[0] + 0.5 + Math.sin(n / 40) * 5, THRONE[1] - 1, THRONE[2] + 6); p.head.copy(p.me.pos).y += 1.6; m.hp = hp; now += 50; realm.update(0.05); if (m.act) seen.add(m.act.move); high = Math.max(high, m.pos.y - base); assert(Math.abs(m.pos.x - THRONE[0]) < 11 && m.pos.z > THRONE[2] - 5 && m.pos.z < THRONE[2] + 14, `in his hall: ${m.pos.toArray()}`) } }
+    assert(['land', 'leap', 'nova', 'rise', 'combo1'].filter(move => seen.has(move)).length >= 4, [...seen].join())   // which comes when is chance; assert(high > 1.5 && high < 6, `leaps ${high}`); assert.equal(m.stage, 2); assert(mobs.list.some(o => o.serves)); assert(realm.game.drops.arrows, 'fire')
+    p.life.god = true; run(25); assert.equal(m.hp, 220, 'well again'); assert(Math.hypot(m.pos.x - THRONE[0] - 0.5, m.pos.z - THRONE[2] - 0.5) < 2.5, `before his throne: ${m.pos.toArray()}`); p.life.god = false; p.life.hp = 20
+    mobs.hurt(m, 999, null, 0, p); assert(m.dying); assert(mobs.list.every(o => !o.serves || o.dying), 'who served him falls with him')
+  }
   for (const m of MONUMENTS) { for (let n = 0; n < 4; n++) { p.life.hp = 20; p.life.air = 10; stand(m.x - 3.5, m.y + 1, m.z + 6.5); run(0.4) } assert(mobs.list.some(o => o.name === 'guardian' && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 25), 'the monument is guarded') }
   assert(TREASURES.length > 5); for (const [x, y, z] of TREASURES) { assert.equal(world.get(x, y, z), ID.chest); assert(world.get(x, y + 1, z)); assert.equal(world.get(x, y + 3, z), ID.gravel, 'the cross above it') }
 }
@@ -88,6 +97,25 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
   world.set([[300, y - 1, 61, ID.stone], [300, y - 1, 62, ID.stone], [300, y - 1, 63, ID.stone], [300, y, 62, ID.water], [300, y - 2, 62, ID.stone]].concat([[299, y, 62, ID.glass], [301, y, 62, ID.glass], [300, y, 63, ID.glass]]))
   p.slots.fill(null); p.slots[0] = { id: 'fishingrod', n: 1 }; realm.hear(p, ['look', Math.PI, -0.7]); p.aim.set(0, -0.62, 1).normalize(); use(); assert(p.line, 'the line is out')
   for (let n = 0; n < 900 && !(p.line?.bite > 0); n++) { run(0.1); stand(300.5, y, 60.5) } assert(p.line?.bite > 0, 'something bites'); realm.hear(p, ['use', 0, 1, 0]); assert(p.slots.some(s => s && s.id !== 'fishingrod'), 'and is caught'); assert.equal(p.line, null)
+}
+// the stairs of the castle: one walks up and down all of them without a single jump
+{
+  const { world } = createRealm({ clock: () => 1e12 }).game
+  const walk = (name, [i, k], h, top, ways) => {
+    const [x, z] = onOni(i, k + 10), pos = new THREE.Vector3(x + 0.5, ONI.y + h + 1, z + 0.5), me = { pos, v: new THREE.Vector3(), half: 0.3, tall: 1.8, ground: true }
+    for (const [i, k] of ways) { const [X, Z] = onOni(i, k + 10); let n = 0, d = 9; for (; n < 900 && d >= 0.4; n++) { const a = X + 0.5 - pos.x, b = Z + 0.5 - pos.z; d = Math.hypot(a, b); me.v.x = a / d * 4.3; me.v.z = b / d * 4.3; me.v.y = Math.max(-20, me.v.y - 29 / 60); move(world, me, 1 / 60, 0.6) } assert(d < 0.4, `${name}: stuck on the way to ${i} ${k} at ${pos.toArray()}`) }
+    assert(Math.abs(pos.y - ONI.y - 1 - top) < 0.6, `${name} ends ${pos.y - ONI.y - 1} high`)
+  }
+  for (const o of [-1, 0, 1]) {
+    walk('hall to feast', [0, 5], 0, 13, [[-13, 6], [-14.6, 10], [-14.6, 13 + o], [5.6, 13 + o], [6, 10.5]]); walk('feast to roof', [6, 10.5], 13, 31, [[13, 10.6], [15, 11], [14.8, 13 + o], [-4, 13 + o], [-11.8, 10.3 + o], [-13, 6], [0, 5]])
+    walk('up from the bombs', [11 + o * 0.7, -16], -10, 0, [[11 + o * 0.7, 1.5]]); walk('down to the bombs', [-11 + o * 0.7, 2], 0, -10, [[-11 + o * 0.7, -15.5]])
+  }
+}
+// an admin gets neither the map nor the book, and those from before are gone
+{
+  const make = () => createRealm({ clock: () => 1e12 }), has = q => q.slots.map(s => s?.id), all = make(), q = all.join(null, () => {}, 'Eve'); assert(has(q).includes('map') && has(q).includes('guide')); const kept = JSON.parse(JSON.stringify(all.profile(q))); all.leave(q)
+  const boss = all.join(kept, () => {}, 'Eve', undefined, false, null, true)
+  assert(!has(boss).includes('map') && !has(boss).includes('guide'), `${has(boss)}`); assert(has(boss).includes('enderchest'))
 }
 for (const id of ['netherite_sword', 'golden_helmet', 'potion_speed', 'fishingrod', 'mushroomstew']) assert(ITEMS[id], id)
 console.log(`isles ok: ${NESTS.length} nests, ${HAMLETS.length} hamlets`)

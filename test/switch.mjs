@@ -10,7 +10,8 @@ import { createLease } from '../server/lease.js'
 if (existsSync('.env')) process.loadEnvFile('.env')
 const url = process.env.REDIS_URL
 if (!url) { console.log('switch skipped: no REDIS_URL'); process.exit() }
-const store = await openStore(''), key = `portfolio:test:${process.pid}:${Date.now()}`, wait = ms => new Promise(r => setTimeout(r, ms)), hold = 4000
+const store = await openStore(''), key = `portfolio:test:${process.pid}:${Date.now()}`, wait = ms => new Promise(r => setTimeout(r, ms))
+let hold = 4000
 const start = async (spare, id, born) => { const http = createServer(), sockets = new Set(), lease = await createLease(url, { spare, key, hold, id, born }), world = await attach(http, { uri: '', store, lease, origins: ['http://test'] }); await new Promise(r => http.listen(0, r)); http.on('connection', s => sockets.add(s)); return { http, sockets, lease, world, port: http.address().port } }
 /** Comes in. Gives { word, name, sent, code } once greeted or turned away. */
 const come = ({ port }, word = null) => new Promise(done => {
@@ -53,6 +54,7 @@ await until(() => heard.length === 2, 25000); assert(spare.world.runs && spare.w
 assert(!states.includes('alone'), 'without ever playing alone')
 
 // ---- two main machines, as when the world moves house: the second waits, and gets it when its first visitor comes or the first one stops
+hold = 8000   // both are in one process here and each makes a world for almost three seconds: with less the right runs out meanwhile
 const old = await start(false, 'old', 1); await until(() => old.world.runs)
 let next = await start(false, 'new', 2); await wait(hold * 1.5)
 assert(old.world.runs && !next.world.runs, 'only one of two main machines runs the world')

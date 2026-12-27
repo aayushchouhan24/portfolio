@@ -63,6 +63,16 @@ body:not(.plain){overflow:hidden}
 #quest b{font-weight:400;color:#ffe07a}
 #quest span{grid-column:2;color:#ddd}
 #quest small{grid-column:2;font-size:14px;color:#8ae83a}#quest small:empty{display:none}
+#boss{position:absolute;left:50%;top:14px;translate:-50% 0;width:min(364px,56cqw);display:grid;gap:4px;justify-items:center;font:16px/1 var(--pixel);color:#ffb27a;text-shadow:2px 2px #000}#boss[hidden]{display:none}
+#boss i{width:100%;height:14px;box-sizing:border-box;border:2px solid #000;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#0008 calc(10% - 2px) 10%),#3a0d08}#boss b{display:block;height:100%;width:calc(var(--hp)*100%);background:linear-gradient(#ff9a3a 50%,#d9480f 50%);transition:width .2s}
+#boss i{position:relative}#boss i::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--hp)*100%);background:#ffe6b0;transition:width .7s .35s}#boss b{position:relative}
+#boss u{width:70%;height:6px;box-sizing:border-box;border:1px solid #000;background:linear-gradient(#ffe07a,#e8a820) 0/calc(var(--daze,0)*100%) 100% no-repeat #2a2010}#boss.dazed u{animation:daze .3s steps(2) infinite}@keyframes daze{50%{filter:brightness(1.8)}}
+#call{position:absolute;left:0;right:0;top:64px;text-align:center;pointer-events:none;opacity:0;font:min(34px,7cqw)/1 var(--pixel);color:#ffe07a;text-shadow:3px 3px #000}
+#card{position:absolute;inset:26% 0 auto;display:grid;gap:10px;justify-items:center;text-align:center;pointer-events:none;font:min(56px,9cqw)/1 var(--pixel);color:#fff1d8;text-shadow:3px 3px #000,0 0 24px #0008;white-space:nowrap}#card[hidden],#slip[hidden]{display:none}#card b{font-weight:400}#card span{font-size:min(18px,4.4cqw);color:#ffc79a;letter-spacing:0}
+#slip{position:absolute;left:50%;top:60%;translate:-50% 0;pointer-events:none;font:18px/1 var(--pixel);color:#bfe6ff;text-shadow:2px 2px #000;opacity:0}
+#dust{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#c79c5c8c 0,#c0945ac7 45%,#a97f48f2 100%)}
+#chill{position:absolute;inset:0;mask:radial-gradient(ellipse at center,#0000 52%,#000 88%);pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#dff4ff00 42%,#c8ecff66 72%,#f2fbffe6 100%),repeating-conic-gradient(from 7deg at 50% 50%,#fff0 0 5deg,#ffffff2e 6deg 7deg,#fff0 8deg 13deg)}
+body:has(#boss:not([hidden])) #feat{top:74px}
 #feat{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:4;display:grid;grid-template-columns:40px auto;gap:2px 12px;align-items:center;max-width:min(420px,92cqw);padding:10px 14px;background:#0d0718e6;box-shadow:inset 0 0 0 2px #ffd97a;font:16px/1.25 var(--pixel);color:#ddd;pointer-events:none;animation:feat .35s ease-out}
 #feat[hidden]{display:none}#feat img{grid-row:1/4;width:40px;height:40px;image-rendering:pixelated}#feat :is(b,span){grid-column:2;font-weight:400}#feat b{color:#ffe07a}#feat span:last-child{color:#8ae83a}
 @keyframes feat{from{transform:translate(-50%,-140%)}}
@@ -90,7 +100,12 @@ body:not(.plain){overflow:hidden}
 .feats .has b::after{content:" Done";color:#8ae83a}
 @container (max-width:560px){.feats{grid-template-columns:minmax(0,1fr)}}
 #guest{position:absolute;right:calc(clamp(124px,12cqw,190px) + 34px);top:max(20px,env(safe-area-inset-top));width:min(250px,30cqw);padding:9px 12px;background:#0007;color:#fff;opacity:.72;font:15px/1.35 var(--pixel);text-align:right;text-shadow:2px 2px #3f3f3f}
-#debug{position:absolute;left:8px;top:8px;margin:0;color:#fff;font:15px/1.4 var(--pixel);text-shadow:2px 2px #3f3f3f;background:#0005;padding:6px 10px;white-space:pre-wrap}
+#debug,#debug2{position:absolute;left:4px;top:4px;margin:0;color:#e0e0e0;font:15px/18px var(--pixel);white-space:pre-wrap;max-width:48vw}
+#debug span,#debug2 span{background:#50505090;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}#debug span:empty,#debug2 span:empty{background:none}
+#debug2{left:auto;right:4px;text-align:right}#hud:has(#debug2:not([hidden])) #map,.touch #debug2{display:none}
+#axes{display:none}#aim.axes{background:none;mix-blend-mode:normal}#aim.axes::before,#aim.axes::after{display:none}#aim.axes #axes{display:block;position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);stroke-width:1.6}
+#modes{position:absolute;left:50%;top:30%;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;padding:10px 16px;background:#000a;border:2px solid #fff3;color:#fff;font:18px/1.2 var(--pixel);text-shadow:2px 2px #3f3f3f}#modes[hidden]{display:none}
+#modes div{display:flex;gap:6px}#modes i{display:grid;place-items:center;width:52px;height:52px;background:#0008;border:2px solid #555}#modes i.on{border-color:#fff;background:#fff3}#modes i>*{width:32px;height:32px;image-rendering:pixelated}#modes small{font-size:15px;color:#ddd}#modes u{color:#5ff;text-decoration:none}
 #guest b{display:block;font-weight:400;color:#ffe07a}
 #effects span{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#0009}
 #hud.creative :is(#life,#effects){display:none}
@@ -117,6 +132,10 @@ body:not(.plain){overflow:hidden}
 #bar .slot{width:calc(20*var(--u));height:calc(20*var(--u));padding:var(--u);border-color:#ffffff45;background:none}
 #bar .slot[aria-pressed=true]{outline:calc(2*var(--u)) solid #ececec;outline-offset:calc(-1*var(--u));box-shadow:0 0 0 calc(2*var(--u)) #000;z-index:1}
 #bar .slot.off{position:absolute;right:calc(100% + 7*var(--u));top:var(--u);background:#0000007a;box-shadow:0 0 0 var(--u) #000000b0}
+#bar .slot.pow{right:calc(100% + 31*var(--u));border-color:#ffd76a90}
+#bar .slot.pow::after{content:"";position:absolute;inset:auto 0 0;height:0;background:#000000a8;pointer-events:none}
+#bar .slot.pow::before{content:"R";position:absolute;inset:auto auto calc(-1*var(--u)) var(--u);font:400 calc(8*var(--u))/1 var(--pixel);color:#ffd76a;text-shadow:var(--u) var(--u) #3f3f3f;pointer-events:none;z-index:1}
+.touch #bar .slot.pow::before{content:none}
 
 /* windows, laid out like Minecraft's */
 #screen,#dead{position:absolute;inset:0;pointer-events:auto;display:grid;place-content:center;background:linear-gradient(#101010c0,#101010d0)}
@@ -220,6 +239,7 @@ body:not(.touch) .finger{display:none}
 #sneak,#mine{right:calc(var(--side) + var(--b) + 10px)}
 #jump,#sneak{bottom:var(--low)}
 #mine,#use{bottom:calc(var(--low) + var(--b) + 10px)}
+#dodge{width:var(--b);height:var(--b);right:calc(var(--side) + var(--b)*2 + 20px);bottom:var(--low)}#dodge[hidden]{display:none}
 #pause,#view,#write,#turn{top:max(12px,env(safe-area-inset-top));width:var(--t);height:var(--t)}
 #pause{left:max(12px,env(safe-area-inset-left))}
 #view{left:calc(max(12px,env(safe-area-inset-left)) + var(--t) + var(--gap))}
@@ -262,6 +282,7 @@ body:not(.touch) .finger{display:none}
   .touch #foot{--u:min(var(--g,2px),(100cqw - 8px)/204)}
   .touch .finger,.touch .stick{--low:calc(max(8px,env(safe-area-inset-bottom)) + 112px)}
   .touch #bar .slot.off{right:auto;left:0;top:auto;bottom:calc(100% + 34*var(--u))}
+  .touch #bar .slot.pow{left:calc(24*var(--u))}
   .touch #quest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px}
   .touch #guest{top:118px}
   .touch #name{position:absolute;bottom:calc(100% + 158px);width:92cqw;text-align:center}
@@ -448,10 +469,12 @@ body:not(.touch) .finger{display:none}
 .atlas footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:10px}
 #hud .chart .pin{position:absolute;transform:translate(-13px,-50%);display:flex;align-items:center;gap:6px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:16px/1 var(--pixel);color:#fff;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000;white-space:nowrap;margin:0}
 .chart button.pin{cursor:pointer}
-#hud .chart .pin.pin.small{font-size:13px}
-.chart .zoom{position:absolute;left:8px;top:8px;min-height:44px;padding:0 14px;font:16px/1 var(--pixel);z-index:3}
-@container (orientation:landscape){.chart .zoom{left:calc(100% + 12px)}}
-@container (max-height:500px) or (max-width:500px){#hud .chart .pin{font-size:12px}.chart .pin b{width:20px;height:20px}#hud .chart .pin.small{display:none}}
+/* what says its name only when one points at it */
+#hud .chart .tip span{position:absolute;left:50%;bottom:calc(100% + 5px);translate:-50% 0;padding:5px 8px;background:#000c;opacity:0;pointer-events:none}#hud .chart .tip:is(:hover,:focus-visible,:focus,.here,.to) span{opacity:1}#hud .chart .tip:is(:hover,:focus){z-index:4}
+#hud .chart .pin.pin.tip{transform:translate(-50%,-50%)}#hud .chart .pin.tip b{width:18px;height:18px;font-size:14px}#hud .chart .pin.far.tip span{left:auto;right:0;translate:none}
+#hud .chart .lord canvas{width:34px;height:34px;background:#1a1420;box-shadow:0 0 0 2px #000,0 0 0 4px #ffb27a}#hud .chart .lord:is(:hover,:focus) canvas{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+#hud .chart .pin.high{color:#d8f0ff}
+@container (max-height:500px) or (max-width:500px){#hud .chart .pin{font-size:12px}.chart .pin b{width:20px;height:20px}#hud .chart .lord canvas{width:22px;height:22px}#hud .chart .pin.tip b{width:13px;height:13px;font-size:10px}}
 /* the sheen of what is enchanted, cut out along its picture; in steps, for a phone paints it anew each time */
 .slot.charmed::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(115deg,#3a187030 24%,#9058e0a0 34%,#3a187030 44%,#3a187030 66%,#7038c890 74%,#3a187030 82%) 0 0/300% 100%;-webkit-mask:var(--pic) 50%/contain no-repeat;mask:var(--pic) 50%/contain no-repeat;animation:sheen 4s steps(32) infinite}
 #bar .slot.charmed::before{inset:var(--u)}
@@ -473,7 +496,6 @@ body:not(.touch) .finger{display:none}
 /* the windows on a screen that stands upright */
 @container (orientation:portrait){
   .menu{width:min(calc(206*var(--u)),94cqw);grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:0}
-  .chart .zoom{left:8px;top:auto;bottom:calc(100% + 8px)}
   #hud .chart .pin.far{flex-direction:row-reverse;transform:translate(calc(13px - 100%),-50%)}
   .atlas footer{padding-inline:3cqw}
   .talk{width:94cqw}

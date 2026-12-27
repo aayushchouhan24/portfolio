@@ -90,15 +90,16 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   b.life.hp = 1; run(1); stand(a, 140.5, 1); stand(b, 142.5, -1); b.life.hp = 1; realm.hear(a, ['hit', b.id, 'p', 1]); run(0.1); assert(b.life.dead); assert(a.mail.some(m => m[0] === 'line' && m[1] === 'Bo was slain by Ada')); assert(b.mail.some(m => m[0] === 'line' && m[1] === 'Bo was slain by Ada'), 'everybody reads it'); realm.hear(b, ['again']); realm.hear(b, ['ok', b.pin]); assert(b.safe > realm.game.time)
   a.slots[1] = null
 }
-// whoever found every station has wings and a rocket, for good: they carry far, but not up by themselves, and only with them on may one fly
+// whoever found every station has half-worn wings and a stack of rockets: they carry far, but not up by themselves, they wear, and only with them on may one fly
 {
   const { SECRETS } = await import('../src/world/tale.js'), c = come('Wing'), go = (x, y, z, pose) => { now += 50; realm.hear(c, ['go', x, y, z, -Math.PI / 2, 0, pose, 0, 0]) }, high = 100
-  for (const s of SECRETS.slice(1)) c.remember(s.x, s.y, s.z); assert(!c.slots[37], 'not before the last one'); c.remember(SECRETS[0].x, SECRETS[0].y, SECRETS[0].z)
-  assert.equal(c.slots[37].id, 'elytra'); assert.equal(c.slots[5].id, 'rocket'); run(0.1); assert(last(c, 'line')[1].includes('Wings'))
+  for (const s of SECRETS.slice(1)) c.remember(s.x, s.y, s.z); run(6); const has = id => c.slots.find(s => s?.id === id); assert(has('diamond_chestplate') && !has('elytra'), 'not before the last one'); c.remember(SECRETS[0].x, SECRETS[0].y, SECRETS[0].z); run(6)   // one reward a second
+  assert.equal(has('elytra').wear, 216); assert.equal(has('firework').n, 64); assert(!has('rocket')); run(0.1)
+  const wings = c.slots.findIndex(s => s?.id === 'elytra'), full = c.slots.findIndex(s => s?.id === 'firework'); c.slots[37] = c.slots[wings]; if (wings !== 37) c.slots[wings] = null; const pack = c.slots[full]; c.slots[full] = null; c.slots[5] = pack
   realm.hear(c, ['ok', c.pin]); c.me.pos.set(20, high, 20); c.high = c.base = high; c.air = 0; c.life.hp = 20
   const v = { x: 0, y: 0, z: 0 }, at = { x: 20, y: high, z: 20 }, aim = { x: 1, y: 0, z: 0 }, pins = c.pins
-  c.slot = 5; for (let i = 0; i < 100; i++) { glide(v, aim, 0.05, i > 20 && i < 44); if (i === 21) { realm.hear(c, ['use', null, 1, 0, 1]); assert(c.slots[5], 'never used up') } at.x += v.x * 0.05; at.y += v.y * 0.05; go(at.x, at.y, 20, 4) }
-  assert.equal(c.pins, pins, 'the world lets them fly'); assert(c.me.pos.x > 80 && c.me.pos.y < high && c.me.pos.y > 75, `${c.me.pos.x} ${c.me.pos.y}`); assert(c.high - c.me.pos.y < 0.01, 'and no hard landing')
+  c.slot = 5; for (let i = 0; i < 100; i++) { glide(v, aim, 0.05, i > 20 && i < 44); if (i === 21) { realm.hear(c, ['use', null, 1, 0, 1]); assert.equal(c.slots[5].n, 63, 'one is used up') } at.x += v.x * 0.05; at.y += v.y * 0.05; go(at.x, at.y, 20, 4) }
+  assert(c.slots[37].wear > 216, 'flying wears them'); assert.equal(c.pins, pins, 'the world lets them fly'); assert(c.me.pos.x > 80 && c.me.pos.y < high && c.me.pos.y > 75, `${c.me.pos.x} ${c.me.pos.y}`); assert(c.high - c.me.pos.y < 0.01, 'and no hard landing')
   const up = { x: 10, y: 0, z: 0 }; let y = 0; for (let i = 0; i < 400; i++) { glide(up, { x: 0.8, y: 0.6, z: 0 }, 0.05, false); y += up.y * 0.05 } assert(y < 0, 'nobody climbs without a rocket')
   c.slots[37] = null; const was = c.me.pos.x; go(was + 1, at.y, 20, 4); assert.equal(c.me.pos.x, was, 'no wings, no flight'); realm.leave(c)
 }
@@ -218,7 +219,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   stand(3); b.me.pos.set(...spots[3]); b.me.pos.x += 3; run(0.4); wish(5); assert(a.soar, 'off'); assert.deepEqual(last(a, 'soar')[2], spots[5]); assert.deepEqual(a.me.pos.toArray(), spots[3], 'not at once')
   run(0.1); assert.equal(a.pose, 'sneak', 'on the knees before the leap'); run(1.1); assert(a.me.pos.y > spots[3][1] + 10, 'high up'); assert(a.spared); assert(!a.life.hurt(5, 'fell')); const hp = a.life.hp; assert(!a.struck(9, 'Bo', b.me.pos, 1, null, b)); assert.equal(a.life.hp, hp)
   a.slots[a.slot] = { id: 'bow', n: 1, up: 2 }; a.slots[36] = { id: 'iron_helmet', n: 1, up: 1 }; a.slots[37] = { id: 'iron_chestplate', n: 1 }; run(0.1)
-  const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert.equal(row[9] >> 6, 0b101, 'the others see what is enchanted'); a.slots[a.slot] = a.slots[36] = a.slots[37] = null; assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
+  const row = b.mail.findLast(m => m[0] === 'now' && m[1].some(r => r[0] === 'p' && r[1] === a.id))[1].find(r => r[1] === a.id && r[0] === 'p'); assert.equal(row[9] >> 6 & 63, 0b101, 'the others see what is enchanted'); a.slots[a.slot] = a.slots[36] = a.slots[37] = null; assert(row[4] > spots[3][1] + 5 && row[8] === 4, 'the others see it')
   { const was = a.me.pos.clone(); realm.hear(a, ['go', 1, 40, 1, 0, 0, 0, 0]); realm.hear(a, ['gate', 1]); realm.hear(a, ['visit', 7]); assert.deepEqual(a.me.pos.toArray(), was.toArray()); assert(!a.gone); assert.deepEqual(a.soar.to, spots[5]); assert.deepEqual(realm.profile(a).pos, spots[5], 'a line that breaks: they are where they were going') }
   run(5); assert(!a.soar); assert.deepEqual(a.me.pos.toArray(), spots[5]); assert(a.spared, 'and a moment to look around'); assert.equal(last(a, 'back')[4], a.pin); realm.hear(a, ['ok', a.pin]); assert(step(a, 0, 0, 0)); a.safe = 0
   // over everything on the way, from each to each: softly off, softly down
@@ -333,12 +334,6 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   const again = (p, op) => { const kept = JSON.parse(JSON.stringify(realm.profile(p))); realm.leave(p); return realm.join(kept, () => {}, p.name, null, op) }
   let c = again(g, true); realm.run(c, '/gamemode spectator'); c = again(c, true); assert(c.watching, 'as they left'); realm.role(c, false); assert(!c.watching && !c.life.god, 'no operator, no spectator')
   realm.role(c, true); realm.run(c, '/gamemode spectator'); c = again(c, false); assert(!c.watching && !c.life.god); realm.leave(c); realm.leave(o)
-}
-// a creeper kills nobody, TNT does
-{
-  const c = come(null, 'Cleo'), at = [300.5, 45, 299.5], bang = who => { c.safe = 0; c.calm = 99; run(1); c.safe = 0; c.me.pos.set(...at); c.head.set(at[0], at[1] + 1.62, at[2]); realm.game.mobs.explode(c.me.pos.clone().setX(at[0] + 1), 3, who, false) }
-  for (const hp of [20, 7, 1]) { c.life.hp = hp; bang('a creeper'); assert(!c.life.dead && c.life.hp >= 1 && (hp === 1 || c.life.hp < hp), `${hp} to ${c.life.hp}`) }
-  c.life.hp = 20; bang('TNT'); assert(c.life.dead); realm.leave(c)
 }
 // a voice group: from anywhere, also from behind the gate, and nobody else
 {

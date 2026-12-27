@@ -42,3 +42,13 @@ The world of the stick fighters and the ship that takes us home have a set of th
 |---|---|---|
 | kit | `@fastmotion/sfx@0.7.0`, folder `package` (SFX Kit by Wyzowl, CC0) | whooshes, pops, deep booms, paper |
 | kenney | `game-sound-effects@0.2.5`, folder `package/public/sounds` (only the packs of https://kenney.nl, CC0) | blows, steps, cloth, glass, engines, explosions |
+
+## Bosses, dragons, bandits and those who ate a fruit
+
+Nothing of these is Minecraft's, whatever the switch says. `python tools/foes.py <folder>` cuts them into `src/game/foes.mp3` with `foes.json`, and makes `src/game/battle.mp3`, the music of a boss fight. Everything is CC0 (public domain); wind, thunder, ice and blows are partly computed in the script.
+
+| folder | pack |
+|---|---|
+| crea | https://opengameart.org/content/80-cc0-creature-sfx |
+| rpg | https://opengameart.org/content/80-cc0-rpg-sfx |
+| battle.mp3 | "Battle Theme A", https://opengameart.org/content/battle-theme-a |

@@ -1,4 +1,4 @@
-// What gets broken on the island is put back. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it. What is broken before their eyes they mend at once; whoever goes on after three warnings has them at his throat.
+// What gets broken on the island is put back, and what the lords break on the others. Ten minutes later copper golems come on foot: one for a small hole, more for a large one or for several places. Only they mend: nothing comes back while no golem is there to set it. They come on foot from where nobody looks, climb on scaffolding they bring along, set one block after the other against what stands, take the scaffolding down again, and swear at whoever did it. What is broken before their eyes they mend at once; whoever goes on after three warnings has them at his throat.
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, W, at } from './land.js'
 import { ITEMS } from './items.js'
 import { SIGN } from './spot.js'
@@ -7,11 +7,12 @@ import { GATE, stationOf } from './stations.js'
 import { blocked, sees } from './body.js'
 
 const { ceil, floor, hypot, max, min, random } = Math, REACH = 3.6, FAR = 18, ONCE = 500   // how far their arms go, how far where nobody can get any nearer, how many blocks they look at together
-const CREW = 6, EACH = 30, PLACE = 20   // golems at once, blocks for each of them (three at most in one place), how far apart two places are
+const CREW = 14, EACH = 30, MOST = 8, PLACE = 20   // golems at once, blocks for each of them, how many at most in one place, how far apart two places are
 const ROUND = 45   // how far they go from where they are: all that is broken there they mend, however fresh it is
-const GUARD = 20, SWEEP = 2.5, GRUDGE = 600, RAGE = 60, WARNINGS = 3   // how near they have to be to mind what somebody breaks, seconds that count as one offence, that they remember it, and that they are after somebody
+const GUARD = 20, SITE = 8, SWEEP = 2.5, GRUDGE = 600, RAGE = 60, WARNINGS = 3   // how near they have to be to see what somebody breaks, how near it has to be to what they work on for them to mind, seconds that count as one offence, that they remember it, and that they are after somebody
 const PACE = 0.45, LOOK = 6000   // seconds from block to block; cells a way is looked for in
 const OURS = 14, ROADSIDE = 4, WILD = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines|Farmland|Grass|Dirt|Weed|TallGrass|SnowLayer|Lit|Sapling|Poppy|Dandelion|Ice|Snow$)/   // how far around a station and from the middle of a road is ours; what comes and goes by itself
+const CALM = 8e3   // ms after the last blow of a lord until they come
 const ALONE = 48   // how far away everybody has to be before the other islands heal
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 const xyz = c => [c % W, floor(c / W / W), floor(c / W) % W], any = list => list[floor(random() * list.length)]
@@ -28,7 +29,7 @@ export const curse = who => { const text = any(CURSES)(!who ? 'you vandal' : who
 
 /** game: { world, mobs, players, sfx, time }. plain: the island as it was made, built: which cells of it people made, clock() -> ms, wait() -> ms until they come, heals() -> ms until what is broken on the other islands comes back. */
 export function createRepair(game, { plain, built, clock, wait, heals: days }) {
-  const { world, mobs } = game, broken = new Map(), wild = new Map(), poles = new Map()   // wild: the same on the other islands, cell: when; cell: [when, who], the oldest first; cell of scaffolding: what was there before
+  const { world, mobs } = game, broken = new Map(), wild = new Map(), poles = new Map(), wounds = new Set()   // wounds: which of the broken cells are on the other islands: those a lord broke. They come for them as soon as the fight is over; wild: the same on the other islands, cell: when; cell: [when, who], the oldest first; cell of scaffolding: what was there before
   const guilty = new Map()   // name: [when they broke something before their eyes and were warned, how often]
   let crew = [], beat = 0, pause = 0, missed = 0, due = [], places = [], pits = new Set()
   // the stations, the gate, the wall with the map and the roads: what others put there is cleared away again, elsewhere on the island everybody builds as they like
@@ -37,6 +38,8 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   for (const [px, pz, r] of [...Array.from({ length: GATE + 1 }, (_, i) => stationOf(i)).map(s => [s.x, s.z, OURS]), [SIGN.x + SIGN.w / 2, SIGN.z, 9]]) for (let z = floor(pz - r); z <= pz + r; z++) for (let x = floor(px - r); x <= px + r; x++) if (x >= 0 && z >= 0 && mainland(x, z) && hypot(x + 0.5 - px, z + 0.5 - pz) <= r) kept[x + z * W] = 1
   /** Whether somebody put that there who had no business to. Not what grows, opens or burns by itself, and no chest or furnace with something in it. */
   const alien = (c, id) => !!id && kept[c % (W * W)] > 0 && c / W / W >= kept[c % (W * W)] - 1 && id !== plain[c] && (!lost(id) || LEVEL[id] === 0 || HEAT[id] === 0) && !ORES.has(id) && !WILD.test(BLOCKS[id].name) && (!plain[c] || ITEM[id] !== ITEM[plain[c]]) && !game.holds?.(c)
+  let hit = -Infinity, fights = []   // when a lord broke something last, and who fights just now
+  const closed = c => { broken.delete(c); wounds.delete(c) }
   const near = (x, y, z, far) => game.players.some(p => !p.gone && hypot(p.me.pos.x - x, p.me.pos.y - y, p.me.pos.z - z) < far)
   const inCell = ({ pos, half, tall }, x, y, z) => x + 1 > pos.x - half && x < pos.x + half && z + 1 > pos.z - half && z < pos.z + half && y + 1 > pos.y + 0.05 && y < pos.y + tall
   const grounded = g => g.v.y < 2 && blocked(world, { x: g.pos.x, y: g.pos.y - 0.12, z: g.pos.z }, g.half, 0.1)   // firm ground under the feet: the flag of the body flickers while it rests
@@ -68,12 +71,12 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   /** Puts a cell back, with its other half. Returns false when somebody stands in it. */
   function mend(c) {
     const [x, y, z] = xyz(c), id = plain[c], is = world.get(x, y, z)
-    if (is === id || !lost(is) && !built[c] && !alien(c, is)) { broken.delete(c); return true }   // somebody has built here meanwhile: that stays
+    if (is === id || !lost(is) && !built[c] && !alien(c, is)) { closed(c); return true }   // somebody has built here meanwhile: that stays
     if (!BLOCKS[id].soft && !lift(x, y, z)) return false
     const cells = [c]
     if (halves(id)) for (const d of [1, -1, W, -W, W * W, -W * W]) if (broken.has(c + d) && halves(plain[c + d])) cells.push(c + d)
     world.set(cells.map(c => [...xyz(c), plain[c]]))
-    for (const c of cells) { broken.delete(c); poles.delete(c) }
+    for (const c of cells) { closed(c); poles.delete(c) }
     thump(x, y, z, id || is)
     return true
   }
@@ -193,13 +196,13 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     if (chase(g, dt)) return
     if (go(g, dt)) { g.at = null; g.idle = 0; return }
     if ((g.rest -= dt) > 0 || !grounded(g)) return
-    g.rest = PACE * (0.8 + random() * 0.5)
-    const act = c => { const [x, y, z] = xyz(c); g.eyes = [x + 0.5, y + 0.5, z + 0.5]; g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); g.swing = 1; g.idle = g.fails = 0 }
+    g.rest = PACE * (0.8 + random() * 0.5) * (wounds.size ? 0.4 : 1)   // a whole battlefield: they hurry
+    const act = c => { const [x, y, z] = xyz(c); g.eyes = [x + 0.5, y + 0.5, z + 0.5]; g.at = Math.atan2(g.pos.x - x - 0.5, g.pos.z - z - 0.5); g.swing = 1; g.idle = g.fails = g.vain = 0 }
     const [fx, fy, fz] = cellOf(g), mine = due.filter(c => broken.has(c) && far(g, c) < ROUND), fits = c => holdsOn(c) && !covers(c), some = mine.some(fits), hand = mine.filter(c => far(g, c) < g.arm && (g.arm <= REACH || c === g.target) && (!some || fits(c)) && (g.arm >= FAR || visible(fx + 0.5, g.pos.y, fz + 0.5, c))).sort((a, b) => order(g, a) - order(g, b))
-    for (const c of hand) { const [x, y, z] = xyz(c), who = broken.get(c)[1]; if (x === fx && z === fz && (y === fy || y === fy + 1)) continue; if (mend(c)) { g.who = who; g.target = null; g.arm = REACH; g.hold = ITEM[plain[c]]; return act(c) } }
+    for (const c of hand) { const [x, y, z] = xyz(c), who = broken.get(c)[1]; if (x === fx && z === fz && (y === fy || y === fy + 1)) continue; if (mend(c)) { g.who = who; g.target = null; g.last = c; g.arm = REACH; g.hold = ITEM[plain[c]]; return act(c) } }
     if (looked) { g.rest = 0; return }
     if (mine.length) {
-      if (g.fails > 8) return leave(g)   // he is stuck between the others: somebody else goes on
+      if (g.fails > 8 || (g.vain = (g.vain || 0) + 1) > 25) return leave(g)   // he is stuck between the others, or two in one pit keep changing places: somebody else goes on
       g.off = false
       const taken = crew.filter(o => o !== g && o.target).map(o => xyz(o.target)), crowd = c => { const [x, y, z] = xyz(c); return taken.some(t => hypot(t[0] - x, t[1] - y, t[2] - z) < 4) ? 8 : 0 }
       let c = null, best = Infinity; for (const o of mine) { const n = order(g, o) + crowd(o) + (o === g.shun ? 40 : 0); if (n < best) { best = n; c = o } }
@@ -220,8 +223,9 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   }
   /** What is due, by place, and whether there are hands enough. */
   function plan() {
-    const now = clock(); due = []; places = []
-    for (const [c, [when]] of broken) { if (due.length >= ONCE) break; const [x, y, z] = xyz(c); if (now - when < wait() && !crew.some(g => hypot(g.pos.x - x, g.pos.y - y, g.pos.z - z) < ROUND)) continue; if (near(x, y, z, 60)) due.push(c) }
+    const now = clock(); due = []; places = []; fights = mobs.list.filter(m => m.kind.lord && m.fight > 0 && !m.dying)
+    for (const g of [...crew]) if (fights.some(m => m.pos.distanceTo(g.pos) < 64) && !mainland(g.pos.x, g.pos.z)) leave(g)   // not between the two
+    for (const [c, [when]] of broken) { if (due.length >= ONCE) break; const [x, y, z] = xyz(c); if (wounds.has(c) ? now - hit < CALM || fights.some(m => hypot(m.pos.x - x, m.pos.z - z) < 64) : now - when < wait() && !crew.some(g => hypot(g.pos.x - x, g.pos.y - y, g.pos.z - z) < ROUND)) continue; if (near(x, y, z, 60)) due.push(c) }
     pits = new Set(due)   // where nobody is it stays broken until somebody comes, and then a golem does
     for (const c of due) {
       const [x, y, z] = xyz(c); let p = places.find(p => hypot(p.x - x, p.y - y, p.z - z) < PLACE)
@@ -229,7 +233,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     }
     for (const g of crew) if (!g.foe && !near(...g.pos.toArray(), 70)) leave(g)
     let next = null, most = 0
-    for (const p of places) { const n = p.cells.length, lack = min(3, ceil(n / EACH)) - crew.filter(g => hypot(g.pos.x - p.x, g.pos.y - p.y, g.pos.z - p.z) < PLACE + 14).length; if (n && lack > most) { most = lack; next = p } }
+    for (const p of places) { const n = p.cells.length, lack = min(MOST, ceil(n / EACH)) - crew.filter(g => hypot(g.pos.x - p.x, g.pos.y - p.y, g.pos.z - p.z) < PLACE + 14).length; if (n && lack > most) { most = lack; next = p } }
     if (next && crew.length < CREW && now >= pause) { const low = next.cells.sort((a, b) => a - b), c = missed ? any(low) : low[0]; if (come(c, missed > 3 ? FAR : REACH)) missed = 0; else { missed++; pause = now + 1500 } }   // nowhere to stand: somewhere else in a moment, and in the end from farther away
   }
   /** The map hangs on its wall whenever that is whole, whoever made it so. */
@@ -249,6 +253,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
       wild.delete(c)
       if (lost(world.get(x, y, z)) && !lived(x, y, z)) cells.push([x, y, z, plain[c]])
     }
+    let n = 0; if (now - hit > 6e4) for (const c of wounds) { if (cells.length >= 60 || ++n > 2000) break; const [x, y, z] = xyz(c); if (near(x, y, z, ALONE)) continue; if (lost(world.get(x, y, z))) cells.push([x, y, z, plain[c]]); else closed(c) }   // everybody is gone and no golem has a reason to come: it closes by itself
     if (cells.length) world.set(cells)
   }
   /** Whether somebody put something down around here. */
@@ -257,11 +262,14 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     return false
   }
   return {
-    broken, wild, poles, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
+    broken, wild, poles, wounds, whole, get golem() { return crew[0] ?? null }, get crew() { return crew },
     /** A cell is something else now. */
     note(c, id) {
       if (id === ID.scaffold) return
-      if (!mainland(c % W, floor(c / W) % W)) {   // no golem there: see heal()
+      if (!mainland(c % W, floor(c / W) % W)) {   // no golem there, but for what a lord broke: see heal()
+        poles.delete(c)
+        if (world.wound) { if (plain[c] && lost(id) && !lost(plain[c])) { hit = clock(); wild.delete(c); broken.set(c, [hit, world.culprit]); wounds.add(c) } return }
+        if (wounds.has(c)) { if (!lost(id) || id === plain[c]) closed(c); return }
         if (!built[c]) return
         if (!lost(id) || id === plain[c]) wild.delete(c); else if (plain[c] && plain[c] !== ID.fire && (!lost(plain[c]) || source(plain[c])) && !wild.has(c)) wild.set(c, clock())
         return
@@ -272,7 +280,8 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
       else if (lost(id) && plain[c] && plain[c] !== ID.fire && (!lost(plain[c]) || source(plain[c])) && !broken.has(c)) {
         const at = xyz(c), by = crew.filter(g => hypot(g.pos.x - at[0], g.pos.y - at[1], g.pos.z - at[2]) < GUARD)
         broken.set(c, [by.length ? 0 : clock(), world.culprit || ''])   // before their eyes: that is mended at once
-        if (by.length && world.culprit) offend(world.culprit, by)
+        const minds = by.filter(g => [g.target, g.last].some(c => { if (c == null) return false; const [x, y, z] = xyz(c); return hypot(x - at[0], y - at[1], z - at[2]) <= SITE }))   // elsewhere it is only mended
+        if (minds.length && world.culprit) offend(world.culprit, minds)   // a creeper is no player: nobody is blamed for it
       }
     },
     update(dt) {
@@ -283,14 +292,14 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
       for (const g of [...crew]) { work(g, dt); talk(g, dt); tread(g) }
     },
     /** ms until they come, or null when nothing is broken. */
-    get next() { const [first] = broken.values(); return first ? max(0, first[0] + wait() - clock()) : null },
+    get next() { const first = [...broken].find(([c]) => !wounds.has(c))?.[1]; return first ? max(0, first[0] + wait() - clock()) : null },
     /** Where the oldest hole is that waits for a player to come near, or null when they can start: nobody mends where nobody is. */
-    get lonely() { const [first] = broken.keys(); return first === undefined || crew.length || due.length ? null : xyz(first) },
+    get lonely() { const first = [...broken.keys()].find(c => !wounds.has(c)); return first === undefined || crew.length || due.length ? null : xyz(first) },
     /** Whatever is broken now is due at once. */
     hurry() { for (const b of broken.values()) b[0] = 0 },
     /** The other islands heal now, wherever nobody is near. */
     rebuild() { for (const c of wild.keys()) wild.set(c, 0) },
-    clear() { broken.clear(); poles.clear(); guilty.clear(); crew = [] },
+    clear() { for (const c of [...broken.keys()]) if (!wounds.has(c)) broken.delete(c); poles.clear(); guilty.clear(); crew = [] },
   }
   /** Copper feet are heard. */
   function tread(g) {

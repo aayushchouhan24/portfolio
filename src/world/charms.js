@@ -1,7 +1,7 @@
 // Enchantments, by the numbers of Minecraft's Java edition. A stack carries them as up: { sharpness: 3, unbreaking: 2 }.
 import { ITEMS } from './items.js'
 
-const DIGS = ['pickaxe', 'axe', 'shovel', 'hoe'], ARMOR = ['helmet', 'chestplate', 'leggings', 'boots'], LASTS = [...DIGS, 'sword', 'shears', 'bow', 'rod', 'shield', ...ARMOR]
+const DIGS = ['pickaxe', 'axe', 'shovel', 'hoe'], ARMOR = ['helmet', 'chestplate', 'leggings', 'boots'], LASTS = [...DIGS, 'sword', 'shears', 'bow', 'rod', 'shield', 'elytra', ...ARMOR]
 /** most: the highest level, often: its weight in the draw, from: the cost at which its first level begins, step: how much more the next one asks, wide: how far past that it still comes, on: what it goes on. Of those with the same `one` a thing has only one. */
 export const CHARMS = {
   protection: { name: 'Protection', most: 4, often: 10, from: 1, step: 11, wide: 11, on: ARMOR, one: 'guard', text: 'Less damage from nearly everything' },
@@ -29,7 +29,7 @@ export const CHARMS = {
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 export const titleOf = (id, level) => CHARMS[id].name + (CHARMS[id].most > 1 ? ` ${ROMAN[level]}` : '')
 /** What a thing is, as `on` calls it, or nothing if it takes no enchantment. */
-const sortOf = id => { const it = ITEMS[id]; return it.tool ? it.tool.kind : it.armor?.uses ? ARMOR[it.armor.slot] : it.bow ? 'bow' : it.rod ? 'rod' : it.shield ? 'shield' : null }
+const sortOf = id => { const it = ITEMS[id]; return id === 'elytra' ? id : it.tool ? it.tool.kind : it.armor?.uses ? ARMOR[it.armor.slot] : it.bow ? 'bow' : it.rod ? 'rod' : it.shield ? 'shield' : null }
 export const charms = s => !!(s && sortOf(s.id))
 /** The level of an enchantment on a stack, or 0. */
 export const levelOf = (s, id) => s?.up?.[id] || 0
@@ -42,10 +42,17 @@ export function charmsOf(id, up) {
   return list.length ? Object.fromEntries(list) : null
 }
 
+/** All it can take, as high as it goes. */
+export function best(id) {
+  const up = {}, sort = sortOf(id)
+  for (const [c, { on, one, most }] of Object.entries(CHARMS)) if (on.includes(sort) && !(one && Object.keys(up).some(o => CHARMS[o].one === one))) up[c] = most
+  return up
+}
+
 // ---- the table
 export const SHELVES = 15
 // how well a material takes it
-const TAKES = { wooden: 15, stone: 5, iron: 14, diamond: 10, golden: 22, netherite: 15, leather: 15 }, WORN = { iron: 9, golden: 25 }
+const TAKES = { wooden: 15, stone: 5, iron: 14, diamond: 10, golden: 22, netherite: 15, leather: 15, elytra: 15 }, WORN = { iron: 9, golden: 25 }
 const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 /** What may still come onto a stack at a cost: [id, level]. */
 function open(s, cost) {

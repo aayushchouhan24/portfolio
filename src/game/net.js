@@ -7,6 +7,7 @@ const PATIENCE = 4500, COMING = 15e3, AGAIN = 20e3, SOON = 3000, FRESH = 60e3   
 /** A free machine sleeps when nobody is there and needs a minute to wake: called while the film runs. */
 export async function knock() { if (import.meta.env.VITE_REALM) for (const home of HOMES) try { await fetch(home.replace(/^ws/, 'http'), { mode: 'no-cors', signal: AbortSignal.timeout(home === HOMES.at(-1) ? 90e3 : QUICK) }); return } catch {} }
 const kept = (key, value) => { try { if (value !== undefined) localStorage.setItem(key, value); return localStorage.getItem(key) || '' } catch { return '' } }   // private windows may refuse
+const browser = () => { try { return kept('browser') || kept('browser', crypto.randomUUID()) } catch { return '' } }   // a random word for this browser, the same whoever logs in
 
 /** on: { hear(event), state(where), spot() -> where we stand, landed() -> we see the world: a minute later it is no longer changed for another without asking }. where: 'shared', 'alone', 'lost' or 'elsewhere' (open in another window). state hears why as well: 'kicked' or 'banned'. */
 export function createLink(on) {
@@ -68,7 +69,7 @@ export function createLink(on) {
       clearTimeout(slow)
       if (settled()) { link.ready = true; on.state(where); s.close(); return }
       own?.postMessage(['save'])
-      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed, landed && cut ? cut.code : null, 1]))
+      s.send(JSON.stringify(['hi', kept('realm') || null, kept('name'), +!landed, landed && cut ? cut.code : null, 1, browser()]))
     }
     s.onmessage = ({ data }) => {
       for (const e of JSON.parse(data)) {
@@ -105,7 +106,7 @@ export function createLink(on) {
       if (code === 4009) return go('elsewhere')
       if (code === 4011) { want = () => true; return dial() }
       if (code === 4013 || code === 4014) { clearTimeout(patience); if (where === 'shared') where = 'lost'; return alone(code === 4013 ? 'kicked' : 'banned') }   // sent out: on in a world of our own
-      if (mine) { home = 0; go('lost'); patience = setTimeout(() => alone(), PATIENCE * 2); retry = setTimeout(dial, code === 1012 ? 1000 : 100) }   // 1012: it starts anew, that takes a moment
+      if (mine) { home = 0; go('lost'); patience = setTimeout(() => alone(), PATIENCE * 3); retry = setTimeout(dial, code === 1012 ? 1000 : 100) }   // 1012: it starts anew, that takes a moment
       else if (home === 0 && stay > 0 && --stay) retry = setTimeout(dial, 1000)
       else if (home < HOMES.length - 1) { home++; dial() }
       else { home = 0; retry = setTimeout(dial, where === 'lost' ? 2000 : settled() ? AGAIN : SOON) }

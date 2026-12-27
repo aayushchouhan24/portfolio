@@ -36,12 +36,20 @@
     <div id="hud" hidden>
       <div id="fire" hidden></div>
       <div id="hurt"></div>
-      <span id="aim"></span>
+      <span id="aim"><svg id="axes" viewBox="-15 -15 30 30" aria-hidden="true"><line stroke="#f33"/><line stroke="#3f3"/><line stroke="#55f"/></svg></span>
       <div id="effects"></div>
       <div id="feat" role="status" hidden></div>
       <p id="quest" hidden><i></i></p>
+      <div id="boss" role="meter" aria-label="Ember Lord" aria-valuemin="0" hidden><span>Ember Lord</span><i><b></b></i><u></u></div>
+      <div id="card" role="status" hidden></div>
+      <div id="call" aria-hidden="true"></div>
+      <div id="chill" aria-hidden="true" hidden></div>
+      <div id="dust" aria-hidden="true" hidden></div>
+      <div id="slip" aria-hidden="true" hidden>Perfect dodge</div>
       <p id="guest" hidden></p>
       <pre id="debug" hidden></pre>
+      <pre id="debug2" hidden></pre>
+      <div id="modes" hidden></div>
       <div id="foot">
         <p id="name"></p>
         <div id="life"><canvas id="stats" width="184" height="30" aria-hidden="true"></canvas><b id="level"></b></div>
@@ -51,6 +59,7 @@
       <div id="online" hidden></div>
       <button id="mine" class="finger"><span>Mine</span></button>
       <button id="use" class="finger"><span>Use</span></button>
+      <button id="dodge" class="finger" hidden><span>Dodge</span></button>
       <button id="sneak" class="finger"><span>Sneak</span></button>
       <button id="jump" class="finger"><span>Jump</span></button>
       <button id="pause" class="finger" aria-label="Game menu"></button>

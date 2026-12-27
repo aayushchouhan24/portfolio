@@ -202,7 +202,7 @@ const wordFragment = /* glsl */ `
 /** shape: what loadPack() returned. The pack's fonts must be registered already. */
 export async function createIntro(canvas, shape) {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
-  renderer.debug.checkShaderErrors = import.meta.env.DEV   // each question about a shader waits until the card has done all its work: up to 0.4 s on a weak one
+  renderer.debug.checkShaderErrors = import.meta.env.DEV && location.hash === '#shaders'   // only when asked: each question about a shader waits until the card has done all its work: up to 0.4 s on a weak one
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#020106')
   const camera = new THREE.PerspectiveCamera(34, 1, 0.003, 30)
@@ -310,6 +310,7 @@ export async function createIntro(canvas, shape) {
       if (there) { there.resume(guest.trip); glimpse.material.uniforms.uPic.value = there.beyond; tunnel.add(glimpse) } else guest.resume(null)
     }
     await shine.warm(own.copy(goal.outer), camera)
+    for (let n = 0; n < 200 && w.fresh.some(strange); n++) await new Promise(requestAnimationFrame)   // whoever skips the film must not be the first to see any of it
     ready = true
     guest.code().catch(() => {})   // only the file: it is made once we have settled in
     if (withSound) place.loadSounds()   // last: the way in must not wait for them
@@ -391,6 +392,7 @@ export async function createIntro(canvas, shape) {
     }
     at.copy(camera.position)
   }
+  const strange = m => known.get(m.material ?? m) !== 2   // the card has no shader for it yet
   const known = new WeakMap()   // materials of the block world: 1: their shader is being built, 2: done
   /** t: seconds into the film (0 while waiting at the gate); clock: free-running seconds. */
   function render(t, clock) {
@@ -450,14 +452,14 @@ export async function createIntro(canvas, shape) {
     if (world) world.group.visible = inside && !there
     if (inside && world) world.fresh.length = 0
     else if (world?.fresh.length) {   // one piece a frame, out of sight: all at once would cost a beat at the pupil
-      const m = world.fresh[0], was = [m.visible, m.frustumCulled], kind = m.material ?? m, built = known.get(kind)   // a group has none of its own
+      const first = Math.max(0, world.fresh.findIndex(strange)), m = world.fresh[first], was = [m.visible, m.frustumCulled], kind = m.material ?? m, built = known.get(kind)   // a group has none of its own
       renderer.setRenderTarget(dark)
       if (!built) { known.set(kind, 1); renderer.compileAsync(m, camera).then(() => known.set(kind, 2)) }   // the card builds its shader by itself; asking for it at once would make us wait
       if (built === 2) {
         m.visible = true; m.frustumCulled = false
         renderer.render(m, camera);
         [m.visible, m.frustumCulled] = was
-        world.fresh.shift()
+        world.fresh.splice(first, 1)
       }
       renderer.setRenderTarget(null)
     }

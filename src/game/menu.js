@@ -1,6 +1,7 @@
 // The menus that stop the game: pause, options and statistics, laid out like Minecraft's.
 import { createBook } from './book.js'
 import { withGoogle } from './google.js'
+import { HELP } from './debug.js'
 import { S, reset, set } from './settings.js'
 import { stationOf } from '../world/stations.js'
 import { MAIL, SECRETS, SPONSOR } from '../world/tale.js'
@@ -14,7 +15,7 @@ const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
 export const BACK = { pause: null, group: 'pause', mode: 'pause', feats: 'pause', chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F3', 'Debug screen'], ['F3 + F4 or F4 + F5', 'Creative or survival, for operators'], ['F1', 'Hide interface'], ['Esc', 'Game menu']]
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['C', 'Dodge, when somebody fights you'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M, or hold Caps Lock', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['R', 'Use your power'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F1', 'Hide interface'], ['F2', 'Screenshot'], ['F3', 'Debug screen'], ...HELP, ['F11', 'Fullscreen'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
 
@@ -112,7 +113,7 @@ export function createMenu(go, game, touch, trip) {
   }
   const chart = () => {
     const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }), { here, near, far } = game.station(), name = i => stationOf(i).area, tap = touch ? 'Tap' : 'Click'
-    return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another station to fly there.`), button('Close', () => go())))
+    return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another number to fly there.`), button('Close', () => go())))
   }
   const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online')), button(`Voice Group: ${game.talk.group || 'None'}`, () => go('group'))] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const sponsor = () => button('Sponsor Me', () => open(SPONSOR, '_blank', 'noopener'), true)
@@ -173,7 +174,7 @@ export function createMenu(go, game, touch, trip) {
       slider('fov', v => `FOV: ${v === 70 ? 'Normal' : v === 110 ? 'Quake Pro' : v}`, 30, 110), shared() ? Object.assign(button('Difficulty: Normal', () => {}), { disabled: true, title: 'The shared world has one for everybody' }) : cycle('difficulty', 'Difficulty', [[0, 'Peaceful'], [1, 'Easy'], [2, 'Normal'], [3, 'Hard']]),
       button('Sounds...', () => go('sounds')), button('Video Settings...', () => go('video')), button('Controls...', () => go('controls')), button('Statistics', () => go('stats')), debug(), ...full(),
     ]],
-    sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), ...(trip ? [] : [slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100)]), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
+    sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), ...(trip ? [] : [slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100)]), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Hear Other Players: ${S.hear ? 'On' : 'Off'}`, () => { set('hear', !S.hear); go('sounds') }), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
     video: ['Video Settings', () => [cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), cycle('view', 'Render Distance', [[0, 'Auto'], [4, '4 chunks'], [6, '6 chunks'], [8, '8 chunks'], [10, '10 chunks'], [14, '14 chunks'], [20, '20 chunks']]), cycle('smooth', 'Max Framerate', [[false, '60 fps'], [true, 'Unlimited']]), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
       slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON)]),

@@ -39,7 +39,7 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
     async role({ key, op, banned }) {
       if (!isKey(key) || typeof op !== 'boolean' || typeof banned !== 'boolean' || (await store().player(key))?.role === 'admin') throw new Error('odd')
       const p = present.get(key)?.p
-      await store().mark(key, { op: op && !banned, banned, ...p && { name: p.name } })
+      await store().mark(key, { op: op && !banned, banned, ...!banned && { farm: [] }, ...p && { name: p.name } })
       if (banned) kick(key, 4014); else if (p && p.op !== op) { realm().role(p, op); p.tell('line', op ? 'You are an operator now. /help lists what you can do' : 'You are no operator any more', 1) }
       return look()
     },

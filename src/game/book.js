@@ -18,7 +18,7 @@ export function createBook(go, game, touch) {
       return li
     }))
     const all = [...pages(touch).map(([title, ...text]) => [title, ...text.map(t => make('p', '', t))]),
-      [`My story, ${found} of ${SECRETS.length}`, list(0, half)], ['More of my story', list(half), ...(found === SECRETS.length ? [make('p', '', 'You found them all. The elytra and the endless rocket are yours.')] : [])],
+      [`My story, ${found} of ${SECRETS.length}`, list(0, half)], ['More of my story', list(half), ...(found === SECRETS.length ? [make('p', '', 'You found them all. The elytra and the rockets are yours.')] : [])],
       ['Find me', ...LINKS.map(([text, href]) => { const a = make('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a })]]
     const page = make('section'), back = button('Back', () => turn(-1)), next = button('Next', () => turn(1)), count = make('span', 'count'), box = make('div', 'tome', page, make('div', 'leaf', back, count, next), button('Close', () => go()))
     box.lastChild.className = 'done'

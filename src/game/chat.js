@@ -42,6 +42,7 @@ export function createChat(game) {
     /** start: what stands there already. */
     show(start = '') { open = true; form.hidden = false; root.classList.add('open'); input.value = start; at = typed.length; draw(); input.focus(); list.scrollTop = list.scrollHeight },
     hide() { if (!open) return; open = false; form.hidden = true; root.classList.remove('open'); input.blur(); game.closed() },
+    clear() { list.replaceChildren() },
     /** Something for us to read. loud: from an operator, or about us. */
     line(text, loud) { const li = make('li', loud ? 'loud' : '', text); list.append(li); if (list.childElementCount > KEPT) list.firstChild.remove(); setTimeout(() => li.classList.add('old'), SHOWN); list.scrollTop = list.scrollHeight },
   }

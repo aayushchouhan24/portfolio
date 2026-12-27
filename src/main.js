@@ -52,7 +52,6 @@ function openSite(plain) {
 async function start() {
   let lines = []
   const pack = loadPack(p => { for (const l of lines) l.progress(p * 0.85) })   // the site uses its fonts too
-  addEventListener('keydown', e => { if (e.key === 'Escape') openSite() })
 
   // The buttons can be read, and clicked, once everything has arrived. The body is built behind the glass in the time it takes
   // to do so; whoever is faster sees the button stay lit, and gets in the moment it is ready.
@@ -81,6 +80,7 @@ async function start() {
   await gate
   Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work
+  if (again) import('./game/place.js').then(p => p.landMaker(), () => {})   // no film to wait behind: the land is made meanwhile
   const intro = await createIntro($('gl'), shape)
 
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
@@ -99,7 +99,10 @@ async function start() {
       try { $('skip').hidden = !localStorage.film } catch {}   // no storage: like the first time
     },
   }
-  $('skip').onclick = () => { $('skip').hidden = true; if (!rush && !opened) { rush = { from: film.t, at: 0 }; wanted = speed = theme.playbackRate = 1 } }
+  let eager = false   // they want to skip: the film runs on until there is a world to skip to
+  const skip = () => { if (!film.running || opened || rush || eager || film.t > DIVE - RUSH) return; eager = true; $('skip').hidden = false; $('skip').disabled = true; $('skip').textContent = 'Loading…' }
+  $('skip').onclick = skip
+  addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) skip() })
   addEventListener('wheel', e => {
     if (!film.running || opened || rush || e.ctrlKey) return
     wanted = Math.max(0.25, Math.min(4, wanted * 2 ** (-Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) / 200)))
@@ -114,7 +117,8 @@ async function start() {
     if (!S.smooth && now - last < 10) return requestAnimationFrame(loop)   // a phone with a screen at 120 would only get hot
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
     if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
-    if (film.t > DIVE - RUSH) $('skip').hidden = true   // nothing left to skip
+    if (eager && intro.ready && !rush && !opened) { eager = false; $('skip').hidden = true; if (film.t < DIVE - RUSH) { rush = { from: film.t, at: 0 }; wanted = speed = theme.playbackRate = 1 } }
+    if (film.t > DIVE - RUSH && !eager) $('skip').hidden = true   // nothing left to skip
     if (rush && !opened) {   // the film races to the eye, and is at its own pace when it starts and when it gets there
       const was = rush.at, k = Math.min(1, (rush.at += Math.min(0.1, (now - last) / 1000)) / RUSH)
       film.t = rush.from + rush.at + (DIVE - RUSH - rush.from) * k * k * (3 - 2 * k)
@@ -136,7 +140,7 @@ async function start() {
     }
     last = now
     if (!intro.ready && film.t > HOLD) film.t = HOLD   // a slow line: wait in the tunnel
-    if (failed && (opened || film.t === HOLD)) return restart(failed)
+    if (failed && (opened || eager || film.t === HOLD)) return restart(failed)
     if (film.t >= DURATION) openSite()
     if (film.t >= LAND) {
       film.t = LAND

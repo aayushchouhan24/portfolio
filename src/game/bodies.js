@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS } from '../world/items.js'
 import { ART } from './tiles.js'
+import { figures } from './figures.js'
 import { apart, lookOf } from '../world/looks.js'
 
 const MOST = 2000, PX = 1 / 16
@@ -42,6 +43,7 @@ const villager = robe => [
   box([4, 12, 4], [-2, 12, 0], [0, -6, 0], 'jeans', 'legA'), box([4, 12, 4], [2, 12, 0], [0, -6, 0], 'jeans', 'legB'),
 ]
 export const MODELS = {
+  ...figures(box),
   ...Object.fromEntries(['Farmer', 'Smith', 'Mason', 'Fletcher', 'Butcher', 'Fisher', 'Cleric', 'Librarian'].map(n => [n.toLowerCase(), villager(`robe${n}`)])),
   me: [...me, box([8.6, 3, 8.6], [0, 24, 0], [0, 7.2, -0.2], 'hair', 'head'), box([8.6, 7, 2], [0, 24, 0], [0, 4, -3.6], 'hair', 'head'), box([7, 5, 2.6], [0, 22, -2.6], [0, 0, 0], 'hoodie'),
     box([3.4, 2, 3.4], [-6, 22, 0], [0, -10.4, 0], 'skin', 'armA'), box([3.4, 2, 3.4], [6, 22, 0], [0, -10.4, 0], 'skin', 'armB'),
@@ -49,8 +51,14 @@ export const MODELS = {
   zombie: person(['zombie', 'zombie', 'zombie', 'zombieFace'], 'rag', 'zombie', 'jeans'),
   skeleton: person(['boneSkin', 'boneSkin', 'boneSkin', 'skull'], 'boneSkin', 'boneSkin', 'boneSkin', 2),
   husk: person(['husk', 'husk', 'husk', 'huskFace'], 'husk', 'husk', 'leatherTrim'), stray: person(['stray', 'stray', 'stray', 'strayFace'], 'stray', 'stray', 'stray', 2), witherskeleton: person(['wither', 'wither', 'wither', 'witherFace'], 'wither', 'wither', 'wither', 2),
-  emberlord: [...person(['wither', 'wither', 'wither', 'lordFace'], 'netheriteSkin', 'netheriteSkin', 'wither'), ...[[-4, 2.4], [0, 4], [4, 2.4]].map(([x, h]) => box([1.6, h, 1.6], [0, 24, 0], [x * 0.85, 8 + h / 2, 3], 'goldenSkin', 'head')), box([9, 1.6, 9], [0, 24, 0], [0, 7.6, 0], 'goldenTrim', 'head'), box([13, 3, 5.6], [0, 22.5, 0], [0, 0, 0], 'goldenSkin'), { ...box([3, 3, 1], [0, 18, 2.2], [0, 0, 0], 'magma'), glow: true }],
-  blaze: [box([8, 8, 8], [0, 20, 0], [0, 4, 0], ['blaze', 'blaze', 'blaze', 'blazeFace'], 'head'), ...[[4, 7, 14, 0], [4, 5.4, 9, 0.8], [4, 3.6, 4, 0.4]].flatMap(([n, far, y, turn]) => Array.from({ length: n }, (_, i) => { const a = turn + i / n * 6.283; return { ...box([2, 8, 2], [Math.cos(a) * far, y + 2, Math.sin(a) * far], [0, 0, 0], 'blaze'), glow: true } }))],
+  emberlord: [...person(['wither', 'wither', 'wither', 'lordFace'], 'lordPlate', 'lordPlate', 'lordPlate'),
+    ...[-1, 1].map(s => ({ ...box([2.4, 1.1, 0.4], [0, 24, 0], [s * 2, 4.4, 4.05], 'magma', 'head'), glow: true })), ...[-1, 1].flatMap(s => [box([3, 2, 2], [0, 24, 0], [s * 5.4, 6, 0], 'horn', 'head'), box([1.8, 5, 1.8], [0, 24, 0], [s * 6.6, 9, 0], 'horn', 'head'), box([1.1, 3, 1.1], [0, 24, 0], [s * 6.2, 12.6, 0], 'horn', 'head')]),   // eyes and horns
+    box([9, 1.8, 9], [0, 24, 0], [0, 8, 0], 'goldenTrim', 'head'), ...[[-3.6, 2.2, 3.9], [0, 4, 3.9], [3.6, 2.2, 3.9], [-3.6, 2.2, -3.9], [3.6, 2.2, -3.9]].map(([x, h, z]) => box([1.6, h, 1.2], [0, 24, 0], [x, 8.8 + h / 2, z], 'goldenSkin', 'head')), { ...box([1.6, 1.6, 0.5], [0, 24, 0], [0, 8, 4.6], 'magma', 'head'), glow: true },
+    box([9.4, 5, 5.4], [0, 21, 0], [0, 0, 0], 'goldenSkin'), { ...box([3.4, 3.4, 0.6], [0, 20.6, 2.8], [0, 0, 0], 'magma'), glow: true }, ...[-1, 1].map(s => ({ ...box([0.7, 5, 0.4], [s * 2.2, 15.4, 2.1], [0, 0, 0], 'magma'), glow: true })), { ...box([8.6, 1.3, 4.6], [0, 12.6, 0], [0, 0, 0], 'magma'), glow: true },   // breastplate, its heart, cracks and a belt of embers
+    box([11, 21, 0.7], [0, 23, -3.2], [0, -10.5, 0], 'lordCape'),
+    ...[[-1, 'A'], [1, 'B']].flatMap(([s, r]) => [box([6.4, 4.4, 6.4], [s * 6, 22, 0], [s * 0.8, 1, 0], 'goldenTrim', `arm${r}`), box([1.6, 3.6, 1.6], [s * 6, 22, 0], [s * 2.6, 4.6, 0], 'horn', `arm${r}`), { ...box([4.5, 1.2, 4.5], [s * 6, 22, 0], [0, -6.6, 0], 'magma', `arm${r}`), glow: true }, box([4.6, 4.4, 4.8], [s * 2, 12, 0], [0, -9.6, 0.2], 'goldenTrim', `leg${r}`)])],
+  // three rings of rods around nothing; each turns at its own pace and every rod rises and sinks: [far out, height, where it begins, turns (radians a second), how fast it bobs, how much later the next one does]
+  blaze: [{ ...box([8, 8, 8], [0, 20, 0], [0, 4, 0], ['blaze', 'blaze', 'blaze', 'blazeFace'], 'head'), glow: true }, ...[[9, 22, 0, -3.6, 5, 0.5], [7, 17, 0.785, 1.9, 5, 0.5], [5, 9, 0.47, -3.1, 10, 0.75]].flatMap(ring => Array.from({ length: 4 }, (_, i) => ({ ...box([2, 8, 2], [0, 0, 0], [0, 0, 0], 'blazeStick'), glow: true, ring: [...ring, i] })))],
   magmacube: [{ ...box([8, 8, 8], [0, 4, 0], [0, 0, 0], ['magmaCube', 'magmaCube', 'magmaCube', 'magmaFace']) }], bobber: [box([3, 3, 3], [0, 1.5, 0], [0, 0, 0], ['redCap', 'bobber', 'blank', 'bobber'])],
   mooshroom: [...beast('mooshroom', 'mooshroomFace', 10, [12, 10, 18], [8, 8, 6]), ...[[-2, 5], [3, -1], [-3, -6]].flatMap(([x, z]) => [box([1.6, 3, 1.6], [x, 21.5, z], [0, 0, 0], 'capStem'), box([4.4, 2, 4.4], [x, 23.5, z], [0, 0, 0], 'redCap')])],
   golem: [box([8, 10, 8], [0, 33, 2], [0, 5, 0], ['golem', 'golem', 'golem', 'golemFace'], 'head'), box([2, 4, 2], [0, 33, 2], [0, 3, 5], 'nose', 'head'), box([18, 12, 11], [0, 27, 0], [0, 0, 0], 'golemRust'), box([9, 5, 6], [0, 18.5, 0], [0, 0, 0], 'golem'),
@@ -95,6 +103,52 @@ const WING = [4.4, 4.6, 4.9, 4.9, 3.6].flatMap((w, i) => [[[w, 4, 0.7], [-w / 2,
 /** Both wings folded: one cape, narrower at its end. */
 const CAPE = [[[9, 17, 0.7], [0, -8.5]], [[6.4, 2.6, 0.7], [0, -18.3]], [[7.2, 0.8, 1.1], [0, -19.6], 1], ...[-1, 1].flatMap(i => [[[0.8, 17, 1.1], [i * 4.5, -8.5], 1], [[1.9, 0.8, 1.1], [i * 3.95, -17], 1], [[0.8, 2.6, 1.1], [i * 3.2, -18.3], 1]])]
 
+/** How the joint j of a wing, a neck or a tail is turned: [x, y, z]. */
+function bend(role, j, o, p) {
+  const age = o.age || 0, s = role === 'fanA' ? -1 : 1, w = o.mix || NONE, air = w.air ?? +!!o.beat, bite = o.swing ? Math.sin((1 - o.swing) * Math.PI) : 0, rest = w.sleep || 0, wind = Math.max(w.breath || 0, w.volley || 0, w.bolts || 0, w.nova || 0, w.rise || 0, w.rain || 0, w.doom || 0, w.twister || 0), roar = w.guard || 0, spit = Math.max(w.stream || 0, w.strafe || 0), down = w.dazed || 0, walk = o.walk || 0, stride = (o.stride || 0) * (1 - air)
+  if (role === 'limb') {   // hip, knee and ankle. Two by two across, the foot is lifted as it comes forward; in the air the legs trail behind, asleep they lie folded
+    const f = p.leg, t = walk * 0.62 + (f.side * f.fore > 0 ? 0 : Math.PI), up = Math.max(0, Math.cos(t)) * stride, crouch = Math.max(w.leap || 0, w.land || 0, w.charge || 0, down) * 0.45 + rest * 1.05, a = f.fore > 0 ? [0.3, -0.6] : [-0.38, 0.76]
+    const hip = a[0] * (1 + crouch * 1.6) - Math.sin(t) * 0.55 * stride, knee = a[1] * (1 + crouch * 1.6) + Math.sign(a[1]) * up * 0.85, ground = [hip, knee, -hip - knee + up * 0.5][j], fly = (f.fore > 0 ? [0.75, -1.5, 0.9] : [0.95, 0.35, 0.5])[j] + Math.sin(age * 2.4 + f.side + f.fore) * 0.07
+    return [lerp(ground, fly, air), 0, j ? 0 : f.side * (0.06 + 0.1 * air)]
+  }
+  if (role === 'coil') return j ? [Math.sin(age * 1.7 - j * 0.62) * (0.1 + 0.012 * j) + roar * 0.05, Math.cos(age * 1.25 - j * 0.55) * (0.13 + 0.012 * j) + (w.tail || 0) * Math.sin(age * 9 - j * 0.45) * 0.24, 0] : [0, Math.sin(age * 1.25) * 0.1, 0]   // a long body swims: the wave runs from the shoulders to the tip
+  if (role === 'tail') {   // each joint follows the one before a moment later: a wave that runs to the tip
+    const whip = w.tail || 0
+    return [lerp(j ? 0.065 : -0.2, Math.sin(age * 5 - j * 0.7 - 1) * 0.06, air) + rest * (j ? -0.02 : 0.12), Math.sin(age * 1.5 - j * 0.7) * (0.1 + 0.02 * j) * (1 - rest) + Math.sin(walk * 0.62 - j * 0.6) * 0.12 * stride + rest * 0.42 + whip * Math.sin(age * 9 - j * 0.45) * 0.38 + bite * 0.12, 0]
+  }
+  if (role === 'neck' || role === 'jaw') {
+    if (j === 4) return [0.03 + 0.04 * Math.max(0, Math.sin(age * 1.3)) + bite * 0.75 + roar * 0.8 + spit * 0.72 + wind * 0.3 + down * 0.35, 0, 0]
+    const curve = p.stiff ? [0, 0, 0, 0] : [-0.32, -0.06, 0.2, 0.26], load = [-0.42, -0.24, 0.3, 0.42][j], out = [0.38, 0.2, -0.12, -0.3][j]
+    return [curve[j] * (1 - air * 0.8 - rest) + Math.sin(age * 1.3 - j * 0.7) * 0.035 + (o.head?.[1] || 0) * [0.1, 0.2, 0.3, 0.4][j] * (1 - rest) + (wind + (w.charge || 0) * 0.3) * load + (spit + bite * 1.3 + (w.rush || 0) * 0.7) * out + roar * [-0.35, -0.2, -0.1, -0.15][j] + down * [0.3, 0.2, 0.1, 0.2][j] + rest * [0.55, 0.1, -0.3, -0.35][j] - Math.sin(walk * 1.24) * 0.03 * stride, (o.head?.[0] || 0) * [0.2, 0.25, 0.27, 0.28][j] * (1 - rest) + rest * 0.42 + spit * Math.sin(age * 2.6 - j * 0.3) * 0.09 + roar * Math.sin(age * 11) * 0.035, 0]
+  }
+  // the wings: quick and wide on the way down, drawn in on the way up; the outer half follows. Sinking or shooting along they are held still
+  const t = age * 5.4, hold = clamp01(((o.climb ?? 1) * -1 - 0.6) / 2.5), k = 1 - hold * 0.85, beat = Math.sin(t + Math.sin(t) * 0.35), later = Math.sin(t - 1.15), lift = Math.max(0, Math.cos(t - 0.5)), spread = Math.max(roar, wind * 0.75, (w.leap || 0) * 0.8, (w.land || 0), (w.combo1 || 0) * 0.5)
+  const flying = j ? [0, s * lift * 0.3 * k, s * (later * 0.5 * k - lift * 0.45 * k - hold * 0.12)] : [Math.cos(t) * -0.22 * k, s * (lift * 0.2 * k - 0.05), s * (0.22 + beat * 0.72 * k + hold * 0.12)]
+  const shut = j ? [0, s * 0.35, -s * (1.75 + Math.sin(age * 1.3) * 0.05)] : [0, s * (1.05 + rest * 0.15), s * (0.85 - rest * 0.35 - down * 0.4 + Math.sin(age * 1.3) * 0.04 + Math.sin(walk * 1.24) * 0.03 * stride)], wide = j ? [0, 0, s * (-0.35 + Math.sin(age * 9) * 0.05)] : [-0.1, s * 0.12, s * (0.75 + Math.sin(age * 9 + 1) * 0.06)]
+  return shut.map((v, i) => lerp(lerp(v, wide[i], spread), flying[i], air))
+}
+const NONE = {}, STRAIGHT = [0, 0, 0], lerp = (a, b, k) => a + (b - a) * k, clamp01 = v => Math.max(0, Math.min(1, v))
+/** How a person stands while they do one of ACTS of world/lords.js: root: [how high, leaning ahead, turned], arms and legs: [forward, turned, to the side]. What is left out stays as it is. */
+const STANCE = {
+  combo1: { root: [-1, -0.05, 0.55], armA: [-2.3, 0.2, -0.7], armB: [-0.6, 0, 0.35], legA: [0.4], legB: [-0.4] }, combo2: { root: [-1.4, 0.12, -0.6], armA: [-1.3, 1.1, 0.3], armB: [0.5, 0, 0.5], legA: [-0.5], legB: [0.4] }, combo3: { root: [0.4, -0.24, 0], armA: [-2.95, 0, 0.2], armB: [-2.95, 0, -0.2], legA: [0.45], legB: [-0.3], head: [-0.15] },
+  volley: { root: [0, -0.08, 0.35], armA: [-2.2, 0, -0.5], armB: [-1.4, 0, 0.1] }, fist: { root: [-0.8, -0.1, 0.6], armA: [0.9, 0, -0.3], armB: [-1.5, 0, 0], legA: [0.5], legB: [-0.45] }, leap: { root: [-3, 0.4, 0], armA: [0.9, 0, -0.4], armB: [0.9, 0, 0.4], legA: [-0.9], legB: [0.5], head: [-0.4] }, land: { root: [0, 0.35, 0], armA: [-2.9, 0, 0.1], armB: [-2.9, 0, -0.1], legA: [-1.1], legB: [0.6] },
+  charge: { root: [-1.6, 0.35, 0.3], armA: [0.8, 0, -0.5], armB: [-0.9, 0, 0.3], legA: [0.6], legB: [-0.7], head: [-0.3] }, rush: { root: [-0.6, 0.55, 0], armA: [1.1, 0, -0.35], armB: [1.1, 0, 0.35], head: [-0.5] }, dive: { root: [0, 0.6, 0], armA: [1.2, 0, -0.3], armB: [1.2, 0, 0.3] }, breath: { root: [0, -0.28, 0], armA: [0.6, 0, -0.7], armB: [0.6, 0, 0.7], head: [-0.35] }, stream: { root: [0, 0.22, 0], armA: [0.7, 0, -0.6], armB: [0.7, 0, 0.6], head: [0.05] },
+  beam: { root: [-0.6, 0.04, 0.2], armA: [-1.57, 0, 0], armB: [-1.35, 0.5, 0], legA: [0.35], legB: [-0.35] }, wave: { root: [0, -0.2, 0.3], armA: [-2.9, 0, 0], armB: [-2.7, 0, -0.25], legA: [0.4], legB: [-0.35] }, line: { root: [-2.4, 0.5, 0.2], armA: [-0.9, 0, -0.1], armB: [0.6, 0, 0.4], legA: [-1.1], legB: [0.7], head: [-0.4] }, frost: { root: [-2.6, 0.45, 0], armA: [-0.7, 0, -0.35], armB: [-0.7, 0, 0.35], legA: [-1.1], legB: [0.8], head: [-0.2] },
+  spikes: { root: [-2.4, 0.5, 0], armA: [-1, 0, -0.2], armB: [-1, 0, 0.2], legA: [-1], legB: [0.7] }, pull: { root: [0, -0.12, 0], armA: [-1.3, 0, -1], armB: [-1.3, 0, 1], head: [-0.1] }, guard: { root: [0, -0.2, 0], armA: [-0.4, 0, -1.25], armB: [-0.4, 0, 1.25], head: [-0.55], legA: [0.2, 0, -0.2], legB: [-0.2, 0, 0.2] }, dazed: { root: [-5, 0.4, 0], armA: [0, 0, -0.1], armB: [-0.5, 0, 0.1], legA: [-1.5], legB: [1.25], head: [0.55] }, tail: { root: [-1, 0.1, 0], armA: [-1.5, 0, -1], armB: [-1.5, 0, 1] },
+  shock: { root: [-2.6, 0.55, 0.3], armA: [-0.8, 0, -0.1], armB: [0.7, 0, 0.5], legA: [-1.1], legB: [0.8], head: [-0.35] }, rain: { root: [0, -0.22, 0], armA: [-2.9, 0, -0.45], armB: [-2.9, 0, 0.45], head: [-0.5] }, doom: { root: [1, -0.3, 0], armA: [-3, 0, 0.15], armB: [-3, 0, -0.15], legA: [0.25, 0, -0.2], legB: [-0.25, 0, 0.2], head: [-0.6] },
+  twister: { root: [-0.6, -0.05, 0.7], armA: [-1.4, 0, -1.3], armB: [-1.4, 0, 1.3], legA: [0.4], legB: [-0.4] }, step: { root: [-2.2, 0.45, 0.4], armA: [0.9, 0, -0.3], armB: [-0.7, 0, 0.3], legA: [-0.8], legB: [0.7] }, hole: { root: [0, -0.15, 0], armA: [-1.5, 0, -1.2], armB: [0.2, 0, 0.5], head: [-0.2] },
+  // the pirates who help us. A function of the time instead of numbers moves for as long as it lasts. roll: over and over about the middle, far: how much longer an arm becomes, grow: how much larger
+  onigiri: { root: [-1, 0.4, 0], armA: [-1.45, 0, 0.75], armB: [-1.45, 0, -0.75], legA: [0.9], legB: [-0.7], head: [-0.3] }, tatsumaki: { root: [0, 0, t => t * 15 % ROUND], armA: [-1.5, 0, -1.2], armB: [-1.5, 0, 1.2], legA: [0.3, 0, -0.15], legB: [-0.3, 0, 0.15] }, phoenix: { root: [-1.4, 0.1, 0.9], armA: [-2.5, 0, -0.5], armB: [-1.9, 0, 0.2], legA: [0.6], legB: [-0.6] },
+  skywalk: { root: [0, 0.14, 0], armA: [0.12, 0, -0.14], armB: [0.12, 0, 0.14], legA: t => [-0.75 + Math.sin(t * 13) * 0.75], legB: t => [-0.75 - Math.sin(t * 13) * 0.75] }, diable: { root: [0, -0.42, t => 0.35 + Math.sin(t * 9) * 0.3], armA: [0.2, 0, -0.5], armB: [0.2, 0, 0.5], legA: [0.5], legB: t => [-1.75 + Math.sin(t * 34) * 0.55, 0, Math.sin(t * 21) * 0.25] }, concasse: { root: [0, 0, 0], roll: t => t * 12 % ROUND, armA: [-0.4, 0, -0.9], armB: [-0.4, 0, 0.9], legA: [0.5], legB: [-1.5] }, party: { root: [0, 0, t => -t * 15 % ROUND], roll: () => Math.PI, armA: [-3, 0, -0.12], armB: [-3, 0, 0.12], legA: [0, 0, -1.35], legB: [0, 0, 1.35] },
+  shambles: { root: [0, -0.05, 0.4], armA: [-1.6, 0, 0.1], armB: [-0.9, 0.3, 0.5], legA: [0.25], legB: [-0.25] }, gamma: { root: [-1, 0.42, 0.3], armA: [-1.75, 0, 0], armB: [0.7, 0, 0.4], legA: [0.8], legB: [-0.8], head: [-0.3] }, takt: { root: [0, -0.1, 0], armA: t => [-2.3 + Math.sin(t * 3) * 0.3, 0, -0.2], armB: [-0.5, 0, 0.6], head: [-0.15] },
+  gibson: { root: [-0.8, -0.12, 0.7], armA: [0.3, 0, -0.9], armB: [-1, 0, 0.4], legA: [0.5], legB: [-0.5], grow: { armA: 1.1 } }, repel: { root: [0, -0.1, 0.2], armA: [-1.57, 0, 0], armB: [-1.45, 0, 0.35], legA: [0.35], legB: [-0.35] }, railgun: { root: [-0.6, 0.1, 0.15], armA: [-1.57, 0, 0.1], armB: [-1.5, 0, -0.35], legA: [0.6], legB: [-0.6], grow: { armA: 0.5 } },
+  gatling: { root: [-1, 0.16, 0], armA: t => [-1.57 + Math.sin(t * 41) * 0.22, 0, 0.12 + Math.sin(t * 29) * 0.16], armB: t => [-1.57 + Math.cos(t * 37) * 0.22, 0, -0.12 - Math.cos(t * 31) * 0.16], legA: [0.55], legB: [-0.55], far: { armA: t => 2.4 * Math.max(0, Math.sin(t * 27)), armB: t => 2.4 * Math.max(0, -Math.sin(t * 27)) } }, redhawk: { root: [-0.6, 0.2, 0.7], armA: [1.1, 0, -0.35], armB: [-1.2, 0, 0], legA: [0.7], legB: [-0.6] }, elephant: { root: [-0.8, -0.15, 0.6], armA: [-2.7, 0, -0.4], armB: [-0.8, 0, 0.4], legA: [0.5], legB: [-0.5], grow: { armA: 1.7 } },
+  bajrang: { root: [0, -0.2, 0.3], armA: [-2.75, 0, -0.2], armB: [-0.6, 0, 0.7], legA: [-0.7], legB: [0.4], grow: { armA: 4 }, head: [0.2] }, lightning: { root: [0, -0.25, 0.4], armA: [-2.9, 0, -0.3], armB: [-1.3, 0, 0.2], legA: [-0.6], legB: [0.4] },
+}
+STANCE.topple = STANCE.shock
+Object.assign(STANCE, { bullthrust: STANCE.onigiri, hurricane: STANCE.tatsumaki, blackslash: STANCE.phoenix, divider: STANCE.phoenix, tornado: STANCE.rain, crescent: STANCE.repel, zephyr: STANCE.onigiri })
+const ROUND = Math.PI * 2, ACTIVE = Object.keys(STANCE), just = (v, t) => typeof v === 'function' ? v(t) : v || 0
+
 const JOINT = { head: [[0, 24, 0], 'head'], spine: [[0, 18, 0]], armL: [[6, 22, 0], 'armB'], armR: [[-6, 22, 0], 'armA'], legL: [[2, 12, 0], 'legB'], legR: [[-2, 12, 0], 'legA'] }
 /** The figure of a player: which of the MODELS it is, made when somebody of that name is first seen. */
 export function modelOf(name) {
@@ -125,6 +179,7 @@ export const shade = /* glsl */ `
     return mix(sum, 1.0, edge) * mix(1.0, smoothstep(0.75, 0.98, sky), edge) * smoothstep(0.02, 0.3, sky);
   }`
 
+const age_ = o => o.age || 0
 export function createBodies(make) {
   const g = new THREE.BoxGeometry(1, 1, 1), tiles = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), light = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4)
   g.setAttribute('aTiles', tiles)
@@ -145,7 +200,7 @@ export function createBodies(make) {
       if (vSlab > 0.5) { mat4 back = inverse(modelViewMatrix * instanceMatrix); vWay = isOrthographic ? -(back * vec4(0.0, 0.0, 1.0, 0.0)).xyz : position - back[3].xyz; }
       vec3 face = normalize(mat3(instanceMatrix) * normal / (size * size));
       vL = vec4(aLight.rgb * (0.72 + 0.28 * face.y + 0.1 * abs(face.x)), aLight.a);
-      gl_Position = projectionMatrix * modelViewMatrix * at;
+      gl_Position = hidden(vAt) ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * at;
     }`
   const mesh = new THREE.InstancedMesh(g, make(shape, common => /* glsl */ `
     ${common}
@@ -212,6 +267,13 @@ export function createBodies(make) {
     figure(name, pos, look, o = {}) {
       const size = (o.size ?? 1) * PX, s = Math.cos(o.walk || 0) * (o.stride || 0) * 1.4, p1 = o.swing ? 1 - o.swing : 0, hit = o.swing ? 1 - (1 - p1) ** 4 : 0, twist = o.swing ? Math.sin(Math.sqrt(p1) * Math.PI * 2) * 0.2 : 0, age = o.age || 0
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
+      const long = o.kind?.beast || o.kind?.drake, w = o.mix || NONE, on = long ? [] : ACTIVE.filter(a => w[a] > 0.01), much = Math.max(1, on.reduce((n, a) => n + w[a], 0)); let lean = 0   // much: one stance goes while the next one comes, and both together must not bend them twice as far
+      if (o.kind?.wings && !long && w.air > 0.01 && o.run) { const calm = w.air * (1 - Math.min(1, much === 1 ? on.reduce((n, a) => n + w[a], 0) : 1) * 0.6); place(root, root.clone(), 0, 18 + Math.sin(age * 5.4) * 0.8 * w.air, 0, Math.max(-0.35, Math.min(1.05, o.run[0] * 0.085)) * calm, 0, Math.max(-0.4, Math.min(0.4, -o.run[1] * 0.06)) * calm); place(root, root.clone(), 0, -18, 0) }   // a man with wings lies down on the air the faster he goes, and tips to the side he drifts to
+      if (long && o.mix) {   // the whole body goes along: up and down with each beat, into a turn, back before a leap
+        const air = w.air || 0, t = age_(o), low = Math.max(w.leap || 0, w.charge || 0) * 1.5 + (w.dazed || 0) * 3 + (w.sleep || 0) * (o.kind.wings ? 8.5 : 0), pace = (o.stride || 0) * (1 - air)
+        place(root, root.clone(), 0, -low + air * Math.cos(t * 5.4) * 1.3 + Math.abs(Math.sin((o.walk || 0) * 0.62)) * pace * 0.9, 0, air * clamp01((o.climb || 0) / 7) * -0.4 + air * clamp01((o.climb || 0) / -9) * 0.55 - (w.guard || 0) * 0.14 - (w.breath || 0) * 0.1 + (w.stream || 0) * 0.05 + (w.land || 0) * 0.12, (w.tail || 0) * Math.sin(t * 9) * 0.35, (o.bank || 0) * air + Math.sin((o.walk || 0) * 0.62) * pace * 0.035)
+      }
+      for (const a of on) { const [up, tip, turned] = STANCE[a].root, k = w[a] / much, over = STANCE[a].roll; lean += tip * k * (1 - (o.kind?.wings ? w.air || 0 : 0)); place(root, root.clone(), 0, up * k, 0, tip * k, a === 'tail' ? age * 12 * k : just(turned, age) * k); if (over) { place(root, root.clone(), 0, 16, 0, over(age) * k); place(root, root.clone(), 0, -16, 0) } }
       const crawl = o.swim === 'crawl' && o.flat, tread = o.swim === 'tread', stroke = (o.walk || 0) * 0.55
       if (crawl) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, Math.sin(stroke) * 0.3) }   // turning about the middle, rolling with each stroke
       else if (o.fly && !o.rest) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, -(o.roll || 0)) }
@@ -219,18 +281,19 @@ export function createBodies(make) {
       if (o.lie) place(root, root.clone(), 0, 3, 16, -Math.PI / 2)   // on the back, in bed
       if (o.squash) root.scale(S.set(1 / Math.sqrt(o.squash), o.squash, 1 / Math.sqrt(o.squash)))
       const nod = o.head?.[1] || 0, blow = o.swing ? Math.sin(hit * Math.PI) * 1.2 + Math.sin(p1 * Math.PI) * (0.7 - nod) * 0.75 : 0, sway = Math.cos(age * 1.8) * 0.05 + 0.05, breath = Math.sin(age * 1.34) * 0.05
-      for (const p of MODELS[name]) {
+      for (const p of o.book ? [...MODELS[name], ...MODELS[o.book]] : MODELS[name]) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
         if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2) continue   // hair does not fit under a helmet
         if (o.worn?.[1] && !r && p.size[1] !== 12 && name !== 'copper' && (o.worn[1].id !== 'elytra' || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
         if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
-        else if (r === 'armA') { rx = (o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
-        else if (r === 'armB') { rx = o.arms ? -1.5 + (o.arms === 'aim' ? nod : 0) : o.guard ? -0.95 : o.up ? -1.5 : s * 0.714 * (o.off ? 0.5 : 1) - (o.off ? 0.314 : 0) - breath - (o.both ? blow : 0); ry = o.arms === 'aim' ? -0.5 + (o.head?.[0] || 0) : o.guard ? -0.5 : twist; rz = sway }
+        else if (r === 'armA') { rx = (o.arms ? (o.arms === 'up' ? -2.7 : -1.5) + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
+        else if (r === 'armB') { rx = o.arms ? (o.arms === 'up' ? -2.7 : -1.5) + (o.arms === 'aim' ? nod : 0) : o.guard ? -0.95 : o.up ? -1.5 : s * 0.714 * (o.off ? 0.5 : 1) - (o.off ? 0.314 : 0) - breath - (o.both ? blow : 0); ry = o.arms === 'aim' ? -0.5 + (o.head?.[0] || 0) : o.guard ? -0.5 : twist; rz = sway }
         else if (!r) ry = twist
         else if (r === 'webA' || r === 'webB') { rz = p.lean; ry = p.fan + (r === 'webA' ? s : -s) * 0.45 }
         else if (r === 'tail') ry = Math.sin((o.walk || 0) * 1.3) * 0.5
+        else if (r === 'lid' || r === 'lid2') { up = (o.open ? 5 : 0.4 + Math.sin(age * 1.1) * 0.4) * (r === 'lid' ? 1 : 0.5); ry = o.open && r === 'lid' ? age * 1.2 : 0 }
         else if (r === 'wingA') rz = -(o.flap || 0); else if (r === 'wingB') rz = o.flap || 0
         if (crawl) {   // the front crawl: an arm pulls down through the water and comes back over it, the legs flutter
           const a = stroke + (r === 'armB' ? Math.PI : 0)
@@ -242,12 +305,28 @@ export function createBodies(make) {
         }
         if (o.sit && r) { if (/leg/.test(r)) { rx = -1.4; rz = r === 'legA' ? -0.16 : 0.16 } else if (/arm/.test(r)) rx = -0.95 + Math.sin((o.walk || 0) + (r === 'armA' ? 0 : 0.5)) * 0.4 * (o.stride || 0) }
         if (o.crouch) { if (r === 'head') { up = -4.2; fwd = 1 } else if (!r) { rx += 0.45; up = -2.6; fwd = -0.6 } else if (/arm/.test(r)) { up = -3.2; rx += 0.35 } else if (/leg/.test(r)) { fwd = -3.6 } }
+        if (r && w.air && !long && o.kind?.wings) { if (r === 'legA' || r === 'legB') rx = lerp(rx, 0.32 + Math.sin(age * 2.3 + (r === 'legA' ? 0 : 1.4)) * 0.12, w.air); else if ((r === 'armA' || r === 'armB') && !o.swing) rx = lerp(rx, 0.25, w.air * 0.7) }   // hanging in the air the legs trail
+        for (const a of on) { const to = just(STANCE[a][r], age); if (to) { const k = w[a] * (/arm/.test(r) && o.swing > 0.3 ? 0.25 : 1); rx = lerp(rx, to[0], k); ry = r === 'head' ? ry : lerp(ry, to[1] || 0, k); rz = lerp(rz, to[2] || 0, k) } }
+        if (name === 'gaara' && !o.swing && (r === 'armA' || r === 'armB')) { const k = Math.max(0, 1 - on.reduce((n, a) => n + w[a], 0)); rx = lerp(rx, r === 'armA' ? -0.95 : -1.1, k); rz = lerp(rz, r === 'armA' ? 1 : -1, k) }   // he never lifts a hand
+        if (lean && (r === 'legA' || r === 'legB')) rx -= lean   // the feet stay below
+        if (p.kick && o.swing) rx = -Math.sin(p1 * Math.PI) * 1.9
         if (o.rest) rx = ry = rz = up = fwd = 0
-        limb = r || ''; place(joint, root, p.pivot[0], p.pivot[1] + up, p.pivot[2] + fwd, rx, ry, rz)
-        add(place(M, joint, p.off[0] * k, p.off[1] * k, p.off[2] * k, 0, 0, 0, p.size[0] * k, p.size[1] * k, p.size[2] * k), p.tiles, p.glow ? GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0)
+        limb = r || ''
+        if (p.ring) { const [far, y, from, turns, pace, later, i] = p.ring, a = from + i * Math.PI / 2 + age * turns; place(joint, root, Math.cos(a) * far, y + Math.cos(age * pace + i * later), Math.sin(a) * far, 0, -a) }
+        else if (p.book !== undefined) {   // an open book that hovers beside them, nods and turns a leaf now and then. Faster while its owner strikes
+          const near = o.arms || o.swing ? 1 : 0, leaf = Math.max(0, Math.sin(age * (near ? 6 : 0.9))) ** 3
+          place(hand, root, 13 + Math.sin(age * 0.8) * 1.2, 23 + Math.sin(age * 1.7) * 1.3, 10 + Math.cos(age * 0.8), 0.25 + Math.sin(age * 1.1) * 0.08, 2.5 + Math.sin(age * 0.6) * 0.2, Math.sin(age * 1.3) * 0.08); hand.scale(S.set(0.9, 0.9, 0.9))
+          place(joint, hand, 0, 0, 0, 0, p.book === 'leaf' ? 0.35 + leaf * 2.4 : p.book * (0.38 + Math.sin(age * 1.7) * 0.06), 0)
+        }
+        else if (p.chain) { joint.copy(root); for (let j = 0; j < p.chain.length; j++) { const [x, y, z, curl = 0] = p.chain[j], [a, b, c] = bend(r, j, o, p); place(joint, hand.copy(joint), x, y, z, a + curl, b, c) } if (r === 'jaw' && o.self) (o.self.mouth ??= new THREE.Vector3()).set(0, -0.5, 9).applyMatrix4(joint) }
+        else place(joint, root, p.pivot[0], p.pivot[1] + up, p.pivot[2] + fwd, rx, ry, rz)
+        let grown = 1, far = 1; for (const a of on) { const { grow, far: out } = STANCE[a]; if (grow?.[r]) grown += grow[r] * w[a] / much; if (out?.[r]) far += out[r](age) * w[a] / much }
+        if (grown > 1.01) place(joint, hand.copy(joint), 0, 0, 0, 0, 0, 0, grown)
+        if (p.far && o.swing) far += Math.sin(p1 * Math.PI) * p.far / grown   // an arm that stretches
+        add(place(M, joint, p.off[0] * k, p.off[1] * k * far, p.off[2] * k, ...(p.lean3 || STRAIGHT), p.size[0] * k, p.size[1] * k * far, p.size[2] * k), p.tiles, p.glow ? p.tint ? dye(GLOW, p.tint) : GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0, p.whole)
         if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
-          const piece = o.worn[slot], plates = piece && PLATES[slot][r || 'body']
-          if (piece?.id === 'elytra') {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
+          const piece = o.worn[slot], plates = piece && piece.id !== 'elytra' && PLATES[slot][r || 'body']
+          if (piece?.id === 'elytra' || o.fly && slot === 1) {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
             if (!r) {
               limb = 'back'
               const low = name === 'copper' ? 2.6 : 0, mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
@@ -256,7 +335,8 @@ export function createBodies(make) {
               if (!o.fly) sheets(CAPE, 1, 1)
               for (const [size, [x, y], c] of mine?.sign || []) add(place(M, hand, x, y, 0, 0, 0, 0, ...size), all('blank'), dye(look, c), o.flash || 0)
             }
-          } else if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
+          }
+          if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
         }
         const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
         if (held) {

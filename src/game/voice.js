@@ -99,7 +99,7 @@ export function createVoice({ send, say, where, show, lost }) {
     const list = [], now = performance.now(), t = audio.currentTime
     for (const p of peers.values()) {
       const at = p.group ? { x: 0, y: 0, z: 0 } : where(p.id), far = at ? Math.hypot(at.x, at.y, at.z) : SILENT, walls = at?.walls || 0, mute = muted.has(p.name)
-      p.gain.gain.setTargetAtTime(mute ? 0 : loudness(far) * 0.75 ** min(2, walls) * (S.voice / 100) * (S.master / 100), t, 0.08)
+      p.gain.gain.setTargetAtTime(mute || !S.hear ? 0 : loudness(far) * 0.75 ** min(2, walls) * (S.voice / 100) * (S.master / 100), t, 0.08)
       p.low.frequency.setTargetAtTime(clearness(far, walls), t, 0.12)
       if (at) { p.pan.positionX.setTargetAtTime(at.x, t, 0.05); p.pan.positionY.setTargetAtTime(at.y, t, 0.05); p.pan.positionZ.setTargetAtTime(at.z - 1, t, 0.05) }   // a little before us: who stands in us is not suddenly at one ear
       p.straight.gain.setTargetAtTime(now - (p.came ?? -1e9) < 250 ? 0 : 1, t, 0.02)   // never both ways at once

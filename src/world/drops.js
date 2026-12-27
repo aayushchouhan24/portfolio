@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { BLOCKS } from './land.js'
 import { ITEMS } from './items.js'
+import { SHOTS } from './lords.js'
 import { burns, move, rayBox, stream, wet } from './body.js'
 
 export const FALL = 14   // how fast an arrow sinks
@@ -23,18 +24,18 @@ export function createDrops(game) {
   const sweep = list => { for (let i = list.length; i--;) if (list[i].dead) list.splice(i, 1) }
   const drops = {
     items, orbs, arrows,
-    /** Lets a stack fall. v: a push, or a small hop. wait: seconds before we can pick it up. */
-    item(stack, pos, v, wait = 0.5) {
-      for (const o of items) if (!o.dead && o.stack.id === stack.id && !o.stack.wear && !stack.wear && o.pos.distanceTo(pos) < 1 && o.stack.n + stack.n <= ITEMS[stack.id].max) { o.stack.n += stack.n; o.wait = Math.max(o.wait, wait); return }
+    /** Lets a stack fall. v: a push, or a small hop. wait: seconds before we can pick it up. from: the key of who threw it down on purpose. */
+    item(stack, pos, v, wait = 0.5, from = null) {
+      for (const o of items) if (!o.dead && o.from === from && o.stack.id === stack.id && !o.stack.wear && !stack.wear && o.pos.distanceTo(pos) < 1 && o.stack.n + stack.n <= ITEMS[stack.id].max) { o.stack.n += stack.n; o.wait = Math.max(o.wait, wait); return }
       if (items.length >= MOST) { const old = items.findIndex(o => o.stack.id !== 'map'); items.splice(old, 1) }
-      items.push({ ...body(pos, 0.125, v || new THREE.Vector3((Math.random() - 0.5) * 2, 3, (Math.random() - 0.5) * 2)), stack: { ...stack }, wait, turn: Math.random() * 6 })
+      items.push({ ...body(pos, 0.125, v || new THREE.Vector3((Math.random() - 0.5) * 2, 3, (Math.random() - 0.5) * 2)), stack: { ...stack }, from, wait, turn: Math.random() * 6 })
     },
     xp(points, pos) {
       while (points > 0 && orbs.length < 60) { const n = points > 12 ? Math.ceil(points / 4) : Math.min(points, 3); points -= n; orbs.push({ ...body(pos, 0.1, new THREE.Vector3((Math.random() - 0.5) * 3, 4, (Math.random() - 0.5) * 3)), n }) }
     },
-    /** from: the player or the mob that shot it. pearl: it takes the player along to where it lands. */
-    arrow(pos, v, hit, from, pearl = false, fire = false) {   // v is copied: who shoots may go on using theirs
-      if (arrows.length > 30) arrows.shift()
+    /** from: the player or the mob that shot it. pearl: it takes the player along to where it lands. fire: which of SHOTS it is, if it is no arrow. */
+    arrow(pos, v, hit, from, pearl = false, fire = 0) {   // v is copied: who shoots may go on using theirs
+      if (arrows.length > 60) arrows.shift()
       const a = { uid: uid(), pos: pos.clone(), v: v.clone(), hit, from, pearl, fire, age: 0, stuck: false, dead: false, flame: false, punch: 0, free: false }   // free: nobody picks it up
       arrows.push(a)
       return a
@@ -50,7 +51,7 @@ export function createDrops(game) {
         const [p, far] = o.wait < 0 ? nearest(o.pos) : [null, 9]
         if (far < 1.5) {
           const left = p.take(o.stack)
-          if (left < o.stack.n) p.sfx('pickup', 0.8)
+          if (left < o.stack.n) { p.sfx('pickup', 0.8); if (o.from) game.gifts?.found(o.from, p, { ...o.stack, n: o.stack.n - left }) }
           if (!left) { o.dead = true; continue }
           o.stack.n = left
         }
@@ -73,14 +74,14 @@ export function createDrops(game) {
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
         if (hit && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (hit) { a.dead = true; const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1 + a.punch, null, by, a.fire ? 'burned' : 'shot') && (!by || a.flame)) { if (a.fire || a.flame) hit.life.fire = Math.max(hit.life.fire, 5); if (it?.curse) hit.life.effect(...it.curse) } continue }
+        if (hit) { a.dead = true; if (a.fire) game.fx?.('burst', a.pos.x, a.pos.y, a.pos.z, a.fire, 0.9); const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1 + a.punch, null, by, SHOTS[a.fire]?.word || 'shot') && (!by || a.flame)) { if (a.fire === 1 || a.flame) hit.life.fire = Math.max(hit.life.fire, 5); for (const curse of [it?.curse, SHOTS[a.fire]?.curse]) if (curse) hit.life.effect(...curse) } continue }
         const mob = a.age > 0.05 && game.mobs.along(a.pos, dir, far, a.from)
         if (mob && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; const by = a.from?.life ? a.from : null; if (a.flame) game.mobs.ignite(mob.mob, 5, by); game.mobs.hurt(mob.mob, a.hit, dir, 0.5 + 0.35 * a.punch, by); continue }
+        if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; const by = a.from?.life ? a.from : null; if (a.flame) game.mobs.ignite(mob.mob, 5, by); if (by || !mob.mob.kind.lord) game.mobs.hurt(mob.mob, a.hit, dir, 0.5 + 0.35 * a.punch, by); continue }
         for (let n = Math.ceil(far / 0.25), i = 0; i < n; i++) {
           to.copy(a.pos); a.pos.addScaledVector(a.v, dt / n)
           const c = [Math.floor(a.pos.x), Math.floor(a.pos.y), Math.floor(a.pos.z)]
-          if (!BLOCKS[world.get(...c)].soft) { if (a.pearl) { a.dead = true; a.from.warp(to); break } if (a.fire) { a.dead = true; world.burst(to.x - 0.5, to.y - 0.5, to.z - 0.5, 0, 8, () => [1, 0.6, 0.15]); break } a.stuck = c; a.age = 0; game.sfx('stuck', 0.7, a.pos, game.eye); break }
+          if (!BLOCKS[world.get(...c)].soft) { if (a.pearl) { a.dead = true; a.from.warp(to); break } if (a.fire) { a.dead = true; game.fx?.('burst', to.x, to.y, to.z, a.fire, 0.9); break } a.stuck = c; a.age = 0; game.sfx('stuck', 0.7, a.pos, game.eye); break }
         }
       }
       sweep(items); sweep(orbs); sweep(arrows)
@@ -100,7 +101,7 @@ export function createDrops(game) {
       for (const a of arrows) {
         if (a.over) continue
         if (a.pearl) { bodies.sheet(root.compose(a.pos, game.turn, to.setScalar(0.3)), 'enderpearl', lookAt(world, a.pos)); continue }
-        if (a.fire) { bodies.cube(root.compose(a.pos, game.turn, to.setScalar(0.34)), 'blaze', [1.6, 1.5, 1.3]); continue }
+        if (a.fire) { if (a.fire === 2 || a.fire === 3 || a.fire === 5) for (const [k, turn] of [[0.3, 0], [0.22, 0.8]]) bodies.cube(bodies.place(M, root.compose(a.pos, q.setFromUnitVectors(up, dir.copy(a.v).normalize()), to.setScalar(1)), 0, 0, 0, time * 5 + turn, turn, time * 7, k * 0.8, k * 0.8, k * (a.fire === 2 ? 3 : 1.2)), SHOTS[a.fire].tile, SHOTS[a.fire].look); continue }   // the others are nothing but light, see vfx.js
         root.compose(a.pos, q.setFromUnitVectors(up, dir.copy(a.v).normalize()), to.setScalar(1))
         const look = lookAt(world, a.pos).map(v => Math.max(v, 0.45))   // never lost in the night: one has to see it come
         bodies.cube(bodies.place(M, root, 0, 0, -0.42, 0, 0, 0, 0.06, 0.06, 0.84), 'beak', look); bodies.cube(bodies.place(M, root, 0, 0, 0.02, 0, 0, 0, 0.13, 0.13, 0.14), 'boneSkin', look)

@@ -31,7 +31,7 @@ export function createLife(slots, on) {
       if (!BARE.has(cause)) {
         const points = life.armor(), tough = WORN.reduce((n, _, i) => n + (slots[36 + i] && ITEMS[slots[36 + i].id].armor.tough || 0), 0), raw = amount
         amount *= 1 - Math.min(20, Math.max(points / 5, points - 4 * raw / (tough + 8))) / 25
-        for (let i = 36; i < 40; i++) if (wear(slots, i, Math.max(1, Math.floor(raw / 4)))) on.broke()
+        for (let i = 36; i < 40; i++) if (slots[i]?.id !== 'elytra' && wear(slots, i, Math.max(1, Math.floor(raw / 4)))) on.broke()
       }
       amount *= Math.max(0, 1 - 0.2 * life.has('resistance'))
       if (cause !== 'starved' && cause !== 'fell out of the world') {

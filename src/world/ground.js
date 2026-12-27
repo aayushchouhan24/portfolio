@@ -4,7 +4,7 @@ import { BLOCKS, FACING, H, HEAT, ID, LEVEL, SIDES, W, at, inside, tree } from '
 import { ITEMS, RULES, loot, newFurnace, smelt } from './items.js'
 import { SIGN } from './spot.js'
 import { VILLAGE } from './places.js'
-import { isleOf } from './island.js'
+import { SHIP, isleOf, mainland, onSky } from './island.js'
 import { charmsOf } from './charms.js'
 import { HAMLETS, MONUMENTS, TREASURES } from './isles.js'
 import { createLava, createWater } from './water.js'
@@ -14,7 +14,7 @@ const nameOf = id => BLOCKS[id].name, kindOf = id => nameOf(id).toLowerCase().re
 const OPEN = new Set([ID.air, ID.weed, ID.fire, ID.snowlayer, ID.deadbush, ...LEVEL.keys().filter(id => LEVEL[id] >= 0 || HEAT[id] >= 0)]), SOIL = new Set([ID.grass, ID.dirt, ID.farmland]), LAYS = ['furnace', 'chest', 'enderchest', 'door', 'stairs', 'trapdoor', 'bed']   // LAYS: turns to us
 const BURNS = /^(log|logx|logz|planks|leaves|canopy|hay|wool|bookshelf|weed|tnt|door[abcd]|fence|gate(open)?x?|stairs|slab|trapdoor(open)?|signx?|bed[ab]|sapling|tallgrass[ab]|deadbush|vine|sugarcane)$/, FIRES = 60   // FIRES: more never burn at once, or the island would go
 // what lies in the chests people left: [thing, least, most, how often]
-const LOOT = {
+export const LOOT = {
   village: [['bread', 1, 4, 0.8], ['apple', 1, 5, 0.7], ['emerald', 1, 4, 0.6], ['iron', 1, 5, 0.5], ['wheat', 3, 10, 0.5], ['carrot', 2, 6, 0.3], ['bucket', 1, 1, 0.3], ['iron_pickaxe', 1, 1, 0.2], ['iron_sword', 1, 1, 0.2], ['obsidian', 2, 5, 0.2], ['leather', 1, 4, 0.4], ['paper', 2, 7, 0.4], ['book', 1, 3, 0.3], ['sapling', 1, 3, 0.4], ['shears', 1, 1, 0.2]],
   wreck: [['emerald', 3, 8, 0.9], ['gold', 3, 9, 0.8], ['iron', 3, 9, 0.8], ['diamond', 1, 3, 0.6], ['map', 1, 1, 0.3], ['gunpowder', 2, 6, 0.6], ['tnt', 1, 2, 0.4], ['iron_helmet', 1, 1, 0.3], ['iron_boots', 1, 1, 0.3], ['flint_and_steel', 1, 1, 0.5], ['rottenflesh', 2, 6, 0.4], ['lapis', 4, 10, 0.6], ['compass', 1, 1, 0.4], ['clock', 1, 1, 0.3]],
   room: [['bread', 1, 3, 0.6], ['iron', 1, 4, 0.6], ['gold', 1, 4, 0.4], ['bone', 1, 6, 0.6], ['gunpowder', 1, 6, 0.5], ['string', 1, 6, 0.5], ['bucket', 1, 1, 0.3], ['redstone', 2, 6, 0.4], ['goldenapple', 1, 1, 0.25], ['diamond', 1, 2, 0.2], ['enderpearl', 1, 2, 0.3], ['iron_sword', 1, 1, 0.2, 1]],
@@ -25,9 +25,12 @@ const LOOT = {
   jungle: [['emerald', 1, 4, 0.7], ['gold', 2, 6, 0.7], ['diamond', 1, 3, 0.5], ['melonslice', 2, 6, 0.6], ['arrow', 6, 20, 0.6], ['bow', 1, 1, 0.4, 2], ['potion_leap', 1, 1, 0.4], ['potion_healing', 1, 1, 0.4], ['slimeball', 1, 4, 0.5], ['diamond_axe', 1, 1, 0.12, 1]],
   frost: [['coal', 2, 8, 0.7], ['apple', 1, 4, 0.6], ['emerald', 1, 4, 0.5], ['lapis', 4, 12, 0.7], ['book', 1, 3, 0.6], ['iron_chestplate', 1, 1, 0.3, 1], ['diamond', 1, 3, 0.4], ['diamond_shovel', 1, 1, 0.12, 2], ['potion_fireproof', 1, 1, 0.5], ['potion_feather', 1, 1, 0.4], ['goldencarrot', 1, 3, 0.4]],
   ember: [['gold', 3, 9, 0.8], ['quartz', 4, 12, 0.7], ['obsidian', 2, 6, 0.6], ['diamond', 1, 4, 0.6], ['scrap', 1, 2, 0.35], ['blazerod', 1, 2, 0.4], ['golden_chestplate', 1, 1, 0.3, 2], ['diamond_sword', 1, 1, 0.15, 2], ['potion_fireproof', 1, 1, 0.5], ['goldenapple', 1, 2, 0.4], ['magmacream', 1, 3, 0.4]],
+  oni: [['shell', 1, 2, 0.4], ['netherite', 1, 1, 0.08], ['goldenapple', 1, 2, 0.5], ['diamond', 1, 4, 0.6], ['gold', 3, 10, 0.8], ['iron', 2, 8, 0.6], ['steak', 2, 6, 0.5], ['arrow', 6, 20, 0.5], ['potion_strength', 1, 1, 0.3], ['iron_sword', 1, 1, 0.3, 2]],
+  sky: [['shell', 1, 2, 0.5], ['netherite', 1, 1, 0.1], ['goldenapple', 1, 2, 0.5], ['diamond', 2, 5, 0.7], ['gold', 4, 12, 0.9], ['lapis', 4, 12, 0.6], ['firework', 4, 12, 0.5], ['potion_feather', 1, 1, 0.4], ['enderpearl', 1, 3, 0.4]],
+  galley: [['steak', 2, 6, 0.8], ['bread', 2, 6, 0.7], ['cookedcod', 2, 6, 0.6], ['apple', 2, 6, 0.6], ['melonslice', 2, 6, 0.4], ['gold', 3, 10, 0.8], ['goldnugget', 4, 16, 0.6], ['shell', 1, 1, 0.2], ['map', 1, 1, 0.3], ['compass', 1, 1, 0.3]],
 }
 /** Which of the lists a chest is filled from. */
-const lootAt = (x, y, z) => { if (hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || HAMLETS.some(h => y > h.y && hypot(x - h.x, z - h.z) < h.r + 5)) return 'village'; if (MONUMENTS.some(m => hypot(x - m.x, z - m.z) < 20)) return 'monument'; if (TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) return 'treasure'; const isle = isleOf(x, z); return isle === 'main' ? 'wreck' : isle === 'sea' ? 'ship' : y < 17 ? 'room' : LOOT[isle] ? isle : 'room' }
+export const lootAt = (x, y, z) => { const isle = isleOf(x, z); if (onSky(x, y, z)) return 'sky'; if (isle === 'oni' && y >= 30) return 'oni'; if (Math.abs(x - SHIP.x) <= 30 && Math.abs(z - SHIP.z) <= 12) return 'galley'; if (hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.r || HAMLETS.some(h => y > h.y && hypot(x - h.x, z - h.z) < h.r + 5)) return 'village'; if (MONUMENTS.some(m => hypot(x - m.x, z - m.z) < 20)) return 'monument'; if (TREASURES.some(t => t[0] === x && t[1] === y && t[2] === z)) return 'treasure'; return isle === 'main' ? 'wreck' : isle === 'sea' ? 'ship' : y < 17 || isle === 'oni' ? 'room' : LOOT[isle] ? isle : 'room' }
 const RIPE = /^(Wheat|Carrots|Potatoes|Beets|Stem|Vines)[0-2]$/
 const stands = id => (BLOCKS[id].plant || BLOCKS[id].stands) && !BLOCKS[id].web   // needs something under it
 const DRY = [ID.grass, ID.dirt, ID.sand]
@@ -89,6 +92,7 @@ export function portal(get, x, y, z) {
 }
 
 /** game: { world, drops, mobs, sky, sfx, players, write(key, by) }. by: the player who does it. */
+const KEEPS = /Chest|Bed[AB]|Spawner|Portal|Door|Enchanter|Sign|Memory|Furnace|Lit|Table|Shell|Scaffold/   // no blow of a lord breaks these
 export function createGround(game) {
   const { world } = game, chests = new Map(), ovens = new Map(), crops = new Map(), due = new Map(), fires = new Map(), fuses = new Map(), signs = new Map(), key = (x, y, z) => at(x, y, z), mid = (x, y, z) => new THREE.Vector3(x + 0.5, y + 0.3, z + 0.5)
   const solid = (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; return !b.soft && !b.plant }
@@ -141,10 +145,11 @@ export function createGround(game) {
       for (const side of FACING) { const [i, , j] = SIDES[side].n, l = world.get(x + i, y, z + j); if (/^(ladder|vine)$/.test(kindOf(l)) && BLOCKS[l].face === side) queue.push([x + i, y, z + j]) }   // what hung on it
     }
     if (!gone.size) return
-    const edits = [], first = gone.values().next().value, free = by?.life.god && !blast   // nothing falls out when all is free
+    const edits = [], first = gone.values().next().value, free = by?.life.god && !blast || blast === 'bare'   // nothing falls out when all is free
     for (const [k, [x, y, z, id]] of gone) {
       edits.push([x, y, z, BLOCKS[id].wet || id === ID.ice && !free && !blast && world.get(x, y - 1, z) ? ID.water : ID.air])   // ice melts where it breaks
-      if (!free && (!blast || Math.random() < 0.35)) for (const s of loot(id, blast ? { id: 'iron_pickaxe', n: 1 } : stack)) game.drops.item(s, mid(x, y, z))
+      if (id === ID.shellbox) { const box = chests.get(k) || []; if (!free || box.some(Boolean)) game.drops.item({ id: 'shellbox', n: 1, in: box.map(s => s && { ...s }) }, mid(x, y, z)); box.fill(null) }   // whole, whatever breaks it; who has it open sees it empty
+      else if (!free && (!blast || Math.random() < 0.35)) for (const s of loot(id, blast ? { id: 'iron_pickaxe', n: 1 } : stack)) game.drops.item(s, mid(x, y, z))
       const xp = RULES[id].xp
       if (xp && !blast && !free && loot(id, stack).length) game.drops.xp(xp[0] + floor(Math.random() * (xp[1] - xp[0] + 1)), mid(x, y, z))
       for (const store of [kindOf(id) === 'chest' && chestAt(x, y, z, by), ovens.get(k)?.slots]) for (const s of store || []) if (s) game.drops.item(s, mid(x, y, z))
@@ -204,12 +209,28 @@ export function createGround(game) {
       for (const c of cells) if (world.get(...c) === ID.tnt) light(c, 0.4 + Math.random() * 0.5, who)
       if (game.rules.blasts) dig(cells.filter(([x, y, z]) => RULES[world.get(x, y, z)] && world.get(x, y, z) !== ID.tnt && Math.random() > RULES[world.get(x, y, z)].hard / 14), null, true, null, who)
     },
+    /** What a lord breaks: nothing is left of it, for the golems bring it back. too: also what people put there, only: nothing but that. Never where something is kept, nor beside water or lava, which would run in, nor deeper than three blocks. */
+    scar(cells, who, too = false, only = false) {
+      if (!game.rules.blasts || game.wounds() > 900) return
+      const mine = [], theirs = []
+      for (const c of cells) {
+        const [x, y, z] = c, id = world.get(x, y, z); if (!id || !inside(x, y, z) || !RULES[id] || KEEPS.test(BLOCKS[id].name) || ovens.has(key(x, y, z)) || chests.has(key(x, y, z))) continue
+        if (!world.first(x, y, z)) { if (too) theirs.push(c); continue }
+        if (only || id === ID.obsidian || mainland(x, z)) continue
+        const above = world.get(x, y + 1, z), deep = world.plain(x, y + 2, z)   // two deep at most: one must be able to climb out
+        if (above && !world.first(x, y + 1, z) || world.plain(x, y + 1, z) && deep && !world.get(x, y + 2, z) && !BLOCKS[deep].soft && !BLOCKS[deep].plant || around(x, y, z).some(o => LEVEL[world.get(...o)] >= 0 || HEAT[world.get(...o)] >= 0)) continue
+        mine.push(c)
+      }
+      if (theirs.length) dig(theirs, null, true, null, who)
+      if (mine.length) { world.wound = true; dig(mine, null, 'bare', null, who); world.wound = false }
+    },
     /** Puts a block down, see plan. Returns whether it did. */
-    build(item, target, aim, free, by) {
+    build(item, target, aim, free, by, stack) {
       const cells = plan(world.get, item, target, aim, free)
       if (!cells) return false
       const [x, y, z, id] = cells[0]
       if (item === 'chest') { chests.set(key(x, y, z), Array(27).fill(null)); due.delete(key(x, y, z)) }
+      if (item === 'shellbox') chests.set(key(x, y, z), Array.from({ length: 27 }, (_, i) => stack?.in?.[i] || null))
       if (item === 'furnace') ovens.set(key(x, y, z), { ...newFurnace(), c: [x, y, z] })
       set(cells)
       if (item === 'sapling') grow([x, y, z], 60)
@@ -229,7 +250,7 @@ export function createGround(game) {
     /** What opens at a block: ['chest', slots], or null. */
     opens({ x, y, z, id }, p) {
       const kind = kindOf(id)
-      return kind === 'table' ? ['table'] : kind === 'chest' ? ['chest', chestAt(x, y, z, p)] : kind === 'furnace' || kind === 'lit' ? ['furnace', ovenAt(x, y, z)] : null
+      return kind === 'table' ? ['table'] : kind === 'chest' ? ['chest', chestAt(x, y, z, p)] : kind === 'shellbox' ? ['shell', chests.get(key(x, y, z)) || chests.set(key(x, y, z), Array(27).fill(null)).get(key(x, y, z))] : kind === 'furnace' || kind === 'lit' ? ['furnace', ovenAt(x, y, z)] : null
     },
     /** Opens or shuts a door. Returns whether it was one. */
     swing({ x, y, z, id }) {

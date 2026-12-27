@@ -14,7 +14,7 @@ const rows = b => Array.from({ length: b.length / STRIDE }, (_, i) => b.slice(i 
   let rims = 0
   const faces = new Map(), has = (x, y, z, side) => {
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), key = cx + cz * 100
-    if (!faces.has(key)) { const { solid } = mesh(land, cx, cz), all = new Set(); for (let f = 0; f < solid.length; f += STRIDE) all.add(at(cx * CHUNK + (solid[f] & 15) + 16 * (solid[f + 2] >> 7), solid[f + 1] & 63, cz * CHUNK + (solid[f + 2] & 127)) * 8 + (solid[f + 3] & 7)); faces.set(key, all) }
+    if (!faces.has(key)) { const { solid } = mesh(land, cx, cz), all = new Set(); for (let f = 0; f < solid.length; f += STRIDE) all.add(at(cx * CHUNK + (solid[f] & 15) + 16 * (solid[f + 2] >> 7), (solid[f + 1] & 63) + 2 * (solid[f + 2] & 32), cz * CHUNK + (solid[f + 2] & 31)) * 8 + (solid[f + 3] & 7)); faces.set(key, all) }
     return faces.get(key).has(at(x, y, z) * 8 + side)
   }
   for (let c = 0; c < blocks.length; c++) if (blocks[c] === ID.farmland) {
@@ -32,7 +32,7 @@ function drawn(eye) {
     const { solid, parts: p } = chunk(cx + cz * 100)
     for (let k = 0, f = 0; k < ORDER.length; k++) for (let n = 0; n < p[k * 4]; n++, f += STRIDE) {
       const side = ORDER[k], edge = p[k * 4 + 3], away = k !== ANY && (side & 1 ? eye[side >> 1] >= edge : eye[side >> 1] <= edge)
-      if (k < ORDER.length - 1 && !away) out.add(at(cx * CHUNK + (solid[f] & 15) + 16 * (solid[f + 2] >> 7), solid[f + 1] & 63, cz * CHUNK + (solid[f + 2] & 127)) * 8 + (solid[f + 3] & 7))
+      if (k < ORDER.length - 1 && !away) out.add(at(cx * CHUNK + (solid[f] & 15) + 16 * (solid[f + 2] >> 7), (solid[f + 1] & 63) + 2 * (solid[f + 2] & 32), cz * CHUNK + (solid[f + 2] & 31)) * 8 + (solid[f + 3] & 7))
     }
   }
   return out

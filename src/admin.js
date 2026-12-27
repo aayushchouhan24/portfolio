@@ -6,7 +6,7 @@ import { drawRoad } from './game/minimap.js'
 import { drawWhite, spotInWhite } from './journey/blank.js'
 import { drawTown, spotInTown, titleOf } from './journey/plan.js'
 import { lookOf, tone } from './world/looks.js'
-import { ISLES, WIDE, isleOf, mainland } from './world/island.js'
+import { ISLES, SKY, WIDE, isleOf, mainland } from './world/island.js'
 
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 // The machines the world may run on, as in game/net.js. Only the one that runs it answers.
@@ -74,7 +74,7 @@ function toView(to) {
   paint(); if (state) place(state)
 }
 $('zoom').onclick = () => toView(view === VIEWS.all ? VIEWS.first : VIEWS.all)
-$('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES)].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${x / WIDE * 100}%`; e.style.top = `${z / WIDE * 100}%`; return e }))
+$('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES), SKY].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${x / WIDE * 100}%`; e.style.top = `${z / WIDE * 100}%`; return e }))
 // the two worlds behind the gate never change: they are painted once
 for (const [world, draw] of [['white', drawWhite], ['drawn', drawTown]]) { const c = mapOf(world).querySelector('canvas'); c.width = c.height = 888; draw(c.getContext('2d'), 888) }
 /** The island somebody is on. */

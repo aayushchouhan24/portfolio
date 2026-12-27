@@ -1,5 +1,5 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
-import { COOK, ITEMS, RECIPES, WORN, usesOf } from '../world/items.js'
+import { BACK, COOK, ITEMS, POWER, RECIPES, WORN, usesOf } from '../world/items.js'
 import { CHARMS, SHELVES, charms, levelOf, titleOf } from '../world/charms.js'
 import { icon } from './tiles.js'
 import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
@@ -7,7 +7,7 @@ import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
 const $ = id => document.getElementById(id)
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
-export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
+export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shell Box', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {
@@ -127,7 +127,7 @@ export function createScreens(game) {
     hand.hidden = !bag.carried
     if (list && !list.hidden) list.className === 'all' ? everything() : recipes()
     if (bars && bag.box) { bars[0].style.setProperty('--done', bag.box.burn / bag.box.full); bars[1].style.setProperty('--done', bag.box.cook / COOK) }
-    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name, ...about(s)] : null)
+    const s = over?.cell?.stack, text = over?.tip || (s && !bag.carried ? [ITEMS[s.id].name, ...about(s), ...game.tools?.ids ? [`island:${s.id}`] : []] : null)
     tip.hidden = !text
     if (text && tip.key !== String(text)) { tip.key = String(text); tip.replaceChildren(...text.map((t, i) => make(i ? 'span' : 'b', '', t))) }
   }
@@ -140,6 +140,9 @@ export function createScreens(game) {
     if (it.armor) lines.push(`${it.armor.points} armour${it.armor.tough ? `, ${it.armor.tough} toughness` : ''}`)
     if (uses) lines.push(`${uses - (s.wear || 0)} of ${uses} uses left`)
     if (s.id === 'map' || s.id === 'guide') lines.push('Right click with it in hand to read it')
+    if (s.id === 'shellbox') { const all = (s.in || []).filter(Boolean); lines.push(all.length ? `Holds ${all.length} things` : 'Keeps what is in it when you take it along', ...all.slice(0, 5).map(o => `${o.n > 1 ? `${o.n} x ` : ''}${ITEMS[o.id].name}`), ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])) }
+    if (it.power) lines.push(it.power.text, 'Right click with it in hand', 'Or keep it in the power slot: press R', `Rests for ${it.power.every} s`)
+    if (s.id === 'stormwings') lines.push('Worn over any chestplate', 'Jump twice to fly', 'It never wears out')
     if (s.id === 'enderchest') lines.push('Only you see what is inside')
     return lines
   }
@@ -175,7 +178,7 @@ export function createScreens(game) {
           if (what === 'bag') {
             doll = pin(make('canvas', 'doll'), 26, 8)
             doll.ariaHidden = true
-            gui.append(...WORN.map((slot, i) => ghost(pin(cell(`s${36 + i}`), 8, 8 + 18 * i), `iron_${slot}`)), doll, ghost(pin(cell('s40'), 77, 62), 'shield'),
+            gui.append(...WORN.map((slot, i) => ghost(pin(cell(`s${36 + i}`), 8, 8 + 18 * i), `iron_${slot}`)), doll, ghost(pin(cell('s40'), 77, 62), 'shield'), ghost(pin(cell(`s${BACK}`), 77, 26), 'stormwings'), ghost(pin(cell(`s${POWER}`), 77, 44), 'powersign'),
               label('Crafting', 97, 8), ...bench(2, 98, 18, 134, 28, 154, 28), pin(book(), 104, 61))
           }
           if (what === 'table') gui.append(label('Crafting', 29, 6), ...bench(3, 30, 17, 90, 35, 124, 35, 'big'), pin(book(), 5, 34))
@@ -185,7 +188,7 @@ export function createScreens(game) {
           }
           if (what === 'trade') gui.append(label(TRADES[box.job][0], 8, 6), pin(make('h2', 'rank'), 76, 6), pin(make('div', 'deals', ...offers(box.job)), 8, 17))
           if (what === 'enchant') gui.append(label('Enchant', 8, 6), pin(make('h2', 'shelves'), 96, 6), pin(cell('b0'), 17, 35), ...range(0, 3).map(offer))
-          if (what === 'chest' || what === 'ender') gui.append(label(TITLES[what], 8, 6), ...row('b', 0, 27, 8, 18))
+          if (what === 'chest' || what === 'ender' || what === 'shell') gui.append(label(TITLES[what], 8, 6), ...row('b', 0, 27, 8, 18))
           if (what !== 'bag') gui.append(label('Inventory', 8, 72.5))
           gui.append(...own())
           if (bag.grid.length) { list = make('div', 'recipes'); list.hidden = !reading; body.append(list) }

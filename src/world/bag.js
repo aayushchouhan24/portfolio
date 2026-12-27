@@ -1,5 +1,5 @@
 // Moving things between slots: the bag, crafting, chests, furnaces, trade. The server does it for real; the page does the same at once, so that a click is felt.
-import { ITEMS, RECIPES, SMELT, match, stow } from './items.js'
+import { BACK, ITEMS, POWER, RECIPES, SMELT, match, offhand, stow } from './items.js'
 import { STOCK, TEACHES, TRADES, rankFor, rankOf } from './trade.js'
 import { charms } from './charms.js'
 
@@ -25,7 +25,7 @@ export function createBag(who) {
     const [, of, no] = /^([sgb])(\d{1,2})$/.exec(name) || [], i = +no, list = { s: slots, g: bag.grid, b: inside() }[of]
     if (!list || i >= list.length) return null
     const armor = of === 's' && i > 35 && i < 40, oven = of === 'b' && bag.kind === 'furnace'
-    return { list, i, paid: oven && i === 2, can: armor ? s => ITEMS[s.id].armor?.slot === i - 36 : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : null }
+    return { list, i, paid: oven && i === 2, can: of === 's' && i === 40 ? s => offhand(s.id) : of === 's' && i === BACK ? s => s.id === 'stormwings' : of === 's' && i === POWER ? s => !!ITEMS[s.id].power : armor ? s => ITEMS[s.id].armor?.slot === i - 36 : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : of === 'b' && bag.kind === 'shell' ? s => s.id !== 'shellbox' : null }
   }
   const product = () => bag.grid.length ? match(bag.grid.map(s => s && s.id), bag.wide) : null
   function craft() {
@@ -45,10 +45,12 @@ export function createBag(who) {
     if (!s) return
     const it = ITEMS[s.id], send = (to, where) => { const left = stow(to, s, where); put(c.list, c.i, { ...s, n: left }) }
     if (c.list !== slots || c.i > 35) { if (c.paid) paid(); send(slots, [...BAG, ...HOT]) }
-    else if (bag.kind === 'chest' || bag.kind === 'ender') send(bag.box, bag.box.keys())
+    else if (bag.kind === 'chest' || bag.kind === 'ender' || bag.kind === 'shell' && s.id !== 'shellbox') send(bag.box, bag.box.keys())
     else if (bag.kind === 'enchant' && charms(s) && !bag.box.slots[0]) send(bag.box.slots, [0])
     else if (bag.kind === 'furnace' && SMELT[s.id]) send(bag.box.slots, [0])
     else if (bag.kind === 'furnace' && it.fuel) send(bag.box.slots, [1])
+    else if (bag.kind === 'bag' && s.id === 'stormwings' && !slots[BACK]) send(slots, [BACK])
+    else if (bag.kind === 'bag' && it.power && !slots[POWER]) send(slots, [POWER])
     else if (bag.kind === 'bag' && it.armor && !slots[36 + it.armor.slot]) send(slots, [36 + it.armor.slot])
     else send(slots, c.i < 9 ? BAG : HOT)
   }
@@ -107,7 +109,7 @@ export function createBag(who) {
       const same = product() === r, lying = id => same ? 0 : bag.grid.reduce((n, s) => n + (s?.id === id ? s.n : 0), 0)
       return r.shape.length <= bag.wide && r.shape[0].length <= bag.wide && Object.entries(cost(r)).every(([id, n]) => count(id) + lying(id) >= n) && !(same && bag.grid.some(s => s && s.n >= ITEMS[s.id].max))
     },
-    /** kind: bag, table, furnace, chest, ender, enchant or trade. box: its slots, the furnace, or who trades. */
+    /** kind: bag, table, furnace, chest, ender, shell (a shell box, which takes no other one), enchant or trade. box: its slots, the furnace, or who trades. */
     open(kind, box = null) { bag.close(); bag.kind = kind; bag.box = box; bag.wide = kind === 'table' ? 3 : 2; bag.grid = kind === 'bag' || kind === 'table' ? Array(bag.wide ** 2).fill(null) : [] },
     close() { empty(); if (bag.carried) back(bag.carried); if (bag.kind === 'enchant' && bag.box.slots[0]) { back(bag.box.slots[0]); bag.box.slots[0] = null } bag.carried = bag.kind = bag.box = null; bag.grid = [] },
     /**

@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
-import { BLOCKS, H, HEAT, ID, LEVEL, SEEN, SIDES, W, TILE, boxesAt, walk } from '../world/land.js'
-import { ITEMS, breakTime } from '../world/items.js'
+import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt, walk } from '../world/land.js'
+import { ITEMS, POWER, acts, breakTime, offhand, winged } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -20,7 +20,8 @@ import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
 import { createHud } from './hud.js'
 import { createLife } from '../world/life.js'
-import { BACK, createMenu, LOGIN } from './menu.js'
+import { createDebug } from './debug.js'
+import { BACK, createMenu, fullscreen, LOGIN } from './menu.js'
 import { bigMap, createMinimap } from './minimap.js'
 import { createMobs } from '../world/mobs.js'
 import { createMoved } from './moved.js'
@@ -31,6 +32,7 @@ import { tilts } from '../tilt.js'
 import { createSky } from '../world/sky.js'
 import { createSound } from './sound.js'
 import { createTalk } from './talk.js'
+import { SKY, gustAt, updraft } from '../world/island.js'
 import { PORTAL, SIGN, SPAWN } from '../world/spot.js'
 import { createGate } from './gate.js'
 import { NOTES } from '../world/landmarks.js'
@@ -53,11 +55,11 @@ const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'bac
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
   let withSound = false, given = null, gaze = null, trip = null, falling = false, met; const live = new Promise(r => { met = r })   // given: where the world has us standing, gaze: and looking, [yaw, pitch], if it knows; trip: the other world we are in instead; falling: the ship has let us go; live: it has told us how it looks
-  const slots = Array(41).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand
+  const slots = Array(POWER + 1).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand, 41 the storm wings, 42 the power of a lord
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
   const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
-  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
+  let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, blown = false, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
   const LATE = 1.7, trail = new THREE.Vector3()   // seconds before the end from which the camera turns to the station; where the camera believes we are
@@ -67,6 +69,8 @@ export function createPlayer(world, canvas, camera, from) {
   let target = null, prey = null, mining = false, mined = 0, mineKey = '', stage = -1, using = false, again = 0, chew = 0, bite = 0, pull = 0, guard = false, since = 9, flew = -9, fallen = 0, home = null, asleep = 0, bed = null, sign = '', signAt = 0, knock = 0, soaked = false, heardAt = 0
   let ghost = false   // a spectator, see mode() in realm.js
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
+  let peeks = false   // the map is open only while its key is held
+  const rests = {}   // when each power is ready again
   let thrown = -9, came = 0, debug = false, frames = 0, counted = 0, fps = 0
   let seq = 0, truth = {}, signs = new Map(), told = '', toldAt = 0, away = null, born = 0, shut = false   // truth: what the world last said about us; shut: it shut the window, not we
   const MORNING = 3.4   // seconds in bed until the sun is up
@@ -93,7 +97,7 @@ export function createPlayer(world, canvas, camera, from) {
     closed(kind, more) {
       if (kind === 'name' && !more) link.called = game.name
       if (bag.kind) { bag.close(); if (!shut) act('shut') }
-      if (kind === 'chest' || kind === 'ender') sfx('shut')
+      if (kind === 'chest' || kind === 'ender' || kind === 'shell') sfx('shut')
       if (!more && !touch && !life.dead) grab()
     },
   }
@@ -133,6 +137,7 @@ export function createPlayer(world, canvas, camera, from) {
   function invite() { if (invited) return; invited = true; setTimeout(() => { if (!game.found.size) cheer.push(['book', 'Read about me first', 'Follow the yellow arrow to the first station', `Your reward: ${nextStory(game.found).gift}`]) }, 20000) }
   const HEAR = {
     hello(h) {
+      if (h.land !== world.land.mark[0] && renew()) return   // the world was made anew with other land than ours. Not twice in a minute: then the page is the newer one, and the world follows it
       const asking = LOGIN.includes(screens.kind) && (game.draft.waits || !link.me.as) && screens.kind   // they were about to log in
       if (!asking) game.draft.kind = game.draft.pass = ''
       crowd.clear(); ships.clear(); game.talk.back(); if (screens.kind) { shut = true; screens.close(true); shut = false }
@@ -166,6 +171,12 @@ export function createPlayer(world, canvas, camera, from) {
     set: put,
     hang() { hung = true; world.hang() },
     unhang() { hung = false; world.hang(false) },
+    /** Something to see, see vfx.js. What is heavy shakes us. */
+    fx(name, ...a) { if (player.away) return; world.vfx.play(name, ...a); if (name === 'slam') quake = Math.max(quake, Math.min(1, a[3] / 5) * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[1] - pos.y, a[2] - pos.z) / Math.max(20, a[3] * 5))); else if (name === 'tread') quake = Math.max(quake, 0.3 * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[2] - pos.z) / 24)) },
+    /** The cold: frost grows in from the edges of what we see. */
+    dust() { const f = $('dust'); f.hidden = false; f.getAnimations().forEach(a => a.cancel()); f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.9, offset: 0.6 }, { opacity: 0 }], 2600) },
+    chill() { const f = $('chill'); f.hidden = false; f.getAnimations().forEach(a => a.cancel()); f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.8, offset: 0.6 }, { opacity: 0 }], 3200) },
+    slip() { slipped = 0.5; $('slip').hidden = false; $('slip').getAnimations().forEach(a => a.cancel()); $('slip').animate([{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1.05, offset: 0.2 }, { opacity: 0, scale: 1.1 }], 700) },
     sfx(name, vol, x, y, z) { if (x === undefined) sfx(name, vol); else sfx(name, vol, spot(x, y, z), eye) },
     block(id, vol, how, x, y, z) { sfx.block(id, vol, how, spot(x, y, z), eye) },
     burst(x, y, z, id, n, color, wide) { world.burst(x, y, z, id, n, color ? () => color : undefined, wide) },
@@ -187,6 +198,8 @@ export function createPlayer(world, canvas, camera, from) {
     you: adopt,
     say: text => say(text),
     line: (text, loud) => chat.line(text, loud),
+    /** A lord calls out what he does. */
+    call(text) { const c = $('call'); c.textContent = text; c.getAnimations().forEach(a => a.cancel()); c.animate([{ opacity: 0, transform: 'scale(1.7)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 1700, easing: 'ease-out', fill: 'forwards' }) },
     commands(all) { chat.commands = all },
     hurt(push) { land(); sfx('hurt'); tilt = 1; $('hurt').animate([{ opacity: 0.55 }, { opacity: 0 }], 450); if (push) { hurl(v, push); flew = clock; running = false } },
     struck(id, push) { const o = crowd.people.find(o => o.uid === id); if (o && crowd.struck(id, push)) sfx('hurt', 1, o.pos, eye) },
@@ -278,7 +291,7 @@ export function createPlayer(world, canvas, camera, from) {
   function hover() {
     const on = k => +(!!keys[k] && !screens.kind && !free), idle = screens.kind || free, x = on('right') - on('left') + (idle ? 0 : stick.dx), z = on('back') - on('ahead') + (idle ? 0 : stick.dy), l = Math.max(1, Math.hypot(x, z)), s = Math.sin(yaw), c = Math.cos(yaw)
     v.lerp(t1.set((x * c + z * s) / l, on('jump') - on('sneak'), (z * c - x * s) / l).multiplyScalar(on('run') || stick.far > RUN ? 20 : 10), 1 - Math.exp(-9 * STEP))
-    pos.addScaledVector(v, STEP); pos.set(Math.max(0.5, Math.min(W - 0.5, pos.x)), Math.max(1.5, Math.min(H + 30, pos.y)), Math.max(0.5, Math.min(W - 0.5, pos.z)))
+    pos.addScaledVector(v, STEP); pos.set(Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.x)), Math.max(1.5, Math.min(H + 30, pos.y)), Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.z)))
     pose = 'stand'; me.tall = TALL.stand; me.ground = running = crawl = crawling = false; high = pos.y; lift = lifting = 0; sway -= sway * 8 * STEP
   }
   function step() {
@@ -290,14 +303,14 @@ export function createPlayer(world, canvas, camera, from) {
     const l = Math.hypot(x, z)
     if (l > 1) { x /= l; z /= l }
     const s = Math.sin(yaw), c = Math.cos(yaw), wx = x * c + z * s, wz = z * c - x * s, at = cellOf(world, pos, 0.2), swim = !flying && wet(world, pos, pose === 'flat' ? 0.1 : 0.4), wade = !flying && wet(world, pos, 0.05), lava = HEAT[at] >= 0, climb = BLOCKS[at].climb || BLOCKS[cellOf(world, pos, 0.01)].climb, web = !flying && [cellOf(world, pos, 0.1), cellOf(world, pos, 1)].includes(ID.cobweb)
-    const low = on('sneak') && !screens.kind, sneak = low && !flying, jump = on('jump') && !screens.kind, busy = chew > 0 || pull > 0 || guard
+    const low = on('sneak') && !screens.kind, sneak = low && !flying, jump = on('jump') && !screens.kind, busy = chew > 0 || pull > 0 || guard, gust = !flying && !life.dead && updraft(pos.x, pos.y, pos.z)
 
     // on wings: until there is ground, water or anything else to hold on to
-    if (wings && (me.ground || swim || lava || climb || web || flying || life.dead || slots[37]?.id !== 'elytra')) { wings = false; burn = 0; v.y = Math.min(v.y, 8) }
+    if (wings && (gust || me.ground || swim || lava || climb || web || flying || life.dead || !winged(slots))) { wings = false; burn = 0; v.y = Math.min(v.y, 8) }
     if (wings) {
       pose = 'glide'; me.tall = TALL.glide; crawl = crawling = running = false; keyed = 0
       burn = Math.max(0, burn - STEP); glide(v, aim, STEP, burn > 0); move(world, me, STEP, 0)
-      pos.x = Math.max(0.5, Math.min(W - 0.5, pos.x)); pos.z = Math.max(0.5, Math.min(W - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)
+      pos.x = Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.x)); pos.z = Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)
       high = v.y > -10 ? pos.y : Math.max(high, pos.y); lift = lifting = 0; sway -= sway * 8 * STEP
       if (me.ground) { if (me.hit > 9) sfx('land', 0.7); sfx.block(under(), 0.5, 'step'); high = pos.y; tellSpot() }
       return
@@ -333,6 +346,7 @@ export function createPlayer(world, canvas, camera, from) {
     const run = wade ? stream(world, pos) : { x: 0, z: 0 }   // the current takes us along
     v.x += (wx * pace + run.x * 1.4 - v.x) * k
     v.z += (wz * pace + run.z * 1.4 - v.z) * k
+    if (clock < dash.until) { v.x = dash.x; v.z = dash.z }
     if (flying) v.y += ((jump - low) * 7.5 - v.y) * (1 - Math.exp(-10 * STEP))
     else if (swim || lava) {
       const to = jump ? (lava ? 1.8 : 3.4) : sneak ? -3 : crawling ? (depth < 2.5 && aim.y > -0.4 ? Math.max(-2, Math.min(2.6, (depth - 0.26) * 6)) : aim.y * pace) : lava ? -1 : depth < 2.5 ? Math.max(-1.2, Math.min(2, (depth - 1.35) * 3)) : -0.9   // at the surface we stay there, unless we look down
@@ -351,16 +365,17 @@ export function createPlayer(world, canvas, camera, from) {
       }
       if (slow) high = pos.y
     }
+    if (gust) { v.y += ((sneak ? -14 : Math.max(-3, Math.min(27, (SKY.y + 2.8 - pos.y) * 5))) - v.y) * (1 - Math.exp(-6 * STEP)); high = pos.y; const way = !sneak && gustAt(pos.x, pos.y, pos.z); if (way) { v.x = way[0]; v.z = way[1] } if (!blown) say('The wind carries you. Sneak to go down'); blown = true } else if (me.ground) blown = false
     if (web) v.y = Math.max(-1, Math.min(v.y, 1.5))   // it holds us
     const stood = me.ground, was = { x: pos.x, y: pos.y, z: pos.z }
     if (v.y > 0) me.ground = false
     move(world, me, STEP, me.ground ? 0.6 : 0, sneak && pose !== 'flat')
     if (stood && me.ground && pos.y > was.y + 0.01) lift = Math.min(1, lift + pos.y - was.y)   // up a step: the eye comes after
     if (!stood && me.ground) tellSpot()   // the world must hear of every landing: who hops on at once would seem to hang in the air
-    if (Math.min(pos.x, pos.z, W - pos.x, W - pos.z) < 0.9) { if (clock - edged > 4) say('The world border: nobody gets any farther'); edged = clock }
+    if (Math.min(pos.x, pos.z, W - pos.x, W - pos.z) < 0.9 - ROAM) { if (clock - edged > 4) say('The world border: nobody gets any farther'); edged = clock }
     lifting += (-324 * lift - 36 * lifting) * STEP; lift = Math.max(0, lift + lifting * STEP); if (!lift) lifting = 0
     if (flying) {
-      pos.x = Math.max(0.5, Math.min(W - 0.5, pos.x)); pos.z = Math.max(0.5, Math.min(W - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)   // there is nothing past the edge
+      pos.x = Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.x)); pos.z = Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, pos.z)); pos.y = Math.min(H + 30, pos.y)   // there is nothing past the edge
       high = pos.y
       if (me.ground) flying = false
     } else if (swim || lava || climb || wet(world, pos, 0.02)) high = pos.y
@@ -414,7 +429,7 @@ export function createPlayer(world, canvas, camera, from) {
     const on = k => +!!keys[k], x = on('right') - on('left') + stick.dx, z = on('back') - on('ahead') + stick.dy, l = Math.max(1, Math.hypot(x, z)), s = Math.sin(free.yaw), c = Math.cos(free.yaw), pace = on('run') || stick.far > RUN ? 32 : 12
     free.v.lerp(t1.set((x * c + z * s) / l, on('jump') - on('sneak'), (z * c - x * s) / l).multiplyScalar(pace), 1 - Math.exp(-9 * dt))
     free.pos.addScaledVector(free.v, dt)
-    free.pos.set(Math.max(0.5, Math.min(W - 0.5, free.pos.x)), Math.max(1, Math.min(H + 60, free.pos.y)), Math.max(0.5, Math.min(W - 0.5, free.pos.z)))
+    free.pos.set(Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, free.pos.x)), Math.max(1, Math.min(H + 60, free.pos.y)), Math.max(0.5 - ROAM, Math.min(W + ROAM - 0.5, free.pos.z)))
   }
 
   /** Water that runs, fire that burns and lava that boils near by, and us going in and out of the water. */
@@ -476,7 +491,7 @@ export function createPlayer(world, canvas, camera, from) {
     running = false
   }
   function mine(dt) {
-    const mineIt = target && !prey, time = mineIt ? breakTime(target.id, slots[slot]) * (life.god && breakTime(target.id) < Infinity ? 0 : 1) * (wet(world, head) ? 5 : 1) * (me.ground || wet(world, pos, 0.4) || BLOCKS[cellOf(world, pos, 0.2)].climb ? 1 : 5) : Infinity
+    const mineIt = target && !prey && inside(target.x, target.y, target.z), time = mineIt ? breakTime(target.id, slots[slot]) * (life.god && breakTime(target.id) < Infinity ? 0 : 1) * (wet(world, head) ? 5 : 1) * (me.ground || wet(world, pos, 0.4) || BLOCKS[cellOf(world, pos, 0.2)].climb ? 1 : 5) : Infinity
     if (!mining || time === Infinity) { mined = 0; stage = -1; mineKey = ''; return }
     const key = `${target.x},${target.y},${target.z},${slot}`
     if (key !== mineKey) { mineKey = key; mined = knock = 0; stage = -1; if (time) link.send(['mine', target.x, target.y, target.z]) }
@@ -494,17 +509,20 @@ export function createPlayer(world, canvas, camera, from) {
     if (time) again = 0.12; else if (life.god) again = 0.25
     mined = 0; stage = -1; target = null; mineKey = ''
   }
-  const OPENS = /^(Table|Chest|EnderChest|Furnace|Lit|Door|Gate|Trapdoor|Bed|Sign|Memory|Enchanter)(?!rock)/
+  const OPENS = /^(Table|Chest|EnderChest|ShellBox|Furnace|Lit|Door|Gate|Trapdoor|Bed|Sign|Memory|Enchanter)(?!rock)/
   /** Whether what we hold, or our bare hand, means something to a creature. */
   const minds = (m, id) => !!(m.name === 'boat' || m.tale || m.job || id && m.kind?.food?.includes(id) || id === 'shears' && m.name === 'sheep' || id === 'bucket' && /^(cow|mooshroom)$/.test(m.name) || id === 'bowl' && m.name === 'mooshroom' || id === 'iron' && m.name === 'golem')
   /** Right click. first: just pressed, not held on. */
   /** Opens the station we point at. */
   const read = () => { const at = !prey && relics.aimed(head, aim); if (at) { swing = 1; act('use', at, 1, 0) } return !!at }
+  let busied = false   // this click has already done something
   function use(first) {
-    if (first && read()) return
-    if (first && prey && minds(prey, slots[slot]?.id)) { swing = 1; act('touch', prey.uid); return }
-    if (first && target && !keys.sneak && OPENS.test(BLOCKS[target.id].name)) { swing = 1; act('use', spotOf(target), 1, 0); return }
-    for (const i of [slot, SECOND]) if (slots[i] && useItem(i, first)) return
+    if (first) busied = false
+    if (first && (busied = read())) return
+    if (first && prey && minds(prey, slots[slot]?.id)) { swing = 1; busied = true; act('touch', prey.uid); return }
+    if (first && target && !keys.sneak && OPENS.test(BLOCKS[target.id].name)) { swing = 1; act('use', spotOf(target), 1, 0); busied = true; return }
+    if (slots[slot] && useItem(slot, first)) { busied = true; return }
+    if (!busied && !acts(slots[slot]?.id) && slots[SECOND]) useItem(SECOND, first)   // the other hand only when this one had nothing to do since the button went down
   }
   /** We lie down in a bed: the world has allowed it. */
   function lieDown(x, y, z, id) {
@@ -533,10 +551,19 @@ export function createPlayer(world, canvas, camera, from) {
     const [x, , z] = home || SPAWN, dx = x - pos.x, dz = z - pos.z, far = Math.round(Math.hypot(dx, dz))
     say(far < 3 ? 'You are home' : `Home is ${far} blocks ${WINDS[(Math.round(Math.atan2(dx, -dz) / Math.PI * 4) + 8) % 8]}`)
   }
+  /** Whether a power is ready; from now on it rests. */
+  function rested(id) {
+    const left = (rests[id] || 0) - clock, { every } = ITEMS[id].power
+    if (left > 0) { say(`Ready in ${Math.ceil(left)} s`); return false }
+    rests[id] = clock + every
+    if (slots[POWER]?.id === id) boxes[10].animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
+    return true
+  }
+  const unleash = () => { const id = slots[POWER]?.id; if (asleep || free || ghost || soar || life.dead) return; if (!id) return say('No power yet: the great lords leave them'); if (rested(id)) { swing = 1; act('power') } }
   function useItem(i, first) {
     const { id } = slots[i], it = ITEMS[id], done = () => { swing = 1; act('use', spotOf(target), +first, +!!keys.sneak); return true }
     if (it.shield) { guard = true; act('start', i); return true }
-    if (it.bow) { if (first && !life.god && !slots.slice(0, 36).some(s => s?.id === 'arrow') && slots[SECOND]?.id !== 'arrow') return false; if (!pull) { pull = 0.001; act('start', i) } return true }
+    if (it.bow) { if (!life.god && !slots.slice(0, 36).some(s => s?.id === 'arrow') && slots[SECOND]?.id !== 'arrow') return false; if (!pull) { pull = 0.001; act('start', i) } return true }
     if (it.eat && !(it.crop && target?.id === ID.farmland)) { if (life.food >= 20 && !it.cures && !it.drink && !it.effects?.some(e => e[0] === 'regeneration')) return false; if (!chew) { chew = 0.001; bite = i; act('start', i) } return true }
     if (it.crop) return target?.id === ID.farmland && !world.get(target.x, target.y + 1, target.z) && done()
     if (!first && !it.block) return false
@@ -545,7 +572,8 @@ export function createPlayer(world, canvas, camera, from) {
     if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
     if (id === 'boat' || id === 'bottle' || id === 'fishingrod') return done()
     if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
-    if (id === 'rocket') { if (!wings) { say('Jump, then jump again in the air to fly'); return false } if (burn > 0.6) return false; burn = 1.2; return done() }
+    if (it.power) return rested(id) && done()
+    if (id === 'rocket' || id === 'firework') { if (!wings) { say('Jump, then jump again in the air to fly'); return false } if (burn > 0.6) return false; burn = 1.2; return done() }
     if (it.armor) return !slots[36 + it.armor.slot] && done()
     if (id === 'bucket') return done()
     if (it.tool?.kind === 'hoe') return [ID.grass, ID.dirt].includes(target?.id) && done()
@@ -583,10 +611,10 @@ export function createPlayer(world, canvas, camera, from) {
   }
 
   // ---- the bar
-  const bar = $('bar'), boxes = Array.from({ length: 10 }, (_, i) => {
+  const bar = $('bar'), boxes = Array.from({ length: 11 }, (_, i) => {
     const b = document.createElement('button')
-    b.className = i === 9 ? 'slot off' : 'slot'
-    b.onclick = () => { if (i < 9) choose(i); else swap(); b.blur() }
+    b.className = i === 10 ? 'slot off pow' : i === 9 ? 'slot off' : 'slot'
+    b.onclick = () => { if (i < 9) choose(i); else if (i === 9) swap(); else unleash(); b.blur() }
     return b
   })
   bar.replaceChildren(...boxes, ...touch ? [$('open')] : [])
@@ -604,12 +632,12 @@ export function createPlayer(world, canvas, camera, from) {
     const now = performance.now()
     if (life.god && now - hopped < 300) { flying = !flying; v.y = 0; high = pos.y; hopped = 0; return }
     hopped = now
-    if (!me.ground && !wings && !ride && !flying && !life.dead && !asleep && slots[37]?.id === 'elytra') { wings = true; burn = 0; sfx('swing') }
+    if (!me.ground && !wings && !updraft(pos.x, pos.y, pos.z) && !ride && !flying && !life.dead && !asleep && winged(slots)) { wings = true; burn = 0; sfx('swing') }
   }
-  const swap = () => { if (soar || ghost) return; [slots[slot], slots[SECOND]] = [slots[SECOND], slots[slot]]; release(); act('swap'); sfx('click', 0.6) }
+  const swap = () => { if (soar || ghost) return; if (slots[slot] && !offhand(slots[slot].id)) return say('That does not go into the other hand'); [slots[slot], slots[SECOND]] = [slots[SECOND], slots[slot]]; release(); act('swap'); sfx('click', 0.6) }
   function bars() {
-    boxes.forEach((b, i) => paint(b, slots[i === 9 ? SECOND : i]))
-    boxes[9].hidden = !slots[SECOND]
+    boxes.forEach((b, i) => paint(b, slots[i === 10 ? POWER : i === 9 ? SECOND : i]))
+    boxes[9].hidden = !slots[SECOND]; boxes[10].hidden = !slots[POWER]
     const s = slots[slot], id = s ? `${slot}${s.id}` : ''
     if (id !== named) { named = id; say(s ? ITEMS[s.id].name : '') }
   }
@@ -738,10 +766,16 @@ export function createPlayer(world, canvas, camera, from) {
     }
     if (life.dead || e.metaKey || e.altKey || player.away) return
     if (asleep && e.code === 'Space') { act('rise'); return }
+    if (e.code === 'CapsLock') { if (!e.repeat && playing()) { go('chart'); peeks = true } return }   // the map, for as long as it is held
     if (screens.kind === 'chart' && e.code === 'KeyM') { go(); return }
+    if (e.code === 'F2') { e.preventDefault(); if (!e.repeat) shoot(); return }
+    if (e.code === 'F11') { e.preventDefault(); if (!e.repeat) (document.fullscreenElement ? document.exitFullscreen() : fullscreen()).catch(() => {}); return }
     if (screens.kind === 'sign' || screens.kind in BACK) return   // we are writing, or in a menu
+    if (e.code === 'F3') { e.preventDefault(); if (!e.repeat) { f3 = true; tools.down() } return }
+    if (f3 && !e.repeat && tools.key(e.code)) { e.preventDefault(); return }
     if (screens.kind) { if (screens.key(e)) e.preventDefault(); else if (e.code === 'KeyE') { screens.close(); e.preventDefault() } return }
     if (e.ctrlKey && !ours() && !/^Control/.test(e.code)) return   // the browser's own
+    if (e.code === 'KeyC' && !e.repeat && !e.ctrlKey && !e.metaKey) return dodge()
     const to = MOVES[e.code]
     if (to) {
       if (to === 'ahead' && !e.repeat) { if (performance.now() - tapped < 300) running = true; tapped = performance.now() }
@@ -754,20 +788,27 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyM') go('chart')
     else if (e.code === 'Tab' && ours()) online.show(true)
     else if (e.code === 'KeyF') swap()
+    else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) unleash()
     else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
-    else if (/^F[345]$/.test(e.code)) {   // F4 with F3 or F5 changes the mode, whichever comes first; F3 and F5 alone do their own
-      const two = e.code === 'F4' ? [...down] : down.has('F4') ? ['F4'] : []
-      if (two.length) { if (two.includes('F3')) numbers(); if (two.includes('F5')) view = (view + 2) % 3; act('cmd', `/gamemode ${life.god ? 'survival' : 'creative'}`) } else if (e.code === 'F3') numbers(); else if (e.code === 'F5') look3()
-      down.add(e.code)
-    }
+    else if (e.code === 'F5') look3()
     else if (e.code === 'F1') { bare = !bare; $('hud').classList.toggle('bare', bare) }
     else if (!ours()) return
     if (e.code !== 'Escape' && !/^F1[12]$/.test(e.code) && !(e.ctrlKey && e.code === 'KeyR')) e.preventDefault()
   })
-  addEventListener('blur', () => down.clear())
-  addEventListener('keyup', e => { down.delete(e.code); if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
-  const down = new Set(), numbers = () => { debug = !debug; $('debug').hidden = !debug }   // down: which of F3, F4 and F5 are held
+  addEventListener('blur', () => { f3 = false; tools.drop() })
+  addEventListener('keyup', e => { if (e.code === 'F3' && f3) { f3 = false; tools.up() } if (e.code === 'CapsLock' && peeks) { peeks = false; if (screens.kind === 'chart') go() } if (e.code === 'Escape') esc = false; const to = MOVES[e.code]; if (to && S[to] !== true) keys[to] = false })
+  let f3 = false   // F3 is held
+  const numbers = () => { debug = !debug; $('debug').hidden = $('debug2').hidden = !debug; if (debug) debugText() }
+  const tools = createDebug({ group: world.group, game, icon: iconOf, toggle: numbers, say, line: t => chat.line(t), clear: () => chat.clear(), play: mode => act('cmd', `/gamemode ${mode}`), copy: { at: () => `/tp ${[pos.x, pos.y, pos.z].map(v => v.toFixed(2)).join(' ')}`, aimed: () => prey ? prey.name : target && `${BLOCKS[target.id].name} ${target.x} ${target.y} ${target.z}` } })
+  game.tools = tools
+  /** F2: the picture as it is now, without the interface, into the downloads. */
+  function shoot(was = player.renderer?.info.render.frame) {
+    requestAnimationFrame(() => {
+      if (player.renderer?.info.render.frame === was) return shoot(was)   // nothing was drawn in this one, and an old picture is gone by now
+      canvas.toBlob(b => { if (!b) return; const a = document.createElement('a'), d = new Date(), two = n => String(n).padStart(2, '0'); a.download = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}.png`; a.href = URL.createObjectURL(b); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); chat.line(`Saved screenshot as ${a.download}`) })
+    })
+  }
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
   const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - LATE : behind && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
@@ -848,6 +889,7 @@ export function createPlayer(world, canvas, camera, from) {
   let was = false, pressed = 0
   thumb('jump', () => { hop(); keys.jump = true }, () => { keys.jump = false })
   thumb('sneak', t => { was = keys.sneak; pressed = t; keys.sneak = true }, t => { keys.sneak = !!keys.sneak && !hovers() && !was && t - pressed < 250 })   // a tap: on or off; held: as long as it is
+  thumb('dodge', dodge, () => {})
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
   const words = { mine: '', use: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
@@ -881,6 +923,10 @@ export function createPlayer(world, canvas, camera, from) {
 
   // ---- drawing ourselves
   const lightAt = p => world.light(Math.floor(p.x), Math.min(H - 1, Math.floor(p.y)), Math.floor(p.z))
+  /** Everything with a hitbox, for F3 + B. In first person not our own: we would look out of it. */
+  const solids = () => [...mobs.list.filter(m => !m.hid).map(m => ({ pos: m.pos, half: m.half, tall: m.tall, kind: m.kind, sleeps: m.sleeps, yaw: m.yaw, eye: m.kind.boat ? undefined : m.tall * 0.85 })), ...[...crowd.people, ...(VIEWS[view] === 'first' && !free ? [] : [{ pos, half: 0.3, tall: me.tall, yaw, pitch }])].map(p => ({ pos: p.pos, kind: {}, half: 0.3, tall: p.tall || 1.8, yaw: p.yaw, pitch: p.pitch, eye: (p.tall || 1.8) * 0.9 })), ...[...drops.items, ...drops.orbs, ...drops.arrows].map(o => ({ pos: o.pos, kind: {}, half: o.half || 0.125, tall: o.tall || 0.25 }))]
+  const self = { pos, half: 0.3, tall: 1.8, zapped: 0 }   // ourselves, for what burns on us
+  const book = () => slots[POWER]?.id === 'grimoire' ? 'grimoire' : null
   function drawMe(bob) {
     const look = lightAt(head), it = slots[slot], off = slots[SECOND], { bodies } = world, burn = life.fire > 0 ? [1.1, 0.75, 0.45] : look
     world.sheet.visible = false
@@ -891,10 +937,11 @@ export function createPlayer(world, canvas, camera, from) {
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
         yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide', roll: soar ? soar.way.bank(soar.t) : 0, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
-        hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0,
+        hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0, book: book(),
       })
       return
     }
+    if (book() && !asleep && !free && !soar) bodies.figure('grimoire', { x: pos.x, y: pos.y - lift, z: pos.z }, look, { yaw: body, age: clock, swing })
     if (asleep || free) return   // under the blanket, or outside of ourselves
     // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
     const wide = camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
@@ -929,7 +976,7 @@ export function createPlayer(world, canvas, camera, from) {
         arm(at.t(-1, 3.6, 3.5).z(120).x(200).y(-135).t(5.6, 0, 0), 1)
         return
       }
-      if (id === 'shield') { up1 += ((guard ? 1 : 0) - up1) * 0.25; at.t(side * lerp(0.62, 0.3, up1), lerp(-0.5, -0.26, up1) + down * 0.6, -0.8).y(side * lerp(-28, -6, up1)).z(side * lerp(-8, 0, up1)).s(0.62); bodies.thing(at.m, id, look, null, up); return }
+      if (id === 'shield') { up1 += ((guard ? 1 : 0) - up1) * 0.25; at.t(side * lerp(0.66, 0.34, up1), lerp(-0.56, -0.36, up1) + down * 0.6, lerp(-0.95, -0.85, up1)).y(side * lerp(-38, -14, up1)).x(lerp(-6, 0, up1)).z(side * lerp(-10, 3, up1)).s(0.46); bodies.thing(at.m, id, look, null, up); return }
       if (chew && busy) {   // to the mouth, and chewing
         const done = Math.min(1, chew / 1.6), k = 1 - (1 - done) ** 27
         if (done > 0.2) at.t(0, Math.abs(Math.cos(chew * 20 / 4 * Math.PI)) * 0.1, 0)
@@ -938,16 +985,29 @@ export function createPlayer(world, canvas, camera, from) {
       at.t(side * 0.56, -0.52 + down * 0.6, -0.72)
       if (pull && id === 'bow') {
         const k = Math.min(1, (pull * pull + 2 * pull) / 3)
-        at.t(side * -0.28, 0.18, 0.157).x(-13.9).y(side * 35.3).z(side * -9.8)
+        at.t(side * -0.2, 0.14, -0.2).x(-13.9).y(side * 35.3).z(side * -9.8)
         if (k > 0.1) at.t(0, Math.sin((pull * 20 - 0.1) * 1.3) * (k - 0.1) * 0.004, 0)
-        at.t(0, 0, k * 0.04).s(1, 1, 1 + k * 0.2).y(side * -45)
+        at.t(0, 0, k * 0.04).s(0.8, 0.8, 0.8 + k * 0.1).y(side * -45)
       } else at.y(side * (45 - 20 * sin(s * s))).z(side * sin(r) * -20).x(sin(r) * -80).y(side * -45)
+      if (id === 'bow' && !pull) at.s(0.82)
       bodies.thing(lay(at.m, id, 'eye'), id, look, id === 'bow' && pull && `bow${pull < 0.6 ? 0 : pull < 0.9 ? 1 : 2}`, up)
     }
     show(shown, 1, true)
     if (shown !== 'map') show(off?.id, -1, false)
   }
 
+  // ---- a fight: a step aside, a card with a name, the ground that shakes
+  const dash = { until: 0, next: 0, x: 0, z: 0 }, jolt = new THREE.Quaternion()
+  let quake = 0, slipped = 0, rival = 0, fighting = 0
+  const near_ = () => mobs.list.some(m => (m.kind.lord && !m.sleeps || m.kind.arts) && !m.dying && m.pos.distanceTo(pos) < 30)
+  /** We throw ourselves aside, or back: for a moment nothing hits us. Only where there is somebody to fight. */
+  function dodge() {
+    if (clock < dash.next || life.dead || ride || asleep || flying || ghost || free || soar || !me.ground || !near_()) return
+    const f = (keys.ahead ? 1 : 0) - (keys.back ? 1 : 0) - (stick.id !== null || stick.far ? stick.dy : 0), s = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + (stick.id !== null || stick.far ? stick.dx : 0), l = Math.hypot(f, s), [a, b] = l > 0.2 ? [f / l, s / l] : [-1, 0]
+    Object.assign(dash, { until: clock + 0.22, next: clock + 0.68, x: (-Math.sin(yaw) * a + Math.cos(yaw) * b) * 11.5, z: (-Math.cos(yaw) * a - Math.sin(yaw) * b) * 11.5 }); sfx('whoosh', 0.5); link.send(['dodge'])
+  }
+  /** The name of who stands before us, large, for a moment. */
+  function card(title, text = '') { const c = $('card'); c.replaceChildren(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: text })); c.hidden = false; c.getAnimations().forEach(a => a.cancel()); c.animate([{ opacity: 0, letterSpacing: '.3em' }, { opacity: 1, letterSpacing: '.08em', offset: 0.18 }, { opacity: 1, letterSpacing: '.06em', offset: 0.75 }, { opacity: 0, letterSpacing: '.04em' }], { duration: 3600, easing: 'ease-out' }).onfinish = () => { c.hidden = true } }
   /** Where the camera stands: in the head, or as far behind or before it as there is room. */
   function film(dt) {
     if (player.chase) { eye.copy(player.chase.position); turn.copy(player.chase.quaternion); return }
@@ -978,19 +1038,32 @@ export function createPlayer(world, canvas, camera, from) {
   function debugText() {
     const f = v => v.toFixed(3), [x, y, z] = [pos.x, pos.y, pos.z].map(Math.floor), c = x + z * W + Math.max(0, Math.min(H - 1, Math.floor(head.y))) * W * W, { sky: open, lamp } = world.land, turned = ((-yaw * 180 / Math.PI + 180) % 360 + 540) % 360 - 180
     const dir = [['south', '+Z'], ['west', '-X'], ['north', '-Z'], ['east', '+X']][((Math.round(turned / 90) % 4) + 4) % 4], minutes = Math.floor((sky.time * 24 + 6) % 24 * 60), count = f => mobs.list.filter(f).length
-    $('debug').innerText = [
-      ...vitals(fps),
+    const gl = player.renderer?.getContext(), card = gl?.getExtension('WEBGL_debug_renderer_info'), low = [x, y, z].map(v => (v % 16 + 16) % 16), heap = performance.memory
+    tools.text([
+      ...vitals(fps).filter(l => !/^Memory/.test(l)),
       `Creatures: ${count(m => !m.kind.boat)}, boats: ${count(m => m.kind.boat)}, things: ${drops.items.length}`,
       '',
       `XYZ: ${f(pos.x)} / ${f(pos.y)} / ${f(pos.z)}`,
-      `Block: ${x} ${y} ${z}`,
+      `Block: ${x} ${y} ${z} [${low.join(' ')}]`,
+      `Chunk: ${Math.floor(x / 16)} ${Math.floor(y / 16)} ${Math.floor(z / 16)}`,
       `Facing: ${dir[0]} (towards ${dir[1]}) (${turned.toFixed(1)} / ${(-pitch * 180 / Math.PI).toFixed(1)})`,
       `Speed: ${Math.hypot(v.x, v.z).toFixed(2)} blocks a second`,
       `Light: ${Math.max(open[c] - Math.round(sky.dark), lamp[c], 0) || 0} (${open[c] ?? 15} sky, ${lamp[c] ?? 0} block)`,
       `Day ${sky.days + 1}, ${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}${sky.raining ? ', rain' : ''}`,
-      target && `Looking at: ${BLOCKS[target.id].name} (${target.x} ${target.y} ${target.z})`,
-      prey && `Looking at: ${prey.name}`,
-    ].filter(l => l !== null && l !== undefined && l !== false).join('\n')
+      `Mode: ${game.mode}`,
+      '',
+      `Hitboxes: ${tools.hitboxes ? 'shown' : 'hidden'} [F3+B], chunk borders: ${tools.borders ? 'shown' : 'hidden'} [F3+G]`,
+      'For help: press F3 + Q',
+    ], [
+      heap && `Mem: ${Math.round(heap.usedJSHeapSize / heap.jsHeapSizeLimit * 100)}% ${Math.round(heap.usedJSHeapSize / 1048576)}/${Math.round(heap.jsHeapSizeLimit / 1048576)}MB`,
+      `CPU: ${navigator.hardwareConcurrency || '?'}x`,
+      '',
+      `Display: ${canvas.width}x${canvas.height}`,
+      card && gl.getParameter(card.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \([^,]*, | \(0x.*| Direct3D.*/g, ''),
+      'WebGL 2',
+      ...target ? ['', `Targeted Block: ${target.x}, ${target.y}, ${target.z}`, BLOCKS[target.id].name] : [],
+      ...prey ? ['', 'Targeted Entity', prey.name] : [],
+    ])
   }
 
   let doll = null
@@ -1008,7 +1081,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (to.width !== Math.round(w * k)) { to.width = Math.round(w * k); to.height = Math.round(h * k) }
     doll.camera.position.set(feet.x, feet.y + 1.02, feet.z + 4)
     doll.bodies.begin()
-    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, holdUp: slots[slot]?.up, offUp: slots[SECOND]?.up, worn: [36, 37, 38, 39].map(i => slots[i]) })
+    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, holdUp: slots[slot]?.up, offUp: slots[SECOND]?.up, worn: [36, 37, 38, 39].map(i => slots[i]), book: book() })
     doll.bodies.end()
     renderer.setViewport(0, 0, w, h)
     renderer.render(doll.scene, doll.camera)
@@ -1093,6 +1166,7 @@ export function createPlayer(world, canvas, camera, from) {
       // the world and what is in it
       if (free) drift(dt)
       film(dt)
+      slipped = Math.max(0, slipped - dt); if ((quake = Math.max(0, quake - dt * 2.2)) && !player.chase && !free) { const q = quake * quake * 0.07; turn.multiply(jolt.setFromEuler(euler.set(q * Math.sin(clock * 71), q * Math.sin(clock * 57 + 2), q * Math.sin(clock * 63 + 4)))) }
       if (player.watch) { eye.copy(player.watch.position); turn.copy(player.watch.quaternion) }
       const flow = stop && link.where === 'alone' ? 0 : real   // the shared world goes on without us
       report(real)
@@ -1102,7 +1176,7 @@ export function createPlayer(world, canvas, camera, from) {
         sfx.right.x = Math.cos(yaw); sfx.right.z = -Math.sin(yaw)
         nearby(dt)
       } else for (const n of ['stream', 'portal', 'burn', 'furnace']) sfx.loop(n, 0)
-      sfx.loop('rain', soar ? 0.3 * Math.min(1, soar.t * 3, (soar.way.long - soar.t) * 4) : flow && sky.rain > 0.05 ? sky.rain * (world.land.sky[Math.floor(pos.x) + Math.floor(pos.z) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] === 15 ? 0.18 : 0.05) : 0)   // softer under a roof
+      sfx.loop('rain', soar ? 0.3 * Math.min(1, soar.t * 3, (soar.way.long - soar.t) * 4) : flow && sky.rain > 0.05 ? sky.rain * ((world.land.sky[Math.max(0, Math.min(W - 1, Math.floor(pos.x))) + Math.max(0, Math.min(W - 1, Math.floor(pos.z))) * W + Math.min(H - 1, Math.floor(head.y)) * W * W] ?? 15) === 15 ? 0.18 : 0.05) : 0)   // softer under a roof
       crowd.update(flow); ships.update(flow, clock)
       const boat = ride && mobs.list.find(m => m.uid === ride.id)
       if (boat) { boat.pos.copy(pos); boat.to.copy(pos); boat.t = 1; boat.yaw = boat.turned = ride.yaw; boat.walk = ride.beat * Math.PI * 2; boat.stride = ride.stride || 0 }   // ours is where we are, not where the world last saw it
@@ -1133,11 +1207,18 @@ export function createPlayer(world, canvas, camera, from) {
       const late = 1 - Math.exp(-dt * 14)
       lag.x += (yaw - lag.x) * late; lag.y += (pitch - lag.y) * late
       zoom += ((soar ? 1 + 0.26 * Math.min(1, soar.speed / 70) : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * (soar ? 4 : 9))
+      self.fire = life.fire > 0 && !life.dead; self.low = head.distanceTo(eye) < 0.7; world.vfx.update(world.uniforms.uTime.value, dt, mobs.list, drops.arrows, eye, [self, ...crowd.people])
       world.bodies.begin()
       mobs.draw(clock); drops.draw(clock); crowd.draw(clock); drawMe(bob); relics(clock, dt); if (!(frames % 12)) boards(signs, eye)
       world.bodies.end()
+      tools.axes(debug && !bare, yaw, pitch); tools.draw(pos, solids)
       minimap(pos, yaw, online.others(crowd.people), relics.marks, game.crew)
       bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
+      const lord = !(frames % 6) && mobs.list.find(m => m.kind.lord && !m.dying && m.said && m.pos.distanceTo(pos) < 40)
+      if (!(frames % 6) && ($('boss').hidden = !lord) === false) { const [, name, hp, most, daze] = /(.*) (\d+) \/ (\d+) (\d+)/.exec(lord.said); $('boss').style.setProperty('--daze', daze / 100); $('boss').classList.toggle('dazed', lord.doing === 'dazed'); if (lord.uid !== rival) { rival = lord.uid; card(name, lord.kind.sub) } if ($('boss').ariaLabel !== name) $('boss').firstElementChild.textContent = $('boss').ariaLabel = name; if (most > 9999) $('boss').firstElementChild.textContent = `${name}  ${hp} / ${most}`; $('boss').style.setProperty('--hp', hp / most); $('boss').ariaValueNow = hp; $('boss').ariaValueMax = most }
+      if (rival && !lord && !(frames % 6)) { const m = mobs.list.find(m => m.uid === rival); if (m?.dying) { rival = 0; card('Victory', `${m.kind.title} has fallen`) } else if (!m || m.pos.distanceTo(pos) > 60) rival = 0 }
+      if (!(frames % 6)) { fighting = lord ? 1 : 0; const foes = near_(); if (touch) $('dodge').hidden = !foes }
+      sfx.loop('battle', fighting && !life.dead ? 0.42 : 0)
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }
       $('free').hidden = !(wanted && !ours() && playing() && performance.now() > until - 1900)

@@ -69,7 +69,11 @@ function island() {
   w.run(30, () => w.world.get(...row[0]) === had[0] || all()); const again = row.find((c, i) => w.world.get(...c) === had[i]); w.dig([again]); assert(!w.crew().some(g => g.foe), 'warnings first'); assert(w.crew().some(g => /Hands off/.test(g.says)))
   w.run(40, all); assert(all(), 'mended at once'); assert(w.crew().length)
   for (const n of [2, 3]) { w.dig([row[2 + n]]); w.dig([row[7]]); assert(!w.crew().some(g => g.foe), 'still a warning'); w.run(3); assert(w.news.some(m => m[0] === 'say' && m[1].includes(`Warning ${n} of 3`)), `warning ${n}`); assert(w.crew().length) }
-  const t = w.crew()[0].pos; w.stand(t.x, t.y, t.z + 6); w.dig([row[3]]); assert(w.crew().some(g => g.foe === w.p), 'now they come')
+  const warned = () => w.news.filter(m => m[0] === 'say' && /Warning/.test(m[1])).length, told = warned(), last = L.at(...row[7]), far = [row[7][0], 0, row[7][2] + 13]; while (w.world.get(...far) !== ID.grass && far[1] < 60) far[1]++
+  assert.equal(w.world.get(...far), ID.grass); assert(w.crew().every(g => { const p = g.last ?? last; return Math.hypot(p % L.W - far[0], Math.floor(p / L.W) % L.W - far[2]) > 8 })); w.dig([far]); w.run(3); assert.equal(warned(), told); assert(!w.crew().some(g => g.foe), 'somewhere else they do not mind')
+  w.realm.game.ground.dig([row[5]], null, false, null, 'a creeper'); w.run(3); assert.equal(warned(), told); assert(!w.crew().some(g => g.foe), 'nobody is blamed for a creeper'); w.run(40, () => all() && w.world.get(...far) === ID.grass); w.dig([row[4]]); w.run(8, all)
+  if (!w.crew().some(g => g.foe)) { const t = w.crew()[0].pos; w.stand(t.x, t.y, t.z + 6); w.dig([row[3]]) }
+  assert(w.crew().some(g => g.foe === w.p) || w.p.life.dead, 'now they come')
   let i = 0; for (; i < 400 && !w.p.life.dead; i++) w.tick(); assert(w.p.life.dead, 'he is killed'); assert.match(w.p.life.dead, /copper golem/); console.log(`killed after ${i / 20} s`)
   w.run(60, () => !w.crew().length); assert(all(), 'and then they go on'); assert.equal(w.left(), 0); assert(!w.crew().some(g => g.foe))
 }

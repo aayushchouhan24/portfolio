@@ -1,13 +1,15 @@
 // Every sound of the block world: Minecraft's, by links to minecraft.wiki (wiki.js), or our own free recordings (SOUNDS.md), cut into one file by tools/sounds.py. The admin page says which. Silent until wake().
 import { BLOCKS } from '../world/land.js'
 import { bed } from './bed.js'
+import { LOUD } from '../world/lords.js'
+import FOES from './foes.json'
 import CLIPS from './sounds.json'
 import { S } from './settings.js'
 import { INSTEAD, WIKI } from './wiki.js'
 
 const { abs, random, floor, max, min } = Math, MARK = 0.05   // where the click at the start of the file belongs
 const madeOf = n => n === 'Scaffold' ? 'scaffold' : /glass|glow|neon|lamp|lantern|^ice$|packedice/i.test(n) ? 'glass' : /^(fake)?(raw)?(coal|gold|iron|diamond|emerald|copper|redstone|lapis)/i.test(n) ? 'ore' : /stone|deepslate|brick|obsidian|bedrock|furnace|lit|rack|magma|quartz|debris|basalt|prismarine|spawner|netherite|enchanter/i.test(n) ? 'stone' : /log|planks|wall|post|table|chest|ladder|campfire|torch|door|fence|gate|stairs|slab|sign|bookshelf|^pumpkin|^melon/i.test(n) ? 'wood' : /sand/i.test(n) ? 'sand' : /snow/i.test(n) ? 'snow' : /wool|^(lilac|purple|red|orange|yellow|lime|blue|cyan|black|gray|skinny|brown|pink)$|^bed|cactus|cobweb|sponge/i.test(n) ? 'cloth' : /dirt|farmland|gravel|clay/i.test(n) ? 'dirt' : 'grass'
-const groupOf = n => /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|copper|copperup|copperstep|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
+const groupOf = n => FOES[n] || n === 'battle' ? 'creatures' : /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|copper|copperup|copperstep|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
 
 let own, choice   // v: count it up after a new upload
 const ours = () => { own ??= fetch('https://ik.imagekit.io/technoaayush/portfolio/sound/blocks.mp3?v=1').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
@@ -15,7 +17,7 @@ const ours = () => { own ??= fetch('https://ik.imagekit.io/technoaayush/portfoli
 export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki !== false, () => true).then(wiki => { if (!wiki) ours(); return wiki })
 
 export function createSound() {
-  let audio, out, loud, tape, wiki, on = false
+  let audio, out, loud, tape, foes, wiki, on = false
   const last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
   const link = url => files[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => {
     let peak = 0.05
@@ -36,6 +38,8 @@ export function createSound() {
   }
   const cut = async name => {
     if (name === 'portal') return hum()
+    if (name === 'battle') return [await link(new URL('./battle.mp3', import.meta.url))]
+    if (FOES[name]) { foes ??= fetch(new URL('./foes.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(`foes.mp3: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => [b, max(0, b.getChannelData(0).findIndex(v => abs(v) > 0.4)) / b.sampleRate - MARK]); const [b, late] = await foes; return FOES[name].map(([from, long]) => [b, from + late, long, 1]) }
     tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
     const [b, late] = await tape
     return CLIPS[INSTEAD[name] || name].map(([from, long]) => [b, from + late, long, 1])
@@ -69,7 +73,7 @@ export function createSound() {
     let pan = 0
     if (at) {
       const far = at.distanceTo(ear)
-      volume *= max(0, 1 - far / (name === 'boom' ? 60 : 20))
+      volume *= max(0, 1 - far / (LOUD.test(name) ? 60 : 20))
       pan = ((at.x - ear.x) * sfx.right.x + (at.z - ear.z) * sfx.right.z) / max(far, 1.5) * 0.7
     }
     if (volume > 0.01) play(name, volume, pan, name === 'level' || name === 'xp' ? 0.02 : 0.08)

@@ -1,9 +1,11 @@
+import { face } from './faces.js'
 import { head, headOf } from './head.js'
 import { PORTAL, SIGN, VILLAGE } from '../world/spot.js'
 import { GATE } from '../world/stations.js'
-import { ISLES, ROADS, WIDE, follow, mainland } from '../world/island.js'
-import { HAMLETS } from '../world/isles.js'
+import { ISLES, ONI, ROADS, SKY, WIDE, follow } from '../world/island.js'
+import { HAMLETS, LAIRS } from '../world/isles.js'
 import { H, LEVEL } from '../world/land.js'
+import { LORDS } from '../world/lords.js'
 
 /** What the maps show of the world: blocks from the west, from the north, across. */
 export const LAND = { from: 20, low: 7, size: 222 }, SEA = { from: 0, low: 0, size: WIDE }
@@ -17,35 +19,37 @@ export function drawRoad(g, color, wide, dash) {
   for (const way of ROADS.slice(0, -3)) { let first = true; follow(way, 2, (x, z) => { if (first) g.moveTo(x, z); else g.lineTo(x, z); first = false }) }
   g.stroke(); g.setLineDash([])
 }
-/** The whole island on one sheet: the road, the chapters by number and name, the gate, us and the others. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. */
-export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   // all: the whole world, instead of the first one from near
+/** The land of each lord on the map: [who, from the west, from the north, how far it goes]. The four of Onigashima share one, which has no name of its own, and stand side by side in it. */
+export const REALMS = LAIRS.map(({ name, at: [x, , z] }) => { const i = ['blueoni', 'redoni', 'ogress', 'shuten'].indexOf(name); return i < 0 ? [name, x, z, name === 'earthdragon' ? 27 : name === 'thornking' ? 20 : LORDS[name].beast ? 34 : name === 'emberlord' ? 22 : name === 'shukaku' || name === 'crocodile' ? 15 : 26] : [name, ONI.x + (i % 2 ? 17 : -17), ONI.z + (i > 1 ? 17 : -17), 0] }).concat([['', ONI.x, ONI.z, 40]])
+// where a name stands beside its island, so that none covers another one or a face: [to the east, to the south]
+const ASIDE = { ember: [0, 34], dunes: [0, 30], frost: [0, 28], jungle: [0, -34], meadow: [0, 24], petal: [0, 22], acre: [0, 22], west: [0, 34], rock: [8, 82], oni: [0, 46], shroom: [0, 20], harbour: [0, 20], middle: [0, 18], peaks: [0, 20] }
+/** The whole world on one sheet: the islands by name, the lords by their faces in their own lands, the road, the chapters by number, the gate, us and the others. Whose name is not written says it when one points at them. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. */
+export function bigMap(world, us, go) {
   const { pos, yaw, people, marks, names, here, crew = [] } = us
-  const root = document.createElement('div'), canvas = document.createElement('canvas'), K = all ? 2 : 4, { from, low, size } = all ? SEA : LAND, side = size * K, g = canvas.getContext('2d')
+  const root = document.createElement('div'), canvas = document.createElement('canvas'), K = 2, { from, low, size } = SEA, side = size * K, g = canvas.getContext('2d')
   root.className = here < 0 ? 'chart afoot' : 'chart'; canvas.width = canvas.height = side
   g.imageSmoothingEnabled = false
   // one sees the world through it: the land thinly, the sea barely
   const thin = Object.assign(document.createElement('canvas'), { width: size, height: size }), t = thin.getContext('2d')
   t.drawImage(world.above, -from, -low)
   const dots = t.getImageData(0, 0, size, size)
-  for (let z = 0, o = 3; z < size; z++) for (let x = 0; x < size; x++, o += 4) { let y = H - 1; while (y > 0 && !world.get(x + from, y, z + low)) y--; dots.data[o] = LEVEL[world.get(x + from, y, z + low)] >= 0 ? 30 : 165 }
+  for (let z = 0, o = 3; z < size; z++) for (let x = 0; x < size; x++, o += 4) { let y = H - 1; while (y > 0 && !world.get(x + from, y, z + low)) y--; dots.data[o] = LEVEL[world.get(x + from, y, z + low)] >= 0 ? 30 : 205 }
   t.putImageData(dots, 0, 0)
   g.drawImage(thin, 0, 0, side, side)
-  g.setTransform(K, 0, 0, K, -from * K, -low * K); if (all) g.lineCap = 'round'
+  g.setTransform(K, 0, 0, K, -from * K, -low * K); g.lineCap = 'round'
+  for (const [name, x, z, r] of REALMS) if (r) { const c = (LORDS[name]?.hue || [1, 0.35, 0.2]).map(v => Math.round(v * 255)); g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = `rgba(${c},.26)`; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0008'; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = `rgb(${c})`; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]) }
   drawRoad(g, '#0008', 3.4, []); drawRoad(g, '#ffe58a', 1.5, [3, 3.4])
-  g.save(); g.translate(pos.x, pos.z); g.scale(4 / K, 4 / K); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
-  const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${(x - from) / size * 100}%`; e.style.top = `${(z - low) / size * 100}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e) }
-  root.append(canvas, Object.assign(document.createElement('button'), { className: 'zoom', type: 'button', textContent: all ? 'First Island' : 'Whole World', onclick: () => root.replaceWith(bigMap(world, us, go, !all)) }))
+  for (const { x, z } of HAMLETS) { g.fillStyle = '#000'; g.fillRect(x - 3.5, z - 1.5, 7, 6); g.beginPath(); g.moveTo(x - 5.5, z - 0.5); g.lineTo(x, z - 6.5); g.lineTo(x + 5.5, z - 0.5); g.fill(); g.fillStyle = '#ffe0a0'; g.fillRect(x - 2.5, z - 1, 5, 4.5); g.fillStyle = '#d05a3a'; g.beginPath(); g.moveTo(x - 3.8, z - 1); g.lineTo(x, z - 5); g.lineTo(x + 3.8, z - 1); g.fill() }
+  g.save(); g.translate(Math.max(4, Math.min(size - 4, pos.x)), Math.max(4, Math.min(size - 4, pos.z))); g.scale(4 / K, 4 / K); g.rotate(-yaw); g.beginPath(); g.moveTo(0, -5); g.lineTo(3.4, 3.6); g.lineTo(0, 1.8); g.lineTo(-3.4, 3.6); g.closePath(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#fff'; g.fill(); g.restore()
+  const pin = (x, z, tag, cls, text, more) => { const e = Object.assign(document.createElement(tag), { className: x > from + size * 0.76 ? `${cls} far` : cls }, more); e.style.left = `${Math.max(0, Math.min(100, (x - from) / size * 100))}%`; e.style.top = `${Math.max(0, Math.min(100, (z - low) / size * 100))}%`; for (const [t, c] of text) e.append(Object.assign(document.createElement(t), { textContent: c })); root.append(e); return e }
+  root.append(canvas)
   const at = (i, name) => i === here ? { cls: ' here', name, more: { disabled: true, ariaLabel: `${name}: you are here` } } : { cls: '', name, more: { onclick: () => go(i), ariaLabel: here < 0 ? `Show the way to ${name}` : `Fly to ${name}` } }
+  for (const [key, i] of [...Object.entries(ISLES), ['sky', SKY]]) { const [east, south] = ASIDE[key] || [0, 0]; pin(i.x + east, i.z + south, 'p', key === 'sky' ? 'pin plain high' : 'pin plain', [['span', i.name]]) }
+  marks.forEach((m, i) => { const { cls, name, more } = at(i, names[i]); pin(m.x, m.z, 'button', `pin tip${m.has ? ' has' : ''}${m.to ? ' to' : ''}${cls}`, [['b', i + 1], ['span', name]], more) })
+  const gate = at(GATE, 'My projects'); pin(PORTAL.x + 3, PORTAL.z - 2, 'button', `pin tip gate${gate.cls}`, [['b', ''], ['span', gate.name]], gate.more)
+  for (const [name, x, z] of REALMS) if (name) { const { title, sub } = LORDS[name]; pin(x, z, 'button', 'pin tip lord', [['span', title]], { type: 'button', ariaLabel: `${title}, ${sub}` }).prepend(face(name)) }
   crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
-  for (const p of people) { pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]); root.lastChild.prepend(head(p.name)) }
-  if (all) {
-    for (const i of Object.values(ISLES)) pin(i.x, i.z - (i.flat[0]?.r > 6 ? 26 : 0), 'p', 'pin plain', [['span', i.name]])
-    for (const h of HAMLETS) pin(h.x, h.z, 'p', 'pin plain small', [['span', 'Village']])
-    pin(128, 60, 'p', 'pin plain', [['span', 'The first island']])
-    return root
-  }
-  marks.forEach((m, i) => { const { cls, name, more } = at(i, names[i]); pin(m.x, m.z, 'button', `pin${m.has ? ' has' : ''}${m.to ? ' to' : ''}${cls}`, [['b', i + 1], ['span', name]], more) })
-  const gate = at(GATE, 'My projects'); pin(PORTAL.x + 3, PORTAL.z - 2, 'button', `pin gate${gate.cls}`, [['b', ''], ['span', gate.name]], gate.more); pin(VILLAGE.x, VILLAGE.z + 12, 'p', 'pin plain', [['span', 'Village']])
+  for (const p of people) pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]).prepend(head(p.name))
   return root
 }
 
@@ -53,11 +57,12 @@ export function bigMap(world, us, go, all = !mainland(us.pos.x, us.pos.z)) {   /
 export function createMinimap(world) {
   const canvas = document.querySelector('#map canvas'), g = canvas.getContext('2d'), cells = [...document.querySelectorAll('#map b')]
   const size = canvas.width = canvas.height = ACROSS * DOTS
+  let deep   // the colour of the open sea, which goes on past the edge of the picture
   g.imageSmoothingEnabled = false
   return (pos, yaw, people = [], marks = [], crew = []) => {
     if (!world.above) return
     g.setTransform(1, 0, 0, 1, 0, 0)
-    g.fillStyle = '#5b86a8'
+    g.fillStyle = deep ??= `rgb(${world.above.getContext('2d').getImageData(1, 1, 1, 1).data.slice(0, 3)})`
     g.fillRect(0, 0, size, size)
     g.setTransform(DOTS, 0, 0, DOTS, size / 2 - pos.x * DOTS, size / 2 - pos.z * DOTS)
     g.drawImage(world.above, 0, 0)

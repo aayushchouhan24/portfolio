@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws'
 import { createRealm } from '../src/world/realm.js'
 import { SPAWN } from '../src/world/spot.js'
 import { createAccounts, MINE } from './accounts.js'
+import { createFarm } from './farm.js'
 import { createAdmin } from './admin.js'
 import { createLease } from './lease.js'
 import { createVisits } from './visits.js'
@@ -35,11 +36,13 @@ export async function openStore(uri) {
       taken: async (name, but) => [...all.values()].some(d => d.account && d._id !== but && (d.account.id === low(name) || d.name?.toLowerCase() === name.toLowerCase())),
       addLetter: async d => { letters.set(d._id, d) }, letters: async () => [...letters.values()].reverse(), dropLetter: async id => { letters.delete(id) },
       saveVisit: async d => { visits.set(d._id, d) }, openVisits: async () => [...visits.values()].filter(d => !d.left),
+      visitsOf: async player => [...visits.values()].filter(d => d.player === player),
       visits: async (before, most) => [...visits.values()].filter(d => !before || d.came < before).sort((a, b) => b.came - a.came).slice(0, most), forgetVisitors: async before => { for (const d of visits.values()) if (d.came < before) for (const k of ['ip', 'device', 'language']) delete d[k] },
     }
   }
   const db = (await new MongoClient(uri, { serverSelectionTimeoutMS: 8000 }).connect()).db(process.env.DB || 'portfolio'), players = db.collection('players'), worlds = db.collection('world'), sessions = db.collection('sessions'), settings = db.collection('settings'), visits = db.collection('visits'), letters = db.collection('letters')
   await visits.createIndex({ came: -1 })
+  await visits.createIndex({ player: 1 })
   await sessions.createIndex({ seen: 1 }, { expireAfterSeconds: 90 * 86400 })
   for (const part of ['id', 'google', 'mail']) await players.createIndex({ [`account.${part}`]: 1 }, { unique: true, sparse: true })
   const once = change => change.then(r => r.matchedCount + r.upsertedCount > 0, e => { if (e.code === 11000) return false; throw e })
@@ -62,6 +65,7 @@ export async function openStore(uri) {
     /** See visits.js. */
     saveVisit: d => visits.replaceOne({ _id: d._id }, d, { upsert: true }),
     openVisits: () => visits.find({ left: null }).toArray(),
+    visitsOf: player => visits.find({ player }).sort({ came: -1 }).limit(100).toArray(),
     visits: (before, most) => visits.find(before ? { came: { $lt: before } } : {}).sort({ came: -1 }).limit(most).toArray(),
     forgetVisitors: before => visits.updateMany({ came: { $lt: before }, ip: { $exists: true } }, { $unset: { ip: 1, device: 1, language: 1 } }),
     /** Whoever was ever here and is called something like it, the latest first. */
@@ -103,7 +107,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
     accounts = createAccounts(store)
     visits = createVisits({ store, grace, tell: text => { for (const { p } of present.values()) p.tell('line', text, 1) } })
     await visits.wake()
-    const on = { came(p) { const key = keyOf(p), is = present.get(key); if (is) visits.came(key, p.name, is.account, is.ws.from) }, died: p => visits.died(keyOf(p)) }
+    const on = { came(p) { const key = keyOf(p), is = present.get(key); if (is) visits.came(key, p.name, is.account, is.ws.from) }, died: p => visits.died(keyOf(p)), given: createFarm({ store, here: key => present.get(key)?.p, async ban(key) { await store.mark(key, { op: false, banned: true }); kick(key, 4014) } }) }
     realm = createRealm({ on, staff, memory: await store.world(), rules: await store.rules() })
     log('awake')
   })().catch(e => { waking = null; throw e })
@@ -233,9 +237,10 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
         if (old) { known = realm.profile(old.p); realm.leave(old.p); present.delete(key); part(old.ws, 4009, 'elsewhere') }   // the same person in a second window: the first one closes
         if (ws.readyState !== ws.OPEN) { if (known) await store.savePlayer(key, known); return }
         ws.send(JSON.stringify([['key', word, { as: on ? account.id || 'google' : '', google: client, nonce, linked }]]))
-        p = realm.join(known, news => { if (ws.readyState === ws.OPEN && !(news[0][0] === 'said' && ws.bufferedAmount > 2e4)) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner, key)
+        p = realm.join(known, news => { if (ws.readyState === ws.OPEN && !(news[0][0] === 'said' && ws.bufferedAmount > 2e4)) { if (ws.bufferedAmount > 4e6) part(ws, 4010, 'too slow'); else ws.send(JSON.stringify(news)) } }, owner ? known.name : nameOf(on ? known?.name : wish[2] || known?.name), wish[3] === 1 && !known?.pos ? SPAWN : null, !!op || owner, key, owner)
         if (wish[5] === 1 && known?.trip) realm.resume(p, known.trip)
         if (second) p.tell('line', 'You were still playing on another device. It has been disconnected', 1)
+        if (typeof wish[6] === 'string' && /^[\w-]{36}$/.test(wish[6])) store.mark(key, { browser: digest(wish[6]) }).catch(lost)   // tells second accounts in one browser, see farm.js
         present.set(key, { p, ws, account: !!on, owner, came: Date.now() })
         log(`${p.name} came${Number.isInteger(wish[4]) ? ` back, the line was cut: ${wish[4]}` : ''}, ${realm.players.length} here`)
       } catch (e) { console.error('[realm]', e.message); part(ws, 4003, 'not now') }

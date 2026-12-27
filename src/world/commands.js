@@ -1,6 +1,6 @@
 // What can be typed after a slash: a little for everybody, the rest for operators and for the admin page. Strangers type these: nothing in here may be believed.
 import { ITEMS } from './items.js'
-import { H, W } from './land.js'
+import { ROAM, H, W } from './land.js'
 import { KINDS } from './mobs.js'
 
 const TIMES = { day: 1000, noon: 6000, night: 13000, midnight: 18000 }, CROWD = 200   // no more creatures than this by command
@@ -45,11 +45,11 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     return found.length > 1 ? wrong(`${found.length} players are called ${name}`) : found[0] || wrong(`Nobody here is called ${name}`)
   }
   const here = p => p.gone ? wrong(`${p.name} is not on the island right now`) : p.life.dead ? wrong(`${p.name} is dead right now`) : p.asleep ? wrong(`${p.name} is asleep right now`) : p
-  /** Three numbers; ~ counts from where `from` stands. */
-  const spot = (list, from) => {
+  /** Three numbers; ~ counts from where `from` stands. out: how far past the border it may lie. */
+  const spot = (list, from, out = 0) => {
     if (list.length !== 3) wrong('A place is three numbers: x y z')
     const at = list.map((s, i) => { const m = /^(~?)(-?\d{0,4}(?:\.\d{1,3})?)$/.exec(s); if (!m || !m[1] && !m[2] || m[1] && !from) wrong(`${s} is not a number`); return +(m[2] || 0) + (m[1] ? from.toArray()[i] : /^-?\d+$/.test(m[2]) && i !== 1 ? 0.5 : 0) })
-    return at.every(Number.isFinite) && at[0] > 0.5 && at[0] < W - 0.5 && at[2] > 0.5 && at[2] < W - 0.5 && at[1] >= 1 && at[1] < H + 30 ? at : wrong('That place is not on the island')
+    return at.every(Number.isFinite) && at[0] > 0.5 - out && at[0] < W - 0.5 + out && at[2] > 0.5 - out && at[2] < W - 0.5 + out && at[1] >= 1 && at[1] < H + 30 ? at : wrong('That place is not on the island')
   }
   const DO = {
     help: (p, a, op) => Object.entries({ ...COMMANDS, ...(op ? OPERATOR : {}) }).map(([n, [args, text]]) => `/${n}${args && ` ${args}`}: ${text}`),
@@ -72,7 +72,7 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     clear(p, [name]) { const o = who(name, p); if (o.box) o.shut(); o.slots.forEach((s, i) => { if (s && !['guide', 'enderchest', 'map'].includes(s.id)) o.slots[i] = null }); return `${o.name} carries nothing any more` },
     tp(p, a) {
       const number = s => /^[~\d.-]+$/.test(s || ''), first = number(a[0]) ? p || wrong('Say which player') : who(a[0]), rest = number(a[0]) ? a : a.slice(1), one = rest.length ? first : p || wrong('Where to?')
-      const to = rest.length ? number(rest[0]) ? spot(rest, one.me.pos) : here(who(rest.join(' '))).me.pos.toArray() : here(first).me.pos.toArray()
+      const to = rest.length ? number(rest[0]) ? spot(rest, one.me.pos, ROAM) : here(who(rest.join(' '))).me.pos.toArray() : here(first).me.pos.toArray()
       here(one); if (one.box) one.shut(); one.busy = one.mine = null; place(one, to)
       return `${one.name} is at ${to.map(n => Math.floor(n)).join(' ')}`
     },

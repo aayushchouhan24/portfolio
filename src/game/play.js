@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt, walk } from '../world/land.js'
-import { ITEMS, POWER, acts, breakTime, offhand, winged } from '../world/items.js'
+import { BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, winged } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -553,9 +553,9 @@ export function createPlayer(world, canvas, camera, from) {
   }
   /** Whether a power is ready; from now on it rests. */
   function rested(id) {
-    const left = (rests[id] || 0) - clock, { every } = ITEMS[id].power
+    const two = pose === 'sneak' && ITEMS[id].power.second, what = two ? `${id}2` : id, left = (rests[what] || 0) - clock, { every } = two || ITEMS[id].power
     if (left > 0) { say(`Ready in ${Math.ceil(left)} s`); return false }
-    rests[id] = clock + every
+    rests[what] = clock + every
     if (slots[POWER]?.id === id) boxes[10].animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
     return true
   }
@@ -572,7 +572,9 @@ export function createPlayer(world, canvas, camera, from) {
     if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
     if (id === 'boat' || id === 'bottle' || id === 'fishingrod') return done()
     if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
+    if (it.power?.eaten) return done()   // into the slot of the powers
     if (it.power) return rested(id) && done()
+    if (carried(id)) return !slots[BEHIND] && done()
     if (id === 'rocket' || id === 'firework') { if (!wings) { say('Jump, then jump again in the air to fly'); return false } if (burn > 0.6) return false; burn = 1.2; return done() }
     if (it.armor) return !slots[36 + it.armor.slot] && done()
     if (id === 'bucket') return done()
@@ -664,7 +666,9 @@ export function createPlayer(world, canvas, camera, from) {
   /** Who has only the name the world made up for them is asked for theirs, once, before they are really here. */
   const askName = () => { if (!player.away && !trip && !link.me.as && /^(Guest\d{4}|Player)$/.test(game.name) && link.called !== game.name) go('name') }
   const online = game.online = createOnline(game, () => player.away)
-  game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, crew: game.crew, names: SECRETS.map(s => s.area), here: stationAt(pos) }, pick)
+  /** Operators: onto whatever is highest there. The world itself checks that they may. */
+  const warp = (x, z) => { x = Math.max(2 - ROAM, Math.min(W + ROAM - 3, Math.floor(x))); z = Math.max(2 - ROAM, Math.min(W + ROAM - 3, Math.floor(z))); let y = H - 1; while (y > 1 && !world.get(x, y, z)) y--; go(); act('cmd', `/tp ${x} ${y + 1} ${z}`) }
+  game.chart = pick => bigMap(world, { pos, yaw, people: online.others(crowd.people), marks: relics.marks, crew: game.crew, names: SECRETS.map(s => s.area), here: stationAt(pos), warp: staff() && warp }, pick)
   { const { memories: m } = world.land; SECRETS.forEach((s, i) => Object.assign(s, { x: m[i * 3], y: m[i * 3 + 1], z: m[i * 3 + 2] })) }   // the island is built in a worker: here nobody has written down yet where its stations are
   /** Where one can fly from: the station we stand at, or -1, and the nearest one with the blocks to it. */
   game.station = () => { const near = stationAt(pos, Infinity), s = stationOf(near); return { here: stationAt(pos), near, far: Math.round(Math.hypot(s.x - pos.x, s.z - pos.z)) } }
@@ -937,11 +941,11 @@ export function createPlayer(world, canvas, camera, from) {
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
         yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide', roll: soar ? soar.way.bank(soar.t) : 0, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
-        hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0, book: book(),
+        hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: [36, 37, 38, 39].map(i => slots[i]), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0, book: book(), gourd: slots[BEHIND]?.id === 'sandgourd',
       })
       return
     }
-    if (book() && !asleep && !free && !soar) bodies.figure('grimoire', { x: pos.x, y: pos.y - lift, z: pos.z }, look, { yaw: body, age: clock, swing })
+    if (book() && !asleep && !free && !soar) bodies.figure('grimoire', { x: pos.x, y: pos.y - lift, z: pos.z }, look, { yaw, age: clock, swing, eyes: { y: eye.y - pos.y + lift, pitch } })
     if (asleep || free) return   // under the blanket, or outside of ourselves
     // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
     const wide = camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
@@ -1081,7 +1085,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (to.width !== Math.round(w * k)) { to.width = Math.round(w * k); to.height = Math.round(h * k) }
     doll.camera.position.set(feet.x, feet.y + 1.02, feet.z + 4)
     doll.bodies.begin()
-    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, holdUp: slots[slot]?.up, offUp: slots[SECOND]?.up, worn: [36, 37, 38, 39].map(i => slots[i]), book: book() })
+    doll.bodies.figure(modelOf(game.name), feet, [1, 1, 1], { yaw: Math.PI + x * 0.35, head: [x * 0.35, y * 0.35], age: clock, hold: slots[slot]?.id, off: slots[SECOND]?.id, holdUp: slots[slot]?.up, offUp: slots[SECOND]?.up, worn: [36, 37, 38, 39].map(i => slots[i]), book: book(), gourd: slots[BEHIND]?.id === 'sandgourd' })
     doll.bodies.end()
     renderer.setViewport(0, 0, w, h)
     renderer.render(doll.scene, doll.camera)

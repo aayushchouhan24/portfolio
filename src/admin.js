@@ -1,4 +1,5 @@
 // The admin page: who is in which of the three worlds and where, and everything the one it belongs to may do. The server checks each wish, see server/admin.js.
+import { keepApart } from './game/apart.js'
 import { withGoogle } from './game/google.js'
 import { pixelFont } from './game/letters.js'
 import { head, paintHead } from './game/head.js'
@@ -7,10 +8,11 @@ import { drawWhite, spotInWhite } from './journey/blank.js'
 import { drawTown, spotInTown, titleOf } from './journey/plan.js'
 import { lookOf, tone } from './world/looks.js'
 import { ISLES, SKY, WIDE, isleOf, mainland } from './world/island.js'
+import { ROAM } from './world/land.js'
 
 new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 // The machines the world may run on, as in game/net.js. Only the one that runs it answers.
-const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), K = 4, VIEWS = { all: { from: [0, 0], side: WIDE }, first: { from: [20, 7], side: 222 } }   // pixels to a block; what the map of the island can show: the whole world, or the first island from near
+const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), K = 4, VIEWS = { all: { from: [-ROAM, -ROAM], side: WIDE + 2 * ROAM }, first: { from: [20, 7], side: 222 } }   // pixels to a block; what the map of the island can show: the whole world, or the first island from near
 const $ = id => document.getElementById(id), mapOf = world => $(world).querySelector('.map'), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const box = (where, name, value) => { try { if (value === '') where.removeItem(name); else if (value) where.setItem(name, value); return where.getItem(name) } catch { return null } }   // private windows may refuse
 let word = '', state = null, found = [], missing = '', noted = 0, island = null, beat = 0, view = VIEWS.all, plain = null
@@ -67,14 +69,15 @@ function paint() {
   if (!plain) return
   const { from, side } = view, c = mapOf('island').querySelector('canvas'), g = c.getContext('2d')
   c.width = c.height = side * K; g.imageSmoothingEnabled = false
-  g.setTransform(K, 0, 0, K, -from[0] * K, -from[1] * K); g.drawImage(plain, 0, 0); drawRoad(g, '#0006', 2.6, []); drawRoad(g, '#ffe58a', 1.1, [3, 3.4])
+  g.setTransform(K, 0, 0, K, -from[0] * K, -from[1] * K); g.drawImage(plain, (WIDE - plain.width) / 2, (WIDE - plain.width) / 2); drawRoad(g, '#0006', 2.6, []); drawRoad(g, '#ffe58a', 1.1, [3, 3.4])
 }
 function toView(to) {
   view = to; $('zoom').textContent = view === VIEWS.all ? 'First island' : 'Whole world'; $('names').hidden = view !== VIEWS.all
   paint(); if (state) place(state)
 }
 $('zoom').onclick = () => toView(view === VIEWS.all ? VIEWS.first : VIEWS.all)
-$('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES), SKY].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${x / WIDE * 100}%`; e.style.top = `${z / WIDE * 100}%`; return e }))
+$('names').append(...[{ name: 'First island', x: 128, z: 128 }, ...Object.values(ISLES), SKY].map(({ name, x, z }) => { const e = make('li', { textContent: name }); e.style.left = `${(x + ROAM) / VIEWS.all.side * 100}%`; e.style.top = `${(z + ROAM) / VIEWS.all.side * 100}%`; return e }))
+keepApart($('names'), 'li')
 // the two worlds behind the gate never change: they are painted once
 for (const [world, draw] of [['white', drawWhite], ['drawn', drawTown]]) { const c = mapOf(world).querySelector('canvas'); c.width = c.height = 888; draw(c.getContext('2d'), 888) }
 /** The island somebody is on. */
@@ -143,7 +146,7 @@ function show(d) {
   }
   const { broken, golem, working, lonely } = d.world, wait = Math.ceil(golem / 1000)
   $('broken').textContent = !broken ? 'The golem has nothing to mend.' : `${broken} broken. ${working ? 'He is at work.' : wait <= 0 && lonely ? `No player is near. He starts once somebody is within 60 blocks of ${lonely.join(' ')}.` : wait > 90 ? `He comes in ${Math.ceil(wait / 60)} min.` : `He comes in ${wait} s.`}`
-  $('wild').textContent = d.world.wild ? `${d.world.wild} blocks missing there. They come back where no player is near and nobody has built.` : 'Nothing is broken on the other islands.'
+  $('wild').textContent = d.world.wild ? `${d.world.wild} blocks missing there. Copper golems mend them when a player is near, or they come back by themselves. Where somebody has built, they stay open.` : 'Nothing is broken on the other islands.'
   place(d)
 }
 // ---- who came. Names and devices come from strangers: only ever as text

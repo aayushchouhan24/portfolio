@@ -7,7 +7,7 @@ import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
 const $ = id => document.getElementById(id)
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
-export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shell Box', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
+export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shulker Box', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Voice group', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {
@@ -137,12 +137,12 @@ export function createScreens(game) {
     if (s.up) lines.push(...Object.entries(s.up).map(([id, l]) => titleOf(id, l)))
     if (it.drink) lines.push('Hold right click to drink'); else if (it.eat) lines.push(`Fills ${it.eat[0] / 2} hunger`)
     if (it.tool) lines.push(`${it.tool.hit + (levelOf(s, 'sharpness') && (levelOf(s, 'sharpness') + 1) / 2)} attack damage`)
-    if (it.armor) lines.push(`${it.armor.points} armour${it.armor.tough ? `, ${it.armor.tough} toughness` : ''}`)
+    if (it.armor && s.id !== 'stormwings') lines.push(`${it.armor.points} armour${it.armor.tough ? `, ${it.armor.tough} toughness` : ''}`)
     if (uses) lines.push(`${uses - (s.wear || 0)} of ${uses} uses left`)
     if (s.id === 'map' || s.id === 'guide') lines.push('Right click with it in hand to read it')
     if (s.id === 'shellbox') { const all = (s.in || []).filter(Boolean); lines.push(all.length ? `Holds ${all.length} things` : 'Keeps what is in it when you take it along', ...all.slice(0, 5).map(o => `${o.n > 1 ? `${o.n} x ` : ''}${ITEMS[o.id].name}`), ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])) }
-    if (it.power) lines.push(it.power.text, 'Right click with it in hand', 'Or keep it in the power slot: press R', `Rests for ${it.power.every} s`)
-    if (s.id === 'stormwings') lines.push('Worn over any chestplate', 'Jump twice to fly', 'It never wears out')
+    if (it.power) lines.push(it.power.text, ...(it.power.eaten ? ['Eaten: works in the power slot only', 'Press R to use it'] : s.id === 'sandgourd' ? ['Right click with it in hand', 'On the back its sand stops what would hurt you'] : ['Right click with it in hand', 'In the power slot it flies beside you: press R']), `Rests for ${it.power.every} s`, ...(it.power.second ? [it.power.second.text] : []))
+    if (s.id === 'stormwings') lines.push('Worn over a chestplate or in its place', 'Jump twice to fly', 'It never wears out')
     if (s.id === 'enderchest') lines.push('Only you see what is inside')
     return lines
   }

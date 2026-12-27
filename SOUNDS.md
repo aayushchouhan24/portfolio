@@ -36,7 +36,7 @@ From BigSoundBank by Joseph Sardin (https://bigsoundbank.com/licenses.html), `ht
 
 ## The drawn world behind the gate
 
-The world of the stick fighters and the ship that takes us home have a set of their own, whatever the switch says. `python tools/tones.py <folder>` cuts it into `src/journey/tones.mp3` and writes `src/journey/tones.json`; both belong to the site and are built with it. The recordings are CC0 (public domain) and come from two npm packages (`npm pack <name>`):
+The world of the stick fighters and the ship that takes us home have a set of their own, whatever the switch says. `python tools/tones.py <folder>` cuts it into `src/journey/tones.mp3` (upload it, see below) and writes `src/journey/tones.json`; both belong to the site and are built with it. The recordings are CC0 (public domain) and come from two npm packages (`npm pack <name>`):
 
 | folder | package | what we take |
 |---|---|---|
@@ -45,10 +45,34 @@ The world of the stick fighters and the ship that takes us home have a set of th
 
 ## Bosses, dragons, bandits and those who ate a fruit
 
-Nothing of these is Minecraft's, whatever the switch says. `python tools/foes.py <folder>` cuts them into `src/game/foes.mp3` with `foes.json`, and makes `src/game/battle.mp3`, the music of a boss fight. Everything is CC0 (public domain); wind, thunder, ice and blows are partly computed in the script.
+Nothing of these is Minecraft's, whatever the switch says. `python tools/foes.py <folder>` cuts them into `src/game/foes.mp3` (upload it, see below) with `foes.json`, and makes `src/game/battle.mp3`, the music of a boss fight. Everything is CC0 (public domain); wind, thunder, ice and blows are partly computed in the script.
 
 | folder | pack |
 |---|---|
 | crea | https://opengameart.org/content/80-cc0-creature-sfx |
 | rpg | https://opengameart.org/content/80-cc0-rpg-sfx |
 | battle.mp3 | "Battle Theme A", https://opengameart.org/content/battle-theme-a |
+
+## Where the files are
+
+The sounds of our own are on ImageKit, except the voices and cries made last, which are in `public/voices` and played from the site itself. The others are not in this repository. They are on ImageKit, in `portfolio/sound`: `tones.mp3`, `foes.mp3`, `battle.mp3`, and `voices/` with one file for each speaker and `powers.mp3`. The tools write them to disk; upload them, do not commit them, and raise the `?v=` in `src/game/sound.js` or `src/journey/tones.js`, because browsers keep a file for a year.
+
+## Voices and powers
+
+The lines in `tools/voices.json` were written for this world, and the voices are invented: Qwen3-TTS made each from a description in words, none after a real person or an actor. `python tools/voices.py <folder>` speaks them, `python tools/voicepack.py <folder> <out>` cuts them, writes `src/game/voices.json` and makes the sounds of the powers out of nothing but numbers.
+
+## Cries of each kind of people
+
+Pirates, SMILE users, dinosaur users, the men and women of Baroque Works, the lords and the dragons each have grunts, pains, deaths and roars of their own. `python tools/kin.py <folder>` cuts them into `public/voices/kin.mp3` and `src/game/kin.json`. Everything is CC0 (two packs are offered under a choice of licences, CC0 among them). Each pack is unpacked into `<folder>/<name>/x`; a single file is called `all`.
+
+| name | pack |
+| --- | --- |
+| crea | https://opengameart.org/content/80-cc0-creature-sfx |
+| crea2 | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+| rpgp | https://opengameart.org/content/rpg-sound-pack |
+| beast | https://opengameart.org/content/monster-or-beast-sounds |
+| death | https://opengameart.org/content/grunts-male-death-and-pain |
+| yell | https://opengameart.org/content/male-gruntyelling-sounds |
+| strain | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds |
+| femhurt | https://opengameart.org/content/female-hurt-grunts-groans |
+| dyingf | https://opengameart.org/content/dying-voices-female-rpg |

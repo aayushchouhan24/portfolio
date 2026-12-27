@@ -146,9 +146,13 @@ console.log('water ok')
   asked.push('ore.dig', 'ore.break', 'rain', 'stream')
   for (const what of ['stone', 'wood', 'grass', 'dirt', 'sand', 'snow', 'glass', 'cloth']) for (const how of ['step', 'dig', 'break']) asked.push(`${what}.${how}`)
   const { INSTEAD, WIKI } = await import('../src/game/wiki.js')
-  const foes = JSON.parse(readFileSync(new URL('game/foes.json', src))), { LORDS, FOES } = await import('../src/world/lords.js')
+  const kin = JSON.parse(readFileSync(new URL('game/kin.json', src))), foes = { ...JSON.parse(readFileSync(new URL('game/foes.json', src))), ...kin }, { LORDS, FOES } = await import('../src/world/lords.js'), spoken = JSON.parse(readFileSync(new URL('game/voices.json', src))), { FRIENDS } = await import('../src/world/lords.js')
+  for (const name of Object.keys(LORDS)) for (const what of ['wake', 'say', 'fall']) assert(spoken[name]?.[what]?.length, `${name} does not speak: ${what}`)
+  for (const [name, { speaks }] of Object.entries(FOES)) if (speaks) for (const what of ['say', 'die']) assert(spoken[speaks]?.[what]?.length, `${name} does not speak: ${what}`)
+  { let end = 0; for (const [from, long] of Object.values(kin).flat()) { assert(from >= end && long > 0.02); end = from + long } }
+  for (const [name, { cries }] of Object.entries(FRIENDS)) cries.forEach((_, n) => assert(spoken[name]?.[`cry${n}`]?.length, `${name} does not speak: cry${n}`))
   for (const [name, { voice, lord }] of Object.entries({ ...LORDS, ...FOES })) for (const how of ['say', 'hurt', 'die', ...lord ? ['roar'] : []]) assert(foes[`${voice}.${how}`]?.length, `${name} has no voice: ${how}`)
-  for (const name of new Set(asked)) if (name !== 'portal' && name !== 'battle') assert((foes[name] || clips[INSTEAD[name] || name])?.length, `no recording: ${name}`)
+  for (const name of new Set(asked)) if (name !== 'portal' && name !== 'battle') assert((foes[name] || spoken.powers[name] || clips[INSTEAD[name] || name])?.length, `no recording: ${name}`)
   for (const name of Object.keys(clips)) assert(WIKI[name]?.every(u => /^https:\/\/minecraft\.wiki\/images\/\w+\.ogg$/.test(u)), `no link: ${name}`)
   let end = 0
   for (const [from, long] of Object.values(clips).flat()) { assert(from >= end && long > 0.02); end = from + long }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }), document: { hidden: false } })
-const { createPace, inner } = await import('../src/game/pace.js'), { S, reset } = await import('../src/game/settings.js')
+const { LEVELS, createPace, inner } = await import('../src/game/pace.js'), { S, reset, set } = await import('../src/game/settings.js')
 /** cost(share of the full resolution, shaders): ms a frame takes. play(s): so many seconds of it; returns how much of them the picture was at its finest, and the changes. */
 function machine(cost, landed = true) {
   reset(); inner.by = 1
@@ -26,4 +26,8 @@ const fast = () => 8, weak = (by, shaders) => (shaders ? 34 : 24) * by * by
 }
 { const m = machine(() => 33); m.play(30); assert.equal(inner.by, 1, 'a screen at 30: a coarser picture would not help'); assert(S.shaders) }
 { const m = machine((by, shaders) => weak(by, shaders) * 1.6, false); m.play(10); assert(S.shaders, 'the film keeps its shaders'); m.cost = fast; m.pace.land(); m.play(90); assert.equal(inner.by, 1) }
+{   // a quality that was chosen stays, however slow it is; Auto takes over again when asked to
+  const m = machine(() => 60); for (const q in LEVELS) { set('quality', q); m.pace.choose(); m.play(30); assert.equal(inner.by, LEVELS[q][0], `${q} stays`) }
+  set('quality', 'auto'); m.pace.choose(); assert.equal(inner.by, 1); m.cost = weak; m.play(20); assert(inner.by < 1, 'Auto follows the machine')
+}
 console.log('pace ok')

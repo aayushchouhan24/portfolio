@@ -125,7 +125,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   for (let i = 0; i < 4; i++) mobs.hurt(boat, 1, null, 0, a); run(0.1); assert(!mobs.list.includes(boat)); assert(drops.items.some(o => o.stack.id === 'boat'), 'it can be taken along')
   let h = 40; while (!get(140, h - 1, 206)) h--
   for (let i = 134; i < 156; i++) for (const y of [h, h + 1, h + 2, h + 3]) set(i, y, 206, ID.air)
-  put(a, 136.5, h, 206.5, 1, 0.1, 0); a.life.sore = 0; a.slots[0] = { id: 'enderpearl', n: 2 }; run(1); put(a, 136.5, h, 206.5, 1, 0.1, 0); realm.hear(a, ['use', null, 1, 0, 4]); run(3)
+  put(a, 136.5, h, 206.5, 1, 0.1, 0); a.life.sore = 0; a.slots[41] = null; a.slots[0] = { id: 'enderpearl', n: 2 }; run(1); put(a, 136.5, h, 206.5, 1, 0.1, 0); realm.hear(a, ['use', null, 1, 0, 4]); run(3)
   assert.equal(a.slots[0].n, 1); assert(a.me.pos.distanceTo({ x: 136.5, y: h, z: 206.5 }) > 6, 'the pearl took them along'); assert(a.life.hp < 20, 'and it hurt'); realm.hear(a, ['ok', a.pin])
   const e = mobs.add('enderman', 145.5, h, 206.5), look = on => { e.pos.set(145.5, h, 206.5); e.v.set(0, 0, 0); e.angry = false; put(a, 139.5, h, 206.5, 6, on ? 1.03 : -2, 0); a.calm = 0 }, sky = realm.game.sky; sky.rain = 0
   put(b, 20, 60, 20, 0, 0, 1)
@@ -188,6 +188,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   assert.match(ask(a, '/gamemode creative'), /creative/); assert(a.life.god); ask(a, '/gamemode survival Ada'); assert(!a.life.god)
   const count = () => a.slots.reduce((n, s) => n + (s?.id === 'diamond' ? s.n : 0), 0), had = count(); assert.match(ask(a, '/give ada minecraft:Diamond 70'), /70/); assert.equal(count() - had, 70)
   for (const no of ['/give Ada nothing', '/give Ada diamond 1e9', '/give Ada diamond -1', '/tp 9999 60 1', '/tp a b c', '/tp NaN 1 1', '/summon teller', '/time set noonish']) { const was = JSON.stringify(a.slots), at = a.me.pos.clone(); assert(ask(a, no)); assert.equal(JSON.stringify(a.slots), was, no); assert(a.me.pos.distanceTo(at) < 0.01, no) }
+  ask(a, '/tp -60 40 128'); assert.deepEqual(a.me.pos.toArray(), [-59.5, 40, 128.5], 'the sea past the border can be reached'); realm.hear(a, ['ok', a.pin])
   ask(a, '/tp 128 60 128'); assert.deepEqual(a.me.pos.toArray(), [128.5, 60, 128.5]); realm.hear(a, ['ok', a.pin]); ask(a, '/tp Bo Ada'); assert.deepEqual(b.me.pos.toArray(), a.me.pos.toArray()); realm.hear(b, ['ok', b.pin])
   const { sky } = realm.game; ask(a, '/time set noon'); assert(Math.abs(sky.time - 0.25) < 0.01); sky.raining = false; ask(a, '/weather rain'); assert(sky.raining); ask(a, '/weather clear'); assert(!sky.raining)
   assert.match(ask(a, '/ban Ada'), /yourself/); assert.match(ask(a, '/kick Bo'), /alone/); b.name = 'Ada'; assert.match(ask(a, '/kill Ada'), /2 players/); b.name = 'Bo'

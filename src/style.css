@@ -468,7 +468,7 @@ body:not(.touch) .finger{display:none}
 .chart canvas{display:block;background:#2b5a68;width:100%;height:100%;image-rendering:pixelated}
 .atlas footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:10px}
 #hud .chart .pin{position:absolute;transform:translate(-13px,-50%);display:flex;align-items:center;gap:6px;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:16px/1 var(--pixel);color:#fff;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000;white-space:nowrap;margin:0}
-.chart button.pin{cursor:pointer}
+.chart button.pin{cursor:pointer}.chart.warp,#hud .chart.warp button.pin{cursor:crosshair}
 /* what says its name only when one points at it */
 #hud .chart .tip span{position:absolute;left:50%;bottom:calc(100% + 5px);translate:-50% 0;padding:5px 8px;background:#000c;opacity:0;pointer-events:none}#hud .chart .tip:is(:hover,:focus-visible,:focus,.here,.to) span{opacity:1}#hud .chart .tip:is(:hover,:focus){z-index:4}
 #hud .chart .pin.pin.tip{transform:translate(-50%,-50%)}#hud .chart .pin.tip b{width:18px;height:18px;font-size:14px}#hud .chart .pin.far.tip span{left:auto;right:0;translate:none}

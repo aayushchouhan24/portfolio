@@ -1,6 +1,5 @@
 // The sounds of the drawn world: soft blows, paper, and the engines of the ship. All are cut into one file by tools/tones.py, see SOUNDS.md. The slide and the white floor sound like the block world, see journey.js.
 import CLIPS from './tones.json'
-import FILE from './tones.mp3?url'
 
 const { abs, floor, max, random } = Math, MARK = 0.05   // where the click at the start of the file belongs
 const SHIP = /^(call|beam|taken|crack|zoom|shatter)$/   // always at the same pace: they follow each other closely
@@ -9,7 +8,7 @@ const SHIP = /^(call|beam|taken|crack|zoom|shatter)$/   // always at the same pa
 export function createTones(sfx) {
   let file = null, tape = null, ready = null
   const loops = {}, last = {}
-  const bytes = () => file ??= fetch(FILE).then(r => { if (!r.ok) throw new Error(`tones.mp3: ${r.status}`); return r.arrayBuffer() }).catch(e => { file = null; throw e })
+  const bytes = () => file ??= fetch('https://ik.imagekit.io/technoaayush/portfolio/sound/tones.mp3?v=1').then(r => { if (!r.ok) throw new Error(`tones.mp3: ${r.status}`); return r.arrayBuffer() }).catch(e => { file = null; throw e })
   /** Gets the file, and reads it once there is a speaker. ready: [recording, how much later than written: browsers put different silence before an mp3]. */
   const load = () => {
     const a = sfx.tap()

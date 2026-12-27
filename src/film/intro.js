@@ -8,8 +8,8 @@ import { EYES, EYE_SIZE, R0, ballGeometry, eyeGeometry } from './eye.js'
 import { unpackShape } from './pack.js'
 import { fly, sample } from './drone.js'
 import { CENTRE, createTouch } from '../game/touch.js'
-import { createPace, inner } from '../game/pace.js'
-import { S } from '../game/settings.js'
+import { LEVELS, createPace, inner } from '../game/pace.js'
+import { S, set, watch } from '../game/settings.js'
 import { SmoothPass } from '../game/smooth.js'
 import { SIGN, SPAWN } from '../world/spot.js'
 import { course, wayIn } from '../world/arrival.js'
@@ -200,7 +200,7 @@ const wordFragment = /* glsl */ `
   }`
 
 /** shape: what loadPack() returned. The pack's fonts must be registered already. */
-export async function createIntro(canvas, shape) {
+export async function createIntro(canvas, shape, broken) {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   renderer.debug.checkShaderErrors = import.meta.env.DEV && location.hash === '#shaders'   // only when asked: each question about a shader waits until the card has done all its work: up to 0.4 s on a weak one
   const scene = new THREE.Scene()
@@ -318,18 +318,20 @@ export async function createIntro(canvas, shape) {
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })), dark = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.55, 0.85)
-  composer.addPass(new SmoothPass(scene, camera))
+  const first = new SmoothPass(scene, camera); composer.addPass(first)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
 
   const measure = () => {
+    if (first.sharp.samples !== inner.edges) { first.sharp.samples = inner.edges; first.sharp.dispose() }
+    bloom.enabled = !!inner.glow
     composer.setPixelRatio(renderer.getPixelRatio() * inner.by)
     composer.setSize(innerWidth, innerHeight)
   }
   const pace = createPace(measure)
   const resize = () => {
     const w = innerWidth, h = innerHeight
-    renderer.setPixelRatio(Math.min(devicePixelRatio, S.fine ? 1.75 : 1))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, S.fine ? inner.most : 1))
     renderer.setSize(w, h, false)
     measure()
     camera.aspect = w / h
@@ -337,7 +339,12 @@ export async function createIntro(canvas, shape) {
     drone = fly(t => sample(t, keys), LAND)
   }
   addEventListener('resize', resize)
-  resize()
+  /** A word for the whole picture. It turns the single switches of the options as well; whoever wants can still turn each of them after it. */
+  watch(key => {
+    if (key && key !== 'quality') return
+    if (key) { const to = LEVELS[S.quality]; set('tried', false); set('shaders', to ? !!to[1] : !matchMedia('(pointer: coarse)').matches); set('view', to ? to[7] : 0); set('fine', true) }
+    pace.choose(); resize()
+  })
 
   const at = new THREE.Vector3(), dir = new THREE.Vector3(), axis = new THREE.Vector3()
   const seen = new THREE.Vector3(), back = new THREE.Quaternion(), own = new THREE.Vector3(), body = new THREE.Vector3(), last = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
@@ -396,6 +403,7 @@ export async function createIntro(canvas, shape) {
   const known = new WeakMap()   // materials of the block world: 1: their shader is being built, 2: done
   /** t: seconds into the film (0 while waiting at the gate); clock: free-running seconds. */
   function render(t, clock) {
+    if (lost) return
     if (t && pace.tick((clock - before) * 1000)) player?.say('Shaders are off, so that it runs smoothly. Video Settings has the switch')
     if (player?.away?.render) { const dt = Math.max(0, clock - before); before = clock; player.away.render(dt); return }   // on the way through the gate
     film(t, clock, Math.min(0.1, Math.max(0, clock - before)))
@@ -473,7 +481,7 @@ export async function createIntro(canvas, shape) {
     }
     if (inside && world && !there) world.update(clock, dt, world.group.worldToLocal(seen.copy(at)), smooth(-near, 0.02, 0.45), innerHeight * renderer.getPixelRatio() * inner.by)
     const out = smooth(near === -99 ? 1 : -near, 0.2, TUNNEL), glow = S.shaders && !!world
-    bloom.strength = 0.38 * (1 - out) + (glow ? 0.15 * out : 0); bloom.threshold = 0.85 + (glow ? 0.2 * out : 0); if (gone) bloom.enabled = glow   // plain daylight needs none
+    bloom.strength = 0.38 * (1 - out) + (glow ? 0.15 * out : 0); bloom.threshold = 0.85 + (glow ? 0.2 * out : 0); if (gone) bloom.enabled = glow && !!inner.glow   // plain daylight needs none
     if (shine) { if (inside && !there) shine.update(world.group.worldToLocal(seen.copy(at)), camera); else shine.pass.enabled = false }
     words.visible = !inside
     mask.visible = !inside && t > BUILT && uniforms.uBurst.value < 0.01
@@ -491,6 +499,7 @@ export async function createIntro(canvas, shape) {
   /** The film is over: it is us now. */
   function close(withSound = sounds) {
     gone = true; pace.land()
+    for (const o of [scene, world.group]) { o.updateMatrix(); o.matrixAutoUpdate = false }   // from here on the island lies still: else the place of every piece of land is worked out again in every frame
     atlas.texture.dispose()
     const turn = back.copy(world.group.quaternion).invert().multiply(there ? last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ'))) : camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
     player = guest
@@ -500,6 +509,8 @@ export async function createIntro(canvas, shape) {
   }
 
   // what the film shows later is drawn once now, behind the glass, or each piece would cost a beat when it comes
+  let lost = false   // the card has dropped everything: a driver that starts anew, a phone short of memory
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!lost) { lost = true; player?.game.link.save(); broken?.() } })
   renderer.setRenderTarget(dark)
   await renderer.compileAsync(scene, camera)
   renderer.setRenderTarget(dark); renderer.render(scene, camera); renderer.setRenderTarget(null)

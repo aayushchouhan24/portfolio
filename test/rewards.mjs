@@ -4,7 +4,7 @@ import { FEATS } from '../src/world/feats.js'
 import { LOOT, lootAt } from '../src/world/ground.js'
 import { ONI, SHIP, SKY } from '../src/world/island.js'
 import { LAIRS } from '../src/world/isles.js'
-import { ITEMS, match } from '../src/world/items.js'
+import { ITEMS, match, winged } from '../src/world/items.js'
 import { ID } from '../src/world/land.js'
 import { LORDS } from '../src/world/lords.js'
 import { createRealm } from '../src/world/realm.js'
@@ -50,7 +50,7 @@ const come = (name, admin) => { const mail = [], p = realm.join(null, news => ma
   boxes(p)[0].in[0] = null; open(p); assert(boxes(p).length === 1 && full(boxes(p)[0]) === all, 'one that was used is filled again')
   boxes(p)[0].in = [{ id: 'dirt', n: 5 }]; open(p); assert(boxes(p).length === 2 && boxes(p)[0].in[0].id === 'dirt', 'one with things of their own stays')
   // the storm wings lie over the chestplate, not in the bag
-  { const c = come('Di'); assert.equal(c.slots.length, 43); assert.equal(c.take({ id: 'stormwings', n: 1 }), 0); assert.equal(c.slots[41]?.id, 'stormwings'); assert(!c.slots.slice(0, 36).some(s => s?.id === 'stormwings')); assert.equal(realm.profile(c).slots[41]?.id, 'stormwings', 'and are kept') }
+  { const c = come('Di'); assert.equal(c.slots.length, 43); assert.equal(c.take({ id: 'stormwings', n: 1 }), 0); assert.equal(c.slots[41]?.id, 'stormwings'); assert(!c.slots.slice(0, 36).some(s => s?.id === 'stormwings')); assert.equal(realm.profile(c).slots[41]?.id, 'stormwings', 'and are kept'); assert.equal(c.take({ id: 'stormwings', n: 1 }), 0); const i = c.slots.findIndex((s, n) => n < 36 && s?.id === 'stormwings'); c.slots[37] = c.slots[i]; c.slots[i] = null; c.slots[41] = null; assert(winged(c.slots), 'they carry from the chest too'); assert.equal(c.life.armor(), 0); assert.equal(ITEMS.stormwings.armor.slot, 1); c.life.hurt(2, 'fell'); assert.equal(c.slots[37]?.id, 'stormwings', 'and never wear out') }
   open(other); assert.equal(boxes(other).length, 0)
 }
 assert.equal(match([null, 'shell', null, null, 'chest', null, null, 'shell', null], 3)?.id, 'shellbox', 'shell, chest, shell')

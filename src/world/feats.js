@@ -28,7 +28,7 @@ export const FEATS = [
   beat('earthdragon', 'Solid Ground', 'emeraldblock', ['emerald', 8], ['goldenapple', 1]),
   { id: 'dragons', name: 'Dragon Tamer', text: 'Defeat all three dragons', item: 'stormwings', count: slew('firedragon', 'frostdragon', 'earthdragon'), of: 3, gift: [['stormwings', 1], ['rocket', 1]] },
   beat('thornking', 'Crown and Thorns', 'grimoire', ['grimoire', 1], ['emerald', 12]),
-  beat('crocodile', 'Out of Business', 'gold', ['gold', 16], ['goldenapple', 2]),
+  beat('crocodile', 'Out of Business', 'sandfruit', ['sandfruit', 1], ['gold', 16], ['goldenapple', 2]),
   beat('shukaku', 'Sand in My Shoes', 'sandgourd', ['sandgourd', 1], ['gold', 16]),
   beat('blackbeard', 'Lights On', 'darkfruit', ['darkfruit', 1], ['shell', 2]),
   beat('redoni', 'Clipped Wings', 'netherite_sword', ['shell', 1], ['goldenapple', 1]),

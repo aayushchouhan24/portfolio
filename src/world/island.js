@@ -63,7 +63,7 @@ export const ISLES = {
   frost: { name: 'Drum Island', x: 412, z: 404, flat: [{ x: 428, z: 384, y: 34, r: 13 }, { x: 374, z: 432, y: 29, r: 7 }, { x: 454, z: 442, y: 29, r: 7 }, { x: 412, z: 452, y: 29, r: 15 }, { x: 436, z: 414, y: 32, r: 19 }] },
   jungle: { name: 'Elf Forest', x: 128, z: 400, flat: [{ x: 124, z: 394, y: 33, r: 22 }, { x: 166, z: 442, y: 29, r: 9 }, { x: 78, z: 416, y: 31, r: 20 }] },
   shroom: { name: 'Mushroom Isle', x: 266, z: 446, flat: [] },
-  meadow: { name: 'Cliffwater', x: 436, z: 254, flat: [{ x: 436, z: 252, y: 28, r: 31 }] },
+  meadow: { name: 'Hidden Leaf Village', x: 408, z: 252, flat: [{ x: 408, z: 252, y: 28, r: 55 }, { x: 374, z: 250, y: 28, r: 31 }, { x: 382, z: 222, y: 28, r: 24 }, { x: 382, z: 284, y: 28, r: 18 }, { x: 412, z: 204, y: 28, r: 20 }, { x: 440, z: 206, y: 28, r: 21 }, { x: 406, z: 300, y: 28, r: 23 }, { x: 430, z: 298, y: 28, r: 17 }] },
   petal: { name: 'Cherry Vale', x: 300, z: 50, flat: [{ x: 300, z: 50, y: 28, r: 15 }] },
   harbour: { name: 'Lighthouse Cape', x: 300, z: 142, flat: [{ x: 300, z: 142, y: 28, r: 6 }] },
   acre: { name: 'Oakwood', x: 178, z: 297, flat: [{ x: 172, z: 322, y: 29, r: 15 }] },
@@ -78,8 +78,8 @@ export const CRATER = { x: 426, z: 90, r: 9, y: 46 }   // the lake of lava in th
 /** The biomes: [how high the ground lies above the sea, how much it rolls, how high its ridges are], and where they are: every place belongs to the nearest one, over borders that wander. */
 const BIOMES = { plain: [3.5, 5, 0], oak: [5, 9, 2], blossom: [4.5, 7, 4], palm: [3, 4, 0], dunes: [4, 6, 0], jungle: [5, 11, 9], swamp: [1.1, 2.4, 0], pine: [7, 11, 6], frost: [5, 10, 4], ember: [8, 9, 4], peaks: [12, 8, 21], shroom: [8, 8, 0] }
 const SITES = Object.entries({
-  ember: [410, 106, 446, 62, 376, 140, 470, 120, 400, 66], peaks: [350, 28, 352, 78, 482, 178, 500, 220, 494, 250, 492, 284], blossom: [300, 50, 316, 88], palm: [274, 236, 20, 278, 298, 142, 44, 314, 292, 118], oak: [334, 182, 352, 214, 390, 196, 178, 306, 140, 292, 380, 268],
-  plain: [436, 254, 404, 228, 470, 280, 92, 296, 222, 288, 440, 300], dunes: [308, 290, 344, 318, 276, 316, 330, 262, 372, 304, 262, 304, 366, 268, 336, 236, 362, 238, 388, 282, 394, 310, 300, 332, 326, 342, 364, 334], swamp: [238, 352, 212, 334, 252, 384], jungle: [128, 400, 80, 366, 60, 440, 172, 446, 180, 380, 110, 470],
+  ember: [410, 106, 446, 62, 376, 140, 470, 120, 400, 66], peaks: [350, 28, 352, 78, 482, 178, 500, 200, 424, 150, 414, 328], blossom: [300, 50, 316, 88], palm: [274, 236, 20, 278, 298, 142, 44, 314, 292, 118], oak: [334, 182, 352, 214, 390, 196, 178, 306, 140, 292, 380, 268, 484, 240, 474, 280, 440, 300, 476, 320, 436, 196, 392, 206, 362, 238, 366, 272, 388, 284],
+  plain: [412, 250, 92, 296, 222, 288], dunes: [308, 290, 344, 318, 276, 316, 330, 262, 372, 304, 262, 304, 336, 236, 394, 310, 300, 332, 326, 342, 364, 334], swamp: [238, 352, 212, 334, 252, 384], jungle: [128, 400, 80, 366, 60, 440, 172, 446, 180, 380, 110, 470],
   pine: [330, 402, 390, 328, 300, 362, 350, 440, 330, 490, 470, 326, 340, 368], frost: [412, 404, 468, 440, 456, 372, 398, 470, 420, 366], shroom: [266, 446],
 }).flatMap(([kind, at]) => Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2], at[i * 2 + 1], kind]))
 /** Tiny islands with palms: [x, z, how far to the shore]. */
@@ -97,7 +97,7 @@ function shapes() {
     wide[0][n] = min(max(min(shore, 40) + wild, isle + wild * 0.4), off - 13, edge - 7, hypot(x - ISLES.west.x, z - ISLES.west.z) - 60)   // around Hachinosu there is only water
     for (const [a, b, r] of ISLETS) wide[0][n] = max(wide[0][n], (r - hypot(x - a, z - b) + wild * 0.08) * 1.4)
     for (const p of FLAT) wide[0][n] = max(wide[0][n], min(12, p.r + 14 - hypot(x - p.x, z - p.z)))   // what is built stands on land
-    wide[0][n] = max(wide[0][n], min(12, 24 - abs(x - 487), 52 - abs(z - 252)))   // the mountain behind Cliffwater stands in the sea
+    if (x > 440) wide[0][n] = max(wide[0][n], min(12, 116 - abs(z - CRAG.z), x - 442, (shoreAt(z) - x) * 1.6))   // the mountain behind the Hidden Leaf Village stands on land
     const far = SITES.map(([a, b]) => hypot(x + wild * 0.25 - a, z - wild * 0.25 - b)), least = min(...far)
     let sum = 0; for (let s = 0; s < SITES.length; s++) if (far[s] < least + 30) { const w = Math.exp((least - far[s]) / 7), b = BIOMES[SITES[s][2]]; sum += w; for (let q = 0; q < 3; q++) wide[q + 1][n] += w * b[q] }
     for (let q = 1; q < 4; q++) wide[q][n] /= sum
@@ -118,6 +118,28 @@ export function isleOf(x, z) {
   shapes(); x = floor(x); z = floor(z)
   return x < 0 || z < 0 || x >= WIDE || z >= WIDE ? 'sea' : KIND[owner[x + z * WIDE]]
 }
+/** The mountain behind the Hidden Leaf Village: x: the foot of its wall, which looks west to the village, z: its middle, falls: how far from there water comes down on both sides. */
+export const CRAG = { x: 458, z: 252, falls: 94 }
+/** How far a chunk (its corner) is seen: the cliff with the seven stands over its village long before the rest of the land is there. */
+export const seenFrom = (x, z, range) => x >= 416 && z >= 128 && z < 384 ? Math.max(range, 250) : range
+/** How high the middle of a face carved into that wall lies, so far to the side. */
+export const browAt = off => 72 - 20 * (off / 72) ** 2
+/** How high the mountain is at a place, 0 beside it. It is made of pillars three to five blocks wide: a wood climbs up to the wall, over the wall they step back to the crest, and behind it the land falls to the sea. */
+/** Where the sea begins behind the mountain: in bays and points. */
+const shoreAt = z => 508 - 13 * noise(z / 19, 70, 3) - 5 * noise(z / 6, 71, 3)
+function crag(x, z) {
+  if (x < 436 || abs(z - CRAG.z) > 150) return 0
+  const a = x + (noise(x / 9, 61, z / 9) - 0.5) * 6, b = z + (noise(x / 9, 62, z / 9) - 0.5) * 6, i = floor(a / 4), k = floor(b / 4 + (i & 1) / 2), side = abs(z - CRAG.z), pour = 1 - smooth(2.5, 6, abs(side - CRAG.falls))
+  const far = side + (rough(x + 700, z, 44) - 0.5) * 34 * smooth(74, 104, side), free = smooth(80, 100, side) * (1 - pour), one = (hash(i, 63, k) - 0.5) * (1 - pour)
+  const brow = browAt(far), crest = brow + 24 + (noise(z / 13, 64, 5) - 0.5) * 11 - 5 * max(0, (far - 96) / 10) ** 2, front = CRAG.x + free * ((noise(z / 15, 65, 9) - 0.5) * 22 + (far - 86) * 0.12), s = mix(i * 4 + 2, x, pour) - front
+  if (s < -16) return 0
+  if (s < 0) return pour > 0.5 ? 29 : 29 + max(0, brow - 48) * smooth(-16, 0, s) + (hash(i, 66, k) - 0.35) * 6 * smooth(-16, -9, s)
+  const wall = min(crest, brow + 9 + 9 * pour), back = max(0, s - 17) / (508 - front - 17)
+  return s < 17 ? mix(wall, crest, s / 17) + one * 9 : 20 + (crest - 20) * max(0, 1 - back) ** 0.9 * (0.86 + 0.28 * noise(x / 10, 67, z / 10)) + one * 8
+}
+/** Water that runs from the falls around the village to the sea. */
+const RIVERS = [[[453, 158], [434, 172], [404, 172], [360, 186], [331, 222], [331, 250], [343, 272], [357, 290], [372, 316], [398, 328], [428, 328], [446, 328]], [[453, 346], [446, 328]]]
+
 /** How high the ground is out there. pad: as in island(). */
 function wild(x, z, set) {
   const [shore, base, roll, ridge, hills, crest, river] = shapes().map(net => between(net, x, z)), kind = isleOf(x, z), off = hypot(max(0, x - MAIN + 1), max(0, z - MAIN + 1))
@@ -136,21 +158,25 @@ function wild(x, z, set) {
   }
   h = mix(13, h, smooth(0, 14, off))   // the sea of the first island ends as it always did
   for (const p of FLAT) { const far = hypot(x - p.x, z - p.z) - p.r, way = far > 0 ? far * (0.55 + 1.1 * noise(x / 11, 41, z / 11)) : far; if (way < 13) h = mix(p.y + 0.01, h, smooth(0, 13, way)); pad = min(pad, far) }   // here a steep edge, there a long slope
-  { const bend = (noise(x / 10, 42, z / 10) - 0.5) * 9, along = max(0, 1 - ((z - 252) / 54) ** 2)   // a cliff over the village, and on its other side one into the sea
-    if (x > 462 && along) h = max(h, 18 + (24 + 13 * crest) * along ** 0.6 * smooth(470, 480, x + bend) * (1 - smooth(494, 508, x + bend))) }
-  set(pad)
+  let bare = 0
+  if (x > 312 && z > 130 && z < 400) {
+    const m = x > 340 ? min(crag(x, z), 24 + max(0, shoreAt(z) - x) * 2.6) : 0; if (m > h) { h = m; bare = +(m > 31) }
+
+    for (const way of RIVERS) for (let n = 1; n < way.length; n++) { const [a, b] = way[n - 1], [c, d] = way[n], t = min(1, max(0, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))), far = hypot(x - a - (c - a) * t, z - b - (d - b) * t) + (noise(x / 7, 69, z / 7) - 0.5) * 5; if (far < 11 && x < CRAG.x) h = mix(min(h, 20.4), h, smooth(3.4, 11, far)) }
+  }
+  set(pad, bare)
   return h
 }
 let made
-/** Works the island out once. tall: the height of every column; land: the same, exactly; road, pad: how far it is from the middle of a road, and from level ground (below 0: on it), at most 99. */
+/** Works the island out once. tall: the height of every column; land: the same, exactly; road, pad: how far it is from the middle of a road, and from level ground (below 0: on it), at most 99; bare: 1 on the mountain behind the Hidden Leaf Village. */
 export function island() {
   if (made) return made
-  const W = WIDE, tall = new Int16Array(W * W), road = new Float32Array(W * W).fill(99), rise = new Float32Array(W * W), land = new Float32Array(W * W), pad = new Float32Array(W * W).fill(99)
+  const W = WIDE, tall = new Int16Array(W * W), road = new Float32Array(W * W).fill(99), rise = new Float32Array(W * W), land = new Float32Array(W * W), pad = new Float32Array(W * W).fill(99), bare = new Uint8Array(W * W)
   for (const way of ROADS) if (!way.span) follow(way, 0.5, (px, pz, y) => {
     for (let z = max(0, floor(pz - 9)); z <= min(W - 1, pz + 9); z++) for (let x = max(0, floor(px - 9)); x <= min(W - 1, px + 9); x++) { const far = hypot(x - px, z - pz), i = x + z * W; if (far < road[i]) { road[i] = far; rise[i] = y } }
   })
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
-    if (x >= MAIN || z >= MAIN) { const i = x + z * W; land[i] = wild(x, z, v => { pad[i] = v }); tall[i] = floor(min(56, land[i])); continue }
+    if (x >= MAIN || z >= MAIN) { const i = x + z * W; land[i] = wild(x, z, (v, b) => { pad[i] = v; bare[i] = b }); tall[i] = floor(min(bare[i] ? 103 : 56, land[i])); continue }
     const i = x + z * W, isle = 1 - smooth(0.8, 1, hypot((x - 128) / 118, (z - 118) / 104) + (rough(x, z, 34) - 0.5) * 0.28)
     let h = 13 + isle * (14.5 + (rough(x + 300, z, 46) - 0.45) * 9)
     const peak = max(0, 1 - hypot(x - 132, z - 58) / 46), ridge = 1 - 2 * abs(noise(x / 16, 3, z / 16) - 0.5)
@@ -165,7 +191,7 @@ export function island() {
     land[i] = h
     tall[i] = floor(min(56, h))
   }
-  return made = { tall, road, pad, land }
+  return made = { tall, road, pad, land, bare }
 }
 /** What grows where: 'desert', 'blossom', 'pine', 'palm' or 'oak', and beyond the first island what isleOf says. */
 export const kindOf = (x, z) => { if (!mainland(x, z)) return isleOf(x, z); const n = (rough(x + 50, z, 18) - 0.5) * 14; return hypot(x - 216, z - 82) + n < 33 ? 'desert' : hypot(x - 78, z - 184) + n < 32 ? 'blossom' : z + n < 78 ? 'pine' : x + n > 196 && z > 140 || z + n > 200 ? 'palm' : 'oak' }

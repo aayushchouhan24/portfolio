@@ -42,6 +42,6 @@ lay(25, 'a'); lay(5, 'a'); lay(25, null); assert.deepEqual(got, [['a', 'b', 5]])
 
 // what the other hand and the place for a power take
 { const { bag, slots } = a; wipe(a); const put = (id, to) => { slots[0] = { id, n: 1 }; slots[40] = slots[42] = null; bag.open('bag'); bag.move(['click', 's0', 0]); bag.move(['click', to, 0]); const is = slots[+to.slice(1)]?.id === id; bag.carried = null; bag.close(); return is }
-  for (const [id, hand, power] of [['shield', 1, 0], ['grimoire', 1, 1], ['sandgourd', 1, 1], ['torch', 1, 0], ['bread', 1, 0], ['stone', 0, 0], ['diamond_sword', 0, 0], ['fishingrod', 0, 0]]) { assert.equal(put(id, 's40'), !!hand, `${id} in the other hand`); assert.equal(put(id, 's42'), !!power, `${id} as a power`) } }
+  for (const [id, hand, power] of [['shield', 1, 0], ['grimoire', 1, 1], ['sandgourd', 1, 0], ['sandfruit', 0, 1], ['thunderfruit', 0, 1], ['torch', 1, 0], ['bread', 1, 0], ['stone', 0, 0], ['diamond_sword', 0, 0], ['fishingrod', 0, 0]]) { assert.equal(put(id, 's40'), !!hand, `${id} in the other hand`); assert.equal(put(id, 's42'), !!power, `${id} as a power`); slots[41] = null; assert.equal(put(id, 's41'), id === 'sandgourd', `${id} on the back`); slots[41] = null } }
 console.log('farm ok')
 process.exit(0)

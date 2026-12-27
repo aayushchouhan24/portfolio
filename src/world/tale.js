@@ -1,7 +1,8 @@
 // The story of the island: who tells it, what lies hidden, and the book everybody carries. Plain data.
+import { spotOf } from './leafvillage.js'
 import { PORTAL, SPAWN, VILLAGE } from './spot.js'
 
-/** People who tell a part of it. at: the column they stand in, skin: a model of bodies.js. */
+/** People who tell a part of it. at: the column they stand in, skin: a model of bodies.js, y: where their feet are, if there is a roof over them. */
 export const TELLERS = [
   { id: 'aayush', name: 'Aayush', skin: 'me', at: [SPAWN[0] - 5.5, SPAWN[2] - 5], says: [
     'Hey! You came in through my eye. I am Aayush Chouhan, and this island is my portfolio.',
@@ -25,6 +26,19 @@ export const TELLERS = [
     'Hear, hear! Thousands of students talk in the Discord servers of Sheryians Coding School, and Aayush looks after all of them.',
     'He also wrote the bots there. Mr. Bot has its own small programming language!',
     'By day he works on the school\'s platform. By night, well, you are standing in it.' ] },
+  // who one meets in the Hidden Leaf Village
+  { id: 'leafteuchi', name: 'Teuchi', skin: 'leafteuchi', at: spotOf(13, -10), y: 29, says: ['Sit, sit! The broth has been on since before sunrise.', 'Naruto eats here so often that I should put his name on the stool.'] },   // cooks at Ichiraku
+  { id: 'leafnaruto', name: 'Naruto', skin: 'leafnaruto', at: spotOf(4, -12), y: 29, says: ['Hey, are you new? This is the best ramen in the whole world, I promise!', 'First I eat, then I train, then I eat again. That is the plan.'] },   // close to the noodles
+  { id: 'leafsasuke', name: 'Sasuke', skin: 'leafsasuke', at: spotOf(-23, -6), y: 29, says: ['...You are standing in my light.', 'It is quiet here. I would like it to stay that way.'] },   // in a quiet lane
+  { id: 'leafkakashi', name: 'Kakashi', skin: 'leafkakashi', at: spotOf(32, -6), y: 29, says: ['Sorry, I was going to be on time. Then I found this tree.', 'What am I reading? Research. Very serious research.'] },   // reads by a tree
+  { id: 'leafsakura', name: 'Sakura', skin: 'leafsakura', at: spotOf(-26, 15), y: 29, says: ['Scratches, burns, dragon bites: the clinic is right here, any free bed.', 'If Naruto sent you to me with a stomach ache: no more ramen today.'] },   // by the clinic
+  { id: 'leafhinata', name: 'Hinata', skin: 'leafhinata', at: spotOf(-31, 7), y: 29, says: ['Oh! H-hello. I am looking after the vegetables.', 'They grow better when one speaks softly to them.'] },   // in the garden
+  { id: 'leafrocklee', name: 'Rock Lee', skin: 'leafrocklee', at: spotOf(55, 0), y: 29, says: ['Five hundred kicks done! If I miss one, I start again!', 'I cannot do every trick there is. So I work harder than everybody.'] },   // trains in the dome
+  { id: 'leafguy', name: 'Might Guy', skin: 'leafguy', at: spotOf(58, 2), y: 29, says: ['Look at Lee go! That is what I call a burning heart!', 'Race me around the village? On our hands, of course!'] },   // his teacher
+  { id: 'leafshikamaru', name: 'Shikamaru', skin: 'leafshikamaru', at: spotOf(-30, -19), y: 29, says: ['Walking all the way here to talk to me... what a bother.', 'See that cloud? It has nothing to do today. I envy it.'] },   // rests under a tree
+  { id: 'leafiruka', name: 'Iruka', skin: 'leafiruka', at: spotOf(47, 16), y: 29, says: ['Welcome to the academy. Class starts soon, so no running!', 'Every one of them was loud once. The loudest one made me the proudest.'] },   // at the academy
+  { id: 'leafjiraiya', name: 'Jiraiya', skin: 'leafjiraiya', at: spotOf(3, -46), y: 29, says: ['A traveller! So am I. Welcome to the Hidden Leaf Village.', 'I am writing a new book. The hero has just walked through a gate like this one.'] },   // just inside the gate
+  { id: 'leafkonohamaru', name: 'Konohamaru', skin: 'leafkonohamaru', at: spotOf(24, 24), y: 29, says: ['Shh! We are playing hide and seek. You have not seen me!', 'One day I will be the one who looks after this village. Just wait!'] },   // plays by the hall
 ]
 
 const GITHUB = 'https://github.com/aayushchouhan24', LINKEDIN = 'https://www.linkedin.com/in/aayushchouhan24/'

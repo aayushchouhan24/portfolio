@@ -1,4 +1,5 @@
 // Makes the world while the film plays, then does the slow part of it: light and faces, only of the land around the eye. The picture never waits.
+import { seenFrom } from '../world/island.js'
 import { SPAWN } from '../world/spot.js'
 import { SECRETS } from '../world/tale.js'
 import { CHUNK, W, above, built, edit, generate, markOf, mesh, part, relight } from '../world/land.js'
@@ -9,11 +10,14 @@ relight(land)
 sight(land)
 const map = new Uint8ClampedArray(W * W * 4)
 for (let z = 0, o = 0; z < W; z++) for (let x = 0; x < W; x++, o += 4) map.set([...above(blocks, x, z), 255], o)
-{ const more = { map, blocks: blocks.slice(), built, mark: Uint32Array.of(markOf(blocks)), sky: land.sky.slice(), lamp: land.lamp.slice(), memories: Int16Array.from(SECRETS.flatMap(s => [s.x, s.y, s.z])) }; postMessage(more, Object.values(more).map(a => a.buffer)) }
+const bits = new Uint8Array(built.length >> 3); for (let c = 0; c < built.length; c++) if (built[c]) bits[c >> 3] |= 1 << (c & 7)   // for the page a bit is enough
+{ const more = { map, blocks: blocks.slice(), built: bits, mark: Uint32Array.of(markOf(blocks)), sky: land.sky.slice(), lamp: land.lamp.slice(), memories: Int16Array.from(SECRETS.flatMap(s => [s.x, s.y, s.z])) }; postMessage(more, Object.values(more).map(a => a.buffer)); structuredClone(0, { transfer: [built.buffer] }) }   // and frees the bytes behind built: nobody here asks for them again
 
 const PLACE = 64, SPARE = CHUNK * 1.5   // changes are worked out by places this wide; a chunk goes only when it is this much too far, or walking to and fro would make it again and again
 const NEAR = 72   // whoever comes somewhere waits only for the land this near: the haze hides the rest until it stands
 const drawn = new Set(), stale = new Set(), waiting = new Map()   // drawn: chunks the page has, stale: those of them with old light, waiting: changes far away: place -> cells
+let cliff = false
+const reach = k => cliff ? seenFrom(k % 100 * CHUNK, Math.floor(k / 100) * CHUNK, range) : range
 let eye = SPAWN, range = 0, asked = 0, told = -1, busy = false, turn = false   // turn: a chunk goes first this time
 /** How far the eye is from a square of the map. */
 const away = (key, wide) => { const x = key % 100 * wide, z = Math.floor(key / 100) * wide; return Math.hypot(eye[0] - Math.min(x + wide, Math.max(x, eye[0])), eye[2] - Math.min(z + wide, Math.max(z, eye[2]))) }
@@ -31,7 +35,7 @@ function step() {
   busy = false
   let place = null, key = null, near = range + CHUNK + 2, best = 1e9, hole = range
   for (const k of waiting.keys()) { const far = away(k, PLACE); if (far < near) { near = far; place = k } }
-  for (let z = 0; z < W / CHUNK; z++) for (let x = 0; x < W / CHUNK; x++) { const k = x + z * 100, far = away(k, CHUNK); if (!drawn.has(k)) hole = Math.min(hole, far); const late = far + (drawn.has(k) ? CHUNK * 2 : 0); if (far < range && late < best && (!drawn.has(k) || stale.has(k))) { best = late; key = k } }   // a hole in the land is worse than old light
+  for (let z = 0; z < W / CHUNK; z++) for (let x = 0; x < W / CHUNK; x++) { const k = x + z * 100, far = away(k, CHUNK); if (!drawn.has(k)) hole = Math.min(hole, far); const late = far + (drawn.has(k) ? CHUNK * 2 : 0); if (far < reach(k) && late < best && (!drawn.has(k) || stale.has(k))) { best = late; key = k } }   // a hole in the land is worse than old light
   if (asked && hole >= Math.min(range, NEAR)) { postMessage({ chunks: [], settled: asked }); asked = 0 }
   if (hole !== told) postMessage({ hole: told = hole })
   if (place !== null && !(turn && key !== null)) { const cells = waiting.get(place); waiting.delete(place); turn = true; change(cells); return go() }
@@ -42,8 +46,8 @@ const go = () => { if (!busy) { busy = true; setTimeout(step) } }
 
 onmessage = ({ data }) => {
   if (data.eye) {
-    ({ eye, range } = data); asked = data.asks || asked
-    const gone = [...drawn].filter(k => away(k, CHUNK) > range + SPARE)
+    ({ eye, range, cliff } = data); asked = data.asks || asked
+    const gone = [...drawn].filter(k => away(k, CHUNK) > reach(k) + SPARE)
     for (const k of gone) { drawn.delete(k); stale.delete(k) }
     if (gone.length) postMessage({ chunks: [], gone })
     return go()

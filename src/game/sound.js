@@ -2,23 +2,27 @@
 import { BLOCKS } from '../world/land.js'
 import { bed } from './bed.js'
 import { LOUD } from '../world/lords.js'
-import FOES from './foes.json'
+import CREATURES from './foes.json'
+import KIN from './kin.json'
+import SPOKEN from './voices.json'
+const FOES = { ...CREATURES, ...KIN }
 import CLIPS from './sounds.json'
 import { S } from './settings.js'
 import { INSTEAD, WIKI } from './wiki.js'
 
 const { abs, random, floor, max, min } = Math, MARK = 0.05   // where the click at the start of the file belongs
 const madeOf = n => n === 'Scaffold' ? 'scaffold' : /glass|glow|neon|lamp|lantern|^ice$|packedice/i.test(n) ? 'glass' : /^(fake)?(raw)?(coal|gold|iron|diamond|emerald|copper|redstone|lapis)/i.test(n) ? 'ore' : /stone|deepslate|brick|obsidian|bedrock|furnace|lit|rack|magma|quartz|debris|basalt|prismarine|spawner|netherite|enchanter/i.test(n) ? 'stone' : /log|planks|wall|post|table|chest|ladder|campfire|torch|door|fence|gate|stairs|slab|sign|bookshelf|^pumpkin|^melon/i.test(n) ? 'wood' : /sand/i.test(n) ? 'sand' : /snow/i.test(n) ? 'snow' : /wool|^(lilac|purple|red|orange|yellow|lime|blue|cyan|black|gray|skinny|brown|pink)$|^bed|cactus|cobweb|sponge/i.test(n) ? 'cloth' : /dirt|farmland|gravel|clay/i.test(n) ? 'dirt' : 'grass'
-const groupOf = n => FOES[n] || n === 'battle' ? 'creatures' : /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|copper|copperup|copperstep|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
+const groupOf = n => FOES[n] || n === 'battle' || n.startsWith('v.') || SPOKEN.powers[n] ? 'creatures' : /\.|^(chest|shut|open|close|furnace|burn|boom|fuse|flint|portal)$/.test(n) ? 'blocks' : /^(villager|cow|pig|sheep|hen|love|zombie|skeleton|spider|slime|creeper|golem|golemhit|copper|copperup|copperstep|enderman|stare|warp)$/.test(n) ? 'creatures' : /^(rain|stream|surface|splash|swim|row|fizz|lava|fill|pour)$/.test(n) ? 'weather' : 'you'   // the sliders in the options
 
+const CDN = 'https://ik.imagekit.io/technoaayush/portfolio/sound/'
 let own, choice   // v: count it up after a new upload
-const ours = () => { own ??= fetch('https://ik.imagekit.io/technoaayush/portfolio/sound/blocks.mp3?v=1').then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
+const ours = () => { own ??= fetch(`${CDN}blocks.mp3?v=1`).then(r => { if (!r.ok) throw new Error(`blocks.mp3: ${r.status}`); return r.arrayBuffer() }); own.catch(() => {}); return own }
 /** Asks which sounds to play: the links to minecraft.wiki, or our own recordings. No answer means the links: a sound that does not come from there is taken from our own. */
 export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(d => d.wiki !== false, () => true).then(wiki => { if (!wiki) ours(); return wiki })
 
 export function createSound() {
-  let audio, out, loud, tape, foes, wiki, on = false
-  const last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
+  let audio, out, loud, tape, foes, kin, wiki, on = false
+  const spoken = {}, last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
   const link = url => files[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => {
     let peak = 0.05
     for (const v of b.getChannelData(0)) peak = max(peak, abs(v))
@@ -36,10 +40,15 @@ export function createSound() {
     }
     return [[b, 0, long, 0.8 / peak]]
   }
+  /** One of our files with many takes in it: [recording, how much later than written]. */
+  // the first voices are on the CDN, all that came later are in public/voices
+  const taped = file => fetch((/^voices\/(?!emberlord|firedragon|frostdragon|earthdragon|powers)/.test(file) ? import.meta.env?.BASE_URL ?? '/' : CDN) + file).then(r => { if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => [b, max(0, b.getChannelData(0).findIndex(v => abs(v) > 0.4)) / b.sampleRate - MARK])
   const cut = async name => {
     if (name === 'portal') return hum()
-    if (name === 'battle') return [await link(new URL('./battle.mp3', import.meta.url))]
-    if (FOES[name]) { foes ??= fetch(new URL('./foes.mp3', import.meta.url)).then(r => { if (!r.ok) throw new Error(`foes.mp3: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => [b, max(0, b.getChannelData(0).findIndex(v => abs(v) > 0.4)) / b.sampleRate - MARK]); const [b, late] = await foes; return FOES[name].map(([from, long]) => [b, from + late, long, 1]) }
+    if (name === 'battle') return [await link(`${CDN}battle.mp3?v=1`)]
+    const [, who, what] = name.startsWith('v.') ? name.split('.') : [0, 'powers', name]
+    if (SPOKEN[who]?.[what]) { const [b, late] = await (spoken[who] ??= taped(`voices/${who}.mp3?v=1`)); return SPOKEN[who][what].map(([from, long]) => [b, from + late, long, 1]) }
+    if (FOES[name]) { const [b, late] = await (KIN[name] ? kin ??= taped('voices/kin.mp3?v=1') : foes ??= taped('foes.mp3?v=1')); return FOES[name].map(([from, long]) => [b, from + late, long, 1]) }
     tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
     const [b, late] = await tape
     return CLIPS[INSTEAD[name] || name].map(([from, long]) => [b, from + late, long, 1])
@@ -66,7 +75,7 @@ export function createSound() {
     if (!on) return
     if (ready[name]) return start(name, volume, pan, pitch, group)
     const asked = audio.currentTime
-    fetchSet(name).then(() => { if (ready[name] && audio.currentTime - asked < 0.5) start(name, volume, pan, pitch, group) })   // later it would no longer fit what we see
+    fetchSet(name).then(() => { if (ready[name] && audio.currentTime - asked < (name.startsWith('v.') ? 4 : 0.5)) start(name, volume, pan, pitch, group) })   // later it would no longer fit what we see
   }
   /** Plays a sound. at, ear: where it is and where we are, if it is not our own. */
   const sfx = (name, volume = 1, at, ear) => {

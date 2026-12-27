@@ -1,5 +1,6 @@
 // What stands on the other islands and lies in the sea between them: a fortress by a mountain of fire, a pyramid, a temple in the jungle, igloos and a tower in the ice, giant mushrooms, wrecks, ruins, and rooms under the ground that monsters come out of. Plain data, run by the worker and by the server.
-import { cliffwater, elfcastle, palace, skullisle } from './famous.js'
+import { elfcastle, palace, skullisle } from './famous.js'
+import { leafVillage } from './leafvillage.js'
 import { SEA } from './spot.js'
 import { CRATER, ISLES, ISLETS, MAIN, ONI, SHIP, SKY, mainland, noise, onOni, rough, smooth } from './island.js'
 
@@ -10,8 +11,8 @@ export const NESTS = []
 export const MONUMENTS = [{ x: 290, z: 200, y: 7 }, { x: 299, z: 402, y: 7 }]
 /** Chests under the sand, each below a cross of gravel: [x, y, z]. Filled by wilds(). */
 export const TREASURES = []
-/** Where people live: { x, z, y, who }. */
-export const HAMLETS = [[ISLES.meadow, 0, ['farmer', 'smith', 'fletcher', 'librarian', 'butcher', 'cleric']], [ISLES.petal, 0, ['fisher', 'cleric', 'mason']], [ISLES.frost, 3, ['fisher', 'smith', 'librarian']], [ISLES.dunes, 1, ['mason', 'cleric', 'butcher', 'librarian']], [ISLES.acre, 0, ['fletcher', 'farmer', 'smith', 'fisher']]].map(([isle, n, who]) => ({ ...isle.flat[n], who })).concat({ ...SKY.town, who: ['librarian', 'cleric', 'farmer', 'mason', 'smith', 'fletcher'] })
+/** Where people live: { x, z, y, who }. look: which clothes they wear, if not the usual ones. */
+export const HAMLETS = [[ISLES.meadow, 0, ['librarian', 'butcher', 'smith', 'cleric', 'fletcher', 'mason', 'farmer'], 'ninja'], [ISLES.petal, 0, ['fisher', 'cleric', 'mason']], [ISLES.frost, 3, ['fisher', 'smith', 'librarian']], [ISLES.dunes, 1, ['mason', 'cleric', 'butcher', 'librarian']], [ISLES.acre, 0, ['fletcher', 'farmer', 'smith', 'fisher']]].map(([isle, n, who, look]) => ({ ...isle.flat[n], ...(look && { x: isle.x - 22 }), who, look })).concat({ ...SKY.town, who: ['librarian', 'cleric', 'farmer', 'mason', 'smith', 'fletcher'], look: 'sky' })
 /** Where the lord of Ember Isle sits. */
 export const THRONE = [370, 34, 136]
 /** Who rules where: at: where they wait, wake: how near one has to come, open: under the sky, on whatever ground is there, floats: on an island in the air, back to which they come if they fall off it, look: which way they look while they wait, always: one sees them there from far off, first: who stands there until he is beaten and becomes the other, tier: between which heights is their floor, where another one rules above or below. */
@@ -19,13 +20,13 @@ export const LAIRS = [
   { name: 'emberlord', at: THRONE, wake: 13 },
   { name: 'firedragon', at: [CRATER.x, CRATER.y + 3, CRATER.z], wake: 36 }, { name: 'frostdragon', at: [436, 34, 414], wake: 36, open: true }, { name: 'earthdragon', at: [78, 33, 416], wake: 36, open: true },
   { name: 'thornking', first: 'patolli', at: [124, 34, 408], wake: 13 },
-  { name: 'crocodile', at: [308, 35, 279], wake: 10 }, { name: 'shukaku', first: 'gaara', at: [334, 30, 264], wake: 18, open: true }, { name: 'blackbeard', at: [44, 29, 321], wake: 12, look: 0 },
+  { name: 'crocodile', at: [308, 35, 279], wake: 10 }, { name: 'shukaku', first: 'gaara', at: [338, 30, 302], wake: 18, open: true }, { name: 'blackbeard', at: [44, 29, 321], wake: 12, look: 0 },
   ...[['redoni', 0, -20, 14, 1], ['blueoni', 0, 13, 14, 1, [-2, 12.8]], ['ogress', 0, 14, 14, 14, [12.8, 30]], ['shuten', 0, 9, 13, 32]].map(([name, i, k, wake, up, tier]) => { const [x, z] = onOni(i, k).map(floor); return { name, ...(name === 'shuten' && { first: 'kaido' }), at: [x, ONI.y + up, z], wake, floats: true, look: Math.PI / 4, always: name === 'blueoni', tier: tier?.map(h => ONI.y + h) } }),
   { name: 'thundergod', at: [SKY.court.x, SKY.y + 5, SKY.court.z], wake: 14, floats: true },
 ]
 
 /** Where two of a kind stand together: [x, y, z, who]. y: 0 under the open sky, who: always these, else any pair of Baroque Works. The first two are in the palace, the last two by the village. */
-export const POSTS = [[308, 29, 289], [322, 35, 291, ['allsunday', 'billion']], [276, 0, 292], [284, 0, 320], [308, 0, 324], [330, 0, 338], [282, 0, 264], [368, 0, 300], [356, 0, 262], [386, 0, 300], [354, 0, 347, ['husk', 'husk']], [330, 0, 312, ['husk', 'husk']]]
+export const POSTS = [[308, 29, 289], [322, 35, 291, ['allsunday', 'billion']], [276, 0, 292], [284, 0, 320], [308, 0, 324], [330, 0, 338], [282, 0, 264], [368, 0, 300], [334, 0, 280], [386, 0, 300], [354, 0, 347, ['husk', 'husk']], [330, 0, 312, ['husk', 'husk']]]
 
 /** As settle() in places.js. */
 export function wilds({ get, put: lay, top, hash, ID }) {
@@ -136,7 +137,7 @@ export function wilds({ get, put: lay, top, hash, ID }) {
       for (let n = 0; n < 6; n++) palm(round(cx + Math.cos(n * 1.05) * (r + 2)), round(cz + sin(n * 1.05) * (r + 2))) }
     for (let n = 0; n < 16; n++) { const t = n * 2.4 + 0.5, r = 32 + 9 * hash(n, 71, 1), a = round(x + Math.cos(t) * r), b = round(z + sin(t) * r), g = top(a, b), high = 1 + floor(5 * hash(n, 72, 1)); if (g <= SEA || get(a, g + 1, b) !== ID.air || abs(a - x) < 8 && b > z) continue; fill(a, g + 1, b, a, g + high, b, S); if (n % 3 === 0) fill(a + 1, g + 1, b, a + 3, g + 1 + (n % 2), b, S) }
   }
-  for (const [x, z] of [[322, 250], [347, 253], [348, 276]]) { const g = top(x, z); for (let h = 1; h < 5; h++) fill(x - 5 + h, g + h, z - 5 + h, x + 5 - h, g + h, z + 5 - h, ID.sandstone); for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) root(x + i, g, z + k, ID.sandstone) }   // rocks with steps around the place of Shukaku: up there the wave of sand does not reach us
+  for (const [x, z] of [[322, 250], [334, 236], [348, 276]]) { const g = top(x, z); for (let h = 1; h < 5; h++) fill(x - 5 + h, g + h, z - 5 + h, x + 5 - h, g + h, z + 5 - h, ID.sandstone); for (let i = -4; i <= 4; i++) for (let k = -4; k <= 4; k++) root(x + i, g, z + k, ID.sandstone) }   // rocks with steps around the place of Shukaku: up there the wave of sand does not reach us
   {
     const { x, z, y } = ISLES.dunes.flat[0], S = ID.sandstone, G = ID.fakegoldblock, O = ID.orange, B = ID.blue
     // the shaft: whoever jumps in lands on the plate of TNT. The slow way is the ladder in its corner
@@ -258,10 +259,10 @@ export function wilds({ get, put: lay, top, hash, ID }) {
   }
   const field = (fx, fz, y, w, d, crops) => fill(fx - w, y, fz - d, fx + w, y + 1, fz + d, (a, h, b) => { const rim = abs(a - fx) === w || abs(b - fz) === d; return rim ? h > y ? a === fx && b === fz - d ? ID.gate : ID.fence : ID.log : b === fz ? h > y ? ID.air : ID.water : h > y ? crops[floor((a - fx + w - 1) / 2) % crops.length] + floor(hash(a, 3, b) * 4) : ID.farmland })
   {
-    const [m, p, , f] = [ISLES.meadow.flat[0], ISLES.petal.flat[0], 0, ISLES.frost.flat[3]]
-    hamlet(m.x, m.z, m.y, [[ID.cobblestone, ID.log, ID.brick], [ID.wool, ID.log, ID.brown], [ID.planks, ID.log, ID.brick], [ID.wool, ID.log, ID.gray]].map(([wall, post, roof]) => ({ base: ID.cobblestone, wall, post, roof })), [[-11, -9, 1, 4, 3], [0, -11, 1], [11, -8, 1, 3, 2, 1], [-11, 8, -1, 3, 2, 1], [11, 9, -1, 4, 3], [-20, -13, 1, 3, 2, 1], [21, -13, 1], [-21, 14, -1]], ID.lamp)
-    field(m.x - 19, m.z, m.y, 4, 5, [ID.wheat0, ID.carrots0]); field(m.x + 19, m.z, m.y, 4, 5, [ID.potatoes0, ID.beets0, ID.wheat0])
-    cliffwater({ get, put, fill, drum, top, hash, ID })
+    const [p, f] = [ISLES.petal.flat[0], ISLES.frost.flat[3]]
+    leafVillage({ get, put, top, hash, ID })
+    // level sand where Gaara waits, its rim running out into the dunes
+    { const [a, , b] = LAIRS.find(l => l.name === 'shukaku').at, soft = [ID.sand, ID.sandstone, ID.grass, ID.dirt, ID.gravel]; for (let k = -16; k <= 16; k++) for (let i = -16; i <= 16; i++) { let h = 44; while (h > 20 && [ID.air, ID.weed, ID.deadbush, ID.cactus, ID.sugarcane].includes(get(a + i, h, b + k))) h--; const far = max(0, floor(Math.hypot(i, k) - 10)), to = min(max(h, 28 - far), 28 + far); if (to === h || !soft.includes(get(a + i, h, b + k))) continue; for (let u = to + 1; u <= h + 3; u++) put(a + i, u, b + k, ID.air); for (let u = min(h, to); u <= to; u++) put(a + i, u, b + k, ID.sand) } }
     hamlet(p.x, p.z, p.y, { base: ID.stonebricks, wall: ID.wool, post: ID.log, roof: ID.red }, [[-9, -7, 1], [9, -7, 1, 3, 2, 1], [9, 8, -1, 3, 3]], ID.glowstone)
     { const a = p.x - 9, b = p.z + 9, y = p.y   // the pagoda
       for (let n = 0; n < 3; n++) { const w = 4 - n, h = y + n * 5; fill(a - w, h + 1, b - w, a + w, h + 4, b + w, (i, _, k) => max(abs(i - a), abs(k - b)) < w ? ID.air : abs(i - a) === w && abs(k - b) === w ? ID.log : _ === h + 3 ? ID.glass : ID.wool); fill(a - w - 1, h + 5, b - w - 1, a + w + 1, h + 5, b + w + 1, ID.red); fill(a - 1, h + 5, b - 1, a - 1, h + 5, b - 1, ID.air) }
@@ -670,8 +671,12 @@ export function wilds({ get, put: lay, top, hash, ID }) {
 }
 
 /** The ground out there. x, z, y, h: the height of the column, kind: see isleOf; rough, hash: see island.js. */
-export function groundOf({ x, y, z, h, kind, steep, rough, hash, ID }) {
+export function groundOf({ x, y, z, h, kind, steep, bare, rough, hash, ID }) {
   const beach = h <= SEA + 1, deep = h - y
+  if (bare && !beach && kind !== 'sea') {   // rock, with grass wherever some earth holds on
+    if (deep < 1 && rough(x, z, 10) > (h > 52 ? 0.4 : 0.3)) return ID.grass
+    return deep > 14 && y < 30 ? ID.stone : ID.cliffstone
+  }
   if (kind === 'sea') return deep < 4 ? rough(x, z, 12) > 0.6 ? ID.gravel : ID.sand : ID.stone
   if (kind === 'ember') {
     const far = hypot(x - CRATER.x, z - CRATER.z)

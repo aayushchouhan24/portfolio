@@ -2,9 +2,10 @@
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, inside, walk } from './land.js'
 import { TREASURES } from './isles.js'
-import { acts, BACK, ITEMS, POWER, breakTime, wear } from './items.js'
+import { acts, BACK, ITEMS, POWER, breakTime, mighty, wear, carried } from './items.js'
 import { SHELVES, charms, charmsOf, levelOf, offers } from './charms.js'
 import { blocked, cellOf, rayBox, sees, wet } from './body.js'
+import { ninja } from './mobs.js'
 
 const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
 const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), whole = Number.isInteger
@@ -65,26 +66,42 @@ export function createHands(game) {
   function power(p, id) {
     const from = p.head.clone(), aim = p.aim.clone(), foes = list => mobs.list.filter(m => m.kind.sees && !m.dying && !m.sleeps && !m.hid && list(m)), hurt = (m, n, hard = 0, way = -1) => mobs.hurt(m, n, t1.copy(from).sub(m.pos).setY(0).normalize().multiplyScalar(way), hard, p), { fx } = game
     const end = from.clone(), solid = () => !BLOCKS[world.get(Math.floor(end.x), Math.floor(end.y), Math.floor(end.z))].soft
+    const mid = m => m.pos.clone().setY(m.pos.y + m.tall / 2), reach = far => { for (let n = 0; n < far * 2 && !solid(); n++) end.addScaledVector(aim, 0.5); return end.distanceTo(from) }
+    /** Who stands within `wide` of the way we look. */
+    const along = (far, wide) => foes(m => { const d = mid(m).sub(from), on = Math.max(0, Math.min(far, d.dot(aim))); return d.addScaledVector(aim, -on).length() < wide + m.half })
     if (id === 'thunderfruit') {
-      const { mob } = mobs.along(from, aim, 28, null) || {}; if (mob) end.copy(mob.pos); else for (let n = 0; n < 56 && !solid(); n++) end.addScaledVector(aim, 0.5)
-      fx('strike', end.x, end.y, end.z, 4, 2.6); game.sfx('bolt', 1, end); for (const m of foes(m => m.pos.distanceTo(end) < 3 + m.half)) hurt(m, 14, 0.3)
+      const { mob } = mobs.along(from, aim, 28, null) || {}; if (mob) end.copy(mob.pos); else reach(28)
+      fx('thunder', end.x, end.y, end.z, from.x + aim.x, from.y - 0.3, from.z + aim.z); game.sfx('thunder', 1, end); for (const m of foes(m => m.pos.distanceTo(end) < 4 + m.half)) hurt(m, 14, 0.3)
     } else if (id === 'dragonfruit') {
-      for (let n = 0; n < 32 && !solid(); n++) end.addScaledVector(aim, 0.5)
-      const far = end.distanceTo(from); fx('beam', from.x + aim.x, from.y - 0.4 + aim.y, from.z + aim.z, end.x, end.y, end.z, 10, 0.6); game.sfx('breath', 1, from)
-      for (const m of foes(m => { const d = m.pos.clone().setY(m.pos.y + m.tall / 2).sub(from), on = Math.max(0, Math.min(far, d.dot(aim))); return d.addScaledVector(aim, -on).length() < 1.3 + m.half })) { hurt(m, 12, 0.4); mobs.ignite(m, 4, p) }
+      const far = reach(18); fx('dragonfire', from.x + aim.x, from.y - 0.4 + aim.y, from.z + aim.z, end.x, end.y, end.z); game.sfx('dragonfire', 1, from)
+      for (const m of along(far, 1.6)) { hurt(m, 12, 0.4); mobs.ignite(m, 4, p) }
     } else if (id === 'darkfruit') {
-      fx('slam', from.x, p.me.pos.y, from.z, 8, 8); game.sfx('dark', 1, from); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 11)) hurt(m, 8, 0.7, 1)
+      fx('darkness', from.x, p.me.pos.y, from.z, 11); game.sfx('darkness', 1, from); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 11)) hurt(m, 8, 0.7, 1)
+    } else if (id === 'sandfruit') {
+      const x = -Math.sin(p.yaw), z = -Math.cos(p.yaw), { pos } = p.me; fx('sandstorm', pos.x, pos.y, pos.z, x, z, 15); game.sfx('sandstorm', 1, from)
+      for (const m of foes(m => { const i = m.pos.x - pos.x, k = m.pos.z - pos.z, on = i * x + k * z; return on > -1 && on < 15 && Math.abs(m.pos.y - pos.y) < 5 && Math.abs(i * z - k * x) < 2.4 + on * 0.12 + m.half })) hurt(m, 11, 0.9)
     } else if (id === 'grimoire') {
-      const near = foes(m => m.pos.distanceTo(p.me.pos) < 20 + m.half).sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from)).slice(0, 5), blades = new Map(); for (let n = 0; n < 5 && near.length; n++) blades.set(near[n % near.length], (blades.get(near[n % near.length]) || 0) + 1)
-      fx('burst', from.x, from.y + 0.6, from.z, 11, 1.2); game.sfx('blade', 1, from)
-      for (const [m, n] of blades) { const y = m.pos.y + m.tall * 0.6; for (let i = 0; i < n; i++) { const t = Math.random() * 6.283; fx('punch', from.x + Math.cos(t) * 1.6, from.y + 1.4, from.z + Math.sin(t) * 1.6, m.pos.x, y, m.pos.z, 11); fx('slash', m.pos.x, y, m.pos.z, t, 1.4 + m.half, 11, i % 3) } hurt(m, 5 * n, 0.3) }
-      if (!near.length) { end.addScaledVector(aim, 9); fx('punch', from.x, from.y, from.z, end.x, end.y, end.z, 11); fx('slash', end.x, end.y, end.z, p.yaw, 2.4, 11, 0) }
+      const near = foes(m => m.pos.distanceTo(p.me.pos) < 20 + m.half).sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from)).slice(0, 5), c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = [from.x + c * 0.8 - s * 0.7, from.y - 0.5, from.z - s * 0.8 - c * 0.7]   // out of the open book
+      game.sfx('swords', 1, from); reach(14)
+      for (let n = 0; n < 5; n++) { const m = near[n % near.length], to = m ? mid(m) : end.clone().add(t1.set((n - 2) * c, Math.abs(n - 2) * 0.3, -(n - 2) * s)); fx('sword', ...at, to.x, to.y, to.z, n * 0.07, n - 2) }
+      near.forEach((m, i) => hurt(m, 5 * Math.ceil((5 - i) / near.length), 0.3))
     } else {
-      fx('wave', from.x, p.me.pos.y, from.z, 8, 0.8, 5); game.sfx('sand', 1, from); p.life.effect('resistance', 8, 1); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 8)) hurt(m, 5, 1.1)
+      fx('sandburst', from.x, p.me.pos.y, from.z, 8); game.sfx('sand', 1, from); p.life.effect('resistance', 8, 1); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 8)) hurt(m, 5, 1.1)
     }
     return true
   }
-  const unleash = (p, id) => !!ITEMS[id]?.power && !p.life.dead && p.once(id, ITEMS[id].power.every - 0.3) && power(p, id)
+  /** The second thing the book can do: one is where one looks, up to 24 blocks away. */
+  function leap(p) {
+    const at = p.head.clone(), last = at.clone()
+    for (let n = 0; n < 96; n++) { at.addScaledVector(p.aim, 0.25); if (!BLOCKS[world.get(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z))].soft) break; last.copy(at) }
+    if (last.distanceTo(p.head) < 2) { p.tell('say', 'Too close: look further away'); return false }
+    return p.warp(last, true) || (p.tell('say', 'No room to stand there'), false)
+  }
+  function unleash(p, id, low = p.pose === 'sneak') {
+    const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
+    if (low && it.second) return p.once(`${id}2`, it.second.every - 0.3) && leap(p)
+    return p.once(id, it.every - 0.3) && power(p, id)
+  }
   const quiver = p => [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
   function item(p, i, first, target) {
     const { id } = p.slots[i], it = ITEMS[id]
@@ -92,6 +109,7 @@ export function createHands(game) {
     if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
     if (!first && !it.block) return false
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
+    if (it.power?.eaten) { [p.slots[POWER], p.slots[i]] = [p.slots[i], p.slots[POWER]]; p.sfx('pickup'); p.tell('say', `${it.name} eaten: press R to use it`); return true }
     if (it.power) return unleash(p, id)
     if (id === 'rocket' || id === 'firework') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); if (id === 'firework') spend(p, i); return true }
     if (id === 'boat') {
@@ -107,7 +125,7 @@ export function createHands(game) {
     if (id === 'bucket') { const s = source(p); if (!s) return false; ground.scoop(s[0], s[1], s[2], p.name); become(p, i, HEAT[s[3]] ? 'waterbucket' : 'lavabucket'); game.sfx('fill', 1, at(...s)); return true }
     if (it.pours) { if (!target || !ground.pour(it.pours, target, p.name)) return false; game.sfx(it.pours === ID.lava ? 'lava' : 'pour', 1, at(target.x, target.y, target.z)); become(p, i, it.back); return true }
     if (it.lighter) { if (!target || !ground.ignite(target, p.name)) return false; game.sfx('flint', 1, at(target.x, target.y, target.z)); worn(p, i, 1); return true }
-    if (id === 'stormwings' && !p.slots[BACK]) { p.slots[BACK] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
+    if (carried(id) && !p.slots[BACK]) { p.slots[BACK] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
     if (it.armor && !p.slots[36 + it.armor.slot]) { p.slots[36 + it.armor.slot] = p.slots[i]; p.slots[i] = null; p.sfx('pickup'); return true }
     if (id === 'bonemeal') { if (!target || !ground.nourish(target)) return false; spend(p, i); return true }
     if (id === 'map') { if (!target || !ground.hang(target)) return false; spend(p, i); return true }
@@ -190,7 +208,7 @@ export function createHands(game) {
       if (hand && mobs.feed(m, hand.id)) { spend(p, p.slot); return true }
       if (hand?.id === 'shears' && mobs.shear(m)) { worn(p, p.slot, 1); return true }
       if (m.tale) { p.tell('talk', m.tale); return true }
-      if (m.job) { game.sfx('villager', 0.8, m.pos); p.open('trade', m); return true }
+      if (m.job) { game.sfx(ninja(m) ? `v.${m.skin}.trade` : 'villager', 0.8, m.pos); p.open('trade', m); return true }
       if (m.name === 'mooshroom' && hand?.id === 'bowl') { become(p, p.slot, 'mushroomstew'); game.sfx('fill', 1, m.pos); return true }
       if (/^(cow|mooshroom)$/.test(m.name) && hand?.id === 'bucket') { become(p, p.slot, 'milk'); game.sfx('fill', 1, m.pos); return true }
       return false

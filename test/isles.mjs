@@ -47,12 +47,12 @@ for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get
   slots.fill(null); assert.equal(count(eve), 0); assert(JSON.parse(JSON.stringify(realm.profile(p))).looted.includes(c)); realm.leave(eve)
   world.set([[300, 50, 300, ID.chest]]); ground.chests.set(L.at(300, 50, 300), Array(27).fill(null)); p.looted.clear(); now += 9 * 864e5; assert(!ground.opens({ x: 300, y: 50, z: 300, id: ID.chest }, p)[1].some(Boolean), 'what people put down is theirs')
 }
-// no golem mends the other islands. What was built there comes back days later, when nobody is near, and not where somebody has built
+// what was built on the other islands comes back days later when nobody is near, and not where somebody has built. When somebody is there, golems mend it: see repair.mjs
 {
   const [h, k] = HAMLETS, a = [h.x - 2, h.y, h.z - 2], b = [k.x - 2, k.y, k.z - 2], { wild } = realm.repair, c = at => L.at(...at), was = world.get(...a), whole = L.built[c(a)] && L.built[c(b)]; assert(whole, 'part of the village')
   wild.clear(); stand(128.5, 40, 190.5); world.set([[128, 39, 190, ID.stone]]); realm.repair.broken.clear(); ground.dig([a, b], null, false, p); assert.equal(realm.repair.broken.size, 0); assert.equal(wild.size, 2); world.set([[b[0] + 1, b[1] + 1, b[2], ID.brick]])
-  run(3); assert.equal(world.get(...a), 0, 'not yet'); now += 3 * 864e5; stand(a[0] + 9, 70, a[2]); run(2); assert.equal(world.get(...a), 0, 'not while somebody is near')
-  const again = make(realm.keep()); assert.equal(again.repair.wild.size, 1, 'known after a restart'); stand(128.5, 40, 190.5); run(3); assert.equal(world.get(...a), was, 'it stands again'); assert.equal(world.get(...b), 0, 'somebody lives here now'); assert.equal(wild.size, 0)
+  run(3); assert.equal(world.get(...a), 0, 'not yet'); now += 3 * 864e5
+  const again = make(realm.keep()); assert.equal(again.repair.wild.size, 2, 'known after a restart'); stand(128.5, 40, 190.5); run(3); assert.equal(world.get(...a), was, 'it stands again'); assert.equal(world.get(...b), 0, 'somebody lives here now'); assert.equal(wild.size, 0)
 }
 // people live in the hamlets
 for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); p.life.god = true; for (let n = 0; n < 40; n++) { stand(h.x + 6.5, h.y + 21, h.z + 6.5); run(1) } const who = mobs.list.filter(m => m.by === h).map(m => m.job).sort(); assert.deepEqual(who, [...h.who].sort()) }
@@ -66,8 +66,8 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
     const [m] = lord, seen = new Set(), base = THRONE[1] - 1; let high = 0; p.life.fire = 0
     for (const hp of [220, 120, 50]) { m.hp = hp; for (let n = 0; n < 24 * 20; n++) { p.life.hp = 20; p.life.dead = null; p.safe = 0; p.me.pos.set(THRONE[0] + 0.5 + Math.sin(n / 40) * 5, THRONE[1] - 1, THRONE[2] + 6); p.head.copy(p.me.pos).y += 1.6; m.hp = hp; now += 50; realm.update(0.05); if (m.act) seen.add(m.act.move); high = Math.max(high, m.pos.y - base); assert(Math.abs(m.pos.x - THRONE[0]) < 11 && m.pos.z > THRONE[2] - 5 && m.pos.z < THRONE[2] + 14, `in his hall: ${m.pos.toArray()}`) } }
     assert(['land', 'leap', 'nova', 'rise', 'combo1'].filter(move => seen.has(move)).length >= 4, [...seen].join())   // which comes when is chance; assert(high > 1.5 && high < 6, `leaps ${high}`); assert.equal(m.stage, 2); assert(mobs.list.some(o => o.serves)); assert(realm.game.drops.arrows, 'fire')
-    p.life.god = true; run(25); assert.equal(m.hp, 220, 'well again'); assert(Math.hypot(m.pos.x - THRONE[0] - 0.5, m.pos.z - THRONE[2] - 0.5) < 2.5, `before his throne: ${m.pos.toArray()}`); p.life.god = false; p.life.hp = 20
-    mobs.hurt(m, 999, null, 0, p); assert(m.dying); assert(mobs.list.every(o => !o.serves || o.dying), 'who served him falls with him')
+    p.life.god = true; run(25); assert.equal(m.hp, 220, 'well again'); assert(Math.hypot(m.pos.x - THRONE[0] - 0.5, m.pos.z - THRONE[2] - 0.5) < 2.5, `before his throne: ${m.pos.toArray()}`); p.life.god = false; for (let n = 0; n < 6; n++) { p.life.hp = 20; run(0.5) } assert(!m.sleeps, 'awake again for who can fight')
+    m.sore = 0; mobs.hurt(m, 999, null, 0, p); assert(m.dying); assert(mobs.list.every(o => !o.serves || o.dying), 'who served him falls with him')
   }
   for (const m of MONUMENTS) { for (let n = 0; n < 4; n++) { p.life.hp = 20; p.life.air = 10; stand(m.x - 3.5, m.y + 1, m.z + 6.5); run(0.4) } assert(mobs.list.some(o => o.name === 'guardian' && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 25), 'the monument is guarded') }
   assert(TREASURES.length > 5); for (const [x, y, z] of TREASURES) { assert.equal(world.get(x, y, z), ID.chest); assert(world.get(x, y + 1, z)); assert.equal(world.get(x, y + 3, z), ID.gravel, 'the cross above it') }

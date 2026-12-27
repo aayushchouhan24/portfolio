@@ -2,7 +2,7 @@ import { DIVE, DURATION, LAND } from './film/story.js'
 import { decipher } from './film/decipher.js'
 import { loadPack } from './film/pack.js'
 import { feel } from './tilt.js'
-import { S } from './game/settings.js'
+import { S, set } from './game/settings.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
@@ -34,6 +34,15 @@ function restart(e) {
   try { tries = +sessionStorage.tries || 0; sessionStorage.tries = tries + 1; if (asked !== undefined && tries < 3) sessionStorage.again = asked ? 'sound' : 'mute' } catch {}
   if (tries >= 3 || !document.createElement('canvas').getContext('webgl2')) { try { sessionStorage.removeItem('tries') } catch {} return openSite(true) }
   setTimeout(() => location.reload(), tries * 3000)   // the first time at once
+}
+
+/** The graphics card dropped everything. The page starts anew where we stood; if it happens again within minutes, with less to draw, and in the end without a picture. */
+function blind() {
+  let n = 4
+  try { const [times, at] = (sessionStorage.blind || '0 0').split(' ').map(Number); n = Date.now() - at < 3e5 ? times + 1 : 1; sessionStorage.blind = `${n} ${Date.now()}` } catch {}
+  if (n > 3) { document.exitPointerLock?.(); return openSite(true) }
+  if (n > 1) set('quality', n > 2 ? 'potato' : 'low')
+  setTimeout(restart, 700, new Error('the graphics card was lost'))   // our own world is being written down
 }
 
 /** The film flies on into the block world, which is the site. plain: there is no picture, show a page instead. */
@@ -81,7 +90,7 @@ async function start() {
   Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work
   if (again) import('./game/place.js').then(p => p.landMaker(), () => {})   // no film to wait behind: the land is made meanwhile
-  const intro = await createIntro($('gl'), shape)
+  const intro = await createIntro($('gl'), shape, blind)
 
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
   let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower

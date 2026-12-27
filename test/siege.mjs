@@ -14,7 +14,7 @@ for (const lair of LAIRS) {
     for (const n in LORDS) if (n !== lair.name) p.stats[`slew_${n}`] = 1
     const { struck: real } = p; p.struck = (...a) => { const is = real(...a); if (is) struck++; return is }
   }
-  const stand = (x, y, z) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.high = p.base = y; p.air = 0; p.life.hp = 20; p.life.dead = null; p.safe = 0; p.life.fire = 0; p.firm = true }
+  const stand = (x, y, z) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.high = p.base = y; p.air = 0; p.life.hp = 20; p.life.dead = null; p.safe = 0; p.life.fire = 0; p.firm = true; const i = p.slots.findIndex(s => s?.id === 'sandgourd'); if (i >= 0) p.slots[i] = null }   // the gift for having beaten Shukaku: its sand would take the blows, and none would count
   const hard = (x, y, z) => { const b = BLOCKS[world.get(Math.floor(x), y, Math.floor(z))]; return b.name !== 'Air' && !b.soft && !b.plant }, ground = (x, y, z) => { let h = Math.floor(y) + 3; while (h > 2 && !hard(x, h - 1, z)) h--; return h }
   const tick = () => { now += 50; realm.update(0.05); if (told.length > 4000) told.length = 0 }
   let [x, y, z] = lair.at; const name = lair.name

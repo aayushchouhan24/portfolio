@@ -98,6 +98,7 @@ export const PLATES = [
 ]
 for (const p of PLATES) for (const n of ['arm', 'leg']) if (p[`${n}B`]) p[`${n}A`] = p[`${n}B`]
 
+const WINGED = new Set(['elytra', 'stormwings'])   // on the chest, but no breastplate
 /** The left wing, hanging from its hinge: sheets that narrow to the tip, ribs between them and a strut along the outer edge. [size, middle, whether it is trim] */
 const WING = [4.4, 4.6, 4.9, 4.9, 3.6].flatMap((w, i) => [[[w, 4, 0.7], [-w / 2, -2 - i * 4]], ...i % 2 ? [[[w - 0.1, 0.35, 0.9], [-w / 2, -4 - i * 4], 1]] : i === 4 ? [[[w, 0.9, 0.9], [-w / 2, -19.8], 1]] : []]).concat([[[0.9, 20.4, 1.3], [-0.2, -10.1], 1]])
 /** Both wings folded: one cape, narrower at its end. */
@@ -281,11 +282,11 @@ export function createBodies(make) {
       if (o.lie) place(root, root.clone(), 0, 3, 16, -Math.PI / 2)   // on the back, in bed
       if (o.squash) root.scale(S.set(1 / Math.sqrt(o.squash), o.squash, 1 / Math.sqrt(o.squash)))
       const nod = o.head?.[1] || 0, blow = o.swing ? Math.sin(hit * Math.PI) * 1.2 + Math.sin(p1 * Math.PI) * (0.7 - nod) * 0.75 : 0, sway = Math.cos(age * 1.8) * 0.05 + 0.05, breath = Math.sin(age * 1.34) * 0.05
-      for (const p of o.book ? [...MODELS[name], ...MODELS[o.book]] : MODELS[name]) {
+      for (const p of o.book || o.gourd ? [...MODELS[name], ...(o.book ? MODELS[o.book] : []), ...(o.gourd ? MODELS.gourd : [])] : MODELS[name]) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
         if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2) continue   // hair does not fit under a helmet
-        if (o.worn?.[1] && !r && p.size[1] !== 12 && name !== 'copper' && (o.worn[1].id !== 'elytra' || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
+        if (o.worn?.[1] && !r && !p.pack && p.size[1] !== 12 && name !== 'copper' && (!WINGED.has(o.worn[1].id) || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
         if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
         else if (r === 'armA') { rx = (o.arms ? (o.arms === 'up' ? -2.7 : -1.5) + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
@@ -314,8 +315,10 @@ export function createBodies(make) {
         limb = r || ''
         if (p.ring) { const [far, y, from, turns, pace, later, i] = p.ring, a = from + i * Math.PI / 2 + age * turns; place(joint, root, Math.cos(a) * far, y + Math.cos(age * pace + i * later), Math.sin(a) * far, 0, -a) }
         else if (p.book !== undefined) {   // an open book that hovers beside them, nods and turns a leaf now and then. Faster while its owner strikes
-          const near = o.arms || o.swing ? 1 : 0, leaf = Math.max(0, Math.sin(age * (near ? 6 : 0.9))) ** 3
-          place(hand, root, 13 + Math.sin(age * 0.8) * 1.2, 23 + Math.sin(age * 1.7) * 1.3, 10 + Math.cos(age * 0.8), 0.25 + Math.sin(age * 1.1) * 0.08, 2.5 + Math.sin(age * 0.6) * 0.2, Math.sin(age * 1.3) * 0.08); hand.scale(S.set(0.9, 0.9, 0.9))
+          const near = o.arms || o.swing ? 1 : 0, ours = !!o.book || name === 'grimoire', leaf = Math.max(0, Math.sin(age * (near ? 6 : 0.9))) ** 3
+          if (o.eyes) { const dy = 0.5 + Math.sin(age * 1.7) * 0.5 + blow * 2, c = Math.cos(o.eyes.pitch), s = Math.sin(o.eyes.pitch); place(hand, root, 19 + Math.sin(age * 0.8) * 0.4, o.eyes.y * 16 + dy * c + 20 * s, 20 * c - dy * s, 0.35 - o.eyes.pitch + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06) }   // before our own eyes: at the left edge of the view and above the shield, wherever we look
+          else if (ours) place(hand, root, 9.5 + Math.sin(age * 0.8) * 0.6, 16.5 + Math.sin(age * 1.7) * 0.9 + blow * 2, 11.5 + Math.cos(age * 0.8) * 0.5, 0.95 + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06)   // at the waist, lying open before its owner: they look down onto the pages
+          else place(hand, root, 13 + Math.sin(age * 0.8) * 1.2, 23 + Math.sin(age * 1.7) * 1.3, 10 + Math.cos(age * 0.8), 0.25 + Math.sin(age * 1.1) * 0.08, 2.5 + Math.sin(age * 0.6) * 0.2, Math.sin(age * 1.3) * 0.08); hand.scale(S.set(0.9, 0.9, 0.9))
           place(joint, hand, 0, 0, 0, 0, p.book === 'leaf' ? 0.35 + leaf * 2.4 : p.book * (0.38 + Math.sin(age * 1.7) * 0.06), 0)
         }
         else if (p.chain) { joint.copy(root); for (let j = 0; j < p.chain.length; j++) { const [x, y, z, curl = 0] = p.chain[j], [a, b, c] = bend(r, j, o, p); place(joint, hand.copy(joint), x, y, z, a + curl, b, c) } if (r === 'jaw' && o.self) (o.self.mouth ??= new THREE.Vector3()).set(0, -0.5, 9).applyMatrix4(joint) }
@@ -325,8 +328,8 @@ export function createBodies(make) {
         if (p.far && o.swing) far += Math.sin(p1 * Math.PI) * p.far / grown   // an arm that stretches
         add(place(M, joint, p.off[0] * k, p.off[1] * k * far, p.off[2] * k, ...(p.lean3 || STRAIGHT), p.size[0] * k, p.size[1] * k * far, p.size[2] * k), p.tiles, p.glow ? p.tint ? dye(GLOW, p.tint) : GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0, p.whole)
         if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
-          const piece = o.worn[slot], plates = piece && piece.id !== 'elytra' && PLATES[slot][r || 'body']
-          if (piece?.id === 'elytra' || o.fly && slot === 1) {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
+          const piece = o.worn[slot], plates = piece && !WINGED.has(piece.id) && PLATES[slot][r || 'body']
+          if (WINGED.has(piece?.id) || o.fly && slot === 1) {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
             if (!r) {
               limb = 'back'
               const low = name === 'copper' ? 2.6 : 0, mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }

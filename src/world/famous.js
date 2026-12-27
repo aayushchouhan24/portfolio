@@ -1,4 +1,4 @@
-// Four places, each too large for isles.js: the palace of Alabasta, the castle of the elves in their great tree, a village between a river and a cliff, and Hachinosu, the skull in the sea. Called by wilds() in isles.js, with its tools.
+// Three places, each too large for isles.js: the palace of Alabasta, the castle of the elves in their great tree, and Hachinosu, the skull in the sea. Called by wilds() in isles.js, with its tools.
 import { ISLES } from './island.js'
 const { abs, atan2, cos, floor, hypot, max, min, round, sign, sin, PI } = Math
 
@@ -85,40 +85,6 @@ export function elfcastle({ get, put, fill, room, nest, drum, hash, ID }) {
 }
 
 // the faces over the village, from above to below: a digit is how far it stands out of the rock, x a dark line, o an eye
-/** Cliffwater: a village on a small river, under the mountain that keeps the sea away from it. The houses are in isles.js. */
-export function cliffwater({ get, put, fill, drum, top, hash, ID }) {
-  const { x, z, y } = ISLES.meadow.flat[0], clear = (a, b, h) => fill(a, h + 1, b, a, h + 4, b, (i, u, k) => built(get(i, u, k)) ? undefined : ID.air), built = id => ![ID.air, ID.grass, ID.dirt, ID.stone, ID.sand, ID.gravel].includes(id)
-  // the river: it falls down the cliff, runs round the houses and out to the south
-  const way = [[36, 4], [30, 6], [27, 14], [18, 20], [6, 21], [-3, 25], [-5, 33], [-1, 42]], bed = new Map()
-  for (let n = 1; n < way.length; n++) for (let t = 0; t <= 1; t += 0.03) { const [a, b] = way[n - 1], [c, d] = way[n], i = a + (c - a) * t, k = b + (d - b) * t, w = 2 + 0.8 * sin(n * 2 + t * 5); for (let p = -4; p <= 4; p++) for (let q = -4; q <= 4; q++) { const e = hypot(p, q) - w, key = `${round(x + i + p)},${round(z + k + q)}`; if (e < 1.5) bed.set(key, min(bed.get(key) ?? 9, e)) } }
-  for (const [key, e] of bed) { const [a, b] = key.split(',').map(Number), g = top(a, b); if (g < y - 3) continue
-    if (e < 0) { clear(a, b, y - 1); fill(a, y - 1, b, a, max(g, y), b, (_, h) => h < y ? ID.water : ID.air); fill(a, y - 4, b, a, y - 2, b, (_, h) => h < y - 2 ? ID.stone : hash(a, 51, b) < 0.4 ? ID.gravel : ID.sand) } else if (abs(g - y) < 3) put(a, g, b, hash(a, 52, b) < 0.3 ? ID.gravel : hash(a, 53, b) < 0.5 ? ID.sand : ID.grass) }
-  { let a = x + 34; while (a < x + 52 && top(a, z + 4) < y + 10) a++   // the fall, in a cleft of the rock
-    const g = top(a, z + 4); for (let i = x + 34; i <= a; i++) for (let k = 2; k <= 6; k++) { const t = top(i, z + k); if (t >= y && i < a) fill(i, y - 1, z + k, i, t + 3, z + k, (_, h) => h < y ? ID.water : ID.air) }
-    fill(a, y - 1, z + 3, a, g, z + 5, (_, h) => h < g ? ID.falls : ID.water); fill(a + 1, y - 1, z + 2, a + 1, g, z + 6, ID.stone); fill(a, y, z + 2, a, g, z + 2, ID.mossycobblestone); fill(a, y, z + 6, a, g, z + 6, ID.mossycobblestone) }
-  // a bridge, bent like a back
-  for (const [a, b] of [[x + 6, z + 21]]) for (let k = -5; k <= 5; k++) { const h = y + (abs(k) < 3 ? 1 : 0); fill(a - 1, h, b + k, a + 1, h, b + k, abs(k) === 5 ? ID.cobblestone : ID.planks); fill(a - 1, h + 1, b + k, a + 1, h + 3, b + k, ID.air); if (abs(k) < 4) for (const s of [-2, 2]) { put(a + s, h, b + k, ID.log); put(a + s, h + 1, b + k, ID.fence) } }
-  // lanes of worn gravel that follow no ruler
-  for (const lane of [[[0, 4], [3, 14], [6, 27], [10, 40]], [[-4, 0], [-16, 6], [-28, 4], [-42, 8]], [[0, -4], [-2, -14], [2, -19]], [[4, 0], [13, 0], [26, -4]]]) for (let n = 1; n < lane.length; n++) for (let t = 0; t <= 1; t += 0.04) { const [a, b] = lane[n - 1], [c, d] = lane[n]; for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { const i = round(x + a + (c - a) * t + p), k = round(z + b + (d - b) * t + q), g = top(i, k); if (get(i, g, k) === ID.grass && hash(i, 54, k) < 0.8) put(i, g, k, hash(i, 55, k) < 0.25 ? ID.cobblestone : ID.gravel) } }
-  // the long hall: a foot of stone, beams, a steep roof, and at its end a tower with a bell
-  { const b = z - 24, w = 8, d = 4
-    for (let i = -w; i <= w; i++) for (let k = -d; k <= d; k++) { const g = min(top(x + i, b + k), y); fill(x + i, g, b + k, x + i, y, b + k, ID.cobblestone) }
-    fill(x - w, y + 1, b - d, x + w, y + 6, b + d, (a, h, k) => { const i = abs(a - x), e = abs(k - b), u = h - y; return i < w && e < d ? u === 4 && abs(a - x) % 4 === 2 && e === 0 ? ID.glowstone : ID.air : u < 3 && !(e === d && i % 4 === 0) ? ID.cobblestone : i === w && e === d || i % 4 === 0 && e === d ? ID.log : u > 2 && u < 5 && (i + e) % 4 === 2 ? ID.glass : ID.planks })
-    fill(x - w + 1, y, b - d + 1, x + w - 1, y, b + d - 1, ID.planks)
-    for (let n = 0; n <= d + 1; n++) for (const s of [-1, 1]) fill(x - w - 1, y + 6 + n, b + s * (d + 1 - n), x + w + 1, y + 6 + n, b + s * (d + 1 - n), n % 3 === 2 ? ID.log : ID.brick); fill(x - w, y + 7, b - d, x + w, y + 6 + d, b + d, (a, h, k) => abs(k - b) >= d + 7 - (h - y) ? undefined : abs(a - x) === w ? ID.planks : ID.air)
-    fill(x - 1, y + 1, b + d, x + 1, y + 3, b + d, ID.air); for (const s of [-1, 1]) put(x + s * 2, y + 3, b + d + 1, ID.lantern)
-    fill(x - 6, y + 1, b, x - 2, y + 1, b, ID.wall); put(x + 5, y + 1, b - 3, ID.chest2); put(x + 3, y + 1, b - 3, ID.chest2); for (const i of [-6, -5, 6]) put(x + i, y + 1, b - 3, ID.bookshelf)
-    const t = x + 13; fill(t - 2, y - 2, b - 2, t + 2, y + 15, b + 2, (a, h, k) => { const i = abs(a - t), e = abs(k - b), u = h - y; return i < 2 && e < 2 ? u < 1 ? ID.cobblestone : u === 11 ? ID.planks : ID.air : u > 11 && u < 15 ? i === 2 && e === 2 ? ID.log : ID.air : u < 9 ? hash(a, h, k) < 0.3 ? ID.mossycobblestone : ID.cobblestone : ID.planks })
-    for (let n = 0; n < 4; n++) fill(t - 3 + n, y + 16 + n, b - 3 + n, t + 3 - n, y + 16 + n, b + 3 - n, ID.brick); put(t, y + 15, b, ID.fence); put(t, y + 14, b, ID.fakegoldblock); fill(t, y + 1, b + 2, t, y + 2, b + 2, ID.air); for (let h = y + 1; h <= y + 11; h++) put(t + 1, h, b - 1, ID.ladder + 2) }
-  // a stall that sells what the river gives
-  { const a = x - 6, b = z + 18; fill(a, y, b, a + 4, y + 3, b + 3, (i, h, k) => h === y ? ID.planks : h === y + 3 ? (i - a) % 2 ? ID.wool : ID.brown : (i === a || i === a + 4) && (k === b || k === b + 3) ? ID.fence : k === b && h === y + 1 ? ID.wall : ID.air); put(a + 1, y + 1, b + 3, ID.chest + 1); put(a + 3, y + 1, b + 3, ID.furnace) }
-  // lamps by the lanes, trees between the houses and up to the rock, stones that once fell from it
-  for (const [i, k] of [[-14, 3], [-26, 6], [13, 2], [2, 12], [9, 27], [-4, -17], [6, -17], [24, -2]]) { const g = top(x + i, z + k); fill(x + i, g + 1, z + k, x + i, g + 3, z + k, ID.fence); put(x + i, g + 4, z + k, ID.lantern) }
-  const tree = (a, b, n) => { const g = top(a, b), high = 5 + floor(hash(a, 56, b) * 3), of = n % 3 ? ID.leaves : ID.cherry, r = 2.7 + hash(a, 57, b); if (get(a, g, b) !== ID.grass || get(a, g + 1, b) !== ID.air) return; for (let i = -4; i <= 4; i++) for (let j = -2; j <= 3; j++) for (let k = -4; k <= 4; k++) if (hypot(i, j * 1.3, k) < r - 0.7 * hash(a + i, g + j, b + k) && get(a + i, g + high + j, b + k) === ID.air) put(a + i, g + high + j, b + k, of); fill(a, g + 1, b, a, g + high, b, ID.log) }
-  ;[[-27, -8], [-28, 11], [-13, -21], [-22, -23], [22, -20], [28, -12], [30, -2], [13, 28], [-13, 22], [-22, 25], [24, 23], [-32, -3], [30, 20], [-5, -33], [15, -33], [3, -4]].forEach(([i, k], n) => tree(x + i, z + k, n))
-  for (let n = 0; n < 12; n++) { const a = round(x + 33 + 6 * hash(n, 58, 1)), b = round(z - 30 + n * 5.4), g = top(a, b), r = 1.2 + 1.6 * hash(n, 59, 1); if (abs(b - z - 4) < 6) continue; for (let i = -3; i <= 3; i++) for (let j = -1; j <= 2; j++) for (let k = -3; k <= 3; k++) if (hypot(i, j, k) < r) put(a + i, g + j, b + k, hash(a + i, j, b + k) < 0.4 ? ID.mossycobblestone : ID.stone) }
-}
-
 export function skullisle({ get, put, fill, drum, top, hash, ID }) {
   const { x, z, y } = ISLES.west.flat[0], c = z + 5, B = ID.sandstone, Y = ID.yellow
   // the head, looking north to the first island: a round skull on a narrow face

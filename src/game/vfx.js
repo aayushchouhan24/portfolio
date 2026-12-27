@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 
 const { PI, random, sin, cos, min, max, floor, hypot, atan2 } = Math, rnd = (a, b) => a + random() * (b - a), FIRE = 0, SMOKE = 1, SPARK = 2, SHARD = 3
-const WARN = 0, RING = 1, SLASH = 2, BOLT = 3, PILLAR = 4, DOME = 5, CRACK = 6, ORB = 7, BEAM = 8
+const WARN = 0, RING = 1, SLASH = 2, BOLT = 3, PILLAR = 4, DOME = 5, CRACK = 6, ORB = 7, BEAM = 8, BLADE = 9
 /** The elements of SHOTS in world/lords.js, and more. hot: its light, dim: what it burns out to, dust: what it stirs up, puff: what it is made of. */
 const EL = [null,
   { hot: [2.6, 1.15, 0.28], dim: [0.5, 0.06, 0.01], dust: [0.1, 0.085, 0.08], puff: FIRE }, { hot: [0.75, 1.5, 2.2], dim: [0.3, 0.6, 0.95], dust: [0.75, 0.9, 1], puff: SMOKE }, { hot: [1.3, 0.85, 0.4], dim: [0.3, 0.2, 0.12], dust: [0.36, 0.29, 0.21], puff: SMOKE },
@@ -101,6 +101,10 @@ export function createVfx({ group, make, few }) {
         cover = (rip * 0.85 + 0.28 * smoothstep(1.0, 0.0, r)) * out_; add = rip * out_ * pow(1.0 - k, 2.0) * 1.3;
       } else if (kind < 7.5) {   // a ball of it
         if (r > 1.0) discard; float n = fbm(vec2(a * 1.6 + t * 2.0, r * 2.6 - t * 3.0) + seed * 9.0); add = pow(max(0.0, 1.0 - r), 1.5) * (0.7 + 0.9 * n) * 1.5; c = mix(c, c * 0.5 + 1.8, smoothstep(0.5, 0.1, r)); cover = smoothstep(0.6, 0.2, r) * 0.6; add *= 1.0 - smoothstep(0.85, 1.0, k); cover *= 1.0 - smoothstep(0.85, 1.0, k);
+      } else if (kind > 8.5) {   // a sword of light: its point runs ahead, its end follows
+        float y = vUv.y * 0.5 + 0.5, head = min(1.0, k * 2.6), tail = smoothstep(0.3, 1.0, k), in_ = (y - tail) / max(head - tail, 0.01); if (in_ < 0.0 || in_ > 1.0) discard;
+        float wide = 0.62 * smoothstep(0.0, 0.18, in_) * pow(1.0 - in_, 0.45) + 0.02, x = abs(vUv.x), guard_ = smoothstep(0.035, 0.0, abs(in_ - 0.16)) * step(x, 0.8), n = fbm(vec2(vUv.y * vC.w * 1.6 - t * 14.0, vUv.x * 3.0 + seed * 9.0));
+        add = smoothstep(wide, wide * 0.35, x) * (0.8 + n) + guard_ * 0.9 + line(vUv.x, 0.05) * 0.35; add *= 1.0 - smoothstep(0.7, 1.0, k); c = mix(c, vec3(2.8), smoothstep(wide * 0.45, 0.0, x)); cover = add * 0.3;
       } else {   // a ray: thin while it aims, then wide
         float on = step(0.42, k), n = fbm(vec2(vUv.y * vC.w * 1.4 - t * 26.0, vUv.x * 2.0)), w = on * (1.0 - smoothstep(0.75, 1.0, k)); add = mix(line(vUv.x, 0.02) * 0.45, (smoothstep(0.75, 0.0, abs(vUv.x) + n * 0.3) * 1.5 + line(vUv.x, 0.12)) * w, on); c = mix(c, vec3(2.6), on * smoothstep(0.28, 0.0, abs(vUv.x))); cover = add * 0.2 * on;
       }
@@ -244,6 +248,61 @@ export function createVfx({ group, make, few }) {
     beam(x, y, z, X, Y, Z, el, secs) { const { hot } = EL[el]; shape(BEAM, (x + X) / 2, (y + Y) / 2, (z + Z) / 2, [0.85, 0, 0], [(X - x) / 2, (Y - y) / 2, (Z - z) / 2], secs, hot); for (let i = 0; i < 10; i++) { const k = i / 9; throws(el, x + (X - x) * k, y + (Y - y) * k - 0.3, z + (Z - z) * k, 2, 0.4, 2, 1, 0.4, secs * 0.45) } },
     /** A power that flies from one to another. */
     punch(x, y, z, X, Y, Z, el) { const { hot } = EL[el], d = hypot(X - x, Y - y, Z - z) || 1, n = min(16, floor(d * 2) + 4); if (el === 4) shape(BOLT, (x + X) / 2, (y + Y) / 2, (z + Z) / 2, [0.9, 0, 0], [(X - x) / 2, (Y - y) / 2, (Z - z) / 2], 0.35, hot); else for (let i = 0; i < n; i++) { const k = i / n; throws(el, x + (X - x) * k, y + (Y - y) * k, z + (Z - z) * k, 1, 0.15, 1.2, 0.4, 0.5 + k * 0.3, k * 0.16) } shape(ORB, X, Y, Z, [1.6, 0, 0], [0, 1, 0], 0.25, hot, 0.16); throws(el, X, Y, Z, 12, 0.3, 6, 0.6, 0.6, 0.17) },
+    // ---- the powers one wins
+    /** Lightning out of a clear sky: one great bolt, small ones all around it, and it runs on over the ground. X, Y, Z: the hand that called it. */
+    thunder(x, y, z, X, Y, Z) {
+      const { hot, dim } = EL[4], gold = [2.8, 2.1, 0.6]; shape(BOLT, (X + x) / 2, Y + 6, (Z + z) / 2, [0.7, 0, 0], [(x - X) / 2, 6, (z - Z) / 2], 0.25, gold); shape(ORB, X, Y, Z, [1.4, 0, 0], [0, 1, 0], 0.25, gold)
+      for (let i = 0; i < 4; i++) shape(BOLT, x, y + 14, z, [i ? 2.2 : 4, 0, 0], [rnd(-2, 2), 14, rnd(-2, 2)], rnd(0.35, 0.6), i % 2 ? gold : hot, 0.06 + i * 0.05)
+      for (let i = 0; i < 7; i++) { const t = i / 7 * 2 * PI + rnd(0, 0.5), r = rnd(2.6, 5), a = cos(t) * r, b = sin(t) * r; shape(BOLT, x + a, y + 5, z + b, [1.1, 0, 0], [rnd(-1, 1), 5, rnd(-1, 1)], 0.3, hot, 0.12 + i * 0.045); shape(BOLT, x + a / 2, y + 0.35, z + b / 2, [0.6, 0, 0], [a / 2, 0.15, b / 2], 0.4, i % 2 ? gold : hot, 0.1 + i * 0.03) }
+      shape(PILLAR, x, y + 5, z, [2.4, 0, 0], [0, 5.4, 0], 0.55, hot, 0.05); shape(ORB, x, y + 1, z, [6, 0, 0], [0, 1, 0], 0.2, gold, 0.05); disc(RING, x, y, z, 6.5, 0.45, gold, 0.06); disc(RING, x, y, z, 4, 0.6, hot, 0.14); disc(CRACK, x, y, z, 4.6, 3.2, hot, 0.05)
+      for (let i = 0, n = few ? 16 : 44; i < n; i++) { const t = rnd(0, 2 * PI), v = rnd(4, 12); puff(SPARK, x, y + 0.4, z, cos(t) * v, rnd(3, 11), sin(t) * v, rnd(0.4, 0.9), 0.13, 0.03, i % 2 ? gold : hot, dim, 14, 0.8, 0.06) } smoke(x, y, z, few ? 3 : 7, 1.6, 1, [0.12, 0.12, 0.15], 0.2)
+    },
+    /** Blue fire out of the mouth, with two flames that wind around it. */
+    dragonfire(x, y, z, X, Y, Z) {
+      const { hot, dim } = EL[10], d = hypot(X - x, Y - y, Z - z) || 1, w = [(X - x) / d, (Y - y) / d, (Z - z) / d], l = hypot(w[0], w[2]) || 1, s = [w[2] / l, 0, -w[0] / l], u = [w[1] * s[2], w[2] * s[0] - w[0] * s[2], -w[1] * s[0]], pale = [1.4, 2.2, 3]
+      shape(BEAM, (x + X) / 2, (y + Y) / 2, (z + Z) / 2, [2.6, 0, 0], [(X - x) / 2, (Y - y) / 2, (Z - z) / 2], 0.8, hot, -0.2); shape(ORB, x, y, z, [2, 0, 0], [0, 1, 0], 0.4, pale)
+      for (let i = 0, n = few ? 26 : 84; i < n; i++) { const k = i / n, a = k * d * 1.5 + (i % 2) * PI, r = 0.35 + k * 1.3, o = [0, 1, 2].map(j => s[j] * cos(a) * r + u[j] * sin(a) * r), v = 9; puff(FIRE, x + w[0] * d * k + o[0], y + w[1] * d * k + o[1], z + w[2] * d * k + o[2], w[0] * v + o[0] * 2, w[1] * v + o[1] * 2, w[2] * v + o[2] * 2, rnd(0.4, 0.7), 0.35 + k * 0.5, 0.9 + k * 0.9, i % 5 ? hot : pale, dim, -2, 2, k * 0.28) }
+      for (let i = 1; i < 4; i++) { const k = i / 4 * d; shape(RING, x + w[0] * k, y + w[1] * k, z + w[2] * k, s.map(v => v * (1 + i * 0.6)), u.map(v => v * (1 + i * 0.6)), 0.35, pale, i * 0.08) }
+      FX.burst(X, Y, Z, 10, 2.4); throws(10, X, Y, Z, few ? 8 : 22, 0.8, 8, 0.8, 1.1, 0.26); disc(RING, X, Y - 0.4, Z, 4.5, 0.5, hot, 0.26); disc(CRACK, X, Y - 0.5, Z, 3, 2.6, hot, 0.26)
+    },
+    /** A black hole over the ground: all runs into it, then it lets go. */
+    darkness(x, y, z, r) {
+      const { hot, dim } = EL[8], black = [0.012, 0.004, 0.02], late = 0.55; disc(CRACK, x, y, z, r * 0.9, 2.6, hot); shape(DOME, x, y + 0.5, z, [r * 0.8, 0, 0], [0, 1, 0], 0.9, hot.map(v => v * 0.8))
+      for (let i = 0, n = few ? 40 : 120; i < n; i++) { const t = rnd(0, 2 * PI), k = r * rnd(0.35, 1), c = cos(t), s = sin(t), v = k / late, by = i % 3 === 0; puff(by ? SPARK : SMOKE, x + c * k, y + rnd(0.1, 1.6), z + s * k, -c * v - s * v * 0.7, rnd(0.6, 2.4), -s * v + c * v * 0.7, late, by ? 0.09 : 0.8, by ? 0.14 : 0.3, by ? hot : black, by ? dim : black, 0, 0.1, rnd(0, 0.18)) }
+      loose.push({ from: [x, y + 3, z], to: [x, y + 3, z], left: late + 0.1, long: late + 0.1, wait: 0, el: 8, size: 1.6 })
+      for (let i = 0; i < 9; i++) { const t = i / 9 * 2 * PI; spike(x + cos(t) * r * 0.55, y - 0.2, z + sin(t) * r * 0.55, [-cos(t) * 1.4, 3, -sin(t) * 1.4], 1.1, 8, late + i * 0.012) }
+      disc(RING, x, y, z, r, 0.5, hot, late); disc(RING, x, y, z, r * 0.6, 0.7, [2, 0.6, 2.8], late + 0.08); shape(ORB, x, y + 2.4, z, [6, 0, 0], [0, 1, 0], 0.3, hot, late); throws(8, x, y + 1.5, z, few ? 10 : 26, 0.6, 12, 0.6, 1, late)
+    },
+    /** A storm of sand that runs ahead, far wide of us. */
+    sandstorm(x, y, z, dx, dz, far) {
+      const { hot, dust } = EL[5]; disc(RING, x, y, z, 3, 0.4, hot)
+      for (let i = 0, n = few ? 60 : 190; i < n; i++) { const k = i / n * far, wide = 1.2 + k * 0.13, t = rnd(0, 2 * PI), up = random() ** 1.4 * (2 + k * 0.32), r = wide * (0.5 + up * 0.16), c = cos(t), s = sin(t), g = rnd(0.7, 1.15); puff(SMOKE, x + dx * k + c * r, y + up, z + dz * k + s * r, dx * 9 - s * 7, rnd(0.5, 2.6), dz * 9 + c * 7, rnd(0.5, 0.9), 0.6, 1.5, dust.map(v => v * g), dust.map(v => v * g * 0.8), 1, 1, k * 0.035); if (i % 4 === 0) puff(SHARD, x + dx * k + c * r, y + up, z + dz * k + s * r, dx * 14 - s * 9, 2, dz * 14 + c * 9, 0.6, 0.16, 0.1, [0.8, 0.6, 0.32], dust, 3, 0.8, k * 0.035) }
+      for (let i = 1; i < 8; i++) { const k = i / 7 * far; for (const s of [-1, 1]) spike(x + dx * k + dz * s * (0.8 + k * 0.1), y - 0.2, z + dz * k - dx * s * (0.8 + k * 0.1), [dx * 1.4 + dz * s * 0.6, 1.4 + k * 0.14, dz * 1.4 - dx * s * 0.6], 0.9, 5, k * 0.035) }
+      disc(CRACK, x + dx * far * 0.55, y, z + dz * far * 0.55, 4, 2.4, hot, 0.3); FX.slam(x + dx * far, y, z + dz * far, 3.4, 5)
+    },
+    /** The gourd lets go: a ring of sand rises and falls outward. */
+    sandburst(x, y, z, r) { const { dust } = EL[5]; FX.wave(x, y, z, r, 0.8, 5); for (const [k, h, late] of [[1.7, 2.6, 0], [3.6, 2, 0.1], [5.8, 1.4, 0.22]]) for (let i = 0, n = floor(k * (few ? 3 : 5)); i < n; i++) { const t = (i + rnd(0, 0.6)) / n * 2 * PI; spike(x + cos(t) * k, y - 0.2, z + sin(t) * k, [cos(t) * h * 0.7, h, sin(t) * h * 0.7], 0.9, 5, late) } for (let i = 0; i < (few ? 14 : 40); i++) { const t = rnd(0, 2 * PI), v = rnd(4, 9); puff(SMOKE, x + cos(t), y + rnd(0.2, 2), z + sin(t), cos(t) * v, rnd(1, 4), sin(t) * v, rnd(0.7, 1.3), 0.6, 1.9, dust, dust.map(v => v * 0.75), 4, 1.6) } },
+    /** Sand steps in front of whoever wears the gourd. dx, dz: from where the blow comes, or none: all around. whole: it held. */
+    sandwall(x, y, z, dx, dz, whole) {
+      const { hot, dust } = EL[5], round = !dx && !dz, at = Math.atan2(dz, dx)
+      for (let i = 0, n = round ? 12 : 7; i < n; i++) { const t = round ? i / n * 2 * PI : at + (i - 3) * 0.3, h = round ? 2 : 2.7 - Math.abs(i - 3) * 0.32; spike(x + cos(t) * 1.25, y - 0.15, z + sin(t) * 1.25, [-cos(t) * 0.25, h, -sin(t) * 0.25], whole ? 0.75 : 0.35, 5, i % 2 * 0.03) }
+      for (let i = 0, n = few ? 10 : 26; i < n; i++) { const t = round ? rnd(0, 2 * PI) : at + rnd(-1, 1), g = rnd(0.75, 1.1); puff(SMOKE, x - cos(t) * 0.5, y + rnd(0.6, 1.5), z - sin(t) * 0.5, cos(t) * 5, rnd(0, 1.4), sin(t) * 5, rnd(0.4, 0.8), 0.25, 0.85, dust.map(v => v * g), dust.map(v => v * g * 0.8), 2, 4) }
+      if (!round) shape(RING, x + dx * 1.5, y + 1.1, z + dz * 1.5, [-dz * 1.3, 0, dx * 1.3], [0, 1.3, 0], 0.3, hot); if (!whole) throws(5, x + dx, y + 1, z + dz, few ? 6 : 16, 0.8, 6, 0.7, 0.6)
+    },
+    /** One sword of light: it stands over the open book, then flies. i: which of the five, -2 to 2. */
+    sword(x, y, z, X, Y, Z, late, i) {
+      const { hot, dim } = EL[14], gold = [2.6, 2.2, 1], d = hypot(X - x, Z - z) || 1, sx = (Z - z) / d, sz = -(X - x) / d, a = [x + sx * i * 0.5, y + 1.1 - Math.abs(i) * 0.15, z + sz * i * 0.5], w = [X - a[0], Y - a[1], Z - a[2]], l = hypot(...w) || 1, go = 0.24 + late, n = w.map(v => v / l)
+      if (!i) { shape(ORB, x, y, z, [1.7, 0, 0], [0, 1, 0], 0.6, hot); disc(RING, x, y, z, 1.6, 0.5, gold); shape(PILLAR, x, y + 1.6, z, [0.8, 0, 0], [0, 1.7, 0], 0.7, hot) }
+      shape(BLADE, a[0], a[1] + 0.5, a[2], [0.32, 0, 0], [sx * i * 0.16, 1, sz * i * 0.16], go + 0.12, hot, late * 0.5); for (let j = 0; j < 4; j++) puff(SHARD, x, y, z, rnd(-2, 2), rnd(2, 5), rnd(-2, 2), rnd(0.6, 1.1), 0.13, 0.1, [0.9, 0.85, 0.65], [0.7, 0.66, 0.5], 4, 1.4, late)
+      shape(BLADE, (a[0] + X) / 2, (a[1] + Y) / 2, (a[2] + Z) / 2, [0.75, 0, 0], w.map(v => v / 2), 0.42, i % 2 ? gold : hot, go)
+      for (let j = 0, m = few ? 5 : 12; j < m; j++) { const k = j / m; puff(SPARK, a[0] + w[0] * k, a[1] + w[1] * k, a[2] + w[2] * k, n[0] * 5 + rnd(-1, 1), rnd(-0.5, 1.5), n[2] * 5 + rnd(-1, 1), rnd(0.3, 0.6), 0.09, 0.02, j % 3 ? hot : gold, dim, 1, 1.5, go + k * 0.14) }
+      const hit = go + 0.15, t = Math.atan2(-n[0], -n[2]), q = rnd(0.7, 1.1) * (i % 2 ? 1 : -1), r = 2.1, g = [cos(t), 0, -sin(t)]; shape(SLASH, X, Y, Z, [g[0] * r * cos(q), r * sin(q), g[2] * r * cos(q)], [-g[0] * r * sin(q), r * cos(q), -g[2] * r * sin(q)], 0.4, i % 2 ? hot : gold, hit); shape(ORB, X, Y, Z, [1.7, 0, 0], [0, 1, 0], 0.2, hot, hit); throws(14, X, Y, Z, few ? 3 : 7, 0.2, 6, 0.6, 0.45, hit)
+    },
+    /** The book takes its owner somewhere else: a light that closes over them, and leaves that fly up. */
+    blink(x, y, z) {
+      const { hot, dim } = EL[14], gold = [2.6, 2.2, 1]; shape(PILLAR, x, y + 2, z, [1.3, 0, 0], [0, 2.8, 0], 0.7, hot); shape(ORB, x, y + 1, z, [3.4, 0, 0], [0, 1, 0], 0.28, gold); disc(RING, x, y, z, 3, 0.5, hot); disc(RING, x, y, z, 1.8, 0.7, gold, 0.1); for (let i = 0; i < 3; i++) shape(RING, x, y + 0.5 + i * 0.7, z, [1.5 - i * 0.3, 0, 0], [0, 0, 1.5 - i * 0.3], 0.5, i % 2 ? gold : hot, i * 0.09)
+      for (let i = 0, n = few ? 18 : 46; i < n; i++) { const t = i / n * 6 * PI, up = i / n * 2.4, r = 0.9 - up * 0.2; puff(i % 3 ? SPARK : SHARD, x + cos(t) * r, y + up, z + sin(t) * r, -sin(t) * 4, rnd(1.5, 4), cos(t) * 4, rnd(0.5, 1), i % 3 ? 0.09 : 0.15, 0.04, i % 2 ? hot : gold, dim, -1, 1.6, i / n * 0.2) }
+    },
     gather: (uid, el, secs) => hang('gather', uid, secs, { el }), breath: (uid, el, secs, far = 12) => hang('breath', uid, secs, { el, far }), dash: (uid, el, secs) => hang('dash', uid, secs, { el }),
     room(uid, r, secs) { hang('room', uid, secs, { r, new: true }) }, pull(uid, r, secs) { hang('pull', uid, secs, { r }) },
   }

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { deflateRawSync } from 'node:zlib'
-import { W, above } from '../src/world/land.js'
+import { ROAM, W, above, around, offing } from '../src/world/land.js'
 
 // The door behind /admin: only a player whose role is admin opens it. Everything the page can do. It talks to the machine that runs the world.
 
@@ -16,16 +16,17 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
       world: { time: r.game.sky.time, days: r.game.sky.days, raining: r.game.sky.raining, creatures: r.game.mobs.list.length, broken: r.repair.broken.size, wild: r.repair.wild.size, golem: r.repair.next, lonely: r.repair.lonely, working: !!r.repair.golem, crew: r.repair.crew.map(g => [Math.round(g.pos.x), Math.round(g.pos.z)]) }, rules: r.rules, wiki: await store().wiki(),
     }
   }
+  let rim   // the sea around the world, which nobody changes
   const nonces = new Map()   // each is good for one login with Google: until when
   const isKey = k => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)
   const DO = {
     look,
     async leave({ word }) { await leave(word); return {} },
-    /** The island from above as it is now, three bytes a block. */
+    /** The world from above as it is now, with the sea around it as far as one can swim, three bytes a block. */
     async map() {
-      const { blocks } = realm().game.world.land, dots = Buffer.alloc(W * W * 3)
-      for (let i = 0; i < W * W; i++) above(blocks, i % W, Math.floor(i / W)).forEach((v, k) => { dots[i * 3 + k] = Math.min(255, v) })
-      return { size: W, map: deflateRawSync(dots).toString('base64') }
+      const { blocks } = realm().game.world.land, N = W + 2 * ROAM, dots = Buffer.alloc(N * N * 3); rim ??= around(offing(() => blocks))
+      for (let i = 0; i < N * N; i++) { const x = i % N - ROAM, z = Math.floor(i / N) - ROAM; if (rim[i * 4 + 3]) dots.set(rim.subarray(i * 4, i * 4 + 3), i * 3); else above(blocks, x, z).forEach((v, k) => { dots[i * 3 + k] = Math.min(255, v) }) }
+      return { size: N, map: deflateRawSync(dots).toString('base64') }
     },
     /** Who came, the latest first; before: the time of the last one the page has. The only way an address leaves the server. */
     async visits({ before }) {

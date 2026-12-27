@@ -1,6 +1,7 @@
 // The "Shaders" setting: shadows the sun throws as it goes, and what lies over the picture: rays, glow, richer colours.
 import * as THREE from 'three'
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js'
+import { inner } from './pace.js'
 import { S } from './settings.js'
 
 const SIZE = 2048, AROUND = 60, DEEP = 130   // the shadow picture: pixels, and how many blocks around us and along the light it holds
@@ -54,7 +55,7 @@ export function createShine(world, renderer) {
       const sun = u.uSun.value, day = sun.y >= 0
       L.copy(sun).multiplyScalar(day ? 1 : -1).normalize()
       u.uRay.value.copy(L).multiplyScalar(THREE.MathUtils.smoothstep(Math.abs(sun.y), 0.02, 0.16))
-      if (turn++ % 2 === 0) {   // every second frame: the land stands still, and half the work is saved
+      if (turn++ % inner.every === 0) {   // not every frame: the land stands still, and half the work is saved
       up.set(0, 0, 1).applyQuaternion(spin); cam.up.copy(up)
       group.localToWorld(mid.copy(eye)); cam.position.copy(L).applyQuaternion(spin).multiplyScalar(DEEP * scale).add(mid); cam.lookAt(mid); cam.updateMatrixWorld()
       u.uShade.value.multiplyMatrices(HALF, cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(group.matrixWorld)

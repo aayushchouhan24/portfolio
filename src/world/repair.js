@@ -241,6 +241,15 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     for (let i = SIGN.x; i < SIGN.x + SIGN.w; i++) for (let j = floor(SIGN.y); j < SIGN.y + SIGN.h; j++) { const id = world.get(i, j, SIGN.z - 1); if (BLOCKS[id].soft || BLOCKS[id].plant || id === ID.scaffold) return false }
     return true
   }
+  /** What people of old built on the other islands is mended by golems as well, once somebody is there to see it and the usual time is over: from then on it is a wound like those of the lords. Where somebody has built since, it stays as it is. */
+  function reach() {
+    const now = clock(); let n = 0
+    for (const [c, when] of wild) {
+      const [x, y, z] = xyz(c); if (n >= 200) break
+      if (!near(x, y, z, 60) || now - when < wait() && !crew.some(g => hypot(g.pos.x - x, g.pos.y - y, g.pos.z - z) < ROUND)) continue
+      n++; wild.delete(c); if (lost(world.get(x, y, z)) && !lived(x, y, z)) { broken.set(c, [when, '']); wounds.add(c) }
+    }
+  }
   let heals = 0
   /** On the other islands what people of old built comes back by itself, days later and while nobody is near. Where somebody has built since, everything stays as it is: that is their home now. */
   function heal(after = days()) {
@@ -258,7 +267,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
   }
   /** Whether somebody put something down around here. */
   function lived(x, y, z) {
-    for (let j = max(0, y - 4); j <= min(H - 1, y + 4); j++) for (let k = max(0, z - 4); k <= min(W - 1, z + 4); k++) for (let i = max(0, x - 4); i <= min(W - 1, x + 4); i++) { const id = world.get(i, j, k); if (id !== plain[at(i, j, k)] && !lost(id) && !ORES.has(id)) return true }
+    for (let j = max(0, y - 4); j <= min(H - 1, y + 4); j++) for (let k = max(0, z - 4); k <= min(W - 1, z + 4); k++) for (let i = max(0, x - 4); i <= min(W - 1, x + 4); i++) { const id = world.get(i, j, k), was = plain[at(i, j, k)]; if (id !== was && !lost(id) && !ORES.has(id) && !WILD.test(BLOCKS[id].name) && (!was || ITEM[id] !== ITEM[was])) return true }   // a door that stands open is no home
     return false
   }
   return {
@@ -266,7 +275,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     /** A cell is something else now. */
     note(c, id) {
       if (id === ID.scaffold) return
-      if (!mainland(c % W, floor(c / W) % W)) {   // no golem there, but for what a lord broke: see heal()
+      if (!mainland(c % W, floor(c / W) % W)) {   // what a lord broke is a wound at once, the rest becomes one later: see reach()
         poles.delete(c)
         if (world.wound) { if (plain[c] && lost(id) && !lost(plain[c])) { hit = clock(); wild.delete(c); broken.set(c, [hit, world.culprit]); wounds.add(c) } return }
         if (wounds.has(c)) { if (!lost(id) || id === plain[c]) closed(c); return }
@@ -287,7 +296,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     update(dt) {
       crew = crew.filter(g => mobs.list.includes(g))
       if ((beat -= dt) <= 0) { beat = max(0, beat + 0.25); if (!world.sign.visible && whole()) world.hang(); plan() }
-      if ((heals -= dt) <= 0) { heals = 1; heal() }
+      if ((heals -= dt) <= 0) { heals = 1; heal(); reach() }
       looked = false
       for (const g of [...crew]) { work(g, dt); talk(g, dt); tread(g) }
     },
@@ -296,7 +305,7 @@ export function createRepair(game, { plain, built, clock, wait, heals: days }) {
     /** Where the oldest hole is that waits for a player to come near, or null when they can start: nobody mends where nobody is. */
     get lonely() { const first = [...broken.keys()].find(c => !wounds.has(c)); return first === undefined || crew.length || due.length ? null : xyz(first) },
     /** Whatever is broken now is due at once. */
-    hurry() { for (const b of broken.values()) b[0] = 0 },
+    hurry() { for (const b of broken.values()) b[0] = 0; for (const [c, when] of wild) wild.set(c, min(when, clock() - wait())) },
     /** The other islands heal now, wherever nobody is near. */
     rebuild() { for (const c of wild.keys()) wild.set(c, 0) },
     clear() { for (const c of [...broken.keys()]) if (!wounds.has(c)) broken.delete(c); poles.clear(); guilty.clear(); crew = [] },

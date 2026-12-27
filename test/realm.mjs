@@ -336,7 +336,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   let c = again(g, true); realm.run(c, '/gamemode spectator'); c = again(c, true); assert(c.watching, 'as they left'); realm.role(c, false); assert(!c.watching && !c.life.god, 'no operator, no spectator')
   realm.role(c, true); realm.run(c, '/gamemode spectator'); c = again(c, false); assert(!c.watching && !c.life.god); realm.leave(c); realm.leave(o)
 }
-// a voice group: from anywhere, also from behind the gate, and nobody else
+// a party: from anywhere, also from behind the gate, and nobody else
 {
   const said = p => last(p, 'near')?.[1] || [], c = come(null, 'Cy'), d = come(null, 'Di'), join = (p, name) => { run(0.6); realm.hear(p, ['group', name]); run(0.6) }, got = p => p.mail.filter(m => m[0] === 'said')
   a.me.pos.set(128, 40, 200); b.me.pos.set(20, 40, 20); c.me.pos.set(130, 40, 200); for (const p of [a, b, c, d]) { p.mail.length = 0; realm.hear(p, ['voice', 1, +(p !== a && p !== b)]) } d.me.pos.set(300, 40, 300)

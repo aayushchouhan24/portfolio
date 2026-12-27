@@ -4,7 +4,7 @@ import { BLOCKS, H, HEAT, ID, W, at, inside, LEVEL } from './land.js'
 import { SEA, SPAWN } from './spot.js'
 import { ISLES, MAIN, ONI, SKY, island, isleOf, onOni, onSky } from './island.js'
 import { HAMLETS, LAIRS, NESTS, POSTS } from './isles.js'
-import { ACTS, CALLS, FOES, FRIENDS, LORDS, PAIRS, PEOPLE, boxesOf } from './lords.js'
+import { ACTS, CALLS, FOES, FRIENDS, LORDS, PAIRS, PEOPLE, boxesOf, mightOf } from './lords.js'
 import { VILLAGE } from './places.js'
 import { levelOf } from './charms.js'
 import { RESTOCK, cry, hello } from './trade.js'
@@ -104,6 +104,8 @@ export function createMobs(game) {
 
   const chat = {}   // until when nobody else of a kind speaks
   const fx = (name, ...a) => game.fx?.(name, ...a), voice = (m, how) => m.job && ninja(m) ? how === 'say' ? null : `v.${m.skin}.hurt` : m.kind.voice ? `${m.kind.voice}.${how}` : m.kind.sound, elOf = m => m.kind.shot || 7
+  /** How much health a lord has against that many: as much again for each more of a party. How hard he hits, see mightOf. */
+  const full = m => m.kind.hp * (m.party || 1)
   /** by: the player who did it, or null. */
   function die(m, by) {
     if (m.dying) return
@@ -112,7 +114,7 @@ export function createMobs(game) {
     m.v.multiplyScalar(0.3)
     if (m.kind.splits) m.splits = some(2, 3)
     if (m.kind.becomes) {   // he was only the first half of it
-      const n = add(m.kind.becomes, m.seat[0], m.seat[1], m.seat[2], { lair: m.lair, seat: m.seat, with: m.with, yaw: m.yaw, angry: true, next: 2.8, act: { move: 'guard', left: 2.4 }, cast: true }); lift(n); n.high = n.pos.y; const el = elOf(m); if (n.kind.drake) { n.glide = true; n.aloft = 12 }   // a dragon rises out of him at once
+      const n = add(m.kind.becomes, m.seat[0], m.seat[1], m.seat[2], { lair: m.lair, seat: m.seat, with: m.with, party: m.party, hp: full({ kind: KINDS[m.kind.becomes], party: m.party }), yaw: m.yaw, angry: true, next: 2.8, act: { move: 'guard', left: 2.4 }, cast: true }); lift(n); n.high = n.pos.y; const el = elOf(m); if (n.kind.drake) { n.glide = true; n.aloft = 12 }   // a dragon rises out of him at once
       for (let i = 0; i < 5; i++) { const x = n.pos.x + rnd(-3, 3), z = n.pos.z + rnd(-3, 3); fx(n.kind.drake ? 'strike' : 'whirl', x, n.pos.y, z, n.kind.drake ? 4 : el, 2) } fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, el, 4); game.sfx('boom', 1, n.pos, game.eye); greet(n); return
     }
     if (m.post && !list.some(o => o !== m && o.post === m.post && !o.dying)) back.set(m.post, now + 240)   // both of them
@@ -121,11 +123,12 @@ export function createMobs(game) {
         p.tell('line', `${m.kind.title} has fallen${by ? `. ${by.name} struck the last blow` : ''}`, 1)
         if (p.gone || p.me.pos.distanceTo(m.pos) > 72) continue
         if (!m.lair) { game.bequeath?.(p, m); continue }   // called up by an operator
-        if (!m.with?.has(p) || beaten(p, m.lair)) continue   // who only stood by keeps their own fight, who has won before gets nothing more
-        p.stats[`slew_${m.name}`] = 1; p.life.gain(m.kind.xp)
-        for (const [id, n] of m.kind.loot(m)) if (n) { const left = p.take({ id, n }); if (left) p.drop({ id, n: left }) }
+        if (!m.with?.has(p)) continue   // who only stood by keeps their own fight
+        const { xp, loot } = won(p, m.lair) ? KINDS.pirate : m.kind; // who has won before gets no more than for anybody they meet on the way
+        p.stats[`slew_${m.name}`] = 1; p.life.gain(xp)
+        for (const [id, n] of loot(m)) if (n) { const left = p.take({ id, n }); if (left) p.drop({ id, n: left }) }
       }
-      if (m.lair) back.set(m.lair, now + 60)   // he is soon back in his place, for whoever has not beaten him
+      if (m.lair) rest(m.lair), back.set(m.lair, now + 60)   // he is soon back in his place, for whoever has not beaten him
     }
     if (voice(m, 'die')) game.sfx(voice(m, 'die'), m.kind.lord ? 0.6 : 1, m.pos, game.eye)
     m.spoke = 0; speak(m, 'fall'); if (m.kind.speaks && Math.random() < 0.2 && now > (chat[m.kind.speaks] || 0)) { chat[m.kind.speaks] = now + 20; game.sfx(`v.${m.kind.speaks}.die`, 1, m.pos, game.eye) }
@@ -222,16 +225,17 @@ export function createMobs(game) {
       const { wake } = lair, name = lair.first && !list.some(m => m.name === lair.name) ? lair.first : lair.name; let [x, y, z] = lair.at
       if (now < (back.get(lair) || 0) || !game.players.some(p => Math.hypot(p.me.pos.x - x, p.me.pos.z - z) < (KINDS[name].beast ? AWAY - 20 : GONE - 8))) continue   // all of them are always there; a dragon is seen from far away
       if (lair.open) { y = H - 3; while (y > 2 && !stands(x, y, z)) y-- } else if (KINDS[name].beast) while (y < H - 12 && !free(x, y, z)) y++
-      const { after } = KINDS[name], ready = by(x, y, z, wake, after, lair); let m = list.find(m => m.name === name)
+      let m = list.find(m => m.name === name); if (!m) rest(lair)
+      const { after } = KINDS[name], ready = by(x, y, z, wake, after, lair)
       if (!m) { m = add(name, x + 0.5, y, z + 0.5, { lair, seat: [x + 0.5, y, z + 0.5], sleeps: true, yaw: lair.look ?? Math.PI }); lift(m); m.high = m.pos.y; m.seat[1] = m.pos.y }   // he sleeps until somebody comes who has not beaten him yet, and whose turn it is
       if (!m.sleeps) {   // nobody left to fight: back to sleep, and it is the first one of the two again
         if (m.dying || ready || !(m.alone > 12) || m.hp < m.kind.hp || m.kind.beast && m.glide && m.alone < 40) continue
         if (lair.first && m.name === lair.name) { if (m.alone > 60) m.pos.y = -9; continue }
         if (m.alone > 40) { m.pos.set(...m.seat); m.v.set(0, 0, 0) } else if (Math.hypot(m.pos.x - m.seat[0], m.pos.z - m.seat[2]) > 4) continue
-        m.sleeps = true; m.angry = m.glide = m.cast = false; m.act = null; m.high = m.pos.y; m.yaw = lair.look ?? Math.PI; continue
+        rest(lair); m.sleeps = true; m.angry = m.glide = m.cast = false; m.act = null; m.high = m.pos.y; m.yaw = lair.look ?? Math.PI; continue
       }
       if (!ready) { if (after) for (const p of game.players) if (p.me.pos.distanceTo(m.pos) < 9) dreams(m, p); continue }
-      m.sleeps = false; m.angry = true; m.next = 2.6; m.act = { move: 'guard', left: 1.8 }; m.cast = true; greet(m)
+      rouse(m)
     }
     if (game.hard()) for (const post of POSTS) {   // two together, each time others
       const [x, y, z, who] = post, off = p => Math.hypot(p.me.pos.x - x, p.me.pos.z - z)
@@ -249,6 +253,9 @@ export function createMobs(game) {
     }
   }
   /** The fight begins. */
+  const rouse = m => { m.sleeps = false; m.alone = 0; m.angry = true; m.next = 2.6; m.act = { move: 'guard', left: 1.8 }; m.cast = true; greet(m) }
+  /** He sleeps again: who wants another fight has to ask for it again. */
+  const rest = lair => { for (const p of game.players) if (p.again === lair) p.again = null }
   /** What a lord says in words, see tools/voices.json. Never two things at once. */
   /** What somebody mutters or shouts: now and then in words, one of a kind at a time, otherwise with the throat only. */
   const mutter = (m, volume) => { const who = m.kind.speaks; if (who && m.angry && now > (m.spoke || 0) && now > (chat[who] || 0)) { m.spoke = now + rnd(45, 90); chat[who] = now + 20; game.sfx(`v.${who}.say`, 1, m.pos, game.eye) } else if (!who || Math.random() < 0.4) game.sfx(voice(m, 'say'), volume, m.pos, game.eye) }
@@ -256,7 +263,7 @@ export function createMobs(game) {
   function greet(m) { game.sfx(voice(m, 'roar'), 0.6, m.pos, game.eye); speak(m, 'wake'); fx('slam', m.pos.x, m.pos.y, m.pos.z, m.kind.beast ? 11 : 5, elOf(m)); for (const p of game.players) if (p.me.pos.distanceTo(m.pos) < 44) p.tell('line', `${m.kind.title} ${m.kind.beast ? 'has seen you' : 'wakes'}`, 1) }
   const away = new Map()   // which friend is gone, and until when
   /** What is asleep cannot be hurt, and says whose turn it is. */
-  const dreams = (m, p) => { const { title, after, called } = m.kind; if (p.once('dreams', 12)) p.tell('line', beaten(p, m.lair) ? `You have beaten ${called} already. Each lord fights you only once` : after ? `${title} is asleep. Defeat ${LORDS[after].called} first` : `${title} is asleep. Come closer to wake him`, 1) }
+  const dreams = (m, p) => { const { title, after, called } = m.kind; if (p.once('dreams', 12)) p.tell('line', beaten(p, m.lair) ? `You have beaten ${called} already. Choose Fight Again if you want another fight` : after ? `${title} is asleep. Defeat ${LORDS[after].called} first` : `${title} is asleep. Come closer to wake him`, 1) }
   /** The end of a line in the water. */
   function bob(m, dt) {
     const p = m.by
@@ -309,8 +316,20 @@ export function createMobs(game) {
   }
   /** Whom a lord fights: the nearest who can be fought and is not too far from where the lord belongs. */
   const onTier = (lair, y) => !lair?.tier || y >= lair.tier[0] && y < lair.tier[1]
-  /** Everybody fights a lord until they have beaten him, and never again. */
-  const beaten = (p, lair) => !!lair && p.stats[`slew_${lair.name}`] > 0
+  /** Everybody fights a lord until they have beaten him, and after that only if they ask for it. again: the lair of whom they asked. */
+  const won = (p, lair) => !!lair && p.stats[`slew_${lair.name}`] > 0, beaten = (p, lair) => won(p, lair) && p.again !== lair
+  const lairOf = m => m.lair || LAIRS.find(l => l.name === m.name || l.first === m.name)
+  /** Those of somebody's party who are at the place of a lord, themselves included. */
+  const party = (p, m) => { const [x, , z] = m.seat || m.pos.toArray(); return game.players.filter(o => o === p || p.group && o.group === p.group && o.awake && !o.life.dead && !o.life.god && onTier(m.lair, o.me.pos.y) && Math.hypot(o.me.pos.x - x, o.me.pos.z - z) < 48) }
+  /** The more of a party stand against him, the stronger he is. Who leaves in the middle of it does not make him weaker, and what he has lost stays lost. */
+  function muster(m) {
+    if (now < (m.counted || 0)) return
+    m.counted = now + 1; const was = m.party || 1; let all = []
+    for (const p of m.with || []) if (p.group && !p.gone) { const us = party(p, m); if (us.length > all.length) all = us }
+    if (all.length <= was) return
+    m.hp *= all.length / was; m.party = all.length
+    for (const p of all) p.tell('line', `Your party of ${all.length}: ${m.kind.called} has ${all.length} times the health and hits ${mightOf(m)} times as hard`, 1)
+  }
   /** How far from his place he goes after us: a good deal farther once the fight is on, and farther still for a while after somebody has hurt him. */
   const leash = m => { const l = m.lair, on = m.fight > 0 || m.hunt > now, wild = m.kind.beast || !l || l.open; return m.kind.sees + (on ? l?.floats ? 4 : wild ? 26 : 8 : 0) + (m.hunt > now ? l?.floats ? 2 : wild ? 20 : 6 : 0) }
   /** Whether he can get at somebody. Who builds a tower in the middle of a fight is not out of it. */
@@ -393,7 +412,7 @@ export function createMobs(game) {
   /** What an element does besides hurting. */
   const harm = (p, el) => { if (el === 2) p.tell('chill'); if (el === 1 || el > 8 && el < 12) p.life.fire = Math.max(p.life.fire, 3); else if (el === 2 || el === 5) p.life.effect('slowness', 3); else if (el === 6) p.life.effect('poison', 4) }
   /** What a friend takes from somebody: a quarter from a lord, and all of them together no more than a tenth of what he has, for the victory is ours. */
-  function aid(foe, deals) { const deal = some(...deals), least = foe.kind.lord ? Math.min(Math.ceil(deal / 4), Math.ceil(foe.hp) - 1, Math.floor(foe.kind.hp / 10 - (foe.aided || 0))) : deal; if (least > 0) { foe.aided = (foe.aided || 0) + least; mobs.hurt(foe, least) } }
+  function aid(foe, deals) { const deal = some(...deals), least = foe.kind.lord ? Math.min(Math.ceil(deal / 4), Math.ceil(foe.hp) - 1, Math.floor(full(foe) / 10 - (foe.aided || 0))) : deal; if (least > 0) { foe.aided = (foe.aided || 0) + least; mobs.hurt(foe, least) } }
   /** The power of a friend: it flies to him, or they leap at him. Around the surgeon everything is in his room, and what is in there he cuts wherever it stands. */
   function unleash(m, foe) {
     const { power } = m.kind, { sore } = foe, from = a.copy(m.pos).setY(m.pos.y + 1.2).clone(), to = b.copy(foe.pos).setY(foe.pos.y + foe.tall * 0.55).clone()
@@ -654,11 +673,11 @@ export function createMobs(game) {
   function reign(m, foe, dt) {
     const { pos, v, kind } = m, act = m.act, [sx, sy, sz] = m.seat
     if (kind.beast && m.ground && !m.glide && (m.tread = (m.tread || 0) + Math.hypot(v.x, v.z) * dt) > 3.4) { m.tread = 0; fx('tread', pos.x, pos.y, pos.z, kind.size); game.sfx('slam', 0.35, pos, game.eye) }   // one feels it walk
-    m.stage ??= 0; m.turn = null; if (foe) { if (kind.beast && !m.fight) { greet(m); m.aloft ??= 7; m.next ??= 1.5 } m.fight = (m.fight || 0) + dt } m.daze = Math.max(0, (m.daze || 0) - kind.hp * 0.008 * dt)
+    m.stage ??= 0; m.turn = null; if (foe) { if (kind.beast && !m.fight) { greet(m); m.aloft ??= 7; m.next ??= 1.5 } m.fight = (m.fight || 0) + dt; muster(m) } m.daze = Math.max(0, (m.daze || 0) - full(m) * 0.008 * dt)
     if (m.lair?.floats && pos.y < sy - 7) { pos.set(sx, sy, sz); v.set(0, 0, 0); m.high = sy; m.act = null; m.glide = m.cast = m.hid = false }
     if (!foe) {
       if (m.hid) { pos.set(sx, sy, sz); m.hid = m.cast = false }
-      m.act = null; m.cast = false; if ((m.alone = (m.alone || 0) + dt) > 4) { if (m.fight) m.with = null; m.fight = m.aided = 0; m.hp = Math.min(kind.hp, m.hp + 20 * dt); if (m.hp === kind.hp) m.stage = 0 }
+      m.act = null; m.cast = false; if ((m.alone = (m.alone || 0) + dt) > 4) { if (m.fight) m.with = null; m.fight = m.aided = 0; m.hp /= m.party || 1; m.party = 1; m.hp = Math.min(kind.hp, m.hp + 20 * dt); if (m.hp === kind.hp) m.stage = 0 }
       if (kind.beast && (m.alone < 8 || !m.lair)) return patrol(m, dt)
       const off = Math.hypot(sx - pos.x, sz - pos.z); if (!m.glide && kind.wings && m.alone > 2 && (off > 3 || pos.y < sy - 3)) { m.glide = true; v.y = 6 }
       if (!m.glide) return false
@@ -711,7 +730,7 @@ export function createMobs(game) {
     }
     /** One of these, but not what he did last. */
     const other = moves => { const rest = moves.filter(k => k !== m.did); return pick(rest.length ? rest : moves) }
-    const begin = (move, left) => { m.did = move; const word = CALLS[m.name]?.[move]; if (word) for (const p of game.players) if (p.me.pos.distanceTo(pos) < 40) p.tell('call', word, m.uid); m.act = { move: move === 'combo' ? 'combo1' : move, left }; m.cast = move !== 'combo'; m.wait = left; if (['leap', 'charge', 'dive', 'tail', 'burrow', 'combo'].includes(move)) game.sfx(voice(m, 'say'), 0.9, pos, game.eye); else { game.sfx('charge', 0.8, pos, game.eye); fx('gather', m.uid, move === 'bolts' ? 4 : elOf(m), left) } }, stage = m.hp < kind.hp * 0.3 ? 2 : m.hp < kind.hp * 0.6 ? 1 : 0
+    const begin = (move, left) => { m.did = move; const word = CALLS[m.name]?.[move]; if (word) for (const p of game.players) if (p.me.pos.distanceTo(pos) < 40) p.tell('call', word, m.uid); m.act = { move: move === 'combo' ? 'combo1' : move, left }; m.cast = move !== 'combo'; m.wait = left; if (['leap', 'charge', 'dive', 'tail', 'burrow', 'combo'].includes(move)) game.sfx(voice(m, 'say'), 0.9, pos, game.eye); else { game.sfx('charge', 0.8, pos, game.eye); fx('gather', m.uid, move === 'bolts' ? 4 : elOf(m), left) } }, stage = m.hp < full(m) * 0.3 ? 2 : m.hp < full(m) * 0.6 ? 1 : 0
     if (stage > m.stage) { m.stage = stage; begin('rise', 0.8); return true }
     if (!m.glide && m.tore < 0 && (high && off < 16 && m.apart > 0.8 || firm && off < girth(m) + 6 && (m.shut = sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.75), foe.head) ? 0 : (m.shut || 0) + dt) > 2)) { m.shut = 0; m.tore = 2.2; begin('topple', 0.55); return true }
     if (!m.glide && firm && m.apart > 2.6 && off > girth(m) + 5) { m.apart = 0; const clear = sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.75), foe.head); if (kind.wings && kind.beast && !roofed(pos.x, pos.y + m.tall, pos.z)) m.down = -1; else { begin(closer(m, clear), 0.4); return true } }
@@ -772,7 +791,7 @@ export function createMobs(game) {
     if (m.kind.boat) return drift(m, dt)
     if (m.kind.bob) return bob(m, dt)
     if (m.fades && (now > m.fades || !list.some(o => o.name === 'shukaku' && !o.dying))) { fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, 5, 1); m.pos.y = -9; return }
-    if (m.kind.lord) m.says = m.sleeps || !(m.fight > 0) ? '' : `${m.kind.title} ${Math.ceil(m.hp / m.kind.hp * (m.kind.shows || m.kind.hp))} / ${m.kind.shows || m.kind.hp} ${m.act?.move === 'dazed' ? 100 : Math.floor((m.daze || 0) / (m.kind.hp * 0.15) * 100)}`
+    if (m.kind.lord) m.says = m.sleeps || !(m.fight > 0) ? '' : `${m.kind.title} ${Math.ceil(m.hp / m.kind.hp * (m.kind.shows || m.kind.hp))} / ${(m.kind.shows || m.kind.hp) * (m.party || 1)} ${m.act?.move === 'dazed' ? 100 : Math.floor((m.daze || 0) / (full(m) * 0.15) * 100)}`
     if (m.sleeps) { m.sore -= dt; if ((m.gap -= dt) < 0) { m.gap = rnd(3, 5); game.sfx('snore', 0.8, m.pos, game.eye) } m.v.x = m.v.z = 0; m.v.y -= 29 * dt; move(world, m, dt, 0); return }
     if (m.kind.ally && m.says && (m.speech -= dt) < 0) m.says = ''
     const { kind, pos, v } = m, match = kind.lord ? rival(m) : null, p = m.foe ?? match ?? near, me = p.me, far = pos.distanceTo(me.pos), water = wet(world, pos, 0.3), cell = cellOf(world, pos, 0.2)
@@ -913,6 +932,15 @@ export function createMobs(game) {
 
   const mobs = {
     list, add, explode,
+    /** The sleeping lord before somebody, if they have beaten him: they may ask for another fight. The page asks this too, for its button. */
+    past: ({ stats, me: { pos } }) => list.find(m => { const l = m.kind.lord && m.sleeps && !m.dying && lairOf(m); return l && won({ stats }, l) && onTier(l, pos.y) && m.pos.distanceTo(pos) < l.wake }),
+    /** They fight him again, and with them whoever of their party is there. */
+    rematch(p) {
+      const m = mobs.past(p); if (!m || !p.awake || p.life.dead || p.life.god) return
+      if (!game.hard()) return p.tell('line', 'Nobody fights in a peaceful world', 1)
+      for (const o of party(p, m)) if (won(o, m.lair)) o.again = m.lair
+      rouse(m)
+    },
     /** The first one a ray meets: { mob, far }, or null. */
     along(o, d, reach, not) {
       let best = null
@@ -926,13 +954,13 @@ export function createMobs(game) {
       if (m.kind.safe || m.dying || m.hid || m.sore > 0 && push) return false
       if (m.sleeps) { if (by) dreams(m, by); return false }
       if (m.kind.lord && m.lair && by) {
-        if (beaten(by, m.lair) && !game.players.some(p => !beaten(p, m.lair) && p.me.pos.distanceTo(m.pos) < 72)) { if (by.once('beaten', 8)) by.tell('line', `You have beaten ${m.kind.called} already. Each lord fights you only once`, 1); return false }
+        if (beaten(by, m.lair) && !game.players.some(p => !beaten(p, m.lair) && p.me.pos.distanceTo(m.pos) < 72)) { if (by.once('beaten', 8)) by.tell('line', `You have beaten ${m.kind.called} already. Choose Fight Again when he is asleep`, 1); return false }
         m.seat ??= m.pos.toArray(); m.hunt = now + 12
         if (!reaches(m, by)) { if (by.once('toofar', 4)) by.tell('line', `${m.kind.title} does not feel that from so far away. Come closer`, 1); return false }
         if (by.me.pos.distanceTo(m.pos) > (m.kind.beast || m.glide ? 30 : 14) + girth(m)) { amount *= 0.5; m.next = Math.min(m.next ?? 1, 0.3) }   // from afar it does half as much, and he answers at once
         (m.with ??= new Set()).add(by)
       }
-      if (m.kind.lord && m.act?.move === 'dazed') amount *= 1.5; else if (m.kind.lord && by && (m.daze = (m.daze || 0) + amount) > m.kind.hp * 0.15 && !m.glide && m.hp > amount) stagger(m)
+      if (m.kind.lord && m.act?.move === 'dazed') amount *= 1.5; else if (m.kind.lord && by && (m.daze = (m.daze || 0) + amount) > full(m) * 0.15 && !m.glide && m.hp > amount) stagger(m)
       if (m.kind.boat) {
         m.hp -= Math.max(1, amount); m.sore = 0.4
         game.sfx.block(ID.planks, 0.8, m.hp > 0 ? 'dig' : 'break', m.pos)
@@ -1030,12 +1058,12 @@ export function createMobs(game) {
         }
         const shiver = m.kind.stares && m.angry ? 0.04 : 0
         if (m.kind.lord) look.forEach((v, i) => { look[i] = Math.max(v, 0.6) })   // never lost in the dark of his hall
-        bodies.figure(m.bare > 0 ? 'shorn' : m.skin || m.job || m.kind.model || (m.kind.half2 && +/(\d+) \//.exec(m.said || m.says)?.[1] < m.kind.hp * 0.6 ? m.kind.half2 : m.name), shiver ? { x: m.pos.x + rnd(-shiver, shiver), y: m.pos.y, z: m.pos.z + rnd(-shiver, shiver) } : m.pos, m.fire > 0 ? [Math.max(look[0], 1), Math.max(look[1], 0.7), Math.max(look[2], 0.4)] : look, { self: m,
+        bodies.figure(m.bare > 0 ? 'shorn' : m.skin || m.job || m.kind.model || (m.kind.half2 && (([, hp, most] = []) => hp < most * 0.6)(/(\d+) \/ (\d+)/.exec(m.said || m.says) || undefined) ? m.kind.half2 : m.name), shiver ? { x: m.pos.x + rnd(-shiver, shiver), y: m.pos.y, z: m.pos.z + rnd(-shiver, shiver) } : m.pos, m.fire > 0 ? [Math.max(look[0], 1), Math.max(look[1], 0.7), Math.max(look[2], 0.4)] : look, { self: m,
           yaw: m.yaw, head: [m.look[0], m.look[1]], walk: m.walk, stride: m.stride, age: time, swing: m.swing, both: m.kind.guards && !m.kind.ally, off: m.kind.off, open: m.angry, beat: m.kind.wings && m.glide, mix: m.mix, kind: m.kind, climb: m.climb, bank: m.bank, run: m.run, lie: m.sleeps && !m.kind.beast, size: (baby ? 0.55 : 1) * (m.kind.size || 1) * puff, big: baby ? 1.5 : 1, squash: m.kind.hops ? m.squash : 0,
           arms: m.cast ? 'up' : m.kind.grabs || m.name === 'copper' && m.hold ? 'out' : m.kind.bow && m.angry ? 'aim' : null, hold: m.kind.bow ? 'bow' : m.kind.holds || m.hold || null, worn: m.name === 'copper' && m.angry ? WINGS : null, fly: m.glide && !m.kind.wings, dive: m.look[1], flap: m.name === 'chicken' && !m.ground ? Math.abs(Math.sin(time * 22)) * 1.3 : 0,
           tilt: m.dying ? Math.min(1, m.dying * 1.6) * Math.PI / 2 : 0, flash: m.dying || m.sore > 0.1 ? -0.55 : m.fuse && Math.sin(m.fuse * m.fuse * 22) > 0 ? 0.6 : 0,
         })
-        if (m.sleeps && m.kind.lord && game.stats?.[`slew_${LAIRS.find(l => l.name === m.name || l.first === m.name)?.name}`] > 0) {   // whom we have beaten sees stars, on our page only
+        if (m.sleeps && m.kind.lord && game.stats?.[`slew_${lairOf(m)?.name}`] > 0) {   // whom we have beaten sees stars, on our page only
           const size = m.kind.size || 1, far = m.kind.beast ? 0 : size * 0.8; if (m.kind.beast) { const { pos, tall } = boxesOf(m)[3]; a.copy(pos).setY(pos.y + tall + size * 0.12) } else a.set(m.pos.x + Math.sin(m.yaw) * far, m.pos.y + size * 0.95, m.pos.z + Math.cos(m.yaw) * far)
           bodies.figure('dizzy', a, [1, 1, 1], { yaw: 0, age: time, size: Math.min(4, size * 0.9) })
         }

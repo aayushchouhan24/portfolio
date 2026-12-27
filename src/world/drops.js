@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { BLOCKS } from './land.js'
 import { ITEMS } from './items.js'
-import { SHOTS } from './lords.js'
+import { SHOTS, mightOf } from './lords.js'
 import { burns, move, rayBox, stream, wet } from './body.js'
 
 export const FALL = 14   // how fast an arrow sinks
@@ -74,7 +74,7 @@ export function createDrops(game) {
         dir.copy(a.v).normalize()
         const hit = live.find(p => p !== a.from && rayBox(a.pos, dir, p.me.pos, p.me.half, p.me.tall) <= far)
         if (hit && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
-        if (hit) { a.dead = true; if (a.fire) game.fx?.('burst', a.pos.x, a.pos.y, a.pos.z, a.fire, 0.9); const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit, by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1 + a.punch, null, by, SHOTS[a.fire]?.word || 'shot') && (!by || a.flame)) { if (a.fire === 1 || a.flame) hit.life.fire = Math.max(hit.life.fire, 5); for (const curse of [it?.curse, SHOTS[a.fire]?.curse]) if (curse) hit.life.effect(...curse) } continue }
+        if (hit) { a.dead = true; if (a.fire) game.fx?.('burst', a.pos.x, a.pos.y, a.pos.z, a.fire, 0.9); const by = a.from?.life && a.from; const it = a.from?.kind; if (hit.struck(a.hit * mightOf(a.from), by ? by.name : it?.called || (a.from?.name ? `a ${a.from.name}` : 'a skeleton'), a.pos.clone().sub(a.v), 1 + a.punch, null, by, SHOTS[a.fire]?.word || 'shot') && (!by || a.flame)) { if (a.fire === 1 || a.flame) hit.life.fire = Math.max(hit.life.fire, 5); for (const curse of [it?.curse, SHOTS[a.fire]?.curse]) if (curse) hit.life.effect(...curse) } continue }
         const mob = a.age > 0.05 && game.mobs.along(a.pos, dir, far, a.from)
         if (mob && a.pearl) { a.dead = true; a.from.warp(a.pos); continue }
         if (mob && !game.mobs.dodge(mob.mob)) { a.dead = true; const by = a.from?.life ? a.from : null; if (a.flame) game.mobs.ignite(mob.mob, 5, by); if (by || !mob.mob.kind.lord) game.mobs.hurt(mob.mob, a.hit, dir, 0.5 + 0.35 * a.punch, by); continue }

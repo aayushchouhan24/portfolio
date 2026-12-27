@@ -792,6 +792,7 @@ export function createPlayer(world, canvas, camera, from) {
     else if (e.code === 'KeyM') go('chart')
     else if (e.code === 'Tab' && ours()) online.show(true)
     else if (e.code === 'KeyF') swap()
+    else if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !$('rematch').hidden) rematch()
     else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) unleash()
     else if (e.key === '/' || e.code === 'KeyT') { e.preventDefault(); command(e.key === '/' ? '/' : '') }
     else if (e.code === 'F6') float()
@@ -845,7 +846,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (stick.id === null) { stick.dx = x; stick.dy = y; stick.far = run ? 2 : 0 }
     if (rx || ry) steer(rx * Math.hypot(rx, ry), ry * Math.hypot(rx, ry), 3.6 * dt * zoom)
     if (hit('LB') || hit('RB')) choose(slot + (hit('RB') ? 1 : -1))
-    send(PAD)
+    send($('rematch').hidden ? PAD : { ...PAD, X: 'KeyG' })
   })
 
   // ---- fingers: below on the left one walks, everywhere else one looks; a tap hits, builds or uses, holding still mines, eats or draws. The buttons do the same for thumbs that would rather press
@@ -1004,6 +1005,9 @@ export function createPlayer(world, canvas, camera, from) {
   const dash = { until: 0, next: 0, x: 0, z: 0 }, jolt = new THREE.Quaternion()
   let quake = 0, slipped = 0, rival = 0, fighting = 0
   const near_ = () => mobs.list.some(m => (m.kind.lord && !m.sleeps || m.kind.arts) && !m.dying && m.pos.distanceTo(pos) < 30)
+  /** Another fight with a lord we have beaten, who sleeps before us. */
+  const rematch = () => { act('rematch'); $('rematch').hidden = true }
+  $('rematch').onclick = e => { e.stopPropagation(); $('rematch').blur(); rematch() }
   /** We throw ourselves aside, or back: for a moment nothing hits us. Only where there is somebody to fight. */
   function dodge() {
     if (clock < dash.next || life.dead || ride || asleep || flying || ghost || free || soar || !me.ground || !near_()) return
@@ -1221,7 +1225,7 @@ export function createPlayer(world, canvas, camera, from) {
       const lord = !(frames % 6) && mobs.list.find(m => m.kind.lord && !m.dying && m.said && m.pos.distanceTo(pos) < 40)
       if (!(frames % 6) && ($('boss').hidden = !lord) === false) { const [, name, hp, most, daze] = /(.*) (\d+) \/ (\d+) (\d+)/.exec(lord.said); $('boss').style.setProperty('--daze', daze / 100); $('boss').classList.toggle('dazed', lord.doing === 'dazed'); if (lord.uid !== rival) { rival = lord.uid; card(name, lord.kind.sub) } if ($('boss').ariaLabel !== name) $('boss').firstElementChild.textContent = $('boss').ariaLabel = name; if (most > 9999) $('boss').firstElementChild.textContent = `${name}  ${hp} / ${most}`; $('boss').style.setProperty('--hp', hp / most); $('boss').ariaValueNow = hp; $('boss').ariaValueMax = most }
       if (rival && !lord && !(frames % 6)) { const m = mobs.list.find(m => m.uid === rival); if (m?.dying) { rival = 0; card('Victory', `${m.kind.title} has fallen`) } else if (!m || m.pos.distanceTo(pos) > 60) rival = 0 }
-      if (!(frames % 6)) { fighting = lord ? 1 : 0; const foes = near_(); if (touch) $('dodge').hidden = !foes }
+      if (!(frames % 6)) { fighting = lord ? 1 : 0; const foes = near_(); if (touch) $('dodge').hidden = !foes; $('rematch').hidden = !playing() || life.dead || ghost || !!free || !!soar || !mobs.past(game) }
       sfx.loop('battle', fighting && !life.dead ? 0.42 : 0)
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }

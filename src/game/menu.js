@@ -15,7 +15,7 @@ const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
 export const BACK = { pause: null, group: 'pause', mode: 'pause', feats: 'pause', chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['C', 'Dodge, when somebody fights you'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M, or hold Caps Lock', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['R', 'Use your power'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F1', 'Hide interface'], ['F2', 'Screenshot'], ['F3', 'Debug screen'], ...HELP, ['F11', 'Fullscreen'], ['Esc', 'Game menu']]
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['C', 'Dodge, when somebody fights you'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M, or hold Caps Lock', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['R', 'Use your power'], ['G', 'Fight a beaten boss again'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F1', 'Hide interface'], ['F2', 'Screenshot'], ['F3', 'Debug screen'], ...HELP, ['F11', 'Fullscreen'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
 const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
 
@@ -115,12 +115,12 @@ export function createMenu(go, game, touch, trip) {
     const c = game.chart(i => { game.sfx('click', 0.6); game.visit(i); go() }), { here, near, far } = game.station(), name = i => stationOf(i).area, tap = touch ? 'Tap' : 'Click'
     return make('div', 'atlas', c, make('footer', '', make('p', '', here < 0 ? `You can only fly from a station. The nearest is ${name(near)}, ${far} blocks away.` : `You are at ${name(here)}. ${tap} another number to fly there.`), button('Close', () => go())))
   }
-  const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online')), button(`Voice Group: ${game.talk.group || 'None'}`, () => go('group'))] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
+  const players = () => shared() ? [button(`Players: ${game.online.count()}`, () => go('online')), button(`Party: ${game.talk.group || 'None'}`, () => go('group'))] : [], quit = () => button('Save and Quit', () => { game.link.save(); setTimeout(() => location.reload(), 400) }, true)
   const sponsor = () => button('Sponsor Me', () => open(SPONSOR, '_blank', 'noopener'), true)
-  /** Voice groups: who is in one hears the others from anywhere. */
+  /** Parties: who is in one hears the others from anywhere, and fights lords with them. */
   const group = () => {
-    if (!shared()) return [make('p', 'wide', 'Voice groups work in the shared world.')]
-    const { talk } = game, box = make('div', 'groups wide'), WORD = { maxLength: 32, required: false, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, enterKeyHint: 'go' }, note = make('p', 'wide note'), text = field('Name of a new group', { ...NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), word = field('Password, if you want one', WORD), form = make('form', 'write wide', text, word)
+    if (!shared()) return [make('p', 'wide', 'Parties work in the shared world.')]
+    const { talk } = game, box = make('div', 'groups wide'), WORD = { maxLength: 32, required: false, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, enterKeyHint: 'go' }, note = make('p', 'wide note'), text = field('Name of a new party', { ...NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), word = field('Password, if you want one', WORD), form = make('form', 'write wide', text, word)
     note.role = 'status'; talk.refused = why => { note.textContent = why }
     let opening = '', typed = ''   // the group whose password is being typed: the list is made anew whenever somebody joins one
     const ask = name => { const key = field(`Password of ${name}`, { ...WORD, required: true, value: typed }), f = make('form', 'write', key); key.oninput = () => { typed = key.value }; f.onsubmit = e => { e.preventDefault(); note.textContent = ''; talk.join(name, key.value.trim()) }; f.append(button(`Join ${name}`, () => f.requestSubmit())); f.lastChild.type = 'button'; setTimeout(() => key.focus(), 20); return f }
@@ -129,12 +129,12 @@ export function createMenu(go, game, touch, trip) {
       if (talk.group !== was) { was = talk.group; opening = typed = note.textContent = '' }
       const mine = talk.groups.find(g => g[0] === talk.group), others = talk.groups.filter(g => g !== mine)
       box.replaceChildren(
-        ...(mine ? [make('p', '', `You are in ${mine[0]}: ${mine[1].join(', ')}`), button(`Your Microphone: ${talk.on ? 'On' : 'Off'}`, async () => { if (talk.on) talk.leave(); else await talk.press(); draw() }), button(`Nearby Players: ${S.nearby ? 'On' : 'Off'}`, () => { talk.nearby(); draw() }), button('Leave the Group', () => talk.join(''))] : []),
+        ...(mine ? [make('p', '', `You are in ${mine[0]}: ${mine[1].join(', ')}`), button(`Your Microphone: ${talk.on ? 'On' : 'Off'}`, async () => { if (talk.on) talk.leave(); else await talk.press(); draw() }), button(`Nearby Players: ${S.nearby ? 'On' : 'Off'}`, () => { talk.nearby(); draw() }), button('Leave the Party', () => talk.join(''))] : []),
         ...others.map(([name, who, locked]) => { if (locked && opening === name) return ask(name); const b = button(`Join ${name} (${who.length} of 8)${locked ? ', Password' : ''}`, () => { note.textContent = ''; if (locked) { opening = name; typed = ''; draw() } else talk.join(name) }); b.title = who.join(', '); b.disabled = who.length > 7; return b }))
     }
     form.onsubmit = e => { e.preventDefault(); note.textContent = ''; talk.join(text.value.trim(), word.value.trim()); text.value = word.value = '' }
     draw()
-    return [make('p', 'wide', 'A group hears each other from anywhere. You still talk with players near you, unless you turn that off.'), box, note, form, button('Create Group', () => form.requestSubmit(), true)]
+    return [make('p', 'wide', 'A party hears each other from anywhere and fights bosses together. For each more of you at the fight, a boss gains his full health again and hits half as hard again. You still talk with players near you, unless you turn that off.'), box, note, form, button('Create Party', () => form.requestSubmit(), true)]
   }
   /** What one can achieve, how far one is, and what it brings. Reading about Aayush comes first. */
   const feats = () => {
@@ -152,7 +152,7 @@ export function createMenu(go, game, touch, trip) {
   const first = b => { b.classList.add('first'); return b }, pairs = all => { if (all.length % 2) all.at(-1).classList.add('wide'); return all }   // what has a key or a button of its own on the screen is not in the menu as well
   const PAGES = {
     feats: ['Achievements', feats],
-    group: ['Voice Group', group],
+    group: ['Party', group],
     write: ['Send a Message', letter],
     pause: ['Game Menu', () => [
       make('p', 'wide', shared() ? `${game.who} ${game.who === 1 ? 'player' : 'players'} here. What you build stays` : game.link.where === 'elsewhere' ? 'You are playing on another device' : 'Your own world. This browser keeps it'),

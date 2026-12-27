@@ -220,6 +220,8 @@ body:not(.touch) .shut:not(:focus-visible){position:absolute;clip-path:inset(50%
 .chart .one{pointer-events:none}
 .folk b{font-weight:400;flex:1;overflow-wrap:anywhere}
 .folk span{color:#c8c8d2}
+#rematch{position:absolute;left:50%;top:calc(50% + 64px);translate:-50% 0;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border:0;background:#0d0718d0;box-shadow:inset 0 0 0 2px #ffb27a;color:#ffe0c2;font:18px/1 var(--pixel);white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:manipulation}#rematch[hidden],.touch #rematch kbd{display:none}#rematch:hover{background:#3a1a10e0}#rematch:focus-visible{outline:2px solid #ffe07a;outline-offset:2px}#rematch kbd{padding:3px 7px;background:#ffb27a;color:#1a0d08;font:inherit}
+@container (max-height:560px){#rematch{top:calc(50% + 18px)}}
 #free{position:absolute;left:0;right:0;top:calc(50% + 34px);text-align:center;font:24px/1 var(--pixel);text-shadow:3px 3px #3f3f3f}
 @container (max-height:560px){
   #foot{--u:2px}

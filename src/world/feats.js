@@ -21,7 +21,7 @@ export const FEATS = [
   { id: 'charm', name: 'It Glows', text: 'Enchant something at the table', item: 'enchanter', count: stat('charmed'), of: 1, gift: [['lapis', 9]] },
   { id: 'far', name: 'New Land', text: 'Set foot on the big continent', item: 'boat', count: stat('far'), of: 1, gift: [['goldenapple', 1]] },
   { id: 'dug', name: 'X Marks the Spot', text: 'Open a buried treasure', item: 'chest', count: stat('treasure'), of: 1, gift: [['emerald', 6]] },
-  { id: 'group', name: 'Better Together', text: 'Be in a voice group with somebody', item: 'poppy', count: stat('group'), of: 1, gift: [['apple', 8]] },
+  { id: 'group', name: 'Better Together', text: 'Be in a party with somebody', item: 'poppy', count: stat('group'), of: 1, gift: [['apple', 8]] },
   beat('emberlord', 'Out Like a Candle', 'blazerod', ['scrap', 2], ['goldenapple', 1]),
   beat('firedragon', 'Too Hot to Handle', 'blazepowder', ['blazerod', 4], ['goldenapple', 1]),
   beat('frostdragon', 'Cold Feet', 'packedice', ['lapis', 12], ['goldenapple', 1]),

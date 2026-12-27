@@ -23,7 +23,7 @@ export function createTalk(game, touch) {
       asking = true; draw()
       try {
         await (await open()).start()
-        tell(); game.say(group ? `${group} can hear you${S.nearby ? ', and so can whoever is near' : ', and nobody else'}` : 'Whoever is near can hear you. For a group: Menu, Voice Group')
+        tell(); game.say(group ? `${group} can hear you${S.nearby ? ', and so can whoever is near' : ', and nobody else'}` : 'Whoever is near can hear you. For a party: Menu, Party')
       } catch (e) { game.say(e.name === 'NotAllowedError' ? 'The browser did not allow the microphone' : 'No microphone was found') } finally { asking = false; draw() }
     },
     /** The microphone is off. We still hear the others. */
@@ -33,10 +33,10 @@ export function createTalk(game, touch) {
     back() { self.near([]); tell(); if (group) game.send(['group', group, pass]) },
     /** Whether we, in a group, also talk with who is near. */
     nearby() { set('nearby', !S.nearby); tell(); draw() },
-    /** Voice groups: they hear each other from anywhere. '' leaves ours. */
+    /** Parties: they hear each other from anywhere. '' leaves ours. */
     join(name, word = '') { tried = word; game.send(['group', name, word]) },
     get group() { return group }, get groups() { return groups },   // groups: [name, who is in it, whether it asks for a password]
-    grouped(list, mine) { if (mine !== group) pass = mine ? tried : ''; if (mine !== group) game.say(mine ? voice?.on ? `${mine} can hear you now` : `You hear ${mine} now. Press ${touch ? 'the microphone' : 'V'} to talk` : 'You left the group. Whoever is near still hears you'); groups = list; group = mine; draw(); self.changed?.() },
+    grouped(list, mine) { if (mine !== group) pass = mine ? tried : ''; if (mine !== group) game.say(mine ? voice?.on ? `${mine} can hear you now` : `You hear ${mine} now. Press ${touch ? 'the microphone' : 'V'} to talk` : 'You left the party. Whoever is near still hears you'); groups = list; group = mine; draw(); self.changed?.() },
     near(people) { if (loading || people.length) open().then(v => v.near(people)).catch(() => {}) },
     hear(id, text) { loading?.then(v => v.hear(id, text)).catch(() => {}) },
     said(id, text) { voice?.said(id, text) },

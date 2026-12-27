@@ -117,3 +117,6 @@ export const FRIENDS = {
   naruto: friend({ called: 'Naruto', with: 'shukaku', pace: 4, deals: [3, 7], rest: 1.2, reach: 0.8, hue: [1, 0.6, 0.15], power: { from: 20, every: 4.5, el: 11, deals: [8, 13], paint: [[0.4, 0.75, 1], [1, 0.65, 0.2]], word: 'Rasenshuriken!' }, cries: ["You're not alone. I'm here.", 'Took me a while, but I made it!', 'Get away from my friend!', "I don't quit. Not ever.", 'I know how lonely that sand is, Shukaku.', 'One more hit! Together!'], shouts: ['Believe it!', 'Shadow Clone Jutsu!', 'Hey, Shukaku! Remember me?'] }),
   magnet: friend({ called: 'Kid', with: 'ogress', moves: { gibson: 'Punk Gibson!', repel: 'Repel!', railgun: 'Damned Punk!' }, deals: [4, 8], rest: 1.6, reach: 0.9, hue: [1, 0.3, 0.3], power: { from: 12, every: 4.5, el: 8, deals: [8, 13], paint: [[0.7, 0.72, 0.78], [0.8, 0.3, 1]], word: 'Punk Gibson!' }, cries: ["Out of my way! I'll crush it!", 'More iron! More!', 'You call that strong?', "That's going to leave a dent. In you."], shouts: ['Out of my way!', 'I need more iron!', 'Do not tell me what to do!'] }),
 }
+
+/** How much harder a lord hits: half as much more for each more of a party. */
+export const mightOf = m => 1 + ((m?.party || 1) - 1) / 2

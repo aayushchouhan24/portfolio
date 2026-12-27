@@ -1,7 +1,7 @@
 // The world as it really is, with everybody in it. Runs on the server, and in the page when no server answers. Players only send wishes; what happens is decided here.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, ROAM, SIDES, W, at, built, generate, inside, markOf, offing, relight, scatter } from './land.js'
-import { ACTS, LORDS, reachOf } from './lords.js'
+import { ACTS, LORDS, mightOf, reachOf } from './lords.js'
 import { createGifts } from './gifts.js'
 import { BACK, ITEMS, POWER, breakTime, mighty, offhand, stow, wear, winged, carried } from './items.js'
 import { PORTAL, SIGN, SPAWN } from './spot.js'
@@ -272,8 +272,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       struck(hit, who, from, push = 1, mob, by, how = 'slain') {
         if (p.spared || by && !rules.fights || (by ? p.gone : !p.awake)) return false   // a menu does not save anybody from another player
         if (p.life.dead) return false
-        if (!by && game.time - (p.dodged ?? -9) < 0.42) { if (p.once('slip', 0.3)) { p.sfx('dodge'); p.tell('slip'); if (mob?.kind.lord) mob.daze = (mob.daze || 0) + mob.kind.hp * 0.03 } return false }
-        const h = hard()
+        if (!by && game.time - (p.dodged ?? -9) < 0.42) { if (p.once('slip', 0.3)) { p.sfx('dodge'); p.tell('slip'); if (mob?.kind.lord) mob.daze = (mob.daze || 0) + mob.kind.hp * (mob.party || 1) * 0.03 } return false }
+        const h = hard(); hit *= mightOf(mob)
         if (h < 2) hit = min(hit / 2 + 1, hit); else if (h > 2) hit *= 1.5
         t1.copy(from).sub(p.me.pos).setY(0).normalize()
         if (p.busy?.kind === 'shield' && slots[p.busy.i]?.id === 'shield' && t1.x * p.aim.x + t1.z * p.aim.z > 0) {
@@ -479,15 +479,15 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (what === 'again') { if (p.life.dead) { p.life.revive(); if (p.spoils) { [p.life.level, p.life.xp] = p.spoils; p.spoils = null } p.life.fire = 0; p.gone = false; p.trip = p.been = p.jump = null; p.safe = game.time + SPARED; keepsakes(p); place(p, bedside(p)); p.tell('born'); mobs.calm(); for (const m of mobs.list) if (m.kind.sees && m.pos.distanceTo(p.me.pos) < 20 && !players.some(o => o !== p && o.me.pos.distanceTo(m.pos) < 30)) m.pos.y = -9 } return }
     if (what === 'rise') { if (p.asleep) rise(p); return }
     if (what === 'voice') { p.voice = a[0] === 1 || a[0] === 2 ? a[0] : 0; p.far = a[1] === 0; if (!p.voice) p.ears.clear(); return }
-    if (what === 'group') {   // they talk to a group wherever it is, and still to who is near unless they do not want that; '' leaves it
+    if (what === 'group') {   // a party, 'group' on the wire: they talk to it wherever it is, fight lords with it, see muster in mobs.js, and still to who is near unless they do not want that; '' leaves it
       const name = typeof a[0] === 'string' ? a[0].trim().replace(/ +/g, ' ') : '', is = name && players.find(o => o !== p && o.group.toLowerCase() === name.toLowerCase())?.group || name, tell = (group, text) => { for (const o of players) if (group && o !== p && o.group === group) o.tell('line', text) }
       const no = text => p.tell('nogroup', text), pass = typeof a[1] === 'string' ? a[1].trim().slice(0, 32) : ''
       if (is === p.group) return
       if (name && !/^[A-Za-z0-9_ ]{2,16}$/.test(name)) return no('Two to sixteen letters or numbers')
       if (!p.once('group', 0.5)) return no('Not so fast')
-      if (is && players.filter(o => o.group === is).length > TALKERS) return no('This group is full')
-      if (is && players.some(o => o.group === is)) { if (locks.has(is) && locks.get(is) !== pass) return no(pass ? 'Wrong password' : 'This group needs a password') } else if (is && pass) locks.set(is, pass)   // whoever is first says whether there is one
-      tell(p.group, `${p.name} left the voice group`); p.group = is; tell(is, `${p.name} joined the voice group`); voices(); return
+      if (is && players.filter(o => o.group === is).length > TALKERS) return no('This party is full')
+      if (is && players.some(o => o.group === is)) { if (locks.has(is) && locks.get(is) !== pass) return no(pass ? 'Wrong password' : 'This party needs a password') } else if (is && pass) locks.set(is, pass)   // whoever is first says whether there is one
+      tell(p.group, `${p.name} left the party`); p.group = is; tell(is, `${p.name} joined the party`); voices(); return
     }
     if (what === 'rtc') {   // two who hear each other arrange their line. What they say to each other about it is theirs: we only see to it that nobody else is bothered
       const o = p.voice && typeof a[1] === 'string' && a[1].length <= 7000 && players.find(o => o.id === a[0])
@@ -554,6 +554,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       case 'hit': wave(p); if (!hands.hit(p, a[0], a[1] === 'p') && a[1] === 'p') { p.tell('miss', a[0]); flush(p) } break   // their page shows a blow before we have said yes
       case 'wave': wave(p); break
       case 'dodge': if (p.awake && !p.life.dead && !p.boat && p.once('dodge', 0.6) && mobs.list.some(m => (m.kind.lord && !m.sleeps || m.kind.arts) && m.pos.distanceTo(p.me.pos) < 32)) { p.dodged = game.time; p.knock = max(p.knock, 0.4) } break
+      case 'rematch': if (p.once('rematch', 1)) mobs.rematch(p); break
       case 'start': hands.start(p, a[0]); break
       case 'stop': hands.stop(p); break
       case 'bag': if (!p.bag.kind) { p.bag.open('bag'); p.box = { kind: 'bag' } } break

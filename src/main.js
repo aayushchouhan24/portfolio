@@ -51,7 +51,6 @@ function openSite(plain) {
   if (opened) return
   opened = true
   $('skip').hidden = true
-  if (!plain) try { localStorage.film = 1 } catch {}   // from the next visit on the film can be skipped
   if (!theme.paused) fadeOut()
   document.body.classList.remove('loading')
   $('gate').classList.add('off')
@@ -105,7 +104,7 @@ async function start() {
       if (withSound) sound = await theme.play().then(() => true, () => false)   // blocked or missing: the film still runs
       if (withSound && !sound) for (const what of ['pointerdown', 'keydown']) addEventListener(what, e => { if (e.isTrusted && !sound) late() })
       film.running = true
-      try { $('skip').hidden = !localStorage.film } catch {}   // no storage: like the first time
+      $('skip').hidden = false
     },
   }
   let eager = false   // they want to skip: the film runs on until there is a world to skip to

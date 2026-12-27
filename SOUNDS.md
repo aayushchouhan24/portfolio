@@ -59,7 +59,7 @@ The sounds of our own are on ImageKit, except the voices and cries made last, wh
 
 ## Voices and powers
 
-The lines in `tools/voices.json` were written for this world, and the voices are invented: Qwen3-TTS made each from a description in words, none after a real person or an actor. `python tools/voices.py <folder>` speaks them, `python tools/voicepack.py <folder> <out>` cuts them, writes `src/game/voices.json` and makes the sounds of the powers out of nothing but numbers.
+The lines in `tools/voices.json` were written for this world, and spoken by two kinds of voices. Aayush made those of the eight friends, the pirates, SMILE users, dinosaur users and agents, the Fire Dragon and all other lords except the Ember Lord, the Ice Dragon, the Earth Dragon, Patolli and Licht, with an outside voice tool. The rest, those five and the people of the village, are invented: Qwen3-TTS made each from a description in words, none after a real person or an actor. `python tools/voices.py <folder>` speaks them, `python tools/voicepack.py <folder> <out>` cuts them, writes `src/game/voices.json` and makes the sounds of the powers out of nothing but numbers.
 
 ## Cries of each kind of people
 

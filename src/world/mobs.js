@@ -367,7 +367,7 @@ export function createMobs(game) {
   }
   /** He strikes away what somebody hides on or behind. Whoever built up out of his reach falls. */
   function topple(m, p) {
-    const { x, y, z } = p.me.pos, X = Math.floor(x), Z = Math.floor(z), top = Math.floor(y - 0.05), base = Math.floor(m.glide ? Math.min(m.seat[1], y) : m.pos.y + 0.1), cells = []; m.swing = 1
+    const { x, y, z } = p.me.pos, X = Math.floor(x), Z = Math.floor(z), top = Math.floor(y - 0.05), base = Math.floor(m.glide ? Math.min(m.seat[1], y) : Math.min(m.pos.y + 0.1, y)), cells = []; m.swing = 1   // he may stand on our roof
     if (top - base > 1) for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (let h = top; h >= base; h--) {
       const thin = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => BLOCKS[world.get(X + i + a, h, Z + k + b)].soft).length
       if (h > top - 3 || thin > 1) cells.push([X + i, h, Z + k])

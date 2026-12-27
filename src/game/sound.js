@@ -1,7 +1,7 @@
 // Every sound of the block world: Minecraft's, by links to minecraft.wiki (wiki.js), or our own free recordings (SOUNDS.md), cut into one file by tools/sounds.py. The admin page says which. Silent until wake().
 import { BLOCKS } from '../world/land.js'
 import { bed } from './bed.js'
-import { LOUD } from '../world/lords.js'
+import { nextLine, reachOf } from '../world/lords.js'
 import CREATURES from './foes.json'
 import KIN from './kin.json'
 import SPOKEN from './voices.json'
@@ -22,6 +22,8 @@ export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortS
 
 export function createSound() {
   let audio, out, loud, tape, foes, kin, wiki, on = false
+  const said = {}   // when each line was heard last
+  let talking = 0   // until when somebody speaks
   const spoken = {}, last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
   const link = url => files[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => {
     let peak = 0.05
@@ -42,12 +44,12 @@ export function createSound() {
   }
   /** One of our files with many takes in it: [recording, how much later than written]. */
   // the first voices are on the CDN, all that came later are in public/voices
-  const taped = file => fetch((/^voices\/(?!emberlord|firedragon|frostdragon|earthdragon|powers)/.test(file) ? import.meta.env?.BASE_URL ?? '/' : CDN) + file).then(r => { if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => [b, max(0, b.getChannelData(0).findIndex(v => abs(v) > 0.4)) / b.sampleRate - MARK])
+  const taped = file => fetch((/^voices\/(?!emberlord|frostdragon|earthdragon|powers)/.test(file) ? import.meta.env?.BASE_URL ?? '/' : CDN) + file).then(r => { if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => [b, max(0, b.getChannelData(0).findIndex(v => abs(v) > 0.4)) / b.sampleRate - MARK])
   const cut = async name => {
     if (name === 'portal') return hum()
     if (name === 'battle') return [await link(`${CDN}battle.mp3?v=1`)]
     const [, who, what] = name.startsWith('v.') ? name.split('.') : [0, 'powers', name]
-    if (SPOKEN[who]?.[what]) { const [b, late] = await (spoken[who] ??= taped(`voices/${who}.mp3?v=1`)); return SPOKEN[who][what].map(([from, long]) => [b, from + late, long, 1]) }
+    if (SPOKEN[who]?.[what]) { const [b, late] = await (spoken[who] ??= taped(`voices/${who}.mp3?v=2`)); return SPOKEN[who][what].map(([from, long]) => [b, from + late, long, 1]) }
     if (FOES[name]) { const [b, late] = await (KIN[name] ? kin ??= taped('voices/kin.mp3?v=1') : foes ??= taped('foes.mp3?v=1')); return FOES[name].map(([from, long]) => [b, from + late, long, 1]) }
     tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
     const [b, late] = await tape
@@ -59,9 +61,13 @@ export function createSound() {
     ready[name] = got.length ? got : await cut(name)   // the wiki does not answer, or this browser cannot read .ogg
   })().catch(() => {})   // quiet
   const start = (name, volume, pan, pitch, group = groupOf(name)) => {
-    const takes = ready[name]
+    const takes = ready[name], words = name.startsWith('v.') && !name.endsWith('.hurt'), now = audio.currentTime
     let i = floor(random() * takes.length)
     if (i === last[name]) i = (i + 1) % takes.length   // never the same one twice
+    if (words) {   // one voice at a time, and nobody repeats themselves: better silent than the same line again
+      if (now < talking && !/\.(wake|fall)$/.test(name) || (i = nextLine(name, takes.length, said, now)) < 0) return
+      said[name + i] = now; talking = now + takes[i][2] + 1.5
+    }
     last[name] = i
     const s = audio.createBufferSource(), g = audio.createGain(), p = audio.createStereoPanner(), [b, from, long, gain] = takes[i]
     s.buffer = b
@@ -82,7 +88,8 @@ export function createSound() {
     let pan = 0
     if (at) {
       const far = at.distanceTo(ear)
-      volume *= max(0, 1 - far / (LOUD.test(name) ? 60 : 20))
+      volume *= max(0, 1 - far / reachOf(name))
+      if (name.startsWith('v.')) volume *= volume   // words fade sooner than blows
       pan = ((at.x - ear.x) * sfx.right.x + (at.z - ear.z) * sfx.right.z) / max(far, 1.5) * 0.7
     }
     if (volume > 0.01) play(name, volume, pan, name === 'level' || name === 'xp' ? 0.02 : 0.08)

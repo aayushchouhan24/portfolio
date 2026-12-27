@@ -128,7 +128,7 @@ export function createMobs(game) {
       if (m.lair) back.set(m.lair, now + 60)   // he is soon back in his place, for whoever has not beaten him
     }
     if (voice(m, 'die')) game.sfx(voice(m, 'die'), m.kind.lord ? 0.6 : 1, m.pos, game.eye)
-    m.spoke = 0; speak(m, 'fall'); if (m.kind.speaks && Math.random() < 0.3 && now > (chat[m.kind.speaks] || 0)) { chat[m.kind.speaks] = now + 3.5; game.sfx(`v.${m.kind.speaks}.die`, 1, m.pos, game.eye) }
+    m.spoke = 0; speak(m, 'fall'); if (m.kind.speaks && Math.random() < 0.2 && now > (chat[m.kind.speaks] || 0)) { chat[m.kind.speaks] = now + 20; game.sfx(`v.${m.kind.speaks}.die`, 1, m.pos, game.eye) }
     if (m.baby > 0 || m.kind.lord && m.lair) return   // each of those who beat a lord has had their own share
     const more = m.kind.lord ? 0 : levelOf(by?.hand(), 'looting')
     for (const [id, n] of m.kind.loot(m)) if (n) game.drops.item({ id: m.fire > 0 && COOKED[id] || id, n: n + some(0, more) }, a.copy(m.pos).setY(m.pos.y + 0.4))
@@ -251,7 +251,7 @@ export function createMobs(game) {
   /** The fight begins. */
   /** What a lord says in words, see tools/voices.json. Never two things at once. */
   /** What somebody mutters or shouts: now and then in words, one of a kind at a time, otherwise with the throat only. */
-  const mutter = (m, volume) => { const who = m.kind.speaks; if (who && now > (m.spoke || 0) && now > (chat[who] || 0)) { m.spoke = now + rnd(9, 18); chat[who] = now + 3.5; game.sfx(`v.${who}.say`, 1, m.pos, game.eye) } else if (!who || now > (m.spoke || 0) - 6) game.sfx(voice(m, 'say'), volume, m.pos, game.eye) }
+  const mutter = (m, volume) => { const who = m.kind.speaks; if (who && m.angry && now > (m.spoke || 0) && now > (chat[who] || 0)) { m.spoke = now + rnd(45, 90); chat[who] = now + 20; game.sfx(`v.${who}.say`, 1, m.pos, game.eye) } else if (!who || Math.random() < 0.4) game.sfx(voice(m, 'say'), volume, m.pos, game.eye) }
   const speak = (m, what, rest = 5) => { if (m.kind.lord && now > (m.spoke || 0)) { m.spoke = now + rest; game.sfx(`v.${m.name}.${what}`, 1, m.pos, game.eye) } }
   function greet(m) { game.sfx(voice(m, 'roar'), 0.6, m.pos, game.eye); speak(m, 'wake'); fx('slam', m.pos.x, m.pos.y, m.pos.z, m.kind.beast ? 11 : 5, elOf(m)); for (const p of game.players) if (p.me.pos.distanceTo(m.pos) < 44) p.tell('line', `${m.kind.title} ${m.kind.beast ? 'has seen you' : 'wakes'}`, 1) }
   const away = new Map()   // which friend is gone, and until when
@@ -666,7 +666,7 @@ export function createMobs(game) {
       v.lerp(b.set(sx - pos.x, sy + Math.min(8, off) - pos.y, sz - pos.z).clampLength(0, 8), Math.min(1, dt * 3)); if (m.wall) v.y = 6; m.turn = off > 2 ? Math.atan2(-v.x, -v.z) : m.lair?.look ?? Math.PI; m.high = pos.y
       return true
     }
-    m.alone = 0; m.angry = true; if (m.fight > 6) speak(m, 'say', rnd(11, 19))
+    m.alone = 0; m.angry = true; if (m.fight > 6) speak(m, 'say', rnd(26, 45))
     const to = foe.me.pos, off = Math.hypot(to.x - pos.x, to.z - pos.z), up = to.y - pos.y, toward = Math.atan2(-(to.x - pos.x), -(to.z - pos.z))
     // out of his reach: too far, too high up, behind a wall. apart: for how long already
     const firm = m.ground || wet(world, pos, 0.3) || HEAT[cellOf(world, pos, 0.3)] >= 0   // who wades in lava has no ground under him, and strikes all the same
@@ -829,7 +829,7 @@ export function createMobs(game) {
     } else if (foe) {   // it walks up to a monster and throws it into the air
       goal = m.face = Math.atan2(-(foe.pos.x - pos.x), -(foe.pos.z - pos.z)); pace = kind.pace * 1.6
       const off = Math.hypot(foe.pos.x - pos.x, foe.pos.z - pos.z)
-      if (kind.ally) { m.idle = 0; if (foe.kind.lord && !m.says && Math.random() < dt / 9) { const n = Math.floor(rnd(0, 3)); m.speech = 3; if (Math.random() < 0.25) m.says = pick(kind.shouts); else { m.says = kind.cries[n]; game.sfx(`v.${m.name}.cry${n}`, 1, pos, game.eye) } } if ((m.power = (m.power ?? rnd(1, 3)) - dt) < 0 && !kind.moves && m.ground && foe.pos.distanceTo(pos) < kind.power.from) unleash(m, foe) }
+      if (kind.ally) { m.idle = 0; if (foe.kind.lord && !m.says && Math.random() < dt / 20) { const n = Math.floor(rnd(0, kind.cries.length)); m.speech = 3; if (Math.random() < 0.25) m.says = pick(kind.shouts); else { m.says = kind.cries[n]; game.sfx(`v.${m.name}.cry${n}`, 1, pos, game.eye) } } if ((m.power = (m.power ?? rnd(1, 3)) - dt) < 0 && !kind.moves && m.ground && foe.pos.distanceTo(pos) < kind.power.from) unleash(m, foe) }
       if (kind.ally && off > m.half + foe.half + 0.7 + kind.reach) {   // a wall in between: round it, the way we came, and if that leads nowhere they are simply there
         if (!m.spot || Math.hypot(pos.x - m.spot[0], pos.z - m.spot[1]) > 1.5) { m.spot = [pos.x, pos.z]; m.stuck = 0 } else m.stuck += dt
         if (m.stuck > 1) goal = m.face = toward(m, game.near(foe.pos))

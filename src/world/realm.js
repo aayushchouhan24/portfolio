@@ -1,7 +1,7 @@
 // The world as it really is, with everybody in it. Runs on the server, and in the page when no server answers. Players only send wishes; what happens is decided here.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ORES, ROAM, SIDES, W, at, built, generate, inside, markOf, offing, relight, scatter } from './land.js'
-import { ACTS, LORDS, LOUD } from './lords.js'
+import { ACTS, LORDS, reachOf } from './lords.js'
 import { createGifts } from './gifts.js'
 import { BACK, ITEMS, POWER, breakTime, mighty, offhand, stow, wear, winged, carried } from './items.js'
 import { PORTAL, SIGN, SPAWN } from './spot.js'
@@ -102,7 +102,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     },
   }
   const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), mid = (x, y, z) => new THREE.Vector3(x + 0.5, y + 0.5, z + 0.5)
-  const sfx = (name, vol = 1, pos) => { if (pos) near(pos, LOUD.test(name) ? 70 : 24, p => p.tell('sfx', name, r2(vol), r2(pos.x), r2(pos.y), r2(pos.z))) }
+  const sfx = (name, vol = 1, pos) => { if (pos) near(pos, reachOf(name) * 1.2, p => p.tell('sfx', name, r2(vol), r2(pos.x), r2(pos.y), r2(pos.z))) }
   sfx.block = (id, vol, how, pos) => { if (pos) near(pos, 24, p => p.tell('block', id, r2(vol), how, r2(pos.x), r2(pos.y), r2(pos.z))) }
   const NOBODY = { me: { pos: new THREE.Vector3(0, -999, 0) }, head: new THREE.Vector3(0, -999, 0), life: { dead: 'away' }, hand: () => null, trading: () => null, awake: false }
   const HUNG = ['gather', 'breath', 'dash', 'room', 'pull']   // these hang on a creature: the number of it comes first

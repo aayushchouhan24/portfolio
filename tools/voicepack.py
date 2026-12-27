@@ -6,7 +6,7 @@ import numpy as np
 IN, OUT, RATE = sys.argv[1], sys.argv[2], 44100
 HERE = os.path.dirname(os.path.abspath(__file__)); rng = np.random.default_rng(5); os.makedirs(OUT, exist_ok=True)
 # how each one sounds that no human throat could: [how much lower, how loud the same voice is an octave below, how large the hall is]
-THROAT = {'emberlord': (0.9, 0.5, 0.35), 'firedragon': (0.78, 0.8, 0.5), 'frostdragon': (0.88, 0.5, 0.6), 'earthdragon': (0.75, 0.8, 0.5), 'shukaku': (0.88, 0.6, 0.4), 'shuten': (0.8, 0.8, 0.5), 'kaido': (0.92, 0.35, 0.25), 'ogress': (0.95, 0.25, 0.25), 'thundergod': (1, 0, 0.4), 'thornking': (1, 0, 0.35), 'patolli': (1, 0, 0.35), 'gaara': (1, 0.15, 0.2)}
+THROAT = {'emberlord': (0.9, 0.5, 0.35), 'frostdragon': (0.88, 0.5, 0.6), 'earthdragon': (0.75, 0.8, 0.5), 'thornking': (1, 0, 0.35), 'patolli': (1, 0, 0.35)}   # all others are recorded as they are
 def read(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(RATE), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
 def bend(x, k): return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
 def band(x, lo, hi):

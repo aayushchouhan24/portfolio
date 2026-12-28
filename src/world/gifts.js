@@ -1,7 +1,7 @@
 // Who hands what to whom: thrown on the ground or laid into a chest. Only what is worth much counts, and only that it happened; whether somebody farms with second accounts is for the server to judge, see server/farm.js.
 import { ITEMS } from './items.js'
 
-const WORTH = { diamond: 1, emerald: 0.5, netherite: 6, diamondblock: 9, emeraldblock: 4.5, netheriteblock: 54, stormwings: 40, elytra: 30, goldenapple: 1 }
+const WORTH = { diamond: 1, emerald: 0.5, netherite: 6, diamondblock: 9, emeraldblock: 4.5, netheriteblock: 54, stormwings: 40, storm_chestplate: 148, elytra: 30, goldenapple: 1 }
 /** What a stack is worth in diamonds, with all that lies in it. */
 export const worth = s => !s ? 0 : (ITEMS[s.id].power ? 40 : WORTH[s.id] ?? (/^diamond_/.test(s.id) ? 3 : /^netherite_/.test(s.id) ? 9 : 0)) * s.n + (s.in ? sum(s.in) : 0)
 const sum = list => list.reduce((n, s) => n + worth(s), 0)

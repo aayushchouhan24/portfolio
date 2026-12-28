@@ -29,7 +29,7 @@ export const CHARMS = {
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 export const titleOf = (id, level) => CHARMS[id].name + (CHARMS[id].most > 1 ? ` ${ROMAN[level]}` : '')
 /** What a thing is, as `on` calls it, or nothing if it takes no enchantment. */
-const sortOf = id => { const it = ITEMS[id]; return id === 'elytra' ? id : it.tool ? it.tool.kind : it.armor?.uses ? ARMOR[it.armor.slot] : it.bow ? 'bow' : it.rod ? 'rod' : it.shield ? 'shield' : null }
+const sortOf = id => { const it = ITEMS[id]; return id === 'elytra' ? id : it.tool ? it.tool.kind : it.armor?.points ? ARMOR[it.armor.slot] : it.bow ? 'bow' : it.rod ? 'rod' : it.shield ? 'shield' : null }
 export const charms = s => !!(s && sortOf(s.id))
 /** The level of an enchantment on a stack, or 0. */
 export const levelOf = (s, id) => s?.up?.[id] || 0
@@ -52,7 +52,7 @@ export function best(id) {
 // ---- the table
 export const SHELVES = 15
 // how well a material takes it
-const TAKES = { wooden: 15, stone: 5, iron: 14, diamond: 10, golden: 22, netherite: 15, leather: 15, elytra: 15 }, WORN = { iron: 9, golden: 25 }
+const TAKES = { wooden: 15, stone: 5, iron: 14, diamond: 10, golden: 22, netherite: 15, leather: 15, elytra: 15, storm: 15 }, WORN = { iron: 9, golden: 25 }
 const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 /** What may still come onto a stack at a cost: [id, level]. */
 function open(s, cost) {

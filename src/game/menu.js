@@ -7,6 +7,7 @@ import { stationOf } from '../world/stations.js'
 import { MAIL, SECRETS, SPONSOR } from '../world/tale.js'
 import { FEATS } from '../world/feats.js'
 import { icon } from './tiles.js'
+import { powersPage } from './lesson.js'
 import { ITEMS } from '../world/items.js'
 
 /** The pages with the login. */
@@ -14,10 +15,10 @@ export const LOGIN = ['account', 'login']
 const LATER = 'Connecting to the shared world...'
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** Which menu Esc leads back to. */
-export const BACK = { pause: null, group: 'pause', mode: 'pause', feats: 'pause', chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
-const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['C', 'Dodge, when somebody fights you'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M, or hold Caps Lock', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['R', 'Use your power'], ['G', 'Fight a beaten boss again'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F1', 'Hide interface'], ['F2', 'Screenshot'], ['F3', 'Debug screen'], ...HELP, ['F11', 'Fullscreen'], ['Esc', 'Game menu']]
+export const BACK = { pause: null, group: 'pause', mode: 'pause', feats: 'pause', powers: 'pause', chart: null, guide: null, talk: null, memory: null, write: 'memory', account: 'pause', login: 'name', online: 'pause', stats: 'options', options: 'pause', sounds: 'options', video: 'options', controls: 'options', name: null }
+const KEYS = [['W A S D', 'Walk'], ['Mouse', 'Look'], ['Left click', 'Mine, hit'], ['Right click', 'Build, use, eat'], ['Space', 'Jump'], ['Shift', 'Sneak, leave boat'], ['Ctrl or W twice', 'Sprint'], ['C', 'Dodge, when somebody fights you'], ['E', 'Inventory'], ['1 to 9, wheel', 'Choose item'], ['Q', 'Drop'], ['M, or hold Caps Lock', 'Map'], ['Tab', 'Who is online'], ['T', 'Chat'], ['/', 'Commands'], ['F6', 'Free camera, for operators'], ['F', 'Swap hands'], ['R', 'First power of your fruit or book'], ['X', 'Its second power'], ['Right click, book in a hand', 'Its first power'], ['Double right click', 'Its second power'], ['G', 'Fight a beaten boss again'], ['V', 'Talk to who is near'], ['F5', 'Change view'], ['F1', 'Hide interface'], ['F2', 'Screenshot'], ['F3', 'Debug screen'], ...HELP, ['F11', 'Fullscreen'], ['Esc', 'Game menu']]
 const PADS = [['Left stick', 'Walk, press it to sprint'], ['Right stick', 'Look, press it to change view'], ['RT', 'Mine, hit'], ['LT', 'Build, use, eat'], ['A', 'Jump'], ['B', 'Sneak, leave boat'], ['X', 'Map'], ['Y', 'Inventory'], ['LB, RB', 'Choose item'], ['Up', 'Free camera'], ['Down', 'Drop'], ['Left', 'Talk to who is near'], ['Right', 'Swap hands'], ['Start', 'Game menu'], ['In a window', 'A takes, X half, Y moves it all, B closes']]
-const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Use', 'What the cross points at'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
+const THUMBS = [['Left thumb', 'Walk'], ['Right thumb', 'Look'], ['Gyroscope', 'Turn the phone to look'], ['Push it far', 'Sprint'], ['Mine, Attack, Use', 'What the cross points at'], ['Shield', 'Hold it up'], ['Gold buttons', 'Your two powers'], ['Tap', 'Use, hit'], ['Hold', 'Mine, eat'], ['Sneak', 'Tap or hold'], ['Three dots', 'Inventory'], ['Camera', 'Change view'], ['Speech bubble', 'Chat'], ['Round arrow', 'Upright or wide'], ['Microphone', 'Talk to who is near']]
 
 export async function fullscreen() {
   if (document.fullscreenElement) return document.exitFullscreen()
@@ -152,6 +153,7 @@ export function createMenu(go, game, touch, trip) {
   const first = b => { b.classList.add('first'); return b }, pairs = all => { if (all.length % 2) all.at(-1).classList.add('wide'); return all }   // what has a key or a button of its own on the screen is not in the menu as well
   const PAGES = {
     feats: ['Achievements', feats],
+    powers: ['Powers', () => [powersPage(game, touch)]],
     group: ['Party', group],
     write: ['Send a Message', letter],
     pause: ['Game Menu', () => [
@@ -159,7 +161,7 @@ export function createMenu(go, game, touch, trip) {
       first(button('Back to Game', () => go(), true)), ...(!shared() && !game.link.banned ? [button(game.link.where === 'elsewhere' ? 'Play Here' : 'Join the Shared World', () => { go(); game.link.join() }, true)] : []),
       ...(game.leave ? [button('Go to the Projects', () => { go(); game.projects() }, true)] : []),
       ...pairs([
-        button(`Achievements: ${game.feats.size}/${FEATS.length}`, () => go('feats')), ...(shared() ? players().slice(touch ? 0 : 1) : []),
+        button(`Achievements: ${game.feats.size}/${FEATS.length}`, () => go('feats')), button('Powers', () => go('powers')), ...(shared() ? players().slice(touch ? 0 : 1) : []),
         ...(game.staff() ? [button(`Mode: ${game.mode[0].toUpperCase()}${game.mode.slice(1)}`, () => go('mode'))] : []), ...(touch && game.staff() ? [button('Free Camera', () => { go(); game.float() })] : []),
         button('Account', () => go('account')), button('Options...', () => go('options')), button('Sponsor Me', () => open(SPONSOR, '_blank', 'noopener')),
       ]),
@@ -177,7 +179,7 @@ export function createMenu(go, game, touch, trip) {
     sounds: ['Sound Options', () => [slider('master', percent('Master Volume'), 0, 100, true), ...(trip ? [] : [slider('blocks', percent('Blocks'), 0, 100), slider('creatures', percent('Creatures'), 0, 100), slider('weather', percent('Rain and Water'), 0, 100)]), slider('you', percent('You'), 0, 100), slider('voice', percent('Voices of Others'), 0, 100), button(`Hear Other Players: ${S.hear ? 'On' : 'Off'}`, () => { set('hear', !S.hear); go('sounds') }), button(`Your Microphone: ${game.talk.on ? 'On' : 'Off'}`, async () => { if (game.talk.on) game.talk.leave(); else await game.talk.press(); go('sounds') })]],
     video: ['Video Settings', () => [Object.assign(cycle('quality', 'Quality', [['auto', 'Auto'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['potato', 'Potato']]), { title: 'Auto follows what this machine can draw smoothly' }), cycle('fine', 'Graphics', [[true, 'Fancy'], [false, 'Fast']]), cycle('shaders', 'Shaders', ON), cycle('view', 'Render Distance', [[0, 'Auto'], [4, '4 chunks'], [6, '6 chunks'], [8, '8 chunks'], [10, '10 chunks'], [14, '14 chunks'], [20, '20 chunks']]), cycle('smooth', 'Max Framerate', [[false, '60 fps'], [true, 'Unlimited']]), slider('bright', v => `Brightness: ${v ? v === 100 ? 'Bright' : `+${v}%` : 'Moody'}`, 0, 100), cycle('bob', 'View Bobbing', ON), cycle('gui', 'GUI Scale', [[0, 'Auto'], [2, 'Small'], [3, 'Normal'], [4, 'Large']]), ...full()]],
     controls: ['Controls', () => [
-      slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON)]),
+      slider('speed', v => `Sensitivity: ${v === 200 ? 'HYPERSPEED!!!' : v ? `${v}%` : '*yawn*'}`, 0, 200), cycle('invert', touch ? 'Invert Look' : 'Invert Mouse', ON), ...(trip ? [] : [cycle('hop', 'Auto-Jump', ON), ...(touch ? [] : [slider('wings', v => `Elytra Mouse: ${v}%`, 10, 200), cycle('roll', 'Barrel Roll', ON)])]),
       ...(touch ? [make('p', 'wide', 'Gyroscope: turn the phone to look'), cycle('gyro', 'Gyroscope', ON), slider('tilt', v => `Sensitivity: ${v}%`, 10, 300), ...(trip ? [] : [button('Move the Buttons', () => { go(); game.arrange() }, true)])] : trip ? [] : [cycle('sneak', 'Sneak', [[false, 'Hold'], [true, 'Toggle']]), cycle('run', 'Sprint', [[false, 'Hold'], [true, 'Toggle']])]), table(trip ? trip.keys() : document.body.classList.contains('pad') ? PADS : touch ? THUMBS : KEYS),
       button('Reset All Options', () => { reset(); go('controls') }, true),
     ]],

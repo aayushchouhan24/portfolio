@@ -49,9 +49,9 @@ tabs($('parts'), toEnd)   // what is hidden cannot be scrolled
 // ---- pictures: heads of people, dirt behind it all, the island from above
 {   // the one who logs in here
   const g = $('me').getContext('2d'), l = lookOf('Aayush'), dot = (c, ...at) => { g.fillStyle = c; g.fillRect(...at) }
-  g.scale(4, 4); paintHead(g, l, 4, 0); dot(l.top, 4, 8, 8, 12); dot('#12211f', 4, 8, 8, 4); dot('#12211f', 8, 12, 4, 1); dot('#fff', 8.5, 9, 0.5, 2.5); dot('#fff', 9.5, 9, 2, 2.5); dot('#12211f', 10, 9.5, 1, 1.5)
-  for (const x of [0, 12]) { dot('#12211f', x, 8, 4, 5); dot(l.skin, x, 13, 4, 7) } dot('#f1f1ee', 12, 15, 4, 3); dot('#17171c', 13, 15, 2, 3); dot(l.mark, 13, 16, 2, 1)
-  dot(l.pants, 4, 20, 8, 10); dot(tone(l.pants, 0.7), 8, 20, 1, 10); dot(l.shoe, 4, 30, 8, 2)
+  g.scale(4, 4); paintHead(g, l, 4, 0); dot(l.top, 4, 8, 8, 12); dot('#ece6e4', 7, 9, 2, 11); dot('#b3adb3', 4, 11, 2, 1); dot('#ffffff', 10, 11, 1, 1)
+  for (const x of [0, 12]) { dot(l.sleeve, x, 8, 4, 11); dot('#b3adb3', x, 10, 4, 1); dot('#b3adb3', x, 15, 4, 1); dot(l.skin, x, 19, 4, 1) }
+  dot(l.pants, 4, 20, 8, 10); dot(tone(l.pants, 0.7), 8, 20, 1, 10); dot(l.shoe, 4, 30, 8, 1); dot('#ece6e4', 4, 31, 8, 1)
 }
 {
   const c = make('canvas', { width: 16, height: 16 }), g = c.getContext('2d'); let s = 7

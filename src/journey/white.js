@@ -1,7 +1,6 @@
 // The white world. We fall in through an opening in its sky, land, and walk to somebody on a white chair who reads. Then the book opens and is a door.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { READER } from '../world/looks.js'
 import { createCrew } from './crew.js'
 import { seen } from './duel.js'
 import { SWIRL } from './hatch.js'
@@ -64,7 +63,7 @@ export async function createWhite(renderer, few, stage, projects, pause) {
   for (let i = 0; i < 5; i++) box(0.055, 0.86, 0.04, white, -0.3 + i * 0.15, 1.16, -0.48, chair).rotation.x = -0.06
   box(0.98, 0.16, 0.09, white, 0, 1.66, -0.51, chair, 0.04)
   await pause()
-  const reader = createHero(READER)
+  const reader = createHero()
   reader.group.rotation.y = PI; reader.group.position.set(0, 0.13, -0.14)
   scene.add(reader.group)
 

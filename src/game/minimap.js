@@ -24,6 +24,23 @@ export function drawRoad(g, color, wide, dash) {
 export const REALMS = LAIRS.map(({ name, at: [x, , z] }) => { const i = ['blueoni', 'redoni', 'ogress', 'shuten'].indexOf(name); return i < 0 ? [name, x, z, name === 'earthdragon' ? 27 : name === 'thornking' ? 20 : LORDS[name].beast ? 34 : name === 'emberlord' ? 22 : name === 'shukaku' || name === 'crocodile' ? 15 : 26] : [name, ONI.x + (i % 2 ? 17 : -17), ONI.z + (i > 1 ? 17 : -17), 0] }).concat([['', ONI.x, ONI.z, 40]])
 // where a name stands beside its island, so that none covers another one or a face: [to the east, to the south]
 const ASIDE = { ember: [0, 34], dunes: [0, 30], frost: [0, 28], jungle: [0, -34], meadow: [0, 24], petal: [0, 22], acre: [0, 22], west: [0, 34], rock: [8, 82], oni: [0, 46], shroom: [0, 20], harbour: [0, 20], middle: [0, 18], peaks: [0, 20] }
+// how thick each place is on the big map. To ask the height of every column takes a third of a second, so it is done once, a few rows at a time
+// shortcut: land that players build into the sea stays thin until the page loads again, ask those columns anew if anybody minds
+let sheer = null
+function veil(world, rows = Infinity) {
+  const { from, low, size } = SEA
+  if (!sheer) { const c = Object.assign(document.createElement('canvas'), { width: size, height: size }); sheer = { c, z: 0, dots: c.getContext('2d').createImageData(size, size) } }
+  const { c, dots } = sheer; if (!dots) return c
+  for (let o = sheer.z * size * 4 + 3; sheer.z < size && rows-- > 0; sheer.z++) {
+    const z = sheer.z
+    for (let x = 0; x < size; x++, o += 4) { const a = x + from, b = z + low; if (a < 0 || b < 0 || a >= W || b >= W) { dots.data[o] = world.high(a, b) < TIDE ? 30 : 205; continue } let y = H - 1; while (y > 0 && !world.get(a, y, b)) y--; dots.data[o] = LEVEL[world.get(a, y, b)] >= 0 ? 30 : 205 }
+  }
+  if (sheer.z === size) { c.getContext('2d').putImageData(dots, 0, 0); sheer.dots = null }
+  return c
+}
+/** Gets the big map ready while one plays, so that it opens at once. */
+export function unroll(world) { if (world.paint()) veil(world, 6); if (!sheer || sheer.dots) setTimeout(() => unroll(world), 50) }
+
 /** The whole world on one sheet: the islands by name, the lords by their faces in their own lands, the road, the chapters by number, the gate, us and the others. Whose name is not written says it when one points at them. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. warp(x, z): only operators have it; wherever they click, there they are. */
 export function bigMap(world, us, go) {
   const { pos, yaw, people, marks, names, here, crew = [], warp } = us
@@ -33,9 +50,7 @@ export function bigMap(world, us, go) {
   // one sees the world through it: the land thinly, the sea barely
   const thin = Object.assign(document.createElement('canvas'), { width: size, height: size }), t = thin.getContext('2d')
   t.drawImage(world.outer, 0, 0); t.drawImage(world.above, -from, -low)
-  const dots = t.getImageData(0, 0, size, size)
-  for (let z = 0, o = 3; z < size; z++) for (let x = 0; x < size; x++, o += 4) { const a = x + from, b = z + low; if (a < 0 || b < 0 || a >= W || b >= W) { dots.data[o] = world.high(a, b) < TIDE ? 30 : 205; continue } let y = H - 1; while (y > 0 && !world.get(a, y, b)) y--; dots.data[o] = LEVEL[world.get(a, y, b)] >= 0 ? 30 : 205 }
-  t.putImageData(dots, 0, 0)
+  t.globalCompositeOperation = 'destination-in'; t.drawImage(veil(world), 0, 0)
   g.drawImage(thin, 0, 0, side, side)
   g.setTransform(K, 0, 0, K, -from * K, -low * K); g.lineCap = 'round'
   for (const [name, x, z, r] of REALMS) if (r) { const c = (LORDS[name]?.hue || [1, 0.35, 0.2]).map(v => Math.round(v * 255)); g.beginPath(); g.arc(x, z, r, 0, 7); g.fillStyle = `rgba(${c},.26)`; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0008'; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = `rgb(${c})`; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]) }

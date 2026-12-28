@@ -3,9 +3,60 @@
 const SKIN = ['#f3d2b8', '#e6b896', '#d9a37c', '#c99470', '#b07a55', '#8f5d3e', '#6f452e', '#4f3224'], HAIR = ['#1d1716', '#2e211b', '#4b3021', '#7a4a28', '#a8743c', '#d9b45f', '#efe3c0', '#b4482a', '#8d8f98', '#e46aa6', '#4f8fe6', '#5fc08a', '#8d5fd8'], EYE = ['#3a2417', '#6b4423', '#2f6f4a', '#2f62a8', '#55606c']
 const PANTS = ['#26262e', '#33415e', '#4a5a7c', '#5b4a3a', '#7d7461', '#3e4d38', '#5d2f38', '#c9c3b4'], SHOE = ['#eceae6', '#d8413c', '#2f6fd0', '#f0b429', '#1f1f24', '#e58ab8', '#38a59a', '#7a4a28'], DARK = '#17171c', GOLD = '#f0b429'
 
-/** The one who made all this. His parts are in the bodies themselves. */
-export const AAYUSH = { key: 'aayush', own: true, skin: '#c99470', hair: '#1d1716', eye: '#3a2417', beard: true, top: '#b9b4ec', sleeve: '#b9b4ec', pants: '#26262e', shoe: '#4fae4c', mark: '#ed1229', parts: [] }
-/** What Aayush's own account wears: black over lime with a 10, and a watch on the left wrist. */
+// Aayush, as he drew himself: a head full of dark curls, violet glasses, a beard, a black jacket with grey stripes over a white shirt, grey cargo trousers, white soles
+const JET = '#1b1a1f', RIB = '#2a282f', STRIPE = '#bdb7bd', LINEN = '#ece6e4', CURL = ['#211c1d', '#2b2425', '#191516', '#372f2f'], STUBBLE = ['#2a2020', '#3a2a25', '#241b1b', '#4d362b'], TAN = '#f0ab7c', CARGO = ['#8b8389', '#7d757b', '#9a9298', '#5f585f'], VIOLET = '#33205e', LENS = '#a274f0'
+const rough = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
+const SIGN = ['..#...#.#..', '.#....#..#.', '#....#....#', '.#..#....#.', '..#.#...#..']
+/** The sign </> in dots so large, around x, y. way: -1 for a back, or it reads the wrong way round. */
+const signed = (dot, x, y, way = 1) => SIGN.flatMap((row, j) => [...row].flatMap((d, i) => d === '#' ? [[x + (i - 5) * dot * way, y + (2 - j) * dot]] : []))
+const sides = f => [1, -1].flatMap(s => f(s, s > 0 ? 'L' : 'R'))
+// a sleeve and the hand under it: size, how far below the shoulder, colour
+const SLEEVE = [[[4.7, 6.6, 4.8], 3.2, JET], [[4.9, 4.4, 4.9], 8.2, '#201f25'], [[5.05, 1.2, 5.05], 3.4, STRIPE], [[5.1, 1.1, 5.1], 7.9, STRIPE], [[5, 1.3, 5], 10, RIB]]
+/** The one who made all this. His accounts wear it, and so does he on the island and behind the gate. */
+export const AAYUSH = {
+  key: 'aayush', skin: TAN, hair: CURL[0], eye: LENS, beard: true, glasses: VIOLET, top: JET, sleeve: JET, pants: CARGO[0], shoe: '#1c1b20', mark: '#9a5cf0', hem: RIB, rough: true,
+  // his wings: the sheets, their edges, and the sign between them: size, middle, colour
+  wings: { sheet: '#141217', edge: '#bdb7bd', set: 'Night', sign: signed(0.62, 0, -7, -1).map(at => [[0.6, 0.6, 1.4], at, '#ffffff']) },
+  // on 16 x 16 dots: x, y, width, height, colour. The rest of his face stands out from it
+  face: [[6, 12, 4, 1, '#b56f58'], [1, 10, 2, 1, '#e59c6e'], [13, 10, 2, 1, '#e59c6e'], [1, 6, 14, 1, '#dd9468']],
+  parts: [
+    // the hair: a cap, the back, the sides, and curls all over, wider than the head
+    [[8.9, 2.6, 8.9], [0, 32.2, 0], 'head', CURL[0]], [[9.1, 6.6, 2.1], [0, 28.9, -3.9], 'head', CURL[0]], ...sides(s => [[[1.4, 4.2, 5], [s * 4.5, 30.7, -2], 'head', CURL[0]], [[1.2, 2.4, 3.2], [s * 4.45, 31.7, 2.3], 'head', CURL[0]]]),
+    ...Array.from({ length: 36 }, (_, n) => { const i = n % 6, k = Math.floor(n / 6), far = Math.hypot(i - 2.5, k - 2.5); return [[2, 1.6 + rough(n, 1) * 0.8, 2], [(i - 2.5) * 1.7 + (rough(n, 2) - 0.5) * 0.4, 33.75 - far * 0.12 + (rough(n, 3) - 0.5) * 0.5, (k - 2.5) * 1.7 + (rough(n, 4) - 0.5) * 0.4], 'head', CURL[Math.floor(rough(n, 5) * 4)]] }),
+    ...[3.5, 3, 2.5, 2.9, 2.2, 2.8, 3.1, 3.6].map((l, i) => [[1.35, l, 1 + rough(i, 7) * 0.5], [(i - 3.5) * 1.2, 32.8 - l / 2, 4.6], 'head', CURL[Math.floor(rough(i, 8) * 4)]]),
+    ...Array.from({ length: 7 }, (_, i) => [[1.6, 1.2 + rough(i, 16) * 0.5, 1], [(i - 3) * 1.38, 32.7, 5.05 + rough(i, 17) * 0.25], 'head', CURL[Math.floor(rough(i, 18) * 4)]]),
+    ...Array.from({ length: 24 }, (_, n) => [[1.75, 1.8, 1], [(n % 6 - 2.5) * 1.68, 32 - Math.floor(n / 6) * 1.65 + (rough(n, 9) - 0.5) * 0.5, -4.8 - rough(n, 10) * 0.25], 'head', CURL[Math.floor(rough(n, 11) * 4)]]),
+    ...sides(s => Array.from({ length: 13 }, (_, n) => [[1, 1.7, 1.75], [s * (4.72 + rough(n, 12) * 0.25), 32.5 - Math.floor(n / 5) * 1.5 + rough(n, 13) * 0.4, -3.6 + n % 5 * (n < 5 ? 1.75 : 1.5)], 'head', CURL[Math.floor(rough(n, 14 + s) * 4)]])),
+    // ears, nose, and glasses as thin as wire
+    ...sides(s => [[[0.9, 1.9, 1.5], [s * 4.3, 27.6, 0.4], 'head', '#e59c6e'],
+      ...[1, -1].map(u => [[2.6, 0.2, 0.3], [s * 2.05, 28.05 + u * 0.93, 4.75], 'head', VIOLET]), ...[1, -1].map(u => [[0.2, 2, 0.3], [s * (2.05 + u * 1.22), 28.05, 4.75], 'head', VIOLET]),
+      [[2.25, 1.68, 0.12], [s * 2.05, 28.05, 4.7], 'head', LENS], [[0.9, 1.3, 0.2], [s * 1.6, 28, 4.72], 'head', '#3a1a70'], [[0.75, 0.6, 0.24], [s * 2.7, 28.5, 4.72], 'head', '#e9dcff'], [[0.2, 0.22, 4.6], [s * 4.12, 28.9, 2.5], 'head', VIOLET], [[0.8, 0.22, 0.3], [s * 3.8, 28.9, 4.75], 'head', VIOLET]]),
+    [[1.4, 0.2, 0.3], [0, 28.7, 4.75], 'head', VIOLET], [[1.2, 1.1, 0.8], [0, 27.2, 4.3], 'head', '#e39c6c'],
+    // the beard, dot by dot: dark about the mouth, thin on the cheeks
+    ...[[24.5, [0, 1, 2, 3, 4, 5, 6, 7]], [25.5, [0, 2, 5, 7]], [26.4, [2, 3, 4, 5]]].flatMap(([y, at], j) => at.map(i => [[0.99, j === 2 ? 0.8 : 0.99, 0.5], [i - 3.5, y, 4.08], 'head', STUBBLE[(i === 0 || i === 7) && j ? 3 : Math.floor(rough(i, 30 + j) * 3)]])),
+    [[1.2, 0.35, 0.44], [0, 25.15, 4.1], 'head', STUBBLE[1]],
+    ...sides(s => [[24.5, 5], [25.5, 4], [26.5, 2]].flatMap(([y, n], j) => Array.from({ length: n }, (_, i) => [[0.4, 0.99, 0.99], [s * 4.02, y, 3.5 - i], 'head', STUBBLE[i + j > 3 ? 3 : Math.floor(rough(i + 9 * j, 33 + s) * 4)]]))),
+    // the jacket, open over the shirt; its hood lies on the back
+    [[8.9, 11.2, 4.8], [0, 18.3, 0], 'spine', JET], [[2.7, 10.2, 0.4], [0, 17.5, 2.34], 'spine', LINEN], [[3.1, 1.3, 0.4], [0, 23.1, 2.36], 'spine', '#dd9468'],
+    ...sides(s => [[[0.7, 11, 0.8], [s * 1.7, 18, 2.42], 'spine', RIB], [[1.5, 2.1, 5.8], [s * 4, 24.3, -0.2], 'spine', RIB], [[1.2, 1.5, 1], [s * 2.6, 23.5, 2.4], 'spine', '#232127'], [[3.2, 1.4, 0.7], [s * 2.9, 12.8, 2.4], 'spine', RIB]]), [[9.2, 1.4, 4.7], [0, 12.8, -0.35], 'spine', RIB],
+    [[9, 2.2, 2], [0, 24, -3.6], 'spine', RIB], [[7.2, 2.7, 1.8], [0, 22.2, -3.2], 'spine', '#232127'], [[5, 1.2, 1.3], [0, 20.8, -2.9], 'spine', RIB],
+    ...[[-4, 20.9], [-3.2, 20.45], [-2.45, 20]].map(([x, y], i) => [[0.85, 1.1, 0.3], [x, y, 2.4 + i * 0.03], 'spine', STRIPE]),
+    ...signed(0.23, 3.15, 20.2).map(([x, y]) => [[0.2, 0.2, 0.3], [x, y, 2.41], 'spine', '#ffffff']), ...signed(0.56, 0, 17, -1).map(([x, y]) => [[0.52, 0.52, 0.3], [x, y, -2.42], 'spine', '#ffffff']),
+    ...sides((s, S) => { const arm = `arm${S}`, leg = `leg${S}`, x = s * 6.1, k = s * 2.05; return [
+      ...SLEEVE.map(([size, d, c]) => [size, [x, 24 - d, 0], arm, c]),
+      [[4.35, 5.5, 4.4], [k, 9.5, 0], leg, CARGO[0]], [[4.6, 4, 4.7], [k, 5.2, 0], leg, CARGO[0]], [[4.85, 1.2, 4.95], [k, 3.3, 0], leg, CARGO[2]],
+      [[0.9, 3, 2.9], [k + s * 2.3, 7.9, 0], leg, CARGO[1]], [[1.1, 0.8, 3.2], [k + s * 2.3, 9.2, 0], leg, CARGO[2]], [[1.15, 0.35, 2.4], [k + s * 2.3, 8.1, 0], leg, CARGO[3]], [[0.4, 1.1, 1.2], [k + s * 2.33, 5, 0.8], leg, CARGO[3]],
+      [[4.9, 0.5, 6.7], [k, 0.25, 0.85], leg, '#1c1b20'], [[4.8, 1.3, 6.5], [k, 1.1, 0.85], leg, LINEN], [[4.5, 1.1, 3.6], [k, 2.1, 1.9], leg, '#f6f1ef'], [[2.4, 1.2, 1.6], [k, 2.9, 2.1], leg, '#1c1b20'], [[4.65, 1.4, 2], [k, 2.2, -1.5], leg, '#1c1b20'], [[0.3, 0.8, 2.2], [k + s * 2.4, 1.6, 0.4], leg, '#1c1b20'],
+    ] }),
+  ],
+}
+/** Him with his hands in his pockets, as he stands about. bent: parts that lean, with their angles. */
+export const LAZY = { ...AAYUSH, parts: AAYUSH.parts.filter(p => !/^arm/.test(p[2])), bent: sides((s, S) => {
+  const from = ([x, y, z], [rx, rz], d) => [x + d * Math.sin(rz), y - d * Math.cos(rz) * Math.cos(rx), z - d * Math.cos(rz) * Math.sin(rx)], upper = [0.17, s * 0.13], fore = [-0.38, s * -0.32], shoulder = [s * 5.9, 24, 0], elbow = from(shoulder, upper, 6)
+  const on = (at, lean, list) => list.map(([size, d, c]) => [size, from(at, lean, d), `arm${S}`, c, [lean[0], 0, lean[1]]])
+  return [...on(shoulder, upper, [[[4.6, 7, 4.7], 3.2, JET], [[4.95, 1.2, 5], 3.2, STRIPE]]), ...on(elbow, fore, [[[4.7, 5, 4.6], 1.6, '#201f25'], [[4.95, 1.1, 4.85], 1.8, STRIPE], [[4.5, 1.3, 4.5], 4.3, RIB], [[3.3, 2.6, 3.3], 5.6, TAN]])]
+}) }
+/** What Techno Aayush wears: black over lime with a 10, and a watch on the left wrist. */
 const NIGHT = '#0a2423', GLOW = '#1cff1c', BROWN = '#6b3219', PEACH = '#f0a07a', LASH = '#6a2c1a'
 const TEN = {
   key: 'ten', skin: '#f5bd86', hair: BROWN, eye: '#5fae00', beard: false, top: '#a9f500', sleeve: '#f5bd86', pants: '#5c4a16', shoe: '#1c1c20', mark: GLOW, hem: '#5c4a16',
@@ -43,8 +94,6 @@ export const apart = parts => parts.reduce((all, [size, at, bone, colour]) => {
   for (let i = 0; i < 40 && clash(); i++) size = size.map(v => v + 0.07)
   return [...all, [size, at, bone, colour]]
 }, BASE).slice(BASE.length)
-export const READER = { ...AAYUSH, key: 'reader', jacket: true, pants: '#24201f', shoe: '#eceae6' }
-
 const paint = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return `#${f(0)}${f(8)}${f(4)}` }
 /** A colour made lighter or darker. */
 export const tone = (c, k) => `#${[1, 3, 5].map(i => Math.round(Math.min(255, parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`
@@ -95,8 +144,10 @@ const BACKS = [
 
 const known = new Map()
 /** The look of a name. Always the same object for the same name. */
+/** Whether the sand of their gourd is iron: 1 or 0. */
+export const irons = name => +(lookOf(name) === AAYUSH)
 export function lookOf(name) {
-  const who = String(name || ''); if (/^(techno ?)?aayush( ?chouhan)?$/i.test(who)) return TEN   // the server gives these names to nobody else
+  const who = String(name || ''); if (/^(techno[ _]?)?aayush([ _]?chouhan)?$/i.test(who)) return /^techno/i.test(who) ? TEN : AAYUSH   // the server gives these names to nobody else
   if (known.has(who)) return known.get(who)
   let seed = 2166136261; for (let i = 0; i < who.length; i++) seed = Math.imul(seed ^ who.charCodeAt(i), 16777619)
   const dice = () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }, any = list => list[Math.floor(dice() * list.length)]

@@ -45,10 +45,12 @@ const come = (name, admin) => { const mail = [], p = realm.join(null, news => ma
   const [x, z] = [132, 206]; let h = 40; while (!realm.game.world.get(x, h - 1, z)) h--
   realm.game.world.set([[x, h, z, ID.enderchest]])
   const open = p => { realm.hear(p, ['shut', 1]); p.me.pos.set(x - 1.5, h, z + 0.5); p.head.set(x - 1.5, h + 1.62, z + 0.5); run(0.2); realm.hear(p, ['use', [x, h, z, 1], true, false, 4]); assert.equal(p.bag.kind, 'ender') }
-  open(p); assert.equal(boxes(p).length, 1); const all = full(boxes(p)[0]); assert(all > 20); open(p); assert.equal(boxes(p).length, 1, 'a full one is enough')
+  open(p); assert.equal(boxes(p).length, 1); const all = full(boxes(p)[0]); assert.equal(all, 16); for (const o of boxes(p)[0].in) if (o && !['arrow', 'goldenapple'].includes(o.id)) assert(o.up?.unbreaking === 3 && o.up.mending || o.up?.infinity, `${o.id} is enchanted`); assert(boxes(p)[0].in.some(o => o?.id === 'storm_chestplate' && o.up.protection === 4)); open(p); assert.equal(boxes(p).length, 1, 'a full one is enough')
   p.ender[p.ender.indexOf(boxes(p)[0])] = null; open(p); assert.equal(full(boxes(p)[0]), all, 'taken out, there is a new one')
   boxes(p)[0].in[0] = null; open(p); assert(boxes(p).length === 1 && full(boxes(p)[0]) === all, 'one that was used is filled again')
   boxes(p)[0].in = [{ id: 'dirt', n: 5 }]; open(p); assert(boxes(p).length === 2 && boxes(p)[0].in[0].id === 'dirt', 'one with things of their own stays')
+  boxes(p)[1].in = Array.from({ length: 27 }, () => ({ id: 'steak', n: 64 })); open(p); assert(boxes(p).length === 2 && full(boxes(p)[1]) === all, 'a full one of the former kind becomes a new one')
+  boxes(p)[1].in = [{ id: 'diamond', n: 64 }]; open(p); assert(boxes(p).length === 3 && boxes(p)[1].in[0].id === 'diamond', 'diamonds of their own stay')
   // the storm wings lie over the chestplate, not in the bag
   { const c = come('Di'); assert.equal(c.slots.length, 43); assert.equal(c.take({ id: 'stormwings', n: 1 }), 0); assert.equal(c.slots[41]?.id, 'stormwings'); assert(!c.slots.slice(0, 36).some(s => s?.id === 'stormwings')); assert.equal(realm.profile(c).slots[41]?.id, 'stormwings', 'and are kept'); assert.equal(c.take({ id: 'stormwings', n: 1 }), 0); const i = c.slots.findIndex((s, n) => n < 36 && s?.id === 'stormwings'); c.slots[37] = c.slots[i]; c.slots[i] = null; c.slots[41] = null; assert(winged(c.slots), 'they carry from the chest too'); assert.equal(c.life.armor(), 0); assert.equal(ITEMS.stormwings.armor.slot, 1); c.life.hurt(2, 'fell'); assert.equal(c.slots[37]?.id, 'stormwings', 'and never wear out') }
   open(other); assert.equal(boxes(other).length, 0)

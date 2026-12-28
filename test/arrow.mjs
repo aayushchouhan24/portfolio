@@ -33,6 +33,11 @@ const flown = [...ways.values()].filter(w => w.length > 3), near = Math.min(...f
 const step = Math.max(...flown.flatMap(w => w.slice(1).map((q, i) => q.distanceTo(w[i]))))
 console.log(`${shots.length} shots, ${hits} hits, seen as near as ${near.toFixed(2)} blocks, largest step of a frame ${step.toFixed(2)}`)
 assert(shots.length >= 6); assert(hits > 0, 'some hit who stands still: a skeleton does not aim well'); assert(near < 1.2, 'one sees it come all the way'); assert(step < 1, 'and fly, not jump')
+{   // what lies in a fire burns, what lies beside it does not, and the map never
+  drops.clear(); mobs.list.length = 0; const { ID } = await import('../src/world/land.js'), lay = (id, x) => { drops.item({ id, n: 1 }, new THREE.Vector3(x + 0.5, 50.1, 212.5), new THREE.Vector3(), 99); drops.items.at(-1).v.set(0, 0, 0) }
+  lay('diamond', 150); lay('dirt', 153); lay('map', 156); for (let i = 0; i < 20; i++) { world.set([[150, 50, 212, ID.fire], [156, 50, 212, ID.fire]]); now += 50; realm.update(0.05) }
+  assert.deepEqual(drops.items.filter(o => !o.dead).map(o => o.stack.id).sort(), ['dirt', 'map'])
+}
 {   // a player's own, into a wall: it sticks where the world has it
   world.set([50, 51, 52].map(y => [126, y, 208, 1])); mobs.list.length = 0; drops.clear(); for (let i = 0; i < 8; i++) { now += 50; realm.update(0.05); realm.post() }
   arrow(p.head.clone(), new THREE.Vector3(-30, 1, 0), 5, p); for (let f = 0; f < 40; f++) { now += 25; crowd.update(0.025); if (f % 2) realm.update(0.05); if (f % 4 === 3) realm.post() }

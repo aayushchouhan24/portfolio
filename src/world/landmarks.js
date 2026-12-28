@@ -18,22 +18,30 @@ export function landmarks({ get, put, top, hash, ID }) {
   const brick = (x, y, z) => hash(x, y, z) < 0.14 ? ID.cobblestone : ID.stonebricks
   const spots = {}
 
-  { // ---- About me: Aayush, twenty-six blocks high, waving at whoever lands
+  { // ---- About me: Aayush, one block for every dot of him, with his hands down and his eyes on whoever lands
     const { x, y, z: pz } = P.start, z = pz - 3, b = (x0, y0, z0, x1, y1, z1, id) => box(x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, id)
     disc(x, y, z + 2, 10, (i, _, k) => (hypot(i - x, k - z - 2) > 9 ? ID.gravel : (i + k) % 2 ? ID.stonebricks : ID.stone))
     b(-9, 1, -5, 8, 1, 4, ID.stonebricks); b(-8, 2, -4, 7, 2, 3, ID.purple); b(-8, 2, 3, 7, 2, 3, ID.neon)
-    for (const s of [-4, 0]) { b(s, 3, -2, s + 3, 4, 2, ID.lime); b(s, 3, -2, s + 3, 3, 2, ID.wool); b(s, 5, -2, s + 3, 10, 1, ID.blue) }
-    b(-1, 5, 1, 0, 9, 1, ID.black)   // between the legs
-    b(-4, 11, -2, 3, 19, 1, ID.lilac); b(-4, 11, -2, 3, 11, 1, ID.purple); b(-3, 12, 2, 2, 14, 2, ID.lilac); b(-3, 14, 2, 2, 14, 2, ID.purple); b(-2, 16, 2, -2, 18, 2, ID.wool); b(1, 16, 2, 1, 18, 2, ID.wool)
-    b(-7, 11, -2, -5, 19, 1, ID.lilac); b(-7, 9, -2, -5, 10, 1, ID.skinny)
-    b(4, 17, -2, 6, 26, 1, ID.lilac); b(4, 27, -2, 6, 29, 1, ID.skinny); b(3, 28, 0, 3, 28, 0, ID.skinny)
-    b(-4, 20, -3, 3, 27, 3, ID.skinny)
-    b(-5, 19, -4, 4, 21, -3, ID.purple)   // the hood
-    b(-5, 23, -4, 4, 28, -3, ID.brown); b(-5, 26, -4, 4, 28, 3, ID.brown); b(-4, 29, -3, 3, 29, 2, ID.brown)
-    for (const s of [-5, 4]) b(s, 23, -3, s, 26, 0, ID.brown)
-    for (let i = -4; i <= 3; i++) b(i, 27 - (i * 5 + 40) % 3, 4, i, 28, 4, ID.brown)   // a fringe
-    for (const s of [-4, 0]) { b(s + 1, 24, 4, s + 2, 24, 4, ID.ironblock); b(s + 1, 22, 4, s + 2, 22, 4, ID.ironblock); b(s, 23, 4, s, 23, 4, ID.ironblock); b(s + 3, 23, 4, s + 3, 23, 4, ID.ironblock); b(s + 1, 23, 3, s + 1, 23, 3, ID.wool); b(s + 2, 23, 3, s + 2, 23, 3, ID.black) }
-    b(-2, 21, 3, -2, 21, 3, ID.brown); b(-1, 20, 3, 0, 20, 3, ID.brown); b(1, 21, 3, 1, 21, 3, ID.brown)   // a smile
+    // his glasses and the sign on his chest are too fine for blocks: play.js draws them
+    const trousers = (i, h, k) => hash(i, h, k) < 0.3 ? ID.stone : ID.gray, dark = (i, h, k) => hash(i, h, k) < 0.3 ? ID.fakecoalblock : ID.black
+    for (const s of [-5, 1]) { b(s, 3, -2, s + 3, 3, 4, ID.wool); b(s, 4, -2, s + 3, 4, 3, ID.wool); b(s, 4, -2, s + 3, 4, -1, ID.black); b(s + 1, 5, 2, s + 2, 5, 2, ID.black); b(s, 5, -2, s + 3, 9, 1, trousers); b(s, 6, -2, s + 3, 6, 1, ID.stone) }
+    b(-4, 10, -2, 3, 14, 1, trousers); b(-1, 10, 1, 0, 12, 1, ID.air); b(-1, 10, -2, 0, 11, 1, ID.air)   // legs apart
+    for (const s of [-6, 5]) { b(s, 7, -1, s, 9, 0, trousers); b(s, 9, -1, s, 9, 0, ID.stone) }   // the pockets on the thighs
+    b(-4, 15, -2, 3, 26, 1, dark); b(-1, 15, 1, 0, 25, 1, ID.wool); b(-1, 26, 1, 0, 26, 1, ID.skinny)   // the jacket, open over the shirt
+    for (const s of [-4, 1]) { b(s, 15, 2, s + 2, 26, 2, dark); b(s, 15, 2, s + 2, 15, 2, ID.gray) }
+    b(-4, 23, 2, -4, 23, 2, ID.ironblock); b(-3, 22, 2, -2, 22, 2, ID.ironblock)
+    ;['..#.##..', '.#..#.#.', '#..##..#', '.#.#..#.', '..##.#..'].forEach((row, j) => [...row].forEach((d, i) => { if (d === '#') b(3 - i, 21 - j, -3, 3 - i, 21 - j, -3, ID.wool) }))   // </> on his back
+    b(-4, 24, -4, 3, 26, -3, dark); b(-3, 23, -3, 2, 23, -3, ID.gray); b(-5, 27, -3, 4, 27, 0, dark)   // the hood
+    // hands in his pockets: the elbows stand out, and back
+    for (const s of [-1, 1]) { const arm = (from, y0, z0, wide, y1, z1, id) => s > 0 ? b(from, y0, z0, from + wide - 1, y1, z1, id) : b(-from - wide, y0, z0, -from - 1, y1, z1, id)
+      arm(4, 24, -2, 4, 26, 1, dark); arm(4, 21, -2, 5, 23, 1, dark); arm(5, 18, -3, 5, 20, 1, dark); arm(5, 16, -2, 4, 17, 2, dark); arm(4, 14, -1, 4, 15, 2, ID.gray); arm(4, 12, 0, 3, 13, 2, ID.skinny); arm(4, 23, -2, 5, 23, 1, ID.ironblock); arm(5, 18, -3, 5, 18, 1, ID.ironblock) }
+    b(-4, 27, -4, 3, 34, 3, ID.skinny)
+    b(-4, 27, 0, 3, 27, 3, dark); b(-4, 28, 1, -4, 28, 3, dark); b(3, 28, 1, 3, 28, 3, dark); b(-3, 28, 3, -3, 28, 3, dark); b(2, 28, 3, 2, 28, 3, dark); b(-2, 29, 3, 1, 29, 3, dark); b(-1, 28, 3, 0, 28, 3, ID.brown)   // the beard, and the mouth in it
+    b(-1, 30, 4, 0, 30, 4, ID.skinny)
+    for (const s of [-5, 4]) { b(s, 30, -1, s, 31, 0, ID.skinny); b(s, 33, -4, s, 36, 3, dark); b(s, 32, -4, s, 32, 0, dark); b(s, 28, -4, s, 31, -2, dark) }
+    b(-5, 27, -5, 4, 36, -5, dark); b(-4, 35, -4, 3, 36, 3, dark); b(-4, 37, -4, 3, 37, 3, dark)
+    for (let i = -5; i <= 4; i++) b(i, [32, 33, 33, 34, 33, 34, 34, 33, 33, 32][i + 5], 4, i, 36, 4, dark)   // a fringe, longest at the temples
+    for (let i = -4; i <= 3; i++) for (let k = -4; k <= 3; k++) if (hash(i, 9, k) < 0.45 && hypot(i + 0.5, k + 0.5) < 4) b(i, 38, k, i, 38, k, dark)
     spots.start = [x, y + 1, pz + 5]
   }
 

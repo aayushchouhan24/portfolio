@@ -3,6 +3,9 @@ import { nextStory } from '../world/feats.js'
 import { LINKS, SECRETS, TELLERS, pages } from '../world/tale.js'
 import { project } from './relics.js'
 import { icon } from './tiles.js'
+import { lesson } from './lesson.js'
+import { portrait } from './faces.js'
+import { cover } from './tiles.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 
@@ -35,6 +38,7 @@ export function createBook(go, game, touch) {
     return box
   }
   function talk() {
+    if (game.tale === 'goku') return lesson(go, game, touch)
     const who = TELLERS.find(t => t.id === game.tale) || TELLERS[0], text = make('p'), next = button('Next', () => step()), name = make('h2', '', who.name)
     let at = -1, typing = 0
     const step = () => {
@@ -50,7 +54,8 @@ export function createBook(go, game, touch) {
     }
     step()
     const bye = button('Close', () => { clearInterval(typing); go() })
-    const box = make('div', 'talk', name, text, make('nav', '', next, bye))
+    const box = make('div', 'talk', make('i', 'who', portrait(who.skin)), make('section', '', name, text), make('nav', '', next, bye))
+    box.style.setProperty('--planks', cover('planks', 0.35)); box.style.setProperty('--dark', cover('planks', 0.82))
     box.onclick = e => { if (!e.target.closest('button')) step() }   // a tap on the words goes on too
     return box
   }

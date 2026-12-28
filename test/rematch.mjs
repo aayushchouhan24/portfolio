@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { createRealm } from '../src/world/realm.js'
 import { LAIRS } from '../src/world/isles.js'
+import { ITEMS } from '../src/world/items.js'
 import { LORDS } from '../src/world/lords.js'
 
 for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'blueoni'].includes(l.name))) {
@@ -24,7 +25,7 @@ for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'bl
 
   // his fall
   for (const o of all) o.slots.fill(null); const { gain } = p.life; let xp = 0; p.life.gain = n => { xp += n; gain?.call(p.life, n) }
-  m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert(m.dying); assert.equal(xp, 8, 'no more xp than for a pirate'); assert(p.slots.every(s => !s || ['goldnugget', 'shell', 'iron'].includes(s.id)), JSON.stringify(p.slots.filter(Boolean))); assert.equal(p.stats[`slew_${lair.name}`], 1); assert(!p.again)
+  m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert(m.dying); assert.equal(xp, 8, 'no more xp than for a pirate'); assert(p.slots.every(s => !s || ['goldnugget', 'shell', 'iron'].includes(s.id) || ITEMS[s.id].once), JSON.stringify(p.slots.filter(Boolean))); assert.equal(p.stats[`slew_${lair.name}`], 1); assert(!p.again)
   run(66); m = him(first); assert(m?.sleeps, `${first} is back and sleeps`); assert.equal(mobs.past(p), m)
 
   // alone, and away in the middle of it: he sleeps, as strong as ever, until one asks again

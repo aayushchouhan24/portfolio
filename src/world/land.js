@@ -4,7 +4,8 @@ import { SEA, SIGN, SPAWN } from './spot.js'
 import { settle } from './places.js'
 import { sight } from './sight.js'
 import { CRATER, MAIN, SKY, WIDE, hash, island, isleOf, kindOf, mainland, noise, onSky, rough, smooth } from './island.js'
-import { groundOf, wilds } from './isles.js'
+import { groundOf, LAIRS, wilds } from './isles.js'
+import { dig } from './caves.js'
 
 export const W = WIDE, H = 112, CHUNK = 32   // CHUNK: larger pieces are fewer to draw, which is what a phone is slow at
 export const SUN = [-0.5, 0.7, 0.5].map(v => v / Math.hypot(0.5, 0.7, 0.5))
@@ -274,18 +275,13 @@ export function generate() {
         if (hash(x, y, z) < 0.7 && ore > 0.6 && ore < 0.625) b = ID.gravel
         if (beach && y > h - 8) b = ID.sandstone
       }
-      // caves: where two noises are both near their middle, long tunnels run. Never into the sea.
-      if (y > 1 && y <= h && !(bare[x + z * W] && y > 32) && (h > SEA + 3 && min(road[x + z * W], pad[x + z * W] + 6) > 16 || y < h - 5)) {
-        const p = noise(x / 13, y / 8, z / 13) - 0.5, q = noise(x / 13 + 70, y / 8, z / 13 + 70) - 0.5
-        const hall = noise(x / 19 + 9, y / 9, z / 19 + 30)   // and here and there a tunnel opens into a hall
-        if (p * p + q * q < 0.0055 || hall > 0.8 && h - y > 6) b = y < 7 ? ID.lava : AIR; else if (y < 8 && p * p + q * q < 0.0085 && b === ID.stone && hash(x, y, z + 9) < 0.15) b = ID.obsidian
-      }
       blocks[at(x, y, z)] = b
     }
   }
   const hands = { get: (x, y, z) => inside(x, y, z) ? blocks[at(x, y, z)] : BEDROCK, put: (x, y, z, id) => { if (id !== ID.obsidian || y > SEA) id = FAKE.get(id) ?? id; if (inside(x, y, z)) { blocks[at(x, y, z)] = id; built[at(x, y, z)] = lasts(id, y) } }, top, hash, ID }
   settle(hands)
   wilds(hands)
+  dig({ top, kinds, bare, blocks, at, ID, W, made: (x, y, z) => built[at(x, y, z)], put: hands.put, clear: (x, z) => min(road[x + z * W] - 3, pad[x + z * W]), near: (x, z) => hypot(x - 129, z - 58) < 34 || LAIRS.some(({ at: [i, , k] }) => hypot(x - i, z - k) < 30) })
   {   // whatever stands beside a column that rests on the ground, and itself hangs in the air by a few blocks, gets a foundation of its own stuff
     const foot = new Int16Array(W * W), gap = new Uint8Array(W * W), full = id => id && !BLOCKS[id].soft && !BLOCKS[id].plant && !BLOCKS[id].see, free = id => !id || BLOCKS[id].soft && !(FLUID[id] > 1)
     for (let c = 14 * LAYER; c < 70 * LAYER; c++) { const i = c % LAYER; if (foot[i] || !built[c] || bare[i] === 1 || !full(blocks[c])) continue; const under = blocks[c - LAYER]; if (full(under) || !free(under)) { foot[i] = -1; if (full(under) && !built[c - LAYER]) foot[i] = -floor(c / LAYER); continue } foot[i] = floor(c / LAYER); let g = c - LAYER; while (g > LAYER && free(blocks[g])) g -= LAYER; gap[i] = min(99, foot[i] - floor(g / LAYER) - 1); if (!full(blocks[g])) gap[i] = 99 }
@@ -516,15 +512,15 @@ export function above(blocks, x, z) {
   return COLOR[blocks[at(x, y, z)]].map(v => v * (deep ? 1.12 - deep * 0.03 : k))
 }
 /** The world outside from above, as far as one can swim: four bytes a block, from -ROAM on; nothing where the world itself lies. out: offing(). */
-export function around(out) {
+export function* around(out) {   // in steps of a few rows: next() until done
   const N = W + 2 * ROAM, dots = new Uint8ClampedArray(N * N * 4), crowns = new Map()
   for (const [c, id] of out.woods()) { const [x, y, z] = c.split(',').map(Number), k = `${x},${z}`; if (!(crowns.get(k)?.[0] >= y)) crowns.set(k, [y, id]) }
-  for (let z = -ROAM, o = 0; z < W + ROAM; z++) for (let x = -ROAM; x < W + ROAM; x++, o += 4) {
+  for (let z = -ROAM, o = 0; z < W + ROAM; z++) { if (!(z & 7)) yield; for (let x = -ROAM; x < W + ROAM; x++, o += 4) {
     if (inside(x, 0, z)) continue
     const h = out.high(x, z), crown = h > SEA && crowns.get(`${x},${z}`), top = (a, b) => out.high(a, b) > SEA && crowns.get(`${a},${b}`)?.[0] || Math.max(SEA, out.high(a, b))
     const rise = top(x, z) - top(x, z - 1), k = h < SEA ? 1.12 - min(14, SEA - h) * 0.03 : rise > 0 ? 1.1 : rise < 0 ? 0.84 : 1
     dots.set([...COLOR[h < SEA ? ID.water : crown ? crown[1] : out.real(x, h, z)].map(v => v * k), 255], o)
-  }
+  } }
   return dots
 }
 

@@ -1,9 +1,9 @@
 // Loose things: items on the ground, experience, arrows in the air.
 import * as THREE from 'three'
-import { BLOCKS } from './land.js'
+import { BLOCKS, ID } from './land.js'
 import { ITEMS } from './items.js'
 import { SHOTS, mightOf } from './lords.js'
-import { burns, move, rayBox, stream, wet } from './body.js'
+import { burns, cellOf, move, rayBox, stream, wet } from './body.js'
 
 export const FALL = 14   // how fast an arrow sinks
 const MOST = 140, LIFE = 300   // things at once, and the seconds until they are gone
@@ -46,7 +46,8 @@ export function createDrops(game) {
       const nearest = pos => live.reduce((best, p) => { const far = pos.distanceTo(chest(p)); return far < best[1] ? [p, far] : best }, [null, Infinity])
       for (const o of items) {
         o.age += dt; o.wait -= dt
-        if (burns(world, o.pos, 0.1) && o.stack.id !== 'map') { o.dead = true; game.sfx('fizz', 0.6, o.pos, game.eye); continue }
+        const lit = cellOf(world, o.pos, 0.1) === ID.fire; if (lit) o.hot = (o.hot || 0) + dt   // a fire takes a moment, lava none
+        if ((burns(world, o.pos, 0.1) || o.hot > 0.5) && o.stack.id !== 'map') { if (lit) world.burst(o.pos.x - 0.5, o.pos.y - 0.3, o.pos.z - 0.5, 0, 10, () => Math.random() < 0.6 ? [1, 0.6, 0.15] : [0.35, 0.35, 0.35]); o.dead = true; game.sfx('fizz', 0.6, o.pos, game.eye); continue }
         if (o.age > LIFE && o.stack.id !== 'map') { o.dead = true; continue }   // the map is the portfolio: it never rots
         const [p, far] = o.wait < 0 ? nearest(o.pos) : [null, 9]
         if (far < 1.5) {

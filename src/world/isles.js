@@ -314,9 +314,6 @@ export function wilds({ get, put: lay, top, hash, ID }) {
       const n = floor((soft(a, b, 5, 77) * 9 + hash(a, 78, b) * 1.6 - 1) * min(1, (far - R + 5) / 3)); for (let h = 1; h <= n; h++) put(a, y + h, b, rock(a, y + h, b))
     }
     for (let n = 0; n < 38; n++) { const w = n / 38 * turn + hash(n, 68, 1) * 0.12, far = R - 1.5 - hash(n, 69, 1) * 1.5, a = round(x + cos(w) * far), b = round(z + sin(w) * far); if (abs(a - x) < 13 && b < z) continue; thorn(a, y, b, 1.2 + hash(n, 70, 1) * 1.3, 6 + floor(hash(n, 71, 1) * 8), 1, 2) }
-    for (const [w, far, h, r] of [[0.5, 33, 6, 2.4], [1.25, 32, -5, 1.8], [2.2, 33, 3, 2.2], [-0.35, 32, -2, 1.6], [-0.85, 33, 8, 2.2], [1.9, 14, -17, 1.4], [-1.1, 17, -18, 1.6], [3, 20, -14, 1.5]]) {   // pieces that broke off float beside it
-      const a = round(x + cos(w) * far * R / 30), b = round(z + sin(w) * far * R / 30); for (let i = -3; i <= 3; i++) for (let j = -4; j <= 1; j++) for (let k = -3; k <= 3; k++) if (hypot(i, j < 0 ? j * 0.6 : j * 1.6, k) + hash(a + i, h + j, b + k) * 0.5 < r) put(a + i, y - 4 + h + j, b + k, rock(a + i, y + j, b + k))
-    }
 
     // the skull. Its measures are for one W times narrower and V times lower
     const c = z + 10, high = 32, W = 1.42, V = 1.35, TOP = 31, UP = 13, crack = (a, h, b) => abs(soft(a * 1.3, h * 1.3 + b, 6, 74) - 0.5) < 0.013, norm = (p, q, r, n) => (abs(p) ** n + abs(q) ** n + abs(r) ** n) ** (1 / n)

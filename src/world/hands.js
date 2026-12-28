@@ -2,10 +2,12 @@
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, inside, walk } from './land.js'
 import { TREASURES } from './isles.js'
-import { acts, BACK, ITEMS, POWER, breakTime, mighty, wear, carried } from './items.js'
+import { share, acts, BACK, ITEMS, POWER, breakTime, mighty, wear, carried } from './items.js'
 import { SHELVES, charms, charmsOf, levelOf, offers } from './charms.js'
 import { blocked, cellOf, rayBox, sees, wet } from './body.js'
+import { irons } from './looks.js'
 import { ninja } from './mobs.js'
+import { boxesOf } from './lords.js'
 
 const REACH = 5, ARM = 3.4, SECOND = 40, LATE = 1.3   // LATE: blocks allowed on top, for the way the news takes
 const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), whole = Number.isInteger
@@ -62,31 +64,100 @@ export function createHands(game) {
     if (!on) { p.tell('say', 'Look at the water to fish'); return false }
     p.line = mobs.add('bobber', ...on, { by: p, wait: (4 + Math.random() * 12) / (1 + levelOf(p.slots[i], 'lure')), bite: 0 }); game.sfx('splash', 0.4, at(...on)); return true
   }
+  const later = []   // blows that land when their picture does
   /** The powers of the great lords. Only monsters feel them. */
-  function power(p, id) {
-    const from = p.head.clone(), aim = p.aim.clone(), foes = list => mobs.list.filter(m => m.kind.sees && !m.dying && !m.sleeps && !m.hid && list(m)), hurt = (m, n, hard = 0, way = -1) => mobs.hurt(m, n, t1.copy(from).sub(m.pos).setY(0).normalize().multiplyScalar(way), hard, p), { fx } = game
+  function power(p, id, two = false) {
+    if (two && id === 'grimoire') return leap(p)
+    const small = id.startsWith('true') ? id.slice(4) : null; if (small && !two) return power(p, small)
+    const from = p.head.clone(), aim = p.aim.clone(), foes = list => mobs.list.filter(m => m.kind.sees && !m.dying && !m.sleeps && !m.hid && list(m)), hurt = (m, n, hard = 0, way = -1, more = share(n)) => mobs.hurt(m, n + m.kind.hp * more / 100, t1.copy(from).sub(m.pos).setY(0).normalize().multiplyScalar(way), hard, p), { fx } = game
     const end = from.clone(), solid = () => !BLOCKS[world.get(Math.floor(end.x), Math.floor(end.y), Math.floor(end.z))].soft
     const mid = m => m.pos.clone().setY(m.pos.y + m.tall / 2), reach = far => { for (let n = 0; n < far * 2 && !solid(); n++) end.addScaledVector(aim, 0.5); return end.distanceTo(from) }
     /** Who stands within `wide` of the way we look. */
     const along = (far, wide) => foes(m => { const d = mid(m).sub(from), on = Math.max(0, Math.min(far, d.dot(aim))); return d.addScaledVector(aim, -on).length() < wide + m.half })
-    if (id === 'thunderfruit') {
+    /** Who stands around a place, by the nearest part of them. */
+    const around = (at, r) => foes(m => boxesOf(m).some(b => Math.hypot(b.pos.x - at.x, Math.max(0, Math.abs(b.pos.y + b.tall / 2 - at.y) - b.tall / 2), b.pos.z - at.z) < r + b.half))
+    const { pos } = p.me, x = -Math.sin(p.yaw), z = -Math.cos(p.yaw), numb = (m, s) => { if (!m.kind.lord) m.numb = s }, frozen = (m, s) => { numb(m, s); if (!m.kind.lord) for (let n = 1.2; n < s - 0.5; n += 1.2) soon(n, () => { if (alive(m)) fx('freeze', m.pos.x, m.pos.y - 0.1, m.pos.z, 0.9) }) }   // one sees that the ice still holds
+    /** Who stands ahead of us on the ground, so far and so wide. */
+    const ahead = (far, wide, more = 0) => foes(m => { const i = m.pos.x - pos.x, k = m.pos.z - pos.z, on = i * x + k * z; return on > -1 && on < far && Math.abs(m.pos.y - pos.y) < 5 && Math.abs(i * z - k * x) < wide + on * more + m.half })
+    const soon = (secs, what) => later.push({ at: game.time + secs, p, what }), alive = m => !m.dying && mobs.list.includes(m)
+    /** The ground under a place, or null if there is none near. */
+    const floorAt = (i, h, k) => { for (let y = Math.floor(h) + 2; y > h - 5 && y > 1; y--) if (!BLOCKS[world.get(Math.floor(i), y - 1, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y + 1, Math.floor(k))].soft) return y; return null }
+    const aimed = far => { const { mob } = mobs.along(from, aim, far, null) || {}; if (mob) end.copy(mid(mob)); else { reach(far); end.addScaledVector(aim, -0.4) } return end }
+    /** The same, on the ground, and rather on a foe ahead than on the empty air beside it. */
+    const landing = far => { const { mob } = mobs.along(from, aim, far, null) || {}, m = mob || ahead(far, 2.6).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))[0]; if (m) end.copy(mid(m)); else aimed(far); while (end.y > 1 && !solid()) end.y -= 0.5; end.y = Math.floor(end.y) + 1; return end }
+    if (small) {   // what only the true fruits can do
+      const beat = (secs, who, n, push, more) => soon(secs, () => { for (const m of who()) if (alive(m)) { hurt(m, n, push); more?.(m) } }), i = pos.x, j = pos.y, k = pos.z, spot = pos.clone(), all = list => () => list
+      if (small === 'flamefruit') { landing(20); const to = end.clone(); fx('firetower', to.x, to.y, to.z); game.sfx('fire', 1, from); for (const [s, n] of [[0.35, 9], [1, 7]]) { soon(s, () => game.sfx('dragonfire', 0.9, to)); beat(s, () => around(to, 4), n, 0.3, m => mobs.ignite(m, 5, p)) } }
+      else if (small === 'icefruit') { fx('icebird', i, j, k, x, z, 18); game.sfx('ice', 1, from); for (const m of ahead(18, 2.4)) beat(0.15 + m.pos.distanceTo(pos) / 28, all([m]), 11, 0.2, m => frozen(m, 7)) }
+      else if (small === 'sparkfruit') { const near = around(pos, 15); for (let n = 0; n < 9; n++) soon(0.1 + n * 0.15, () => { const m = n % 3 < 2 && near.filter(alive)[n % (near.length || 1)], a = Math.random() * 6.283, l = 3 + Math.random() * 7, to = m ? m.pos.clone() : at(i + Math.cos(a) * l - 0.5, 0, k + Math.sin(a) * l - 0.5); if (!m) to.y = floorAt(to.x, j, to.z) ?? j; fx('strike', to.x, to.y, to.z, 4, 2); if (n % 2 === 0) game.sfx('thunder', 0.8, to); for (const o of around(to, 2)) hurt(o, 9, 0.2) }) }
+      else if (small === 'smilefruit') { p.become('lion', 3, 1); fx('lionroar', i, j, k, x, z); soon(0.35, () => game.sfx('dragon.roar', 1, from)); beat(0.4, () => ahead(12, 2.6, 0.35), 12, 1.5, m => soon(0.5, () => { if (alive(m)) numb(m, 5) })) }
+      else if (small === 'ancientfruit') { p.become('spino', 2.4, 1); fx('tailsweep', i, j, k, x, z); game.sfx('whoosh', 1, from); soon(0.42, () => game.sfx('slam', 0.8, spot)); beat(0.42, () => around(spot, 7), 14, 1.3) }
+      else if (small === 'bladefruit') { fx('bladering', i, j, k); for (const s of [0.15, 0.8, 1.45, 2.1]) { soon(s, () => game.sfx('blade', 0.7, spot)); beat(s, () => around(spot, 4.8), 6, 0.3) } }
+      else if (small === 'thornfruit') { fx('thornrow', i, j, k, x, z, 18); game.sfx('rock', 1, from); for (const m of ahead(18, 1.8)) beat(0.08 + m.pos.distanceTo(pos) / 34, all([m]), 14, 0.6) }
+      else if (small === 'waxfruit') { fx('waxfist', i, j, k, x, z); game.sfx('spit', 1, from); soon(0.4, () => game.sfx('slam', 1, spot)); beat(0.4, () => ahead(9.5, 2), 15, 1.4) }
+      else if (small === 'bombfruit') { let h = j; for (let n = 0; n < 5; n++) { const a = i + x * (3 + n * 3), b = k + z * (3 + n * 3), y = floorAt(a, h, b); if (y === null) { if (!n) { p.tell('say', 'Look where there is room'); return false } break } h = y; const to = new THREE.Vector3(a, y, b); soon(n * 0.17, () => { fx('blast', a, y + 0.6, b, 2.8, 1); game.sfx('boom', 0.8, to); for (const m of around(to, 3.2)) hurt(m, 12, 0.6) }) } }
+      else if (small === 'kilofruit') { fx('feather', i, j, k); game.sfx('whoosh', 0.8, from); for (const [name, s] of [['slowfalling', 0], ['jumpboost', 3], ['speed', 1]]) p.life.effect(name, 12, s) }
+      else if (small === 'molefruit') { fx('moleclaws', i, j, k, x, z); game.sfx('rock', 1, from); soon(0.32, () => game.sfx('blade', 1, spot)); beat(0.34, () => ahead(7, 3), 15, 0.9) }
+      else { fx('slap', i, j, k, x, z); game.sfx('cast', 1, from); soon(0.5, () => game.sfx('slam', 0.9, spot)); beat(0.5, () => ahead(9, 4), 13, 1.5) }
+      return true
+    }
+    if (id === 'thunderfruit' && two) {
+      const last = from.clone(); for (let n = 0; n < 60; n++) { end.addScaledVector(aim, 0.25); if (solid()) break; last.copy(end) }
+      const far = last.distanceTo(from); if (far < 2) { p.tell('say', 'Too close: look further away'); return false }
+      const hit = along(far, 1.4); if (!p.warp(last, 'thunder', ['bolt'])) { p.tell('say', 'No room to stand there'); return false }
+      fx('boltstep', from.x, from.y - 0.6, from.z, last.x, last.y - 0.6, last.z); soon(0.34, () => { for (const m of hit) if (alive(m)) hurt(m, 11, 0.4, -1) })
+    } else if (id === 'dragonfruit' && two) {
+      fx('dragonrise', pos.x, pos.y, pos.z, 8); game.sfx('dragonfire', 1, from); game.sfx('dragon.roar', 0.8, from); for (const m of around(pos, 8)) { hurt(m, 13, 0.9); mobs.ignite(m, 5, p) }
+    } else if (id === 'darkfruit' && two) {
+      const far = reach(12); fx('seaquake', from.x + aim.x * 0.6, from.y - 0.3 + aim.y, from.z + aim.z * 0.6, end.x, end.y, end.z); game.sfx('boom', 0.9, from); game.sfx('rock', 1, from); for (const m of along(far, 3.2)) hurt(m, 13, 1.5)
+    } else if (id === 'sandfruit' && two) {
+      fx('spada', pos.x, pos.y, pos.z, x, z, 18); game.sfx('blade', 1, from); game.sfx('sandstorm', 0.7, from); for (const m of ahead(18, 1.4, 0.16)) hurt(m, 13, 0.6)
+    } else if (id === 'thunderfruit') {
       const { mob } = mobs.along(from, aim, 28, null) || {}; if (mob) end.copy(mob.pos); else reach(28)
       fx('thunder', end.x, end.y, end.z, from.x + aim.x, from.y - 0.3, from.z + aim.z); game.sfx('thunder', 1, end); for (const m of foes(m => m.pos.distanceTo(end) < 4 + m.half)) hurt(m, 14, 0.3)
     } else if (id === 'dragonfruit') {
       const far = reach(18); fx('dragonfire', from.x + aim.x, from.y - 0.4 + aim.y, from.z + aim.z, end.x, end.y, end.z); game.sfx('dragonfire', 1, from)
       for (const m of along(far, 1.6)) { hurt(m, 12, 0.4); mobs.ignite(m, 4, p) }
     } else if (id === 'darkfruit') {
-      fx('darkness', from.x, p.me.pos.y, from.z, 11); game.sfx('darkness', 1, from); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 11)) hurt(m, 8, 0.7, 1)
+      fx('darkness', from.x, p.me.pos.y, from.z, 11); game.sfx('darkness', 1, from); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 11)) hurt(m, 12, 0.7, 1)
     } else if (id === 'sandfruit') {
-      const x = -Math.sin(p.yaw), z = -Math.cos(p.yaw), { pos } = p.me; fx('sandstorm', pos.x, pos.y, pos.z, x, z, 15); game.sfx('sandstorm', 1, from)
-      for (const m of foes(m => { const i = m.pos.x - pos.x, k = m.pos.z - pos.z, on = i * x + k * z; return on > -1 && on < 15 && Math.abs(m.pos.y - pos.y) < 5 && Math.abs(i * z - k * x) < 2.4 + on * 0.12 + m.half })) hurt(m, 11, 0.9)
+      fx('sandstorm', pos.x, pos.y, pos.z, x, z, 15); game.sfx('sandstorm', 1, from)
+      for (const m of ahead(15, 2.4, 0.12)) hurt(m, 11, 0.9)
     } else if (id === 'grimoire') {
       const near = foes(m => m.pos.distanceTo(p.me.pos) < 20 + m.half).sort((a, b) => a.pos.distanceTo(from) - b.pos.distanceTo(from)).slice(0, 5), c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = [from.x + c * 0.8 - s * 0.7, from.y - 0.5, from.z - s * 0.8 - c * 0.7]   // out of the open book
       game.sfx('swords', 1, from); reach(14)
       for (let n = 0; n < 5; n++) { const m = near[n % near.length], to = m ? mid(m) : end.clone().add(t1.set((n - 2) * c, Math.abs(n - 2) * 0.3, -(n - 2) * s)); fx('sword', ...at, to.x, to.y, to.z, n * 0.07, n - 2) }
-      near.forEach((m, i) => hurt(m, 5 * Math.ceil((5 - i) / near.length), 0.3))
+      near.forEach((m, i) => { const k = Math.ceil((5 - i) / near.length); hurt(m, 5 * k, 0.3, -1, share(5) * k) })
+    } else if (id === 'flamefruit') { aimed(24); fx('fireball', from.x + aim.x * 0.8, from.y - 0.3 + aim.y, from.z + aim.z * 0.8, end.x, end.y, end.z, 2.8); game.sfx('fire', 1, from); game.sfx('boom', 0.7, end); for (const m of around(end, 3.6)) { hurt(m, 12, 0.6); mobs.ignite(m, 5, p) }
+    } else if (id === 'icefruit') { fx('icefield', pos.x, pos.y, pos.z, 8); game.sfx('ice', 1, from); for (const m of around(pos, 8)) { hurt(m, 12, 0.1); frozen(m, 8) }
+    } else if (id === 'sparkfruit') {
+      const left = around(pos, 18), at = from.clone().addScaledVector(aim, 0.8); at.y -= 0.3; game.sfx('zap', 1, from); if (!left.length) { reach(16); fx('chain', at.x, at.y, at.z, end.x, end.y, end.z, 0) }
+      for (let n = 0; n < 6 && left.length; n++) { left.sort((a, b) => mid(a).distanceTo(at) - mid(b).distanceTo(at)); const m = left.shift(), to = mid(m); fx('chain', at.x, at.y, at.z, to.x, to.y, to.z, n * 0.09); at.copy(to); hurt(m, 10, 0.2) }
+    } else if (id === 'smilefruit' || id === 'ancientfruit') {   // they are the animal now: it runs ahead and bites, and they stay it for a while
+      const big = id === 'ancientfruit', secs = big ? 15 : 20, met = new Set(), wide = big ? 3.4 : 2.6
+      p.become(big ? 'spino' : 'lion', secs); fx('change', pos.x, pos.y, pos.z, big ? 1 : 0); game.sfx('dragon.roar', big ? 1 : 0.7, from)
+      for (const [name, s] of big ? [['resistance', 1], ['strength', 1]] : [['speed', 1], ['strength', 1], ['jumpboost', 1]]) p.life.effect(name, secs, s)
+      p.knock = Math.max(p.knock, 1.2); for (const s of [0.1, 0.35, 0.5, 0.65, 0.8]) soon(s, () => { for (const m of around(pos, wide)) if (!met.has(m)) { met.add(m); hurt(m, big ? 8 : 7, 0.6) } })
+      soon(0.95, () => { const a = -Math.sin(p.yaw), b = -Math.cos(p.yaw), end = pos.clone(); end.x += a * 1.8; end.z += b * 1.8; fx('pounce', pos.x, pos.y, pos.z, a, b, big ? 1 : 0); game.sfx('slam', big ? 1 : 0.7, pos); for (const m of around(end, big ? 5.5 : 3.8)) hurt(m, big ? 10 : 8, 1) })
+    } else if (id === 'bladefruit') { const far = reach(18); fx('blades', from.x, from.y - 0.4, from.z, aim.x, aim.y, aim.z, far); game.sfx('blade', 1, from); for (const m of along(far, 1.8)) hurt(m, 14, 0.4)
+    } else if (id === 'thornfruit') { fx('thorns', pos.x, pos.y, pos.z, 6); game.sfx('rock', 1, from); for (const m of around(pos, 6)) hurt(m, 11, 0.6)
+    } else if (id === 'waxfruit') {
+      landing(14); const { y } = end; fx('waxpour', from.x + aim.x * 0.8, from.y - 0.4 + aim.y, from.z + aim.z * 0.8, end.x, y, end.z, 4); game.sfx('spit', 1, from)
+      soon(0.38, () => { game.sfx('spit', 1, end); for (const m of around(end, 4.2).slice(0, 8)) { hurt(m, 8, 0); if (m.dying) continue; numb(m, 11); fx('waxed', m.pos.x, m.pos.y, m.pos.z, m.half, m.tall, m.kind.lord ? 1.2 : 10.4) } })
+    } else if (id === 'bombfruit') { aimed(20); fx('blast', end.x, end.y, end.z, 4, 1); game.sfx('boom', 1, end); for (const m of around(end, 4.6)) hurt(m, 16, 1.1)
+    } else if (id === 'kilofruit') {
+      landing(16); let h = 0; const free = (i, y, k) => BLOCKS[world.get(Math.floor(i), Math.floor(y), Math.floor(k))].soft; while (h < 10 && free(end.x, end.y + h + 5, end.z) && free(pos.x, pos.y + h + 2, pos.z)) h++
+      h = Math.max(3, h); game.sfx('whoosh', 1, from); p.warp(t2.copy(end).setY(end.y + 0.1).clone(), 'whoosh', ['kilo', h]); fx('kilo', end.x, end.y, end.z, h); soon(0.9, () => { game.sfx('slam', 1, end); game.sfx('boom', 0.6, end); for (const m of around(end, 5.5)) hurt(m, 17, 0.8) })
+    } else if (id === 'molefruit') {   // under the ground as far as it goes, and up between them
+      const near = ahead(12, 2.4).sort((a, b) => b.pos.distanceTo(pos) - a.pos.distanceTo(pos))[0], want = near ? Math.max(3, near.pos.distanceTo(pos)) : 11, way = [[pos.x, pos.y, pos.z]]; let y = pos.y
+      for (let n = 1; n <= want; n++) { const i = pos.x + x * n, k = pos.z + z * n, h = floorAt(i, y, k); if (h === null || Math.abs(h - y) > 3) break; y = h; way.push([i, h, k]) }
+      const a = pos.clone(), hit = ahead(way.length, 1.8); let to = null; while (way.length > 1 && !to) { const [i, h, k] = way.pop(); if (p.warp(new THREE.Vector3(i, h + 0.1, k), 'rock', ['mole'])) to = new THREE.Vector3(i, h, k) }
+      to ||= a; fx('burrow', a.x, a.y, a.z, to.x, to.y, to.z); game.sfx('rock', 1, a); soon(0.6, () => { for (const m of hit) if (alive(m)) hurt(m, 4, 0.2) }); soon(0.88, () => { game.sfx('slam', 0.8, to); for (const m of around(to, 4.6)) hurt(m, 13, 1) })
+    } else if (id === 'handfruit') {
+      const near = around(pos, 9).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos)), i = near[0]?.pos.x ?? pos.x + x * 6, k = near[0]?.pos.z ?? pos.z + z * 6, y = near[0]?.pos.y ?? floorAt(i, pos.y, k) ?? pos.y, to = at(i - 0.5, y, k - 0.5).clone().setY(y)
+      fx('arms', pos.x, pos.y, pos.z, 8, i, y, k); game.sfx('cast', 1, from); for (const m of near.slice(0, 6)) { numb(m, 7); fx('grip', m.pos.x, m.pos.y, m.pos.z, m.half, m.tall, m.kind.lord ? 4 : 7) } soon(0.98, () => { game.sfx('slam', 0.9, to); for (const m of near) if (alive(m)) hurt(m, m.pos.distanceTo(to) < 4.5 ? 13 : 7, 0) })
     } else {
-      fx('sandburst', from.x, p.me.pos.y, from.z, 8); game.sfx('sand', 1, from); p.life.effect('resistance', 8, 1); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 8)) hurt(m, 5, 1.1)
+      fx('sandburst', from.x, p.me.pos.y, from.z, 8, irons(p.name)); game.sfx('sand', 1, from); p.life.effect('resistance', 8, 1); for (const m of foes(m => m.pos.distanceTo(p.me.pos) < 8)) hurt(m, 10, 1.1)
     }
     return true
   }
@@ -95,12 +166,11 @@ export function createHands(game) {
     const at = p.head.clone(), last = at.clone()
     for (let n = 0; n < 96; n++) { at.addScaledVector(p.aim, 0.25); if (!BLOCKS[world.get(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z))].soft) break; last.copy(at) }
     if (last.distanceTo(p.head) < 2) { p.tell('say', 'Too close: look further away'); return false }
-    return p.warp(last, true) || (p.tell('say', 'No room to stand there'), false)
+    return p.warp(last, true, ['leaf']) || (p.tell('say', 'No room to stand there'), false)
   }
-  function unleash(p, id, low = p.pose === 'sneak') {
+  function unleash(p, id, low = p.pose === 'sneak') {   // low: the second thing it can do
     const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
-    if (low && it.second) return p.once(`${id}2`, it.second.every - 0.3) && leap(p)
-    return p.once(id, it.every - 0.3) && power(p, id)
+    const two = low && !!it.second, did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : (two ? it.second : it).every - 0.3) && power(p, id, two); if (did) p.pose_((two ? it.second : it).pose); return did
   }
   const quiver = p => [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
   function item(p, i, first, target) {
@@ -109,8 +179,9 @@ export function createHands(game) {
     if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
     if (!first && !it.block) return false
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
-    if (it.power?.eaten) { [p.slots[POWER], p.slots[i]] = [p.slots[i], p.slots[POWER]]; p.sfx('pickup'); p.tell('say', `${it.name} eaten: press R to use it`); return true }
+    if (it.power?.eaten) { [p.slots[POWER], p.slots[i]] = [p.slots[i], p.slots[POWER]]; p.sfx('pickup'); p.tell('say', `${it.name} eaten. R: ${it.power.short}${it.power.second ? `, X: ${it.power.second.short}` : ''}`); return true }
     if (it.power) return unleash(p, id)
+    if (it.once) { if (!p.once('fruit', p.life.god ? 0.25 : 0.9)) return false; p.sfx('eat'); power(p, id); p.pose_(it.once.pose); spend(p, i); return true }   // one bite, once
     if (id === 'rocket' || id === 'firework') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); if (id === 'firework') spend(p, i); return true }
     if (id === 'boat') {
       let on = null
@@ -149,7 +220,11 @@ export function createHands(game) {
   return {
     table,
     /** The power in its own slot, let loose. */
-    power: p => unleash(p, p.slots[POWER]?.id),
+    /** What was set off a moment ago lands. */
+    update() { for (let i = later.length - 1; i >= 0; i--) if (game.time >= later[i].at) { const { p, what } = later.splice(i, 1)[0]; if (game.players.includes(p)) what() } },
+    /** What is in the other hand: the book, the gourd, or a fruit. */
+    other(p, two, main) { const s = p.slots[main ? p.slot : SECOND], it = ITEMS[s?.id]; return !!it && !!it.power && !it.power.eaten && unleash(p, s.id, two) },
+    power: (p, two) => unleash(p, p.slots[POWER]?.id, two || p.pose === 'sneak' && two === undefined),
     /** Takes one of the three offers. */
     charm(p, i) {
       if (p.bag.kind !== 'enchant' || !p.box) return false

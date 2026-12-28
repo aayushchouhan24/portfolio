@@ -4,7 +4,8 @@ import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS } from '../world/items.js'
 import { ART } from './tiles.js'
 import { figures } from './figures.js'
-import { apart, lookOf } from '../world/looks.js'
+import { AAYUSH, LAZY, apart, lookOf } from '../world/looks.js'
+import { beatOf, hover } from './flight.js'
 
 const MOST = 2000, PX = 1 / 16
 export const HAND = 0.2   // our own hands are drawn this much smaller and nearer: it looks the same, and they never touch a wall
@@ -36,7 +37,6 @@ const beast = (skin, head, legs, [w, h, l], [hw, hh, hl]) => [
   box([w, h, l], [0, legs + h / 2, 0], [0, 0, 0], skin), box([hw, hh, hl], [0, legs + h - 1, l / 2], [0, 1, hl / 2 - 1], [skin, skin, skin, head], 'head'),
   ...[[-1, 1, 'legA'], [1, 1, 'legB'], [-1, -1, 'legB'], [1, -1, 'legA']].map(([x, z, role]) => box([4, legs, 4], [x * (w / 2 - 2), legs, z * (l / 2 - 3)], [0, -legs / 2, 0], skin, role)),
 ]
-const me = person(['hair', 'haired', 'skin', 'face'], 'hoodie', ['hoodie', 'sleeve', 'skin', 'sleeve'], 'jeans')
 const villager = robe => [
   box([8, 10, 8], [0, 24, 0], [0, 5, 0], ['villager', 'villager', 'villager', 'villagerFace'], 'head'), box([2, 4, 2], [0, 24, 0], [0, 2, 5], 'nose', 'head'),
   box([8.4, 18, 6.4], [0, 15, 0], [0, 0, 0], robe), box([8, 4, 4], [0, 19, 3.6], [0, 0, 0], ['villager', robe, robe, 'villager']), box([4, 6, 4.4], [-6, 20, 1.6], [0, 0, 0], robe), box([4, 6, 4.4], [6, 20, 1.6], [0, 0, 0], robe),
@@ -45,9 +45,6 @@ const villager = robe => [
 export const MODELS = {
   ...figures(box),
   ...Object.fromEntries(['Farmer', 'Smith', 'Mason', 'Fletcher', 'Butcher', 'Fisher', 'Cleric', 'Librarian'].map(n => [n.toLowerCase(), villager(`robe${n}`)])),
-  me: [...me, box([8.6, 3, 8.6], [0, 24, 0], [0, 7.2, -0.2], 'hair', 'head'), box([8.6, 7, 2], [0, 24, 0], [0, 4, -3.6], 'hair', 'head'), box([7, 5, 2.6], [0, 22, -2.6], [0, 0, 0], 'hoodie'),
-    box([3.4, 2, 3.4], [-6, 22, 0], [0, -10.4, 0], 'skin', 'armA'), box([3.4, 2, 3.4], [6, 22, 0], [0, -10.4, 0], 'skin', 'armB'),
-    box([4.4, 3, 5.4], [-2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legA'), box([4.4, 3, 5.4], [2, 12, 0], [0, -10.6, 0.6], 'shoe', 'legB')],
   zombie: person(['zombie', 'zombie', 'zombie', 'zombieFace'], 'rag', 'zombie', 'jeans'),
   skeleton: person(['boneSkin', 'boneSkin', 'boneSkin', 'skull'], 'boneSkin', 'boneSkin', 'boneSkin', 2),
   husk: person(['husk', 'husk', 'husk', 'huskFace'], 'husk', 'husk', 'leatherTrim'), stray: person(['stray', 'stray', 'stray', 'strayFace'], 'stray', 'stray', 'stray', 2), witherskeleton: person(['wither', 'wither', 'wither', 'witherFace'], 'wither', 'wither', 'wither', 2),
@@ -99,11 +96,14 @@ export const PLATES = [
 for (const p of PLATES) for (const n of ['arm', 'leg']) if (p[`${n}B`]) p[`${n}A`] = p[`${n}B`]
 
 const WINGED = new Set(['elytra', 'stormwings'])   // on the chest, but no breastplate
-/** The left wing, hanging from its hinge: sheets that narrow to the tip, ribs between them and a strut along the outer edge. [size, middle, whether it is trim] */
-const WING = [4.4, 4.6, 4.9, 4.9, 3.6].flatMap((w, i) => [[[w, 4, 0.7], [-w / 2, -2 - i * 4]], ...i % 2 ? [[[w - 0.1, 0.35, 0.9], [-w / 2, -4 - i * 4], 1]] : i === 4 ? [[[w, 0.9, 0.9], [-w / 2, -19.8], 1]] : []]).concat([[[0.9, 20.4, 1.3], [-0.2, -10.1], 1]])
-/** Both wings folded: one cape, narrower at its end. */
-const CAPE = [[[9, 17, 0.7], [0, -8.5]], [[6.4, 2.6, 0.7], [0, -18.3]], [[7.2, 0.8, 1.1], [0, -19.6], 1], ...[-1, 1].flatMap(i => [[[0.8, 17, 1.1], [i * 4.5, -8.5], 1], [[1.9, 0.8, 1.1], [i * 3.95, -17], 1], [[0.8, 2.6, 1.1], [i * 3.2, -18.3], 1]])]
-
+/** The colours of the feathers, from the long ones below to the short ones on top, and of the bone. The storm's shine by themselves. */
+const FEATHERS = { elytra: { rows: [[0.115, 0.165, 0.225], [0.155, 0.22, 0.295], [0.21, 0.29, 0.375]], bone: [0.09, 0.125, 0.17] }, storm: { rows: [[0.05, 0.13, 0.62], [0.12, 0.3, 0.9], [0.4, 0.64, 1.05]], bone: [0.95, 0.5, 0.05], spark: [1.1, 1.2, 1.6], glows: true },
+  // the same two for whoever has a sign of his own to wear on them: black with green edges, and the storm's with light running through the feathers
+  elytraOwn: { rows: [[0.008, 0.012, 0.011], [0.014, 0.02, 0.018], [0.022, 0.03, 0.027]], bone: [0.02, 0.85, 0.01], tip: [0.02, 0.85, 0.01] },
+  stormOwn: { rows: [[0.008, 0.013, 0.012], [0.008, 0.075, 0.018], [0.015, 0.3, 0.03]], bone: [0.05, 0.8, 0.02], tip: [0.05, 0.8, 0.02], spark: [0.6, 1.6, 0.5], veins: [0.03, 0.6, 0.02], glows: true },
+  // Aayush: matt black with nothing on them but the sign; the storm's have white lightning, like the stripes of his jacket, that runs outwards from feather to feather
+  elytraNight: { rows: [[0.006, 0.006, 0.007], [0.01, 0.01, 0.012], [0.015, 0.015, 0.018]], bone: [0.012, 0.012, 0.014], matt: true },
+  stormNight: { rows: [[0.006, 0.006, 0.007], [0.012, 0.012, 0.014], [0.03, 0.03, 0.034]], bone: [0.4, 0.39, 0.41], tip: [0.8, 0.79, 0.84], spark: [1.7, 1.7, 1.8], veins: [0.75, 0.74, 0.8], glows: true, flows: true } }
 /** How the joint j of a wing, a neck or a tail is turned: [x, y, z]. */
 function bend(role, j, o, p) {
   const age = o.age || 0, s = role === 'fanA' ? -1 : 1, w = o.mix || NONE, air = w.air ?? +!!o.beat, bite = o.swing ? Math.sin((1 - o.swing) * Math.PI) : 0, rest = w.sleep || 0, wind = Math.max(w.breath || 0, w.volley || 0, w.bolts || 0, w.nova || 0, w.rise || 0, w.rain || 0, w.doom || 0, w.twister || 0), roar = w.guard || 0, spit = Math.max(w.stream || 0, w.strafe || 0), down = w.dazed || 0, walk = o.walk || 0, stride = (o.stride || 0) * (1 - air)
@@ -153,19 +153,26 @@ const ROUND = Math.PI * 2, ACTIVE = Object.keys(STANCE), just = (v, t) => typeof
 const JOINT = { head: [[0, 24, 0], 'head'], spine: [[0, 18, 0]], armL: [[6, 22, 0], 'armB'], armR: [[-6, 22, 0], 'armA'], legL: [[2, 12, 0], 'legB'], legR: [[-2, 12, 0], 'legA'] }
 /** The figure of a player: which of the MODELS it is, made when somebody of that name is first seen. */
 export function modelOf(name) {
-  const look = lookOf(name), key = look.own ? 'me' : `@${look.key}`
-  if (MODELS[key]) return key
-  const part = (size, at, bone, c, tiles = 'blank') => { const [pivot, role] = JOINT[bone], t = new THREE.Color(c); return { ...box(size, pivot, at.map((v, i) => v - pivot[i]), tiles, role), tint: [t.r, t.g, t.b] } }, pair = (size, [x, y, z], bone, c) => [part(size, [x, y, z], `${bone}L`, c), part(size, [-x, y, z], `${bone}R`, c)]
-  MODELS[key] = [
-    part([8, 8, 8], [0, 28, 0], 'head', look.skin), part([8, 8, 0.1], [0, 28, 4.03], 'head', '#ffffff', ['none', 'none', 'none', look.face ? `${look.key}Face` : 'eyes']),
-    ...look.beard ? [part([8.1, 8, 0.1], [0, 28, 4.07], 'head', look.hair, ['none', 'none', 'none', 'beard'])] : [],
-    part([8, 12, 4], [0, 18, 0], 'spine', look.top), ...pair([4, 12, 4], [6, 18, 0], 'arm', look.sleeve), ...pair([4.2, 2.8, 4.2], [6, 13.3, 0], 'arm', look.skin),
-    ...pair([4, 11.8, 4], [2, 6.1, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...apart(look.parts).map(p => part(...p)),
-  ]
-  const rgb = c => new THREE.Color(c).toArray(), w = look.wings
-  if (w) MODELS[key].wings = { sheet: rgb(w.sheet), edge: rgb(w.edge), sign: w.sign.map(([size, at, c]) => [size, at, rgb(c)]) }
+  const look = lookOf(name), key = `@${look.key}`
+  if (!MODELS[key]) MODELS[key] = dressed(look)
   return key
 }
+/** The boxes of a look. */
+function dressed(look) {
+  const part = (size, at, bone, c, lean3, tiles = look.rough && c !== look.skin ? 'patched' : 'blank') => { const [pivot, role] = JOINT[bone], t = new THREE.Color(c); return { ...box(size, pivot, at.map((v, i) => v - pivot[i]), tiles, role), tint: [t.r, t.g, t.b], lean3 } }, pair = (size, [x, y, z], bone, c) => [part(size, [x, y, z], `${bone}L`, c), part(size, [-x, y, z], `${bone}R`, c)]
+  const all = [
+    part([8, 8, 8], [0, 28, 0], 'head', look.skin), part([8, 8, 0.1], [0, 28, 4.03], 'head', '#ffffff', undefined, ['none', 'none', 'none', look.face ? `${look.key}Face` : 'eyes']),
+    ...look.beard && !look.face ? [part([8.1, 8, 0.1], [0, 28, 4.07], 'head', look.hair, undefined, ['none', 'none', 'none', 'beard'])] : [],
+    part([8, 12, 4], [0, 18, 0], 'spine', look.top), ...look.bent ? look.bent.map(p => part(...p)) : [...pair([4, 12, 4], [6, 18, 0], 'arm', look.sleeve), ...pair([4.2, 2.8, 4.2], [6, 13.3, 0], 'arm', look.skin)],
+    ...pair([4, 11.8, 4], [2, 6.1, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...apart(look.parts).map(p => ({ ...part(...p), extra: p[1][1], kept: p[2] === 'head' && p[1][1] < 29.3 && p[1][2] > 1 && p[3] !== look.hair })),
+  ]
+  const rgb = c => new THREE.Color(c).toArray(), w = look.wings
+  if (w) all.wings = { sheet: rgb(w.sheet), edge: rgb(w.edge), set: w.set, sign: w.sign.map(([size, at, c]) => [size, at, rgb(c)]) }
+  return all
+}
+MODELS.me = dressed(LAZY)
+// what his statue wears that no block is thin enough for: his glasses, and the sign on his jacket. A dot is a block there
+MODELS.statue = MODELS.me.filter(p => { const [w, h, d] = p.size, z = p.pivot[2] + p.off[2]; return p.role === 'head' && z > 4.68 && z < 4.8 || p.role === 'head' && w === 0.2 && d === 4.6 || !p.role && w === 0.2 && h === 0.2 }).map(p => p.role ? { ...p, tiles: all('blank') } : { ...p, tiles: all('blank'), off: [p.off[0], p.off[1], p.off[2] + 0.72] })
 
 /** For fragments: how much of the sun reaches a place, 0..1. sky: how open it is, for what lies outside the shadow picture. */
 export const shade = /* glsl */ `
@@ -180,6 +187,8 @@ export const shade = /* glsl */ `
     return mix(sum, 1.0, edge) * mix(1.0, smoothstep(0.75, 0.98, sky), edge) * smoothstep(0.02, 0.3, sky);
   }`
 
+/** The gourd: large on the back, or small and without its strap at the left hip. iron: black and silver, for Aayush, whose sand is iron. */
+const flask = (small, iron) => MODELS[`gourd${+small}${+iron}`] ??= (small ? MODELS.gourd.slice(0, 6) : MODELS.gourd).map((p, i) => ({ ...p, ...iron && { tint: new THREE.Color(['#29272d', '#343138', '#29272d', '#343138', '#bdb7bd', '#d8d3da', '#1a181d'][i]).toArray() }, ...small && { size: p.size.map(v => v * 0.4), off: [4.5 + (p.off[0] - 0.6) * 0.4, p.off[1] * 0.4 - 8.4, 2.5 + (p.off[2] + 6.2) * 0.4] } }))
 const age_ = o => o.age || 0
 export function createBodies(make) {
   const g = new THREE.BoxGeometry(1, 1, 1), tiles = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), light = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4)
@@ -240,6 +249,59 @@ export function createBodies(make) {
   let n = 0, caught = null, limb = ''   // caught: boxes go into this list instead of the picture; limb: what carries them
   const dyed = [0, 0, 0], dye = ([r, g, b], t) => { dyed[0] = r * t[0]; dyed[1] = g * t[1]; dyed[2] = b * t[2]; return dyed }
   const place = (out, base, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => out.multiplyMatrices(base, T.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)))
+  /** What hangs on the back, or nothing; and how far folded wings stand off it: walking lifts them, so that arms and legs have room to swing. */
+  const backOf = o => !o.worn ? null : o.worn[4]?.id === 'stormwings' ? 'storm' : o.worn[1]?.id === 'elytra' ? 'elytra' : /^storm/.test(o.worn[1]?.id) ? 'storm' : o.fly ? 'elytra' : null, lift = o => 0.12 + Math.min(1, o.stride || 0) * 0.32
+  const WM = new THREE.Matrix4(), WH = new THREE.Matrix4()
+  /** Wings of feathers on a back: spread in the air, else folded: the elytra to a cape of overlapping rows, the storm's to two wings that stand out behind the arms, longest at their outer edge. Those have bones of gold and lightning in them. */
+  function feathers(kind, joint, look, o, age, low, sign, set = 'Own') {
+    const { rows, bone, glows, spark, veins, tip, matt, flows } = FEATHERS[sign ? kind + set : kind], flash = o.flash || 0, lit = glows ? look.map(v => Math.max(v, 0.62)) : look, skin = all(matt ? 'blank' : 'elytraSkin'), run = (c, k) => { if (!flows) return c; const b = 0.3 + Math.max(0, Math.sin(age * 3.4 - k * 0.75)) ** 3 * 1.5; return c.map(v => v * b) }, plain = all('blank')
+    const plate = (x, y, z, turn, w, h, d, c, tiles = skin, light = lit) => add(place(WM, WH, x, y, z, 0, 0, turn, w, h, d), tiles, dye(light, c), flash)
+    const badge = (y, z, tilt) => { place(WH, joint, 0, y - low, z - low / 2, tilt); const beat = 1.15 + Math.sin(age * 3) * 0.35; for (const [size, [x, y], c] of sign) add(place(WM, WH, x, y, 0, 0, 0, 0, ...size), plain, glows && (flows || c[1] > 0.9 && c[0] < 0.5) ? dye([beat, beat, beat], c) : dye(look, c), flash) }
+    if (!o.fly && !glows) {   // rows like shingles, each a little further out than the one below it
+      place(WH, joint, 0, 6 - low, -2.8 - low / 2, lift(o) + Math.sin(age * 1.4) * 0.012)
+      for (let j = 0; j < 6; j++) { const y = -j * 3.1, half = [4.6, 5.3, 5.8, 5.9, 5.4, 4.2][j], n = 5; for (let k = 0; k < n; k++) { const x = (k - 2) * half * 0.4, down = k % 2 ? 0.55 : 0, side = Math.abs(k - 2) * (j > 3 ? -0.7 : -0.25); plate(x, y - 2.3 - down - side, -(5 - j) * 0.16 - (k % 2) * 0.1, x * -0.012, half * 0.42, 4.6, 0.7, rows[(j + k) % 2 + (j < 2 ? 0 : 1)])
+        if (tip && k % 4 === 0) plate(x + Math.sign(x) * half * 0.24, y - 2.3 - side, -(5 - j) * 0.16, x * -0.012, 0.8, 4.4, 1, tip, plain, look)   // the edge all round
+        if (tip && j === 5) plate(x, y - 4.9 - down - side, 0, 0, half * 0.44, 0.8, 1, tip, plain, look) } }
+      if (sign) badge(6, -3.6, lift(o))
+      return
+    }
+    if (!o.fly) {
+      const bolt = (list, z, w, c) => { for (let k = 1; k < list.length; k++) { const [x, y] = list[k - 1], [X, Y] = list[k]; plate((x + X) / 2, (y + Y) / 2, z, Math.atan2(X - x, y - Y), w, Math.hypot(X - x, Y - y) + w * 0.5, 0.6, c, plain, GLOW) } }
+      const breath = Math.sin(age * 1.4) * 0.02
+      for (const s of [-1, 1]) {
+        place(WH, joint, 0, 5.4 - low, -3.1 - low / 2, lift(o), -s * 0.1, s * breath)
+        for (let row = 0; row < 3; row++) for (let k = 0; k < 7 - row; k++) {
+          const t = (k + row * 0.5) / 6, x = s * (0.7 + t * 6.2), a = s * (0.04 + t * 0.34), long = (8.5 + t * 8.5) * [1, 0.68, 0.36][row], y = 0.3 - t * 0.7, z = -row * 0.4 - (k % 2) * 0.13
+          plate(x + Math.sin(a) * long / 2, y - Math.cos(a) * long / 2, z, a, 2.1, long, 0.4, rows[row].map(v => v * (k % 2 ? 0.88 : 1)))
+          if (!row) plate(x + Math.sin(a) * (long + 0.7), y - Math.cos(a) * (long + 0.7), z, a, 1.2, 1.7, 0.36, tip ? run(tip, k) : rows[2], tip ? plain : skin, tip ? GLOW : lit)
+          if (veins && !row && k % 2 === 0) plate(x + Math.sin(a) * long * 0.55, y - Math.cos(a) * long * 0.55, -0.12, a, 0.36, long * 0.85, 0.5, run(veins, k), plain, GLOW)
+        }
+        plate(s * 3.9, 0.1, -0.65, -s * 0.11, 8, 1.2, 1.9, bone, plain, GLOW); plate(s * 8.1, -1.5, -0.65, s * 0.38, 1.1, 3.4, 1.7, bone, plain, GLOW)   // the bone, bent down at its end
+        const roll = Math.abs(Math.sin(Math.floor(age * 11 + s * 3) * 12.9898) * 43758.5453) % 1; if (roll > 0.75) bolt([[s * 4, -1.5], [s * 5.6, -4.5], [s * 4.8, -6.5], [s * 7, -11]], -1.35, 0.4, spark)
+      }
+      if (sign) { badge(7.2 - (lift(o) - 0.12) * 1.5, -4.4 - (lift(o) - 0.12) * -1.8, lift(o)); return }
+      place(WH, joint, 0, 5.4 - low, -4.5 - low / 2, lift(o)); bolt([[0.9, 0.3], [-1.3, -4.4], [1.3, -4.8], [-0.5, -10.5]], 0, 1.3, bone)
+      return
+    }
+    const f = o.wing || hover(age), n = 8, far = 4 + 6 * f.in, rise = 3.4, shiver = 0.02 + f.rush * 0.07
+    for (const s of [-1, 1]) {
+      const back = Math.min(1.1, f.sweep + Math.max(0, s * f.lean) * 0.28), up = beatOf(f) * 0.62 + s * f.twist * 0.5 + 0.1 - f.sweep * 0.12; place(WH, joint, s * 0.7, 4.6 - low, -4.4 - low / 2, -0.62 + beatOf(f, 0.6) * 0.16, s * up, -s * back * 0.85)   // the wing on the inside of a turn is drawn in
+      const at = t => [s * t * far, Math.sin(Math.min(1, t * 1.25) * Math.PI / 2) * rise], lean = t => s * (0.42 + t * 0.88) * (1 - back * 0.5), bow = t => -(beatOf(f, t) * 4.2 - f.rush * 1.6) * t * t   // the tips bend after the rest
+      for (let row = 0; row < 3; row++) for (let k = 0; k < n - row; k++) {   // long ones, then two shorter rows over them
+        const t = (k + row * 0.5) / (n - 1), [x, y] = at(t), a = lean(t) + Math.sin(age * 27 + k * 2.1 + s) * shiver * t, long = (9 + Math.sin(t * 2.4) * 5.5) * [1, 0.68, 0.38][row], wide = [2.7, 2.6, 2.5][row], z = bow(t) - row * 0.42 - (k % 2) * 0.14
+        plate(x + Math.sin(a) * long / 2, y - Math.cos(a) * long / 2, z, a, wide, long, 0.4, rows[row])
+        if (!row) plate(x + Math.sin(a) * (long + 0.5), y - Math.cos(a) * (long + 0.5), z, a, wide * 0.6, 1.4, 0.36, tip ? run(tip, k) : rows[glows ? 2 : 1], tip ? plain : skin, tip && glows ? GLOW : lit)   // its tip
+        if (veins && !row && k % 2) plate(x + Math.sin(a) * long * 0.55, y - Math.cos(a) * long * 0.55, z - 0.14, a, 0.4, long * 0.85, 0.56, run(veins, k), plain, GLOW)
+      }
+      for (let k = 0; k < 4; k++) { const [x, y] = at(k / 4), [X, Y] = at((k + 1) / 4), a = Math.atan2(Y - y, X - x); plate((x + X) / 2, (y + Y) / 2, bow((k + 0.5) / 4) - 0.6, a, Math.hypot(X - x, Y - y) + 0.5, 1.2, 2.1, bone, plain, glows ? GLOW : look) }
+      if (!glows) continue
+      const beat = Math.floor(age * 11 + s * 3), roll = Math.abs(Math.sin(beat * 12.9898) * 43758.5453) % 1; if (roll > 0.45) {   // now and then a spark runs down a feather
+        const t = 0.2 + (roll * 7 % 1) * 0.75, [x, y] = at(t), a = lean(t); for (let k = 0; k < 4; k++) { const d = 1.5 + k * 2.4, off = (k % 2 ? 0.7 : -0.7); plate(x + Math.sin(a) * d + off * 0.3, y - Math.cos(a) * d, bow(t) - 0.55, a + (k % 2 ? 0.55 : -0.55), 0.45, 2.9, 2, spark, plain, GLOW) }
+      }
+    }
+    if (sign) badge(8, -5.4, -0.3)
+    else if (glows) { place(WH, joint, 0, 5.6 - low, -5 - low / 2, -0.3); for (const [x, y, a, h] of [[0.5, -1.6, -0.3, 4], [-0.1, -3.9, 1.15, 2.4], [-0.3, -6.3, -0.3, 4.4]]) plate(x, y, 0, a, 1, h, 0.7, bone, plain, GLOW) }   // the lightning they hang on
+  }
   const add = (m, [top, side, bottom, front], [r, gr, b], flash = 0, whole = false) => {
     if (caught) { caught.push({ m: m.clone(), tiles: [whole ? -top - 1 : top, side, bottom, front], light: [r, gr, b], role: limb }); return }
     if (n >= MOST) return
@@ -277,16 +339,18 @@ export function createBodies(make) {
       for (const a of on) { const [up, tip, turned] = STANCE[a].root, k = w[a] / much, over = STANCE[a].roll; lean += tip * k * (1 - (o.kind?.wings ? w.air || 0 : 0)); place(root, root.clone(), 0, up * k, 0, tip * k, a === 'tail' ? age * 12 * k : just(turned, age) * k); if (over) { place(root, root.clone(), 0, 16, 0, over(age) * k); place(root, root.clone(), 0, -16, 0) } }
       const crawl = o.swim === 'crawl' && o.flat, tread = o.swim === 'tread', stroke = (o.walk || 0) * 0.55
       if (crawl) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, Math.sin(stroke) * 0.3) }   // turning about the middle, rolling with each stroke
-      else if (o.fly && !o.rest) { place(root, root.clone(), 0, 3, 0, Math.PI / 2 - (o.dive || 0)); place(root, root.clone(), 0, -14, 0, 0, -(o.roll || 0)) }
+      else if (o.fly && !o.rest) { const f = o.wing, k = f ? f.in : 1; place(root, root.clone(), 0, 14 - 11 * k + (f ? beatOf(f, 0.5) * -1.6 : 0), 0, (Math.PI / 2 - (f?.dive ?? o.dive ?? 0)) * k); place(root, root.clone(), 0, -14, 0, 0, -(o.roll || 0) - (f ? f.bank * k : 0)) }   // it lies down on the air, and each beat lifts it a little
       else if (o.flat) place(root, root.clone(), 0, 3, -14, Math.PI / 2)   // lying: crawling
       if (o.lie) place(root, root.clone(), 0, 3, 16, -Math.PI / 2)   // on the back, in bed
       if (o.squash) root.scale(S.set(1 / Math.sqrt(o.squash), o.squash, 1 / Math.sqrt(o.squash)))
       const nod = o.head?.[1] || 0, blow = o.swing ? Math.sin(hit * Math.PI) * 1.2 + Math.sin(p1 * Math.PI) * (0.7 - nod) * 0.75 : 0, sway = Math.cos(age * 1.8) * 0.05 + 0.05, breath = Math.sin(age * 1.34) * 0.05
-      for (const p of o.book || o.gourd ? [...MODELS[name], ...(o.book ? MODELS[o.book] : []), ...(o.gourd ? MODELS.gourd : [])] : MODELS[name]) {
+      for (const p of o.book || o.gourd ? [...MODELS[name], ...(o.book ? MODELS[o.book] : []), ...(o.gourd ? flask(o.gourd === 'hip', name === `@${AAYUSH.key}`) : [])] : MODELS[name]) {
         let rx = 0, ry = 0, rz = 0, up = 0, fwd = 0, k = 1
         const r = p.role
-        if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2) continue   // hair does not fit under a helmet
+        if (o.worn?.[0] && r === 'head' && p.size[0] !== 8 && p.size[2] > 0.2 && !p.kept) continue   // hair does not fit under a helmet; a beard and glasses do
+        if (o.worn && p.extra && (o.worn[1] && !WINGED.has(o.worn[1].id) && /arm/.test(r) && p.extra > 17 || o.worn[2] && /leg/.test(r) && p.extra > 4 || o.worn[3] && /leg/.test(r) && p.extra <= 4)) continue   // wide clothes would come through the plates
         if (o.worn?.[1] && !r && !p.pack && p.size[1] !== 12 && name !== 'copper' && (!WINGED.has(o.worn[1].id) || p.pivot[2] + p.off[2] < -2.4)) continue   // nor a bag under wings, or anything on a shirt under a breastplate
+        if (o.worn?.[4]?.id === 'stormwings' && !r && !p.pack && p.size[1] !== 12 && p.pivot[2] + p.off[2] < -2.4) continue
         if (r === 'head') { ry = o.flat || o.fly ? 0 : (o.head?.[0] || 0); rx = o.flat || o.fly ? -1.2 : (o.head?.[1] || 0); k = o.big || 1 }
         else if (r === 'legA') rx = s; else if (r === 'legB') rx = -s
         else if (r === 'armA') { rx = (o.arms ? (o.arms === 'up' ? -2.7 : -1.5) + (o.arms === 'aim' ? nod : 0) : o.up ? -1.5 : -s * 0.714 * (o.hold ? 0.5 : 1) - (o.hold ? 0.314 : 0)) - blow + breath; ry = o.arms === 'aim' ? 0.1 + (o.head?.[0] || 0) : twist * 2; rz = -sway + Math.sin(p1 * Math.PI) * 0.4 * !!o.swing }
@@ -311,13 +375,21 @@ export function createBodies(make) {
         if (name === 'gaara' && !o.swing && (r === 'armA' || r === 'armB')) { const k = Math.max(0, 1 - on.reduce((n, a) => n + w[a], 0)); rx = lerp(rx, r === 'armA' ? -0.95 : -1.1, k); rz = lerp(rz, r === 'armA' ? 1 : -1, k) }   // he never lifts a hand
         if (lean && (r === 'legA' || r === 'legB')) rx -= lean   // the feet stay below
         if (p.kick && o.swing) rx = -Math.sin(p1 * Math.PI) * 1.9
+        if (!o.fly && !o.flat && /arm/.test(r) && backOf(o)) rx = Math.min(rx, lift(o) + 0.06 + (o.crouch ? 0.45 : 0))
+        if (!o.fly && !o.flat && !o.sit && /leg/.test(r) && backOf(o) === 'elytra') rx = Math.min(rx, lift(o) + 0.12)   // the cape reaches down to the heels
+        if (o.fly && o.wing && !o.rest) {   // the head looks into the turn, the arms lie back in the wind, the legs trail and swing after it
+          const f = o.wing, k = f.in, s = /A$/.test(r) ? -1 : 1, shake = Math.sin(age * 19 + s) * f.rush * 0.05
+          if (r === 'head') { rx *= k; ry = f.lean * 0.4 * k }
+          else if (/^arm/.test(r) && !o.swing && !on.length) { rx = lerp(rx, 0.18 + beatOf(f, 0.4) * 0.12 + shake, k); rz = lerp(rz, s * (0.34 - f.sweep * 0.24 + Math.max(0, -s * f.lean) * 0.35), k) }
+          else if (/^leg/.test(r)) { rx = lerp(rx, 0.1 - beatOf(f, 1.6) * 0.22 + s * Math.sin(age * 2.1) * 0.07 + shake, k); rz = lerp(rz, (f.late - f.lean) * 0.5 + s * 0.05, k) }
+        }
         if (o.rest) rx = ry = rz = up = fwd = 0
         limb = r || ''
         if (p.ring) { const [far, y, from, turns, pace, later, i] = p.ring, a = from + i * Math.PI / 2 + age * turns; place(joint, root, Math.cos(a) * far, y + Math.cos(age * pace + i * later), Math.sin(a) * far, 0, -a) }
         else if (p.book !== undefined) {   // an open book that hovers beside them, nods and turns a leaf now and then. Faster while its owner strikes
           const near = o.arms || o.swing ? 1 : 0, ours = !!o.book || name === 'grimoire', leaf = Math.max(0, Math.sin(age * (near ? 6 : 0.9))) ** 3
-          if (o.eyes) { const dy = 0.5 + Math.sin(age * 1.7) * 0.5 + blow * 2, c = Math.cos(o.eyes.pitch), s = Math.sin(o.eyes.pitch); place(hand, root, 19 + Math.sin(age * 0.8) * 0.4, o.eyes.y * 16 + dy * c + 20 * s, 20 * c - dy * s, 0.35 - o.eyes.pitch + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06) }   // before our own eyes: at the left edge of the view and above the shield, wherever we look
-          else if (ours) place(hand, root, 9.5 + Math.sin(age * 0.8) * 0.6, 16.5 + Math.sin(age * 1.7) * 0.9 + blow * 2, 11.5 + Math.cos(age * 0.8) * 0.5, 0.95 + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06)   // at the waist, lying open before its owner: they look down onto the pages
+          if (o.eyes) { const dy = 0.5 + Math.sin(age * 1.7) * 0.5 + blow * 2, c = Math.cos(o.eyes.pitch), s = Math.sin(o.eyes.pitch); place(hand, root, 1.7 + 18.6 * Math.max(0.9, o.eyes.wide) + Math.sin(age * 0.8) * 0.4, o.eyes.y * 16 + dy * c + 25 * s, 25 * c - dy * s, 0.35 - o.eyes.pitch + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06) }   // before our own eyes: at the left edge of the view and above the shield, wherever we look
+          else if (ours) place(hand, root, 18.3 + Math.sin(age * 0.8) * 0.6, 18 + Math.sin(age * 1.7) * 0.9 + blow * 2, 9.8 + Math.cos(age * 0.8) * 0.5, 0.95 + Math.sin(age * 1.1) * 0.06 - blow * 0.3, 0.6 + Math.sin(age * 0.6) * 0.08, Math.sin(age * 1.3) * 0.06)   // beside its owner and a little ahead, open towards them
           else place(hand, root, 13 + Math.sin(age * 0.8) * 1.2, 23 + Math.sin(age * 1.7) * 1.3, 10 + Math.cos(age * 0.8), 0.25 + Math.sin(age * 1.1) * 0.08, 2.5 + Math.sin(age * 0.6) * 0.2, Math.sin(age * 1.3) * 0.08); hand.scale(S.set(0.9, 0.9, 0.9))
           place(joint, hand, 0, 0, 0, 0, p.book === 'leaf' ? 0.35 + leaf * 2.4 : p.book * (0.38 + Math.sin(age * 1.7) * 0.06), 0)
         }
@@ -329,20 +401,12 @@ export function createBodies(make) {
         add(place(M, joint, p.off[0] * k, p.off[1] * k * far, p.off[2] * k, ...(p.lean3 || STRAIGHT), p.size[0] * k, p.size[1] * k * far, p.size[2] * k), p.tiles, p.glow ? p.tint ? dye(GLOW, p.tint) : GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0, p.whole)
         if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
           const piece = o.worn[slot], plates = piece && !WINGED.has(piece.id) && PLATES[slot][r || 'body']
-          if (WINGED.has(piece?.id) || o.fly && slot === 1) {   // one cape down the back, or two wings spread from the spine; a sign sits in the middle of either
-            if (!r) {
-              limb = 'back'
-              const low = name === 'copper' ? 2.6 : 0, mine = MODELS[name].wings, sheets = (list, i, k) => { for (const [[w, h, d], [x, y], trim] of list) { const wide = w > 1 ? k : 1; add(place(M, hand, i * x * wide, y, 0, 0, 0, 0, w * wide, h, d), all(mine ? 'blank' : trim ? 'elytraTrim' : 'elytraSkin'), mine ? dye(look, trim ? mine.edge : mine.sheet) : look, o.flash || 0) } }
-              if (o.fly) for (const i of [-1, 1]) { place(hand, joint, i * 0.4, 5 - low, -2.9 - low / 2, 0.06, i * 0.14, i * 1.42); sheets(WING, i, 1.75) }
-              place(hand, joint, 0, (o.fly ? 6.4 : 5.4) - low, -3 - low / 2, o.fly ? 0.03 : 0.12)
-              if (!o.fly) sheets(CAPE, 1, 1)
-              for (const [size, [x, y], c] of mine?.sign || []) add(place(M, hand, x, y, 0, 0, 0, 0, ...size), all('blank'), dye(look, c), o.flash || 0)
-            }
-          }
-          if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(`${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
+          const back = slot === 1 && backOf(o)   // over a breastplate, if there is one
+          if (back && !r) { limb = 'back'; feathers(back, joint, look, o, age, name === 'copper' ? 2.6 : 0, MODELS[name].wings?.sign, MODELS[name].wings?.set) }
+          if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(m === 'storm' ? trim ? 'goldenTrim' : 'netheriteSkin' : `${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
         }
         const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
-        if (held) {
+        if (held && held !== 'grimoire') {   // the book floats
           if (held === 'shield') place(hand, joint, r === 'armA' ? -2.6 : 2.6, -7, 1, 0, Math.PI / 2, 0, 15)
           else if (p.size[1] === 10) lay(chain(hand.copy(joint)).x(90).y(180).t(-6.9, 0, -10).s(1.6).m, held, 'fist')   // a copper golem carries it before him with both arms
           else lay(chain(hand.copy(joint)).x(90).y(180).t(0, 2, -10).m, held, 'fist')

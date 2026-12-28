@@ -94,6 +94,16 @@ export function createSound() {
     }
     if (volume > 0.01) play(name, volume, pan, name === 'level' || name === 'xp' ? 0.02 : 0.08)
   }
+  /** Somebody explains something: one line, always, and whatever was said before stops. No name: silence. Gives how many seconds it takes, 0 if it is not heard. */
+  let speech, asked = 0
+  sfx.speech = async name => {
+    const mine = ++asked; speech?.stop(); speech = null
+    if (!on || !name) return 0
+    await fetchSet(name); if (mine !== asked || !ready[name]) return 0
+    const [b, from, long, gain] = ready[name][0], g = audio.createGain(); speech = audio.createBufferSource(); speech.buffer = b; g.gain.value = gain
+    speech.connect(g).connect(groups[groupOf(name)]); speech.start(0, from, long); talking = audio.currentTime + long + 1
+    return long
+  }
   /** Which way our right ear points. */
   sfx.right = { x: 1, z: 0 }
   /** A block. how: 'step', 'dig' or 'break'. */

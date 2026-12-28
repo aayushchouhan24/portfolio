@@ -2,6 +2,10 @@
 import { ITEMS } from './items.js'
 import { ROAM, H, W } from './land.js'
 import { KINDS } from './mobs.js'
+import { EFFECTS } from './life.js'
+import { HALLS, THEMES } from './caves.js'
+import { LAIRS } from './isles.js'
+import { BLOCKS, ID } from './land.js'
 
 const TIMES = { day: 1000, noon: 6000, night: 13000, midnight: 18000 }, CROWD = 200   // no more creatures than this by command
 export const SUMMON = Object.keys(KINDS).filter(k => !['copper', 'teller', 'villager', 'boat', 'bobber'].includes(k))
@@ -11,7 +15,14 @@ export const COMMANDS = {
   kill: ['', 'You die, and wake up where you live'],
   list: ['', 'Who is here'],
 }
+export const PLACES = [...LAIRS.map(l => l.name), ...THEMES], FILL = 8000   // no more blocks than this at once
 export const OPERATOR = {
+  effect: ['<give|clear> [player] [effect] [seconds] [level]', 'Gives or takes away an effect'],
+  xp: ['<player> <points>', 'Gives experience'],
+  locate: ['<place>', 'Says where a lord or a kind of cave is'],
+  setblock: ['<x y z> <block>', 'Changes one block'],
+  fill: ['<x y z> <x y z> <block>', 'Fills a box with a block'],
+  removeall: ['[creature]', 'Removes creatures, all or one kind'],
   gamemode: ['<survival|creative|spectator> [player]', 'Changes how somebody plays'],
   give: ['<player> <item> [count]', 'Gives things'],
   clear: ['[player]', 'Empties a bag, all but the book and the ender chest'],
@@ -51,7 +62,28 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     const at = list.map((s, i) => { const m = /^(~?)(-?\d{0,4}(?:\.\d{1,3})?)$/.exec(s); if (!m || !m[1] && !m[2] || m[1] && !from) wrong(`${s} is not a number`); return +(m[2] || 0) + (m[1] ? from.toArray()[i] : /^-?\d+$/.test(m[2]) && i !== 1 ? 0.5 : 0) })
     return at.every(Number.isFinite) && at[0] > 0.5 - out && at[0] < W - 0.5 + out && at[2] > 0.5 - out && at[2] < W - 0.5 + out && at[1] >= 1 && at[1] < H + 30 ? at : wrong('That place is not on the island')
   }
+  const block = name => { const k = plain(name || ''); return k === 'air' ? 0 : ID[k] && !BLOCKS[ID[k]].wet && k !== 'bedrock' ? ID[k] : wrong(`There is no block ${name || ''}`) }, cell = (list, p) => spot(list, p?.me.pos).map(Math.floor)
   const DO = {
+    effect(p, [how, ...a]) {
+      if (!['give', 'clear'].includes(how)) wrong(`/effect give or clear. Effects: ${Object.keys(EFFECTS).join(', ')}`)
+      const known = s => Object.keys(EFFECTS).find(k => plain(k) === plain(s || '')), o = here(known(a[0]) || !a.length ? p || wrong('Say which player') : who(a.shift(), p)), name = known(a[0])
+      if (how === 'clear') { if (a[0] && !name) wrong(`There is no effect ${a[0]}`); if (name) o.life.effects.delete(name); else o.life.effects.clear(); return `${o.name} is rid of ${name || 'all effects'}` }
+      const secs = +(a[1] ?? 30), level = +(a[2] ?? 1); if (!name) wrong(`Effects: ${Object.keys(EFFECTS).join(', ')}`); if (!(secs >= 1 && secs <= 3600)) wrong('How long? 1 to 3600 seconds'); if (!Number.isInteger(level) || level < 1 || level > 5) wrong('Which level? 1 to 5')
+      o.life.effect(name, secs, level - 1); return `${o.name} has ${name} ${level} for ${secs} s`
+    },
+    xp(p, [name, n]) { const o = here(who(name, p)); if (!/^\d{1,5}$/.test(n || '')) wrong('How much? 0 to 99999'); o.life.gain(+n); return `${o.name} got ${n} experience` },
+    locate(p, [name]) {
+      const l = LAIRS.find(l => l.name === name || l.first === name), from = p?.me.pos || { x: W / 2, z: W / 2 }, halls = HALLS.filter(h => h.theme === name && h.door).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))
+      if (!l && !halls.length) wrong(`Places: ${PLACES.join(', ')}`); return l ? `${name} is at ${l.at.join(' ')}` : `The way down is at ${halls[0].door.join(' ')}, the cave at ${halls[0].x} ${halls[0].y + 1} ${halls[0].z}`
+    },
+    setblock(p, a) { const [x, y, z] = cell(a.slice(0, 3), p); game.world.set([[x, y, z, block(a[3])]]); return `Changed ${x} ${y} ${z}` },
+    fill(p, a) {
+      const from = cell(a.slice(0, 3), p), to = cell(a.slice(3, 6), p), id = block(a[6]), [lo, hi] = [Math.min, Math.max].map(f => from.map((v, i) => f(v, to[i]))), many = hi.reduce((n, v, i) => n * (v - lo[i] + 1), 1), list = []
+      if (many > FILL) wrong(`${many} blocks are too many: ${FILL} at most`)
+      for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (let x = lo[0]; x <= hi[0]; x++) list.push([x, y, z, id])
+      game.world.set(list); return `Changed ${many} blocks`
+    },
+    removeall(p, [kind]) { if (kind && !KINDS[kind]) wrong('There is no such creature'); let n = 0; for (const m of game.mobs.list) if (!m.dying && !m.kind.boat && (kind ? m.name === kind : m.kind.sees && !m.kind.lord && !m.kind.folk)) { m.pos.y = -9; n++ } return `${n} creatures are gone` },
     help: (p, a, op) => Object.entries({ ...COMMANDS, ...(op ? OPERATOR : {}) }).map(([n, [args, text]]) => `/${n}${args && ` ${args}`}: ${text}`),
     list: () => `${players.length} here: ${players.map(p => p.name).join(', ')}`,
     kill(p, [name], op) { const o = here(op ? who(name, p) : p); o.life.kill(o === p ? 'gave up' : 'was killed by a command'); return o !== p && `${o.name} died` },

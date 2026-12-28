@@ -5,6 +5,8 @@ import * as THREE from 'three'
 import { play } from './motion.js'
 import { icon } from './tiles.js'
 import { PORTAL } from '../world/spot.js'
+import { PLACES } from '../world/island.js'
+import { ID } from '../world/land.js'
 import { SECRETS } from '../world/tale.js'
 import { nextStory } from '../world/feats.js'
 
@@ -105,6 +107,7 @@ function signs() {
 }
 
 /** game: { world, found, eye, turn, me, guide }. guide: the station we are led to. Returns the drawing: call it every frame. */
+const AT = new THREE.Vector3(PLACES.start.x, PLACES.start.y + 3, PLACES.start.z - 3)
 export function createRelics(game, touch) {
   const { world } = game
   const map = signs(), outer = frame(0.62, 0.055), inner = frame(0.44, 0.045), core = new THREE.OctahedronGeometry(0.21), ring = new THREE.CylinderGeometry(0.72, 0.72, 0.13, 48, 1, true), beam = new THREE.CylinderGeometry(0.16, 0.16, BEAM, 12, 1, true).translate(0, BEAM / 2, 0), halo = new THREE.PlaneGeometry(2.6, 2.6)
@@ -151,6 +154,7 @@ export function createRelics(game, touch) {
     quest.firstElementChild.style.rotate = `${e.y - Math.atan2(-dx, -dz)}rad`
   }
   const relics = (time, dt) => {
+    if (world.get(AT.x, AT.y + 34, AT.z - 1) && game.eye.distanceTo(AT) < 220) world.bodies.figure('statue', AT, world.light(AT.x, AT.y + 31, AT.z + 6), { size: 16, yaw: -Math.PI, rest: true })   // the glasses on the great Aayush, see landmarks.js
     const { memories } = world.land || {}
     quest.hidden = !memories || S.gone && game.found.size === all.length   // who has seen everything and was behind the gate needs no arrow to it
     if (!memories) return

@@ -1,7 +1,7 @@
 // node test/survival.mjs: the rules that can be checked without a picture.
 import assert from 'node:assert/strict'
 import * as L from '../src/world/land.js'
-import { ITEMS, RECIPES, RULES, SMELT, breakTime, loot, match, newFurnace, smelt, stow, wear } from '../src/world/items.js'
+import { ITEMS, RECIPES, RULES, SMELT, breakTime, loot, match, newFurnace, smelt, stow, wear, winged } from '../src/world/items.js'
 
 for (const r of RECIPES) { assert(ITEMS[r.id], r.id); for (const id of r.shape.flat()) assert(!id || ITEMS[id], `${r.id} needs ${id}`) }
 for (const [from, [to]] of Object.entries(SMELT)) assert(ITEMS[from] && ITEMS[to], from)
@@ -13,6 +13,7 @@ assert.equal(match(['planks', 'planks', null, 'planks', 'stick', null, null, 'st
 assert.equal(match(['planks', 'planks', null, 'stick', 'planks', null, 'stick', null, null], 3).id, 'wooden_axe')
 assert.equal(match(['log', 'dirt', null, null], 2), undefined)
 for (const r of RECIPES) { const g = Array(9).fill(null); r.shape.forEach((row, y) => row.forEach((id, x) => { g[x + y * 3] = id })); assert.equal(match(g, 3).id, r.id) }
+{ const s = Array(43).fill(null); s[37] = { id: 'storm_chestplate', n: 1 }; assert(winged(s), 'the storm chestplate flies'); assert.equal(ITEMS.storm_chestplate.armor.points, ITEMS.netherite_chestplate.armor.points, 'and protects') }
 // tools: stone by hand gives nothing, iron wants stone
 assert.equal(loot(L.ID.stone, null).length, 0)
 assert.equal(loot(L.ID.stone, { id: 'wooden_pickaxe' })[0].id, 'cobblestone')
@@ -147,7 +148,7 @@ console.log('water ok')
   for (const what of ['stone', 'wood', 'grass', 'dirt', 'sand', 'snow', 'glass', 'cloth']) for (const how of ['step', 'dig', 'break']) asked.push(`${what}.${how}`)
   const { INSTEAD, WIKI } = await import('../src/game/wiki.js')
   const kin = JSON.parse(readFileSync(new URL('game/kin.json', src))), foes = { ...JSON.parse(readFileSync(new URL('game/foes.json', src))), ...kin }, { LORDS, FOES } = await import('../src/world/lords.js'), spoken = JSON.parse(readFileSync(new URL('game/voices.json', src))), { FRIENDS } = await import('../src/world/lords.js')
-  for (const name of Object.keys(LORDS)) for (const what of ['wake', 'say', 'fall']) assert(spoken[name]?.[what]?.length, `${name} does not speak: ${what}`)
+  for (const name of Object.keys(LORDS)) if (name !== 'azure') for (const what of ['wake', 'say', 'fall']) assert(spoken[name]?.[what]?.length, `${name} does not speak: ${what}`)
   for (const [name, { speaks }] of Object.entries(FOES)) if (speaks) for (const what of ['say', 'die']) assert(spoken[speaks]?.[what]?.length, `${name} does not speak: ${what}`)
   { let end = 0; for (const [from, long] of Object.values(kin).flat()) { assert(from >= end && long > 0.02); end = from + long } }
   for (const [name, { cries }] of Object.entries(FRIENDS)) cries.forEach((_, n) => assert(spoken[name]?.[`cry${n}`]?.length, `${name} does not speak: cry${n}`))

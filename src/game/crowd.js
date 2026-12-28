@@ -7,6 +7,8 @@ import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
 import { ACTS, POSES } from '../world/lords.js'
 import { modelOf } from './bodies.js'
+import { angles, flight as air, soaring } from './flight.js'
+const Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ')
 
 const on = (flags, i) => !!(flags >> i & 1), near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 
@@ -59,7 +61,7 @@ export function createCrowd(game) {
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
-      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, gourd: on(flags, 13), worn: worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null) })
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, rolled: flags >> 16 & 63, gourd: on(flags, 13) && (on(flags, 15) ? 'hip' : 'gourd'), worn: [...worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null), on(flags, 14) ? { id: 'stormwings' } : null] })
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, called, hold] = row, teller = e.name === 'teller'
       Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || '', fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
@@ -96,7 +98,9 @@ export function createCrowd(game) {
     open: (e, eye) => !e.spared && e.red <= 0.4 - SPARE && !(e.guard && (e.pos.x - eye.x) * Math.sin(e.turned) + (e.pos.z - eye.z) * Math.cos(e.turned) > 0),
     /** A step of their flight, sooner than the usual news. */
     spot(id, x, y, z) { const e = all.get(`p${id}`); if (e) { head(e, x, y, z); e.soon = 0.4 } },
-    wave(id) { const e = all.get(`p${id}`); if (e) e.swing = 1 },
+    /** Somebody is an animal for a while, see shows.js. */
+    form(id, what, secs, time, still) { const e = all.get(`p${id}`); if (e) e.form = { what, still, born: time, ends: time + secs } },
+    wave(id, how) { const e = all.get(`p${id}`); if (e) { e.swing = 1; if (how) { e.casts = how; e.cast = 1 } } },
     update(dt) {
       for (const [key, e] of all) {
         e.age += dt
@@ -109,6 +113,7 @@ export function createCrowd(game) {
         if (key[0] === 'p') { e.red -= dt; e.soon -= dt; if (e.flight && !e.flight.update(dt, e.real, e.pos)) { e.pos.copy(e.real); e.real = e.pos; e.flight = null } }
         if (key[0] !== 'm' && key[0] !== 'p') continue
         const pace = dt ? Math.min(12, Math.hypot(e.pos.x - M.x, e.pos.z - M.z) / dt) : 0, k = Math.min(1, dt * 12)
+        if (e.cast > 0) e.cast -= dt / 0.95
         e.walk += (e.kind?.swims ? 9 : pace * (e.kind?.boat ? 0.9 : e.tall < 1 ? 4.5 : 2.66)) * dt
         e.stride += (Math.min(1, pace / 4.4) - e.stride) * Math.min(1, dt * 10)
         e.swing = Math.max(0, e.swing - dt * (e.kind ? 3 : 3.3))
@@ -131,14 +136,18 @@ export function createCrowd(game) {
           const ahead = Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw))
           if (Math.abs(ahead) > 0.85) e.yaw = e.turned - Math.sign(ahead) * 0.85
           e.look = [Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)), -e.pitch]
+          if (e.pose === 4 || e.wing?.in) { const s = e.speed ??= { x: 0, y: 0, z: 0 }; if (dt) for (const a of 'xyz') s[a] += ((e.pos[a] - M[a]) / dt - s[a]) * Math.min(1, dt * 8); const w = e.wing ??= air(); if (e.pose === 4) { const to = Q.setFromEuler(EU.set(e.pitch, e.turned, e.rolled ? (e.rolled - 32) / 31 * Math.PI : 0)); e.flown = angles(e.q ? e.q.slerp(to, 1 - Math.exp(-dt * 14)) : e.q = to.clone()); e.free ||= !!e.rolled } else { e.q = null; e.free = false }   // turned as one: past the top of a loop all three angles leap
+            soaring(w, dt, e.pose === 4, s, e.flown?.[0] ?? e.turned, e.flown?.[1] ?? 0, false, e.free ? e.flown[2] : undefined); world.vfx?.wake(e, dt, w, e.pos, e.flown?.[0] ?? e.turned) }
         }
-        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works ? 0.85 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid }
+        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works || e.skin === 'goku' ? 0.95 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid }
       }
     },
     draw(time) {
       for (const e of people) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
+        if (e.form && time > e.form.ends) { e.form = null }
+        if (e.form && e.pose !== 3 && e.pose !== 4 && !e.lie) { world.shows?.body(e.form.what, e.pos, e.red > 0 ? [1.2, 0.35, 0.35] : look, { yaw: e.yaw, pitch: e.look?.[1] ? -e.look[1] : 0, walk: e.walk, stride: e.stride, swing: e.swing, age: time, ...e.form }); continue }
+        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.flown?.[0] ?? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, mix: e.cast > 0 ? { [e.casts]: Math.min(1, (1 - e.cast) * 9, e.cast * 2.6) } : undefined, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4 || !e.kind && e.wing?.in > 0.25, wing: e.wing, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
       }
     },
   }

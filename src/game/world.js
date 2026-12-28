@@ -40,6 +40,7 @@ function billows() {
 
 const common = /* glsl */ `
   precision highp sampler2DArray;
+  uniform vec4 uGlow[4]; uniform vec3 uGlowHue[4]; uniform float uGlows;   // what magic lights up: where, how far; its light
   uniform float uTime, uShow, uScale, uSunk;   // uSunk: 1 with our head under water
   uniform vec3 uEye;                           // the camera, in blocks
   uniform float uCliff;                        // how far the cliff with the seven is seen, even where the rest is not
@@ -171,6 +172,7 @@ const surface = /* glsl */ `
         float g = grain(pixel + floor(vAt.xz) * 16.0, 4096.0);
         lit += c.rgb * step(0.94, g) * pow(max(0.0, sin(uTime * 1.6 + g * 900.0)), 24.0) * 1.6 * step(0.35, max(c.r, c.g));
       }
+      if (uGlows > 0.5) for (int i = 0; i < 4; i++) { vec3 l = uGlow[i].xyz - vAt; float d = length(l), near = max(0.0, 1.0 - d / uGlow[i].w); lit += (c.rgb * 0.85 + 0.03) * uGlowHue[i] * near * near * (0.35 + 0.65 * max(0.0, dot(vN, l / max(d, 0.01)))); }
       float under = ${BRIM.toFixed(3)} - vAt.y;
       if (uFine > 0.5 && vSunk > 0.5 && under > 0.0) {   // light that the waves gather dances on the floor, and foam runs up the shore
         float open = vRaw.x * vRaw.x, net = ripple(vAt.xz * 7.0 + vAt.y * 3.0, uTime * 1.5) * (1.0 - smoothstep(25.0, 70.0, away));
@@ -196,6 +198,7 @@ export function createWorld(anisotropy, scale, touch) {
   group.scale.setScalar(scale)
   const uniforms = { uTiles: { value: tileTexture(anisotropy) }, uTime: { value: 0 }, uShow: { value: 0 }, uScale: { value: scale }, uSunk: { value: 0 }, uView: { value: 160 }, uCliff: { value: touch ? 0 : 250 }, uEye: { value: new THREE.Vector3() },
     uHaze: { value: new THREE.Vector3(0.56, 0.74, 0.93) }, uZenith: { value: new THREE.Vector3(0.09, 0.27, 0.74) }, uAmb: { value: new THREE.Vector3(0.34, 0.45, 0.66) }, uBeam: { value: new THREE.Vector3(1.02, 0.86, 0.64) }, uSun: { value: new THREE.Vector3(...SUN) }, uNight: { value: 0 }, uBright: { value: 0 }, uRain: { value: 0 },
+    uGlow: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uGlowHue: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, uGlows: { value: 0 },
     uFine: { value: 0 }, uRay: { value: new THREE.Vector3(...SUN) }, uShade: { value: new THREE.Matrix4() }, uDepth: { value: null }, uBoxes: { value: new THREE.DataTexture(Float32Array.from(BOXES.flatMap(b => [...b.slice(0, 3), 0, ...b.slice(3, 6), 0]), v => v / 16), 2, BOXES.length, THREE.RGBAFormat, THREE.FloatType) } }
   uniforms.uBoxes.value.needsUpdate = true
   uniforms.uPuffs = { value: billows() }; uniforms.uPuffSteps = { value: 30 }
@@ -499,7 +502,7 @@ export function createWorld(anisotropy, scale, touch) {
   border.frustumCulled = false; border.renderOrder = 4
   group.add(border)
 
-  const vfx = createVfx({ group, make, few: touch })
+  const vfx = createVfx({ group, make, few: touch, uniforms })
   // ---- the block we look at, and its cracks
   const box = new THREE.BoxGeometry(1.004, 1.004, 1.004)
   const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: '#000', transparent: true, opacity: 0.55 }))
@@ -611,7 +614,7 @@ export function createWorld(anisotropy, scale, touch) {
   bodies.mesh.layers.enable(1)
 
   const outside = offing(() => world.land.blocks)
-  let rim   // see world.outer
+  let rim, painting   // see world.outer
   const shores = []   // its pieces that are made
   let beyond   // what is still to be made of the world outside
   /** Light in a cell as a colour. */
@@ -640,7 +643,13 @@ export function createWorld(anisotropy, scale, touch) {
     links: [],
     above: null,   // the island on a canvas, a pixel a block
     /** The sea and the islets around it, the same way, from -ROAM on. Nobody changes them: painted once, when first looked at. */
-    get outer() { if (!rim) { const N = W + 2 * ROAM; rim = Object.assign(document.createElement('canvas'), { width: N, height: N }); rim.getContext('2d').putImageData(new ImageData(around(outside), N, N), 0, 0) } return rim },
+    get outer() { while (!world.paint()); return rim },
+    /** One small step of painting it. Returns whether it is done. */
+    paint() {
+      if (rim) return true
+      const { done, value } = (painting ??= around(outside)).next(); if (!done) return false
+      const N = W + 2 * ROAM; rim = Object.assign(document.createElement('canvas'), { width: N, height: N }); rim.getContext('2d').putImageData(new ImageData(value, N, N), 0, 0); painting = null; return true
+    },
     high: outside.high,
     /** The address under a ray, if it hits one of the map's links and nothing is in the way. */
     link(eye, d) {

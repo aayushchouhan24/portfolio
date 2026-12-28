@@ -9,7 +9,9 @@ export const TELLERS = [
     'I am a creative developer, a software developer and a reverse engineer. I build things, and I break things to see how they work.',
     'Seven years, more than 300 projects: 3D for the web, AI tools, Android apps, Discord bots and small electronics.',
     'You carry my book. Open it when you are lost. One road runs around the whole island. Twelve places lie on it, and each one is a chapter of my story.',
-    'My work is not here, though. Go straight north, through the village. At its end stands a purple gate. Walk in.' ] },
+    'My work is not here, though. Go straight north, through the village. At its end stands a purple gate. Walk in.',
+    'And see the one in orange, up the road before my statue? That is Goku. He knows the islands across the sea, every boss and every power. Talk to him before you sail.' ] },
+  { id: 'goku', name: 'Goku', skin: 'goku', at: [124.8, 199], says: ['Hey, I\'m Goku!'] },   // he shows it: LESSON, in game/lesson.js
   { id: 'keeper', name: 'Gatekeeper', skin: 'mason', at: [PORTAL.x + 8.5, PORTAL.z + 9.5], says: [
     'This gate does not lead to the Nether. It leads to a white place where a man sits and reads.',
     'Go close to him, and his book takes you in. Every project Aayush has made is drawn in there.',
@@ -121,6 +123,16 @@ export const SECRETS = [
 
 export const LINKS = [['Email', `mailto:${MAIL}`], ['Sponsor me', SPONSOR], ['GitHub', 'https://github.com/aayushchouhan24'], ['LinkedIn', 'https://www.linkedin.com/in/aayushchouhan24/'], ['Instagram', 'https://www.instagram.com/aayushchouhan_24/'], ['X', 'https://x.com/aayushchouhan24']]
 
+/** What Goku explains, page by page. short: on its tab, shows: which picture of lesson.js goes with it, says: his words, each one line for a voice. */
+export const LESSON = [
+  { short: 'World', title: 'The other world', shows: 'map', says: 'Hey, I\'m Goku! This island is only the beginning. Across the sea there are more islands, and somebody really strong lives on almost every one of them.' },
+  { short: 'Bosses', title: 'Who rules there', shows: 'bosses', says: 'These are the strongest ones out there. Beat them, and each one leaves you something special. But one dragon is not enough! Beat all three dragons, and then you get the storm wings.' },
+  { short: 'Fruits', title: 'How a fruit works', shows: 'eat', says: 'See a strange fruit? Eat it! It gives you two attacks. They need a moment to rest, and the stronger they are, the longer they rest.' },
+  { short: 'Powers', title: 'Every power', shows: 'powers', says: 'Here is every power I know. Tap one, and I will show you how hard it hits. Pirates drop small fruits that work only once, but one in a hundred is a true one, and that one stays with you.' },
+  { short: 'Armour', title: 'The best armour', shows: 'armour', says: 'Now this one gets me excited! Put the storm wings between diamond, gold and netherite, and you get armour that can fly. There is nothing better in this world.' },
+  { short: 'Fight', title: 'How to win', shows: 'fight', says: 'One last thing. Watch their arms, dodge at the last moment, and stay close. If you lose, eat something and try again. That is how I got strong. Now go, and have fun!' },
+]
+
 /** The pages of the book, before the list of stations. touch: on a phone. */
 export const pages = touch => [
   ['Welcome', 'This island is the portfolio of Aayush Chouhan.', 'Talk to the people with a name over their head. Follow the road with the lanterns: twelve places lie on it, each a chapter about me. Walk through the purple gate behind the village to see the projects.'],
@@ -129,7 +141,8 @@ export const pages = touch => [
   ['Staying alive', 'Hit a tree for wood. Make planks, a crafting table, a pickaxe. Eat when you are hungry.', 'Monsters come at night. Sleep in a bed, or stay near light.'],
   ['Boats', 'Five planks make a boat. Put it on the water, right click to get in, steer with W A S D.', 'Shift takes you out. Hit it to take it with you.'],
   ['Endermen', 'Tall, black, purple eyes. They leave you alone until you look them in the face. They hate water.', 'Their pearls take you to where you throw them, and that hurts a little.'],
-  ['Wings', 'Find all twelve stations and you get a half worn elytra and 64 rockets. Mending or Unbreaking makes it last. Beat all three dragons for a rocket that never runs out, and Enel on Skypiea, the island in the sky, for wings that never wear out.', touch ? 'Tap Jump, then again in the air, to fly. Tap with the rocket in your hand to go faster.' : 'Press Space, then again in the air, to fly. Right click with the rocket in your hand to go faster.'],
+  ['Wings', 'Find all twelve stations and you get a half worn elytra and 64 rockets. Mending or Unbreaking makes it last. Beat all three dragons for a rocket that never runs out and storm wings that never wear out.', touch ? 'Tap Jump, then again in the air, to fly. Tap with the rocket in your hand to go faster.' : 'Press Space, then again in the air, to fly. Right click with the rocket in your hand to go faster.'],
+  ['Powers', 'Bosses leave fruits, and so do the pirates across the sea. Eat one and its attacks are yours.', touch ? 'The two gold buttons use them. Goku, on the road to my statue, explains them all. They are also in the menu, under Powers.' : 'R is the first attack, X the second. Goku, on the road to my statue, explains them all. They are also in the menu: Esc, then Powers.'],
   ['A shared world', 'Other people walk here too. They can fight you, and you them.', 'What you build stays. Copper golems mend this island; the others across the sea are yours. New ore grows every hour.'],
   ['Your ender chest', 'You began with one. Put it down anywhere, open it, take it back with your bare hands.', 'Nobody but you sees what is inside, and it survives everything.'],
 ]

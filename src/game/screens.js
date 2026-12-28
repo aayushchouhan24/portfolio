@@ -7,7 +7,7 @@ import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
 const $ = id => document.getElementById(id)
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
-export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shulker Box', guide: 'The book', talk: 'Talk', memory: 'About Aayush', people: 'Players', group: 'Party', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
+export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shulker Box', guide: 'The book', talk: 'Talk', powers: 'Powers', memory: 'About Aayush', people: 'Players', group: 'Party', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
 /** Shows a stack in a slot. Does nothing if it shows it already. */
 export function paint(el, stack) {
@@ -28,7 +28,7 @@ export function paint(el, stack) {
 /** game: { slots, known, life, sfx, bag, move(op), closed(kind), paper() }. move does one of bag.js's moves, here and in the shared world. */
 export function createScreens(game) {
   const { slots, bag } = game, root = $('screen'), panel = $('panel'), tip = $('tip'), hand = $('carried')
-  let kind = null, box = null, cells = [], over = null, doll = null, press = null, bars = null, list = null, listKey = '', reading = false, tab = 0
+  let kind = null, box = null, cells = [], over = null, doll = null, press = null, bars = null, list = null, listKey = '', reading = false, tab = 0, gourd = null
 
   // ---- the parts of a window
   /** name: a slot as bag.js calls it. */
@@ -45,8 +45,18 @@ export function createScreens(game) {
   const ghost = (el, id) => { el.style.setProperty('--ghost', `url(${icon(id)})`); return el }
   /** The two parts every window ends with: the bag and the bar. */
   const own = () => [...row('s', 9, 27, 8, 84), ...row('s', 0, 9, 8, 142)]
+  /** For an admin: whether others see what they wear. */
+  const veil = () => {
+    const b = pin(make('button', 'veil'), 78, 7), tell = () => { b.ariaPressed = !!game.bare; b.tip = [game.bare ? 'Armour hidden' : 'Armour shown', 'Others see only your wings. It protects you either way.']; b.ariaLabel = 'Hide armour' }
+    b.onclick = () => { game.hide(!game.bare); tell() }; tell(); return b
+  }
+  /** For whoever has the gourd: large on the back, or small at the hip. */
+  const flask = () => {
+    const b = pin(make('button', 'flask'), 128, 62), tell = () => { b.ariaPressed = !!game.hip; b.tip = [game.hip ? 'Gourd: small, at the hip' : 'Gourd: large, on the back', 'Click to change how you carry it.']; b.ariaLabel = 'Small gourd at the hip' }
+    b.style.backgroundImage = `url(${icon('sandgourd')})`; b.onclick = () => { game.hang(!game.hip); tell() }; tell(); return b
+  }
   const book = () => { const b = pin(make('button', 'book'), 0, 0); b.tip = ['Recipe book']; b.ariaLabel = 'Recipe book'; b.onclick = () => { reading = !reading; b.ariaExpanded = reading; list.hidden = !reading; refresh() }; b.ariaExpanded = reading; return b }
-  const TABS = [['Building blocks', 'grass', it => it.block], ['Tools and combat', 'iron_sword', it => it.tool || it.armor || it.shield || it.bow || it.lighter || it.id === 'arrow' || it.id === 'map'], ['Food', 'apple', it => it.eat], ['Ingredients', 'iron', () => true], ['Inventory', 'chest', null]]
+  const TABS = [['Building blocks', 'grass', it => it.block], ['Tools and combat', 'iron_sword', it => it.tool || it.armor || it.shield || it.bow || it.lighter || it.id === 'arrow' || it.id === 'map'], ['Food', 'apple', it => it.eat], ['Powers', 'thunderfruit', it => it.power || it.once || /^storm/.test(it.id)], ['Ingredients', 'iron', () => true], ['Inventory', 'chest', null]]
 
   /** The recipes we know something about; a click lays one out. */
   function recipes() {
@@ -70,10 +80,10 @@ export function createScreens(game) {
   function everything() {
     if (list.childElementCount) return
     const all = Object.values(ITEMS), stuff = all.filter(it => TABS.findIndex(t => t[2]?.(it)) === tab), fill = Math.max(45, Math.ceil(stuff.length / 9) * 9) - stuff.length
-    list.replaceChildren(...stuff.map(({ id, name, max }) => {
+    list.replaceChildren(...stuff.map(({ id, name, max, power, once }) => {
       const b = make('button', 'slot')
       paint(b, { id, n: 1 })
-      b.tip = [name]
+      b.tip = [name, ...power ? [`${power.short || 'Use'}: ${power.text}`, power.hits, ...power.second ? [`${power.second.short}: ${power.second.text}`, power.second.hits] : [], 'Never used up'] : once ? [once.text, once.hits, 'Works once and is gone'] : []]
       b.ariaLabel = name
       b.onclick = e => {
         game.move(['any', id, +e.shiftKey])
@@ -112,6 +122,7 @@ export function createScreens(game) {
 
   function refresh() {
     if (!kind) return
+    if (gourd) gourd.hidden = slots[BACK]?.id !== 'sandgourd'
     if (kind === 'trade' && bag.box) {
       const done = bag.box.done || 0, rank = rankOf(done), next = RANKS[rank + 1]
       panel.querySelector('.rank').textContent = next ? `${RANKS[rank][0]} ${done}/${next[1]}` : RANKS[rank][0]
@@ -141,8 +152,12 @@ export function createScreens(game) {
     if (uses) lines.push(`${uses - (s.wear || 0)} of ${uses} uses left`)
     if (s.id === 'map' || s.id === 'guide') lines.push('Right click with it in hand to read it')
     if (s.id === 'shellbox') { const all = (s.in || []).filter(Boolean); lines.push(all.length ? `Holds ${all.length} things` : 'Keeps what is in it when you take it along', ...all.slice(0, 5).map(o => `${o.n > 1 ? `${o.n} x ` : ''}${ITEMS[o.id].name}`), ...(all.length > 5 ? [`and ${all.length - 5} more`] : [])) }
-    if (it.power) lines.push(it.power.text, ...(it.power.eaten ? ['Eaten: works in the power slot only', 'Press R to use it'] : s.id === 'sandgourd' ? ['Right click with it in hand', 'On the back its sand stops what would hurt you'] : ['Right click with it in hand', 'In the power slot it flies beside you: press R']), `Rests for ${it.power.every} s`, ...(it.power.second ? [it.power.second.text] : []))
+    if (it.once) lines.push(it.once.text, it.once.hits, 'Right click, from either hand', 'Works once and is gone')
+    const two = it.power?.second
+    if (it.power) lines.push(it.power.text, ...(it.power.eaten ? ['Right click to eat it, then:', `R: ${it.power.short}`] : two ? [`Right click: ${it.power.short}`] : ['Right click with it in hand', 'On the back its sand stops what would hurt you']), it.power.hits, `Rests for ${it.power.every} s`, ...(two ? [`${it.power.eaten ? 'X' : 'Double right click'}: ${two.short}`, two.text, two.hits, `Rests for ${two.every} s`] : []), ...(two && !it.power.eaten ? ['Works in either hand'] : []))
+    if (s.id === 'storm_chestplate') lines.push('Jump twice to fly', 'It never wears out')
     if (s.id === 'stormwings') lines.push('Worn over a chestplate or in its place', 'Jump twice to fly', 'It never wears out')
+    if (it.from) lines.push(`From: ${it.from}${it.once ? ', 6 times in 10' : /^true/.test(s.id) ? ', once in 100' : ''}`)
     if (s.id === 'enderchest') lines.push('Only you see what is inside')
     return lines
   }
@@ -178,8 +193,8 @@ export function createScreens(game) {
           if (what === 'bag') {
             doll = pin(make('canvas', 'doll'), 26, 8)
             doll.ariaHidden = true
-            gui.append(...WORN.map((slot, i) => ghost(pin(cell(`s${36 + i}`), 8, 8 + 18 * i), `iron_${slot}`)), doll, ghost(pin(cell('s40'), 77, 62), 'shield'), ghost(pin(cell(`s${BACK}`), 77, 26), 'stormwings'), ghost(pin(cell(`s${POWER}`), 77, 44), 'powersign'),
-              label('Crafting', 97, 8), ...bench(2, 98, 18, 134, 28, 154, 28), pin(book(), 104, 61))
+            gui.append(...WORN.map((slot, i) => ghost(pin(cell(`s${36 + i}`), 8, 8 + 18 * i), `iron_${slot}`)), doll, ghost(pin(cell('s40'), 77, 62), 'shield'), ghost(pin(cell(`s${BACK}`), 77, 26), 'stormwings'), ghost(pin(cell(`s${POWER}`), 77, 44), 'powersign'), ...game.admin ? [veil()] : [],
+              label('Crafting', 97, 8), ...bench(2, 98, 18, 134, 28, 154, 28), pin(book(), 104, 61), gourd = flask())
           }
           if (what === 'table') gui.append(label('Crafting', 29, 6), ...bench(3, 30, 17, 90, 35, 124, 35, 'big'), pin(book(), 5, 34))
           if (what === 'furnace') {

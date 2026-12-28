@@ -73,7 +73,7 @@ for (const [m, name, points, uses] of [['leather', 'Leather', [1, 3, 2, 1], [55,
   if (m === 'netherite') recipe(`${m}_${slot}`, 1, ['DN'], { D: `diamond_${slot}`, N: m }); else recipe(`${m}_${slot}`, 1, ARMOR[slot], { '#': MATTER[m]?.of || m })
 })
 // wings, worn like a chestplate until they are worn out; those for all three dragons go over any armour or in its place, and last for ever. Rockets, and one that is never used up
-thing('elytra', 'Elytra', { max: 1, armor: { slot: 1, points: 0, uses: 432 } }); thing('stormwings', 'Storm wings', { max: 1, armor: { slot: 1, points: 0 } }); thing('firework', 'Firework rocket'); thing('rocket', 'Endless rocket', { max: 1 })
+thing('elytra', 'Elytra', { max: 1, armor: { slot: 1, points: 0, uses: 432 } }); thing('stormwings', 'Storm wings', { max: 1, armor: { slot: 1, points: 0 } }); thing('storm_chestplate', 'Netherite storm chestplate', { max: 1, armor: { slot: 1, points: 8, tough: 3 } }); thing('firework', 'Firework rocket'); thing('rocket', 'Endless rocket', { max: 1 })
 thing('shell', 'Shulker Shell'); block('shellbox', 'Shulker Box', { max: 1 })   // a chest one can carry with all that is in it: a stack with `in`, 27 slots
 /** Whether somebody with these things can fly. Worn out wings have one use left, for somebody to mend them. */
 /** Where the storm wings are worn over whatever the chest wears; they fit the chest itself too. */
@@ -81,14 +81,55 @@ export const BACK = 41
 /** Where the power of a lord is kept, to be used without holding it. */
 export const POWER = 42
 /** What the other hand can use: what one eats, looks at, sets down as a light, shoots or holds up. A book or a gourd goes there too; a fruit is eaten, so nobody holds one. */
-export const offhand = id => { const it = ITEMS[id]; return !!(it.shield || it.power && !it.power.eaten || it.eat) || /^(torch|lantern|lamp|map|guide|compass|clock|arrow|rocket|firework|enderpearl)$/.test(id) }
+export const offhand = id => { const it = ITEMS[id]; return !!(it.shield || it.power && !it.power.eaten || it.once || it.eat) || /^(torch|lantern|lamp|map|guide|compass|clock|arrow|rocket|firework|enderpearl)$/.test(id) }
 /** Whether a right click with this in the hand is for this alone: then the other hand keeps still, or whoever holds the button with a fishing rod would raise their shield. */
-export const acts = id => { const it = ITEMS[id]; return !!it && (!!(it.power || it.pours || it.lighter || it.armor) || /^(fishingrod|bucket|bottle|boat|compass|clock|guide|map|enderpearl|rocket|firework|bonemeal)$/.test(id)) }
+export const acts = id => { const it = ITEMS[id]; return !!it && (!!(it.power || it.once || it.pours || it.lighter || it.armor) || /^(fishingrod|bucket|bottle|boat|compass|clock|guide|map|enderpearl|rocket|firework|bonemeal)$/.test(id)) }
+/** What is seen on somebody who hides their armour: only wings, those of the storm breastplate too. The five that are worn, the back last. */
+export const wingsOnly = slots => { const storm = slots[BACK]?.id === 'stormwings' || /^storm/.test(slots[37]?.id); return [null, !storm && slots[37]?.id === 'elytra' ? slots[37] : null, null, null, storm ? { id: 'stormwings', n: 1 } : null] }
 /** What goes on the back, and what into the slot of the powers: the gourd is worn, the fruits and the book are powers. */
 export const carried = id => id === 'stormwings' || id === 'sandgourd', mighty = id => !!ITEMS[id].power && !carried(id)
+/** Rests, in seconds: what takes you somewhere 5 to 14, a light blow 12 to 14, a heavy one 15 to 18, the heaviest and those that strike again and again 20 and more, what holds them 35 to 60. */
 /** What the greatest lords leave. It never wears out, but needs a rest of so many seconds. eaten: a fruit, which works in the slot of the powers only. second: what it does while one sneaks, and its own rest. What they do is in hands.js. */
-for (const [id, name, every, text, more] of [['thunderfruit', 'Thunder Fruit', 8, 'Lightning strikes where you look', { eaten: true }], ['dragonfruit', 'Dragon Fruit', 10, 'You breathe blue fire', { eaten: true }], ['darkfruit', 'Dark Fruit', 12, 'Draws in monsters and crushes them', { eaten: true }], ['sandfruit', 'Sand Fruit', 10, 'A sandstorm runs ahead of you', { eaten: true }], ['sandgourd', 'Sand Gourd', 20, 'Throws monsters back, and sand protects you'], ['grimoire', 'Four-Leaf Grimoire', 10, 'Five swords of light find the monsters around you', { second: { every: 6, text: 'Sneak and use it: you are where you look' } }]]) thing(id, name, { max: 1, power: { every, text, ...more } })
-export const winged = slots => slots.some(s => s?.id === 'stormwings') || slots[37]?.id === 'elytra' && (slots[37].wear || 0) < ITEMS.elytra.armor.uses - 1
+for (const [id, name, every, text, more] of [
+  ['thunderfruit', 'Thunder Fruit', 16, 'Lightning strikes where you look', { eaten: true, short: 'Thunder', pose: 'rain', second: { every: 6, short: 'Flash', pose: 'step', text: 'You become lightning: you flash ahead through everything' } }],
+  ['dragonfruit', 'Dragon Fruit', 15, 'You breathe blue fire', { eaten: true, short: 'Breath', pose: 'breath', second: { every: 22, short: 'Dragon', pose: 'doom', text: 'A dragon of blue flames rises around you' } }],
+  ['darkfruit', 'Dark Fruit', 16, 'A black hole draws in monsters and crushes them', { eaten: true, short: 'Void', pose: 'pull', second: { every: 16, short: 'Quake', pose: 'fist', text: 'You strike the air and it breaks: what stands ahead is thrown away' } }],
+  ['sandfruit', 'Sand Fruit', 13, 'A sandstorm runs ahead of you', { eaten: true, short: 'Storm', pose: 'twister', second: { every: 16, short: 'Blades', pose: 'wave', text: 'Three blades of sand cut through the ground' } }],
+  ['sandgourd', 'Sand Gourd', 20, 'Throws monsters back, and sand protects you', { pose: 'nova' }],
+  ['grimoire', 'Four-Leaf Grimoire', 16, 'Five swords of light find the monsters around you', { short: 'Swords', pose: 'volley', second: { every: 5, short: 'Leap', pose: 'step', text: 'The book takes you where you look' } }]]) thing(id, name, { max: 1, power: { every, text, ...more } })
+/** The fruits of those who serve the lords: eaten, they do once what their owner could, and are gone. pose: how one stands while it happens, see bodies.js. */
+for (const [id, name, pose, text] of [['flamefruit', 'Flame Fruit', 'fist', 'Throws a great ball of fire'], ['icefruit', 'Ice Fruit', 'nova', 'Freezes everything around you for 8 s'], ['sparkfruit', 'Spark Fruit', 'volley', 'Lightning jumps from foe to foe'], ['smilefruit', 'SMILE', 'nova', 'You become half a lion for 20 s: you charge, bite, run fast and jump high'], ['ancientfruit', 'Ancient Fruit', 'shock', 'You become a Spinosaurus for 15 s: you charge, bite and can take a lot'],
+  ['bladefruit', 'Blade Fruit', 'phoenix', 'Three blades fly ahead'], ['thornfruit', 'Thorn Fruit', 'spikes', 'Thorns shoot out of the ground around you'], ['waxfruit', 'Wax Fruit', 'line', 'Wax pours where you look and holds everybody there for 11 s'], ['bombfruit', 'Bomb Fruit', 'fist', 'It goes off where you look'], ['kilofruit', 'Kilo Fruit', 'shock', 'You float up and come down where you look, ten thousand kilos heavy'], ['molefruit', 'Mole Fruit', 'spikes', 'You dig under the ground and burst out up to 11 blocks ahead'], ['handfruit', 'Flower Fruit', 'pull', 'Arms hold your foes for 7 s, and two giant hands crush the nearest']]) thing(id, name, { max: 16, once: { pose, text } })
+/** The same fruits as they grew on the tree: once in a hundred times. They are eaten like those of the lords, stay, and can do two things: what the small one does, and one more. */
+for (const [id, [every, short, second]] of Object.entries({
+  flamefruit: [14, 'Fireball', { every: 20, short: 'Pillar', pose: 'rain', text: 'A tower of fire stands up where you look' }],
+  icefruit: [45, 'Freeze', { every: 40, short: 'Bird', pose: 'repel', text: 'A bird of ice flies ahead and freezes whom it meets for 7 s' }],
+  sparkfruit: [12, 'Chain', { every: 22, short: 'Storm', pose: 'doom', text: 'Lightning strikes around you again and again' }],
+  smilefruit: [35, 'Lion', { every: 35, short: 'Roar', pose: 'breath', text: 'A giant lion roars: whoever stands ahead is thrown back and stunned for 5 s' }],
+  ancientfruit: [40, 'Spino', { every: 16, short: 'Tail', pose: 'tail', text: 'A giant tail sweeps around you' }],
+  bladefruit: [15, 'Blades', { every: 20, short: 'Ring', pose: 'twister', text: 'Swords spin around the place where you stand' }],
+  thornfruit: [13, 'Thorns', { every: 16, short: 'Row', pose: 'spikes', text: 'A row of thorns runs through the ground ahead' }],
+  waxfruit: [60, 'Wax', { every: 18, short: 'Fist', pose: 'fist', text: 'A giant fist of wax strikes ahead' }],
+  bombfruit: [18, 'Bomb', { every: 18, short: 'Chain', pose: 'line', text: 'Five blasts run ahead of you' }],
+  kilofruit: [20, 'Slam', { every: 14, short: 'Feather', pose: 'leap', text: 'You weigh one kilo for 12 s: you run fast, jump high and fall softly' }],
+  molefruit: [9, 'Dig', { every: 18, short: 'Claws', pose: 'wave', text: 'Two giant paws tear up what stands ahead' }],
+  handfruit: [45, 'Arms', { every: 16, short: 'Slap', pose: 'repel', text: 'A giant arm slaps everybody ahead away' }],
+})) thing(`true${id}`, `True ${ITEMS[id].name}`, { max: 1, power: { every, text: ITEMS[id].once.text, eaten: true, short, pose: ITEMS[id].once.pose, second } })
+/** A blow of a power also takes so many percent of all the health a monster has (of a lord as he is for one alone): else it would mean nothing to the great ones. */
+export const share = n => n >= 10 ? 10 : n >= 7 ? 5 : 3
+/** What they do to each monster they meet, in the points of a sword: the first thing, then the second. The blows themselves are in hands.js; test/powers.mjs holds the two together. */
+const HOLDS = { waxfruit: [11], icefruit: [8, 7], handfruit: [7], smilefruit: [0, 5] }   // for how many seconds they hold whom they hit; no lord is held
+const burning = s => `, then it burns for ${s} s`
+for (const [id, first, second] of [['thunderfruit', '#14', '#11'], ['dragonfruit', `#12${burning(4)}`, `#13${burning(5)}`], ['darkfruit', '#12', '#13'], ['sandfruit', '#11', '#13'], ['sandgourd', '#10'], ['grimoire', '#5 for each of 5 swords', ''],
+  ['flamefruit', `#12${burning(5)}`, `#9, again #7${burning(5)}`], ['icefruit', '#12', '#11'], ['sparkfruit', '#10', '#9 for each bolt'], ['smilefruit', '#7, then a bite of #8', '#12'], ['ancientfruit', '#8, then a bite of #10', '#14'], ['bladefruit', '#14', '#6, 4 times'],
+  ['thornfruit', '#11', '#14'], ['waxfruit', '#8', '#15'], ['bombfruit', '#16', '#12 for each blast'], ['kilofruit', '#17', ''], ['molefruit', '#4 on the way, #13 where you come out', '#15'], ['handfruit', '#13, further away #7', '#13']]) {
+  const says = n => n ? `Damage: ${n.replace(/#(\d+)/g, (_, k) => `${k} + ${share(+k)}%`).replace('%', '% of its health')}` : 'No damage', { power, once } = ITEMS[id], great = ITEMS[`true${id}`]?.power
+  for (const o of [power, once, great]) if (o) { o.hits = says(first); o.holds = HOLDS[id]?.[0]; if (o.second) { o.second.hits = says(second); o.second.holds = HOLDS[id]?.[1] } }
+}
+/** Where one gets them, for whoever asks. */
+for (const [id, from] of Object.entries({ thunderfruit: 'Enel, on Skypiea', dragonfruit: 'Kaido, on Onigashima', darkfruit: 'Blackbeard, on Hachinosu', sandfruit: 'Crocodile, in Alabasta', sandgourd: 'Shukaku, in Alabasta', grimoire: 'Licht, in the Elf Forest', stormwings: 'Beat all 3 dragons, one is not enough', storm_chestplate: 'The crafting table',
+  flamefruit: 'Flame users, in the Ember Wastes', icefruit: 'Ice users, on Drum Island', sparkfruit: 'Lightning users, on Skypiea', smilefruit: 'SMILE users, on Onigashima', ancientfruit: 'Dinosaur users, on Onigashima', bladefruit: 'Mr. 1, in Alabasta', thornfruit: 'Miss Doublefinger, in Alabasta', waxfruit: 'Mr. 3, in Alabasta', bombfruit: 'Mr. 5, in Alabasta', kilofruit: 'Miss Valentine, in Alabasta', molefruit: 'Miss Merry Christmas, in Alabasta', handfruit: 'Miss All Sunday, in Alabasta' })) for (const it of [ITEMS[id], ITEMS[`true${id}`]]) if (it) it.from = from
+export const winged = slots => slots[BACK]?.id === 'stormwings' || slots[37]?.id === 'stormwings' || slots[37]?.id === 'storm_chestplate' || slots[37]?.id === 'elytra' && (slots[37].wear || 0) < ITEMS.elytra.armor.uses - 1
 thing('shield', 'Shield', { max: 1, shield: { uses: 336 } })
 thing('bow', 'Bow', { max: 1, bow: { uses: 384 } })
 thing('shears', 'Shears', { max: 1, tool: { kind: 'shears', level: 0, speed: 5, uses: 238, pace: 4, hit: 1 } })
@@ -114,7 +155,7 @@ recipe('fence', 3, ['P|P', 'P|P'], { P: 'planks', '|': 'stick' }); recipe('gate'
 recipe('bed', 1, ['WWW', 'PPP'], { W: 'wool', P: 'planks' }); recipe('lantern', 1, ['NNN', 'NTN', 'NNN'], { N: 'ironnugget', T: 'torch' })
 recipe('book', 1, ['PP', 'PL'], { P: 'paper', L: 'leather' }); recipe('compass', 1, [' I ', 'IRI', ' I '], { I: 'iron', R: 'redstone' }); recipe('clock', 1, [' G ', 'GRG', ' G '], { G: 'gold', R: 'redstone' }); recipe('map', 1, ['PPP', 'PCP', 'PPP'], { P: 'paper', C: 'compass' })
 recipe('goldencarrot', 1, ['NNN', 'NCN', 'NNN'], { N: 'goldnugget', C: 'carrot' }); recipe('beetrootsoup', 1, ['BBB', 'BBB', ' O '], { B: 'beetroot', O: 'bowl' })
-recipe('netherite', 1, ['SSS', 'SGG', 'GG '], { S: 'scrap', G: 'gold' }); recipe('blazepowder', 2, ['R'], { R: 'blazerod' }); recipe('magmacream', 1, ['BS'], { B: 'blazepowder', S: 'slimeball' }); recipe('bottle', 3, ['G G', ' G '], { G: 'glass' })
+recipe('storm_chestplate', 1, ['D D', 'DWD', 'GNG'], { D: 'diamondblock', W: 'stormwings', G: 'goldblock', N: 'netheriteblock' }); recipe('netherite', 1, ['SSS', 'SGG', 'GG '], { S: 'scrap', G: 'gold' }); recipe('blazepowder', 2, ['R'], { R: 'blazerod' }); recipe('magmacream', 1, ['BS'], { B: 'blazepowder', S: 'slimeball' }); recipe('bottle', 3, ['G G', ' G '], { G: 'glass' })
 for (const [id, , , , , what] of POTIONS) recipe(id, 1, ['P', 'X', 'B'], { P: 'blazepowder', X: what, B: 'waterbottle' })
 recipe('enchanter', 1, [' B ', 'DOD', 'OOO'], { B: 'book', D: 'diamond', O: 'obsidian' }); recipe('fishingrod', 1, ['  |', ' |S', '| S'], { '|': 'stick', S: 'string' }); recipe('mushroomstew', 1, ['RM', 'O '], { R: 'redmushroom', M: 'brownmushroom', O: 'bowl' })
 for (const [id, n, shape, of] of [['glowstone', 1, ['##', '##'], 'glowstonedust'], ['quartzblock', 1, ['##', '##'], 'quartz'], ['netherbricks', 1, ['##', '##'], 'netherbrick'], ['stonebricks', 4, ['##', '##'], 'stone'], ['stoneslab', 6, ['###'], 'stonebricks'], ['basalt', 4, ['##', '##'], 'cobbleddeepslate'], ['packedice', 1, ['###', '###', '###'], 'ice'], ['hay', 1, ['###', '###', '###'], 'wheat'], ['wheat', 9, ['#'], 'hay']]) recipe(id, n, shape, { '#': of })

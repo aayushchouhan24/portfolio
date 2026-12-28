@@ -49,9 +49,11 @@ export const LORDS = {
   redoni: lord({ voice: 'man', boxes: MAN(10), half2: 'redoni2', el: 1, after: 'blueoni', sub: 'The Wildfire', hp: 240, sees: 16, hit: 9, size: 1.7, holds: 'netherite_sword', wings: true, title: 'King', called: 'King', hue: [1, 0.45, 0.1], shot: 1, far: ['wave', 'charge', 'step'], near: ['combo', 'charge', 'step'], last: ['doom', 'rain'], air: ['dive', 'volley', 'strafe'], loot: () => [['netherite', 1], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 1]] }),
   blueoni: lord({ voice: 'giant', boxes: MAN(14), el: 6, sub: 'The Plague', hp: 300, half: 0.9, pace: 2.6, sees: 16, hit: 10, size: 1.65, title: 'Queen', called: 'Queen', hue: [0.4, 0.9, 0.35], shot: 6, far: ['beam', 'volley', 'leap'], near: ['combo', 'leap', 'spikes'], last: ['charge', 'shock'], loot: () => [['ironblock', some(3, 6)], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 1]] }),
   ogress: lord({ voice: 'titaness', boxes: MAN(13, 36), el: 9, after: 'redoni', sub: 'Emperor of the Sea', hp: 320, half: 0.9, tall: 3.8, pace: 2.7, sees: 15, hit: 10, size: 1.85, holds: 'golden_sword', title: 'Big Mom', called: 'Big Mom', hue: [1, 0.6, 0.75], shot: 9, far: ['bolts', 'beam', 'wave'], near: ['combo', 'leap', 'shock'], last: ['doom', 'bolts'], loot: () => [['gold', some(8, 16)], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 2]] }),
-  kaido: lord({ voice: 'giant', boxes: MAN(11, 36), becomes: 'shuten', el: 10, after: 'ogress', sub: 'King of the Beasts', hp: 240, half: 0.9, tall: 4.2, pace: 3.2, sees: 24, hit: 12, xp: 0, size: 2.05, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['charge', 'leap', 'beam'], near: ['combo', 'charge', 'shock'], last: ['beam', 'shock'], loot: () => [] }),
+  kaido: lord({ voice: 'giant', boxes: MAN(11, 36), becomes: 'azure', el: 10, after: 'ogress', sub: 'King of the Beasts', hp: 240, half: 0.9, tall: 4.2, pace: 3.2, sees: 24, hit: 12, xp: 0, size: 2.05, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['charge', 'leap', 'beam'], near: ['combo', 'charge', 'shock'], last: ['beam', 'shock'], loot: () => [] }),
   // what he becomes: a dragon as long as a street, who swims through the air. drake: drawn as a long body that winds, faces the way it flies
-  shuten: lord({ voice: 'drake', drake: true, wings: true, boxes: [[32, 20, 7, 13], [18, 12, 6, 12], [4, 9, 7, 13], [-10, 9, 7, 13], [-24, 9, 7, 13], [-38, 9, 7, 13], [-52, 9, 6, 12]], maw: [44, 25], el: 10, after: 'ogress', sub: 'The Azure Dragon', hp: 340, half: 1.1, tall: 3.6, pace: 3.4, sees: 26, hit: 12, xp: 240, size: 3.2, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['inferno', 'volley', 'twister'], near: ['tail', 'shock', 'inferno'], last: ['doom', 'meteors'], air: ['inferno', 'bolts', 'twister', 'meteors', 'dive'], loot: () => [['netherite', some(2, 4)], ['diamond', some(8, 14)], ['shell', some(3, 5)], ['goldenapple', 4]] }),
+  azure: lord({ becomes: 'shuten', turns: 'Kaido becomes a dragon', voice: 'drake', drake: true, wings: true, boxes: [[32, 20, 7, 13], [18, 12, 6, 12], [4, 9, 7, 13], [-10, 9, 7, 13], [-24, 9, 7, 13], [-38, 9, 7, 13], [-52, 9, 6, 12]], maw: [44, 25], el: 10, after: 'ogress', sub: 'The Azure Dragon', hp: 280, half: 1.1, tall: 3.6, pace: 3.4, sees: 26, hit: 12, xp: 0, size: 3.2, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['inferno', 'volley', 'twister'], near: ['tail', 'shock', 'inferno'], last: ['doom', 'meteors'], air: ['inferno', 'bolts', 'twister', 'meteors', 'dive'], loot: () => [] }),
+  // and the last of it: half man, half dragon, on his feet again
+  shuten: lord({ turns: 'Kaido is half man, half dragon', voice: 'giant', boxes: MAN(13, 38), el: 10, after: 'ogress', sub: 'Man and Dragon', hp: 340, half: 1.05, tall: 5, pace: 3.9, sees: 28, hit: 14, xp: 280, size: 2.5, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['charge', 'beam', 'leap', 'bolts'], near: ['combo', 'shock', 'tail', 'charge'], last: ['doom', 'twister', 'meteors'], loot: () => [['netherite', some(2, 4)], ['diamond', some(8, 14)], ['shell', some(3, 5)], ['goldenapple', 4]] }),
   // Thunder Isle
   thundergod: lord({ voice: 'man', boxes: MAN(10, 36), el: 4, sub: 'God of Skypiea', hp: 380, half: 0.6, tall: 3.5, pace: 3.4, sees: 22, hit: 9, xp: 240, size: 1.75, title: 'Enel', called: 'Enel', hue: [0.75, 0.85, 1], shot: 4, far: ['bolts', 'charge', 'step'], near: ['combo', 'tail', 'step'], last: ['doom', 'rain', 'beam'], loot: () => [['diamond', some(8, 14)], ['netherite', some(1, 3)], ['shell', some(3, 5)], ['goldenapple', 3]] }),
 }
@@ -80,10 +82,17 @@ export const FOES = {
   sandclone: { hp: 10, half: 0.5, tall: 2, size: 0.8, pace: 3.7, sees: 40, hit: 4, xp: 0, voice: 'sandman', el: 5, clone: true, called: 'a sand clone', loot: () => [] },
   shellback: { hp: 26, half: 0.48, tall: 1.05, pace: 0, sees: 18, hit: 4, xp: 8, voice: 'shell', shoots: true, bolts: true, shot: 4, still: true, called: 'a shulker', loot: () => [['shell', some(0, 1)]] },
 }
+/** Whoever ate a fruit often leaves it behind: it works once, see items.js; and once in a hundred times the true one, which stays. Now and then an ordinary pirate carries a SMILE. */
+const leaves = id => [[id, maybe(0.6)], [`true${id}`, maybe(0.01)]]
+const BORE = { firemage: 'flamefruit', icemage: 'icefruit', stormmage: 'sparkfruit', lionman: 'smilefruit', gazelle: 'smilefruit', snakeman: 'smilefruit', spino: 'ancientfruit', tricera: 'ancientfruit', mr1: 'bladefruit', missdoublefinger: 'thornfruit', mr3: 'waxfruit', mr5: 'bombfruit', missvalentine: 'kilofruit', missmerrychristmas: 'molefruit', allsunday: 'handfruit' }
+for (const [name, id] of Object.entries(BORE)) { const { loot } = FOES[name]; FOES[name].loot = m => [...loot(m), ...leaves(id)] }
+{ const { loot } = FOES.pirate; FOES.pirate.loot = m => [...loot(m), ['smilefruit', maybe(0.05)]] }
+{ const { loot } = FOES.mr2, all = ['bladefruit', 'thornfruit', 'waxfruit', 'bombfruit', 'kilofruit', 'molefruit', 'handfruit']; FOES.mr2.loot = m => [...loot(m), ...leaves(all[Math.floor(Math.random() * all.length)])] }   // he can be any of them
 /** Who lives where, the more often the likelier; often: how likely one comes by day. Elsewhere the usual ones appear in the dark. */
 export const PEOPLE = {
   oni: { often: 1, who: ['pirate', 'pirate', 'lionman', 'gazelle', 'snakeman', 'spino', 'tricera'] }, west: { often: 1, who: ['pirate'] }, sky: { often: 1, who: ['shellback', 'shellback', 'stormmage'] },
-  frost: { often: 0.3, who: ['icemage'] }, ember: { often: 0.25, who: ['firemage'] },
+  frost: { often: 0.6, who: ['icemage'] }, ember: { often: 0.6, who: ['firemage'] },
+  dunes: { often: 0.4, who: PAIRS.flat().filter(n => n !== 'billion') },
 }
 /** What they call out before they strike, written over them. What is not here has no name. */
 export const CALLS = {
@@ -93,7 +102,8 @@ export const CALLS = {
   patolli: { volley: 'Arrows of Judgment', beam: 'Ray of Divine Punishment', rain: 'Light Sword of Conviction', step: 'Light Speed', bolts: 'Light Whip' },
   thornking: { volley: 'Origin Flash', wave: 'Demon-Slayer Sword', rain: 'Falling Swords', step: 'Demon-Dweller Sword', nova: 'Conquering Eon', shock: 'Demon-Destroyer Sword' },
   kaido: { beam: 'Boro Breath', charge: 'Thunder Bagua', shock: 'Ragnaraku' },
-  shuten: { inferno: 'Boro Breath', volley: 'Kaifu', twister: 'Tatsumaki', bolts: 'Raging Storm', meteors: 'Boro Breath', doom: 'Flaming Drum Dragon' },
+  shuten: { charge: 'Thunder Bagua', beam: 'Boro Breath', leap: 'Kosanze Ragnaraku', bolts: 'Raging Storm', shock: 'Ragnaraku', doom: 'Flaming Drum Dragon', twister: 'Tatsumaki', meteors: 'Boro Breath' },
+  azure: { inferno: 'Boro Breath', volley: 'Kaifu', twister: 'Tatsumaki', bolts: 'Raging Storm', meteors: 'Boro Breath', doom: 'Flaming Drum Dragon' },
   ogress: { beam: 'Ikoku Sovereignty', bolts: 'Raitei', doom: 'Heavenly Fire', wave: 'Cognac', shock: 'Maser Slam' },
   redoni: { wave: 'Karyudon', charge: 'Tankyudon', step: 'Tanyudon', doom: 'Omori Karyudon', rain: 'Imperial Flames' },
   blueoni: { beam: 'Black Coffee', volley: 'Plague Rounds', leap: 'Brachio Bomber', charge: 'Brachio Launcher', spikes: 'Mummy' },

@@ -1,5 +1,5 @@
 // What the player chose in the options. Kept in this browser.
-const PLAIN = { fov: 70, difficulty: 2, speed: 100, wings: 50, gyro: true, tilt: 100, invert: false, sneak: false, run: false, hop: true, roll: true, rolled: false, fine: true, shaders: !matchMedia('(pointer: coarse)').matches, tried: false, gone: false, view: 0, quality: 'auto', smooth: !matchMedia('(pointer: coarse)').matches, bright: 0, bob: true, gui: 0, master: 100, blocks: 100, creatures: 100, weather: 100, you: 100, voice: 100, nearby: true, hear: true }
+const PLAIN = { fov: 70, difficulty: 2, speed: 100, wings: 50, gyro: true, tilt: 100, invert: false, sneak: false, run: false, hop: true, roll: true, rolled: false, chase: false, fine: true, shaders: !matchMedia('(pointer: coarse)').matches, tried: false, gone: false, view: 0, quality: 'auto', smooth: !matchMedia('(pointer: coarse)').matches, bright: 0, bob: true, gui: 0, master: 100, blocks: 100, creatures: 100, weather: 100, you: 100, voice: 100, nearby: true, hear: true }
 const watchers = [], keep = () => { try { localStorage.setItem('settings', JSON.stringify(S)) } catch {} }   // private windows may refuse
 export const S = { ...PLAIN }
 const GRADES = ['auto', 'ultra', 'high', 'medium', 'low', 'potato']

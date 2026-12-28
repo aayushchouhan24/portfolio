@@ -64,7 +64,7 @@ export function createPlayer(world, canvas, camera, from) {
   let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, blown = false, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
-  const flown = new THREE.Vector3(), air = flight(), drawn = {}, spun = { q: null, x: 0, y: 0, vx: 0, vy: 0, side: 0, left: 0 }   // how our body and wings move while we fly
+  const flown = new THREE.Vector3(), air = flight(), drawn = {}, shot = { on: false }, spun = { q: null, x: 0, y: 0, vx: 0, vy: 0, side: 0, left: 0 }   // how our body and wings move while we fly
   const LATE = 1.7, trail = new THREE.Vector3()   // seconds before the end from which the camera turns to the station; where the camera believes we are
   let homing = 0, whole = true   // homing: 0 to 1, how far the camera is on its way back into our head; whole: it is still outside of us
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
@@ -869,7 +869,7 @@ export function createPlayer(world, canvas, camera, from) {
   }
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
-  const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - LATE : behind && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
+  const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - LATE : behind && !shot.on && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
     const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
   const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100) * (wings && !touch && !free ? S.wings / 100 : 1); if (spun.q && !free) { spun.x -= x * k; spun.y += (S.invert ? y : -y) * k; return } face(-x * k, (S.invert ? y : -y) * k) }
   tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
@@ -1007,7 +1007,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (form && (clock > form.ends || life.dead)) { if (!life.dead) { shows.play('change', pos.x, pos.y, pos.z, form.what === 'spino' ? 1 : 0); sfx('whoosh', 0.7) } form = null }
     const beast = form && !asleep && !ride && !soar && !wings && { ...form, yaw: body, pitch, turn: Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), walk: walked * 2.66, stride: Math.min(1, Math.hypot(v.x, v.z) / 5), swing, age: clock }
     if (beast && (free || VIEWS[view] !== 'first' || behind) && head.distanceTo(eye) > 0.7) return shows.body(form.what, { x: pos.x, y: pos.y - lift, z: pos.z }, burn, beast)
-    if ((free || VIEWS[view] !== 'first' || behind) && (behind && !soar && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > 0.7) || life.dead) {
+    if ((free || VIEWS[view] !== 'first' || behind) && (behind && !soar && !shot.on && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > 0.7) || life.dead) {
       if (asleep && (!bed.stood || asleep > 0.5) && asleep < MORNING + 0.4) { bodies.figure(modelOf(game.name), bed, burn, { yaw: bed.yaw, lie: true, age: clock, worn: dress() }); return }
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(modelOf(game.name), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: dress(), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
@@ -1115,9 +1115,9 @@ export function createPlayer(world, canvas, camera, from) {
       }
     }
     const kind = VIEWS[view]
-    if (!soar && !behind && !(air.in > 0.02 && kind !== 'first')) trail.copy(head)
+    if (!soar && !behind && !(air.in > 0.02 && (kind !== 'first' || shot.on))) trail.copy(head)
     else {   // on a flight it follows us a little late: we shoot ahead, and it catches up
-      trail.lerp(head, 1 - Math.exp(-6 * dt)); const lag = trail.clone().sub(head); eye.addScaledVector(lag, 2.2 / (2.2 + lag.length()) * Math.max(Math.min(1, behind / 3), air.in * 0.75))
+      trail.lerp(head, 1 - Math.exp(-6 * dt)); const lag = trail.clone().sub(head); eye.addScaledVector(lag, 2.2 / (2.2 + lag.length()) * shot.on ? Math.min(0.75, behind / 5) : Math.max(Math.min(1, behind / 3), air.in * 0.75))
     }
     if (kind === 'first' && !life.dead && !behind) return
     if (kind === 'front' && !soar) turn.multiply(new THREE.Quaternion(0, 1, 0, 0))
@@ -1128,8 +1128,8 @@ export function createPlayer(world, canvas, camera, from) {
       walk(from.toArray(), d.toArray(), far, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; far = Math.min(far, Math.max(0.1, rayBox(from, d, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) - 0.1)); return true })
     }
     whole = true
-    const over = air.in > 0.02 && !soar; if ((form || over) && kind !== 'first') { let up = over ? air.in * 0.9 : (form.what === 'spino' ? 2.6 : 0.8) * Math.min(1, (clock - form.born) * 4, Math.max(0, form.ends - clock) * 4); const o = eye.clone().addScaledVector(d, far); const rise = over && spun.q ? new THREE.Vector3(0, 1, 0).applyQuaternion(headTurn) : new THREE.Vector3(0, 1, 0); walk(o.toArray(), rise.toArray(), up + 0.3, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; up = Math.max(0, Math.min(up, (rayBox(o, rise, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) ?? 0) - 0.3)); return true }); eye.addScaledVector(rise, up) }   // over the back of the animal, or over our own wings
-    if (kind === 'first' && !soar && !life.dead) { const [left, high, seen] = crown(homing, d.y * far), to = eye.y + high; eye.lerp(head, 1 - left); eye.x += d.x * far * left; eye.z += d.z * far * left; eye.y = to; whole = seen } else eye.addScaledVector(d, far)
+    const over = air.in > 0.02 && !soar; if ((form || over) && (kind !== 'first' || shot.on)) { let up = over ? (shot.on ? Math.min(1, behind / 4.4) : air.in) * 0.9 : (form.what === 'spino' ? 2.6 : 0.8) * Math.min(1, (clock - form.born) * 4, Math.max(0, form.ends - clock) * 4); const o = eye.clone().addScaledVector(d, far); const rise = over && spun.q ? new THREE.Vector3(0, 1, 0).applyQuaternion(headTurn) : new THREE.Vector3(0, 1, 0); walk(o.toArray(), rise.toArray(), up + 0.3, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; up = Math.max(0, Math.min(up, (rayBox(o, rise, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) ?? 0) - 0.3)); return true }); eye.addScaledVector(rise, up) }   // over the back of the animal, or over our own wings
+    if (kind === 'first' && !soar && !shot.on && !life.dead) { const [left, high, seen] = crown(homing, d.y * far), to = eye.y + high; eye.lerp(head, 1 - left); eye.x += d.x * far * left; eye.z += d.z * far * left; eye.y = to; whole = seen } else eye.addScaledVector(d, far)
     if (!wet(world, head)) for (let i = 0; i < 30 && wet(world, eye, -0.15); i++) eye.y += 0.1   // we swim at the surface: the camera stays above it too
   }
 
@@ -1247,7 +1247,10 @@ export function createPlayer(world, canvas, camera, from) {
       left = Math.min(left + dt, 0.1)
       while (left >= STEP) { if (!asleep && !player.chase && !falling && !soar && !carry) step(); left -= STEP }
       if (soar && !player.chase) fly(real)
-      if (soar) { behind += ((soar.way.into && soar.t > soar.way.long - 1 ? 4.5 : 7.5) - behind) * (1 - Math.exp(-(soar.way.into ? 4 : 6) * real)); homing = 0 } else if (behind) {
+      if (soar) { behind += ((soar.way.into && soar.t > soar.way.long - 1 ? 4.5 : 7.5) - behind) * (1 - Math.exp(-(soar.way.into ? 4 : 6) * real)); homing = 0; shot.on = false }
+      else if (wings && S.chase && VIEWS[view] === 'first' && !life.dead && !free) { shot.on = true; homing = 0; behind += (4.4 + air.rush * 1.2 - behind) * (1 - Math.exp(-2.6 * real)) }   // on wings the camera glides out of our head, if one wants that
+      else if (shot.on) { behind *= Math.exp(-3.2 * real); if (behind < 0.25 || VIEWS[view] !== 'first') { behind = 0; shot.on = false } }
+      else if (behind) {
         if (VIEWS[view] === 'first') homing = Math.min(1, homing + real / 1.5); else behind *= Math.exp(-7 * real)
         if (homing === 1 || behind < 0.3) behind = 0
       }

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt, walk } from '../world/land.js'
 import { angles, flight, soaring, tumble } from './flight.js'
-import { BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, winged, wingsOnly } from '../world/items.js'
+import { GAP, BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, winged, wingsOnly } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
@@ -572,10 +572,14 @@ export function createPlayer(world, canvas, camera, from) {
   }
   /** Whether a power is ready; from now on it rests. */
   let freely = 0   // when creative mode last used a power: no rest there, only a held key must not fire every frame
+  let nextHit = 0   // when any power may attack again
+  const soonest = o => { const left = o.strikes && !life.god ? nextHit - clock : 0; if (left > 0) say(`Next attack in ${Math.ceil(left)} s`); return left > 0 }
   function rested(id, second = false) {
     if (life.god) { if (clock - freely < 0.3) return false; freely = clock; return true }
-    const two = second && ITEMS[id].power.second, what = two ? `${id}2` : id, left = (rests[what] || 0) - clock, { every } = two || ITEMS[id].power
+    const two = second && ITEMS[id].power.second, what = two ? `${id}2` : id, left = (rests[what] || 0) - clock, o = two || ITEMS[id].power, { every } = o
     if (left > 0) { say(`Ready in ${Math.ceil(left)} s`); return false }
+    if (soonest(o)) return false
+    if (o.strikes) nextHit = clock + GAP
     rests[what] = clock + every
     if (slots[POWER]?.id === id) for (const b of [...two ? [] : [boxes[10]], $(two ? 'power2' : 'power1')]) b.animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
     return true
@@ -605,7 +609,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (id === 'map') { if (!world.sign.visible && target?.z === SIGN.z - 1 && target.face?.[2] === 1) return done(); show('map'); return true }
     if (id === 'boat' || id === 'bottle' || id === 'fishingrod') return done()
     if (id === 'enderpearl') { if (clock - thrown < 1) return false; thrown = clock; return done() }
-    if (it.once) { if (clock - bitten < (life.god ? 0.3 : 1)) return false; bitten = clock; strikes(it.once.pose); return done() }
+    if (it.once) { if (clock - bitten < (life.god ? 0.3 : 1) || soonest(it.once)) return false; bitten = clock; if (it.once.strikes) nextHit = clock + GAP; strikes(it.once.pose); return done() }
     if (it.power?.eaten) return done()   // into the slot of the powers
     if (it.power?.second) return leaf(i)
     if (it.power) { if (!rested(id)) return false; strikes(it.power.pose); return done() }
@@ -1080,10 +1084,10 @@ export function createPlayer(world, canvas, camera, from) {
   let quake = 0, slipped = 0, rival = 0, fighting = 0
   const near_ = () => mobs.list.some(m => (m.kind.lord && !m.sleeps || m.kind.arts) && !m.dying && m.pos.distanceTo(pos) < 30)
   /** Another fight with a lord we have beaten, who sleeps before us. */
-  let victory = 0, faced = 0   // until when one may ask at once; how long we have looked at him
+  let faced = 0   // how long we have looked at him
   /** Whether we stand close before a sleeping lord and look at him: merely walking about near him asks nothing. */
   const facing = m => { if (!m) { faced = 0; return false } const x = m.pos.x - eye.x, y = m.pos.y + Math.min(m.tall, 2) / 2 - eye.y, z = m.pos.z - eye.z, d = Math.hypot(x, y, z); faced = d < 7 + m.half * 2 && (x * -Math.sin(yaw) * Math.cos(pitch) + y * Math.sin(pitch) + z * -Math.cos(yaw) * Math.cos(pitch)) / d > 0.9 ? faced + 1 : 0; return faced > 3 }
-  const rematch = () => { victory = 0; act('rematch'); $('rematch').hidden = true }
+  const rematch = () => { act('rematch'); $('rematch').hidden = true }
   $('rematch').onclick = e => { e.stopPropagation(); $('rematch').blur(); rematch() }
   /** We throw ourselves aside, or back: for a moment nothing hits us. Only where there is somebody to fight. */
   function dodge() {
@@ -1329,8 +1333,8 @@ export function createPlayer(world, canvas, camera, from) {
       bars(); hud(dt); if (touch) { if (!(frames % 6)) tellThumbs(); if ($('sneak').ariaPressed !== String(!!keys.sneak)) $('sneak').ariaPressed = !!keys.sneak }
       const lord = !(frames % 6) && mobs.list.find(m => m.kind.lord && !m.dying && m.said && m.pos.distanceTo(pos) < 40)
       if (!(frames % 6) && ($('boss').hidden = !lord) === false) { const [, name, hp, most, daze] = /(.*) (\d+) \/ (\d+) (\d+)/.exec(lord.said); $('boss').style.setProperty('--daze', daze / 100); $('boss').classList.toggle('dazed', lord.doing === 'dazed'); if (lord.uid !== rival) { rival = lord.uid; card(name, lord.kind.sub) } if ($('boss').ariaLabel !== name) $('boss').firstElementChild.textContent = $('boss').ariaLabel = name; if (most > 9999) $('boss').firstElementChild.textContent = `${name}  ${hp} / ${most}`; $('boss').style.setProperty('--hp', hp / most); $('boss').ariaValueNow = hp; $('boss').ariaValueMax = most }
-      if (rival && !lord && !(frames % 6)) { const m = mobs.list.find(m => m.uid === rival); if (m?.dying) { rival = 0; card('Victory', `${m.kind.title} has fallen`); if (!m.kind.becomes) victory = clock + 15 } else if (!m || m.pos.distanceTo(pos) > 60) rival = 0 }
-      if (!(frames % 6)) { fighting = lord ? 1 : 0; const foes = near_(); if (touch) $('dodge').hidden = !foes; $('rematch').hidden = !playing() || life.dead || ghost || !!free || !!soar || !(clock < victory && clock > victory - 12 || facing(mobs.past(game))) }
+      if (rival && !lord && !(frames % 6)) { const m = mobs.list.find(m => m.uid === rival); if (m?.dying) { rival = 0; card('Victory', `${m.kind.title} has fallen`) } else if (!m || m.pos.distanceTo(pos) > 60) rival = 0 }
+      if (!(frames % 6)) { fighting = lord ? 1 : 0; const foes = near_(); if (touch) $('dodge').hidden = !foes; $('rematch').hidden = !playing() || life.dead || ghost || !!free || !!soar || !facing(mobs.past(game)) }
       sfx.loop('battle', fighting && !life.dead ? 0.42 : 0)
       frames++
       if ((counted += real) > 0.5) { fps = Math.round(frames / counted); frames = counted = 0; if (debug) debugText() }

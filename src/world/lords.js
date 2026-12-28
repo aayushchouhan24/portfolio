@@ -9,7 +9,7 @@ export const SHOTS = [null,
 /** What is heard from far away. */
 export const LOUD = /^(boom|slam|bolt|beam|breath|thunder|dragonfire|darkness|sandstorm)$|\.(roar|die)$|^v\./   // v.: somebody speaks
 /** How far a sound carries, in blocks. Somebody who speaks is heard by those they speak to, not by the whole island: a lord across his arena, a friend across the fight, all others only close by. */
-export const reachOf = name => { const who = /^v\.(\w+)\./.exec(name)?.[1]; return !who ? LOUD.test(name) ? 60 : 20 : LORDS[who] || who === 'kaido' ? 34 : FRIENDS[who] ? 22 : 12 }
+export const reachOf = name => { const who = /^v\.(\w+)\./.exec(name)?.[1]; return !who ? LOUD.test(name) ? 60 : 20 : LORDS[who] ? LORDS[who].beast ? 75 : 48 : FRIENDS[who] ? 40 : 12 }
 /** For how many seconds nobody hears the same line of theirs again. */
 export const restOf = name => { const [, who, what] = name.split('.'); return what === 'hurt' ? 0 : what === 'wake' || what === 'fall' ? 20 : LORDS[who] || who === 'kaido' ? 90 : FRIENDS[who] ? 150 : 300 }
 /** Which of n lines comes now: one that was not heard for long enough, or -1. said: when each was heard, by name and number. */
@@ -26,8 +26,8 @@ export function boxesOf(m) {
   const k = (m.kind.size || 1) / 16, x = -Math.sin(m.yaw), z = -Math.cos(m.yaw)
   return list.map(([f, up, half, tall]) => ({ pos: { x: m.pos.x + x * f * k, y: m.pos.y + (m.sleeps ? 0 : up * k), z: m.pos.z + z * f * k }, half: (m.sleeps ? Math.max(half, 14) : half) * k, tall: (m.sleeps ? Math.min(tall, 14) : tall) * k }))
 }
-const lord = more => ({ lord: true, half: 0.7, tall: 3.4, pace: 3, sees: 26, voice: 'oni', fireproof: true, xp: 140, ...more })
-/* title: what is written over its bar. shot: one of SHOTS. helps: who comes when it weakens. far, near: what it does to somebody far off or close by, last: what it adds when it is almost beaten.
+const lord = more => ({ lord: true, half: 0.7, tall: 3.4, pace: 3, sees: 26, voice: 'oni', fireproof: true, xp: 140, ...more, hp: Math.round(more.hp * 1.35) })
+/* title: what is written over its bar. fruit: what may fall again each time he is beaten once more. shot: one of SHOTS. helps: who comes when it weakens. far, near: what it does to somebody far off or close by, last: what it adds when it is almost beaten.
    after: who has to fall first: until then it sleeps, el: what surrounds it, one of the elements of game/vfx.js, sub: what is written under its name.
    wings: it takes off and comes down again, air: what it does up there. All of them raise their arms or stop before they strike, so that one can see it come: see reign() in mobs.js */
 export const LORDS = {
@@ -46,9 +46,9 @@ export const LORDS = {
   // Hachinosu
   blackbeard: lord({ voice: 'giant', boxes: MAN(12, 36), el: 8, sub: 'Emperor of the Darkness', hp: 400, half: 0.8, tall: 3.8, pace: 3, sees: 22, hit: 11, xp: 240, size: 1.9, title: 'Blackbeard', called: 'Blackbeard', hue: [0.5, 0.2, 0.9], shot: 8, far: ['pull', 'rain', 'shock'], near: ['combo', 'pull', 'shock'], last: ['hole', 'rain'], loot: () => [['netherite', some(1, 3)], ['diamond', some(6, 12)], ['shell', some(2, 4)], ['goldenapple', 3]] }),
   // Onigashima
-  redoni: lord({ voice: 'man', boxes: MAN(10), half2: 'redoni2', el: 1, after: 'blueoni', sub: 'The Wildfire', hp: 240, sees: 16, hit: 9, size: 1.7, holds: 'netherite_sword', wings: true, title: 'King', called: 'King', hue: [1, 0.45, 0.1], shot: 1, far: ['wave', 'charge', 'step'], near: ['combo', 'charge', 'step'], last: ['doom', 'rain'], air: ['dive', 'volley', 'strafe'], loot: () => [['netherite', 1], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 1]] }),
+  redoni: lord({ voice: 'man', boxes: MAN(10), half2: 'redoni2', el: 1, after: 'blueoni', sub: 'The Wildfire', hp: 240, sees: 16, hit: 9, size: 1.7, holds: 'netherite_sword', wings: true, title: 'King', called: 'King', fruit: 'ancientfruit', hue: [1, 0.45, 0.1], shot: 1, far: ['wave', 'charge', 'step'], near: ['combo', 'charge', 'step'], last: ['doom', 'rain'], air: ['dive', 'volley', 'strafe'], loot: () => [['netherite', 1], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 1]] }),
   blueoni: lord({ voice: 'giant', boxes: MAN(14), el: 6, sub: 'The Plague', hp: 300, half: 0.9, pace: 2.6, sees: 16, hit: 10, size: 1.65, title: 'Queen', called: 'Queen', hue: [0.4, 0.9, 0.35], shot: 6, far: ['beam', 'volley', 'leap'], near: ['combo', 'leap', 'spikes'], last: ['charge', 'shock'], loot: () => [['ironblock', some(3, 6)], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 1]] }),
-  ogress: lord({ voice: 'titaness', boxes: MAN(13, 36), el: 9, after: 'redoni', sub: 'Emperor of the Sea', hp: 320, half: 0.9, tall: 3.8, pace: 2.7, sees: 15, hit: 10, size: 1.85, holds: 'golden_sword', title: 'Big Mom', called: 'Big Mom', hue: [1, 0.6, 0.75], shot: 9, far: ['bolts', 'beam', 'wave'], near: ['combo', 'leap', 'shock'], last: ['doom', 'bolts'], loot: () => [['gold', some(8, 16)], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 2]] }),
+  ogress: lord({ voice: 'titaness', boxes: MAN(13, 36), el: 9, after: 'redoni', sub: 'Emperor of the Sea', hp: 320, half: 0.9, tall: 3.8, pace: 2.7, sees: 15, hit: 10, size: 1.85, holds: 'golden_sword', title: 'Big Mom', called: 'Big Mom', fruit: 'sparkfruit', hue: [1, 0.6, 0.75], shot: 9, far: ['bolts', 'beam', 'wave'], near: ['combo', 'leap', 'shock'], last: ['doom', 'bolts'], loot: () => [['gold', some(8, 16)], ['diamond', some(3, 6)], ['shell', some(1, 2)], ['goldenapple', 2]] }),
   kaido: lord({ voice: 'giant', boxes: MAN(11, 36), becomes: 'azure', el: 10, after: 'ogress', sub: 'King of the Beasts', hp: 240, half: 0.9, tall: 4.2, pace: 3.2, sees: 24, hit: 12, xp: 0, size: 2.05, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['charge', 'leap', 'beam'], near: ['combo', 'charge', 'shock'], last: ['beam', 'shock'], loot: () => [] }),
   // what he becomes: a dragon as long as a street, who swims through the air. drake: drawn as a long body that winds, faces the way it flies
   azure: lord({ becomes: 'shuten', turns: 'Kaido becomes a dragon', voice: 'drake', drake: true, wings: true, boxes: [[32, 20, 7, 13], [18, 12, 6, 12], [4, 9, 7, 13], [-10, 9, 7, 13], [-24, 9, 7, 13], [-38, 9, 7, 13], [-52, 9, 6, 12]], maw: [44, 25], el: 10, after: 'ogress', sub: 'The Azure Dragon', hp: 280, half: 1.1, tall: 3.6, pace: 3.4, sees: 26, hit: 12, xp: 0, size: 3.2, title: 'Kaido', called: 'Kaido', hue: [0.45, 0.6, 1], shot: 10, far: ['inferno', 'volley', 'twister'], near: ['tail', 'shock', 'inferno'], last: ['doom', 'meteors'], air: ['inferno', 'bolts', 'twister', 'meteors', 'dive'], loot: () => [] }),
@@ -83,7 +83,7 @@ export const FOES = {
   shellback: { hp: 26, half: 0.48, tall: 1.05, pace: 0, sees: 18, hit: 4, xp: 8, voice: 'shell', shoots: true, bolts: true, shot: 4, still: true, called: 'a shulker', loot: () => [['shell', some(0, 1)]] },
 }
 /** Whoever ate a fruit often leaves it behind: it works once, see items.js; and once in a hundred times the true one, which stays. Now and then an ordinary pirate carries a SMILE. */
-const leaves = id => [[id, maybe(0.6)], [`true${id}`, maybe(0.01)]]
+export const leaves = id => [[id, maybe(0.6)], [`true${id}`, maybe(0.01)]]
 const BORE = { firemage: 'flamefruit', icemage: 'icefruit', stormmage: 'sparkfruit', lionman: 'smilefruit', gazelle: 'smilefruit', snakeman: 'smilefruit', spino: 'ancientfruit', tricera: 'ancientfruit', mr1: 'bladefruit', missdoublefinger: 'thornfruit', mr3: 'waxfruit', mr5: 'bombfruit', missvalentine: 'kilofruit', missmerrychristmas: 'molefruit', allsunday: 'handfruit' }
 for (const [name, id] of Object.entries(BORE)) { const { loot } = FOES[name]; FOES[name].loot = m => [...loot(m), ...leaves(id)] }
 { const { loot } = FOES.pirate; FOES.pirate.loot = m => [...loot(m), ['smilefruit', maybe(0.05)]] }
@@ -113,7 +113,7 @@ export const CALLS = {
   shukaku: { sandstorm: 'Sand Storm', gigaball: 'Giga Sand Ball', sandprison: 'Sand Prison', tail: 'Tail Slam', tsunami: 'Desert Tsunami', clones: 'Sand Clone', beam: 'Drilling Air Bullet', doom: 'Tailed Beast Ball' },
   crocodile: { wave: 'Desert Spada', twister: 'Sables', spikes: 'Desert Girasole', pull: 'Ground Secco', rain: 'Sables Pesado' },
 }
-const friend = more => ({ hp: 60, half: 0.3, tall: 1.9, pace: 3.5, xp: 0, folk: true, safe: true, ally: true, guards: 26, loot: () => [], ...more })
+const friend = more => ({ hp: 400, half: 0.3, tall: 1.9, pace: 3.5, xp: 0, folk: true, safe: true, ally: true, guards: 26, loot: () => [], ...more })
 /** Five captains and fighters who came to Onigashima for the same reason as we, a ninja who knows Shukaku, and two wardens of the Elf Forest. Each has a lord of their own: they come running once we fight him, and go when it is over. with: which lord, deals: what their blows cost, rest: seconds between them, reach: how much further than others.
     moves: what they can do and what they call out, see CREW in mobs.js, flies: he walks on the air, early: whom else they fight, before `with` is there, second: what one becomes against `with`.
     power: for those without moves, what they do every few seconds, from as far as `from`: springs: they jump at him, else it flies. paint: its colours, word: what they call out. */

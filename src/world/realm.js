@@ -275,7 +275,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         if (p.spared || by && !rules.fights || (by ? p.gone : !p.awake)) return false   // a menu does not save anybody from another player
         if (p.life.dead) return false
         if (!by && game.time - (p.dodged ?? -9) < 0.42) { if (p.once('slip', 0.3)) { p.sfx('dodge'); p.tell('slip'); if (mob?.kind.lord) mob.daze = (mob.daze || 0) + mob.kind.hp * (mob.party || 1) * 0.03 } return false }
-        const h = hard(); hit *= mightOf(mob)
+        const h = hard(); hit *= mightOf(mob) * (mob?.kind.lord ? 1.25 : 1)
         if (h < 2) hit = min(hit / 2 + 1, hit); else if (h > 2) hit *= 1.5
         t1.copy(from).sub(p.me.pos).setY(0).normalize()
         if (p.busy?.kind === 'shield' && slots[p.busy.i]?.id === 'shield' && t1.x * p.aim.x + t1.z * p.aim.z > 0) {
@@ -292,7 +292,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
         if (mob || by && how === 'slain') {   // thorns
           let back = 0
           for (let i = 36; i < 40; i++) if (Math.random() < 0.15 * levelOf(slots[i], 'thorns')) back += 1 + floor(Math.random() * 4)
-          if (back) mob ? mobs.hurt(mob, back, t1.clone().negate(), 0.3) : by.life.hurt(back, `was killed trying to hurt ${p.name}`)
+          if (back) mob ? mobs.hurt(mob, back, t1.clone().negate(), 0.3, mob.kind.lord ? p : null) : by.life.hurt(back, `was killed trying to hurt ${p.name}`)
         }
         if (by) flush(p)
         if (by && p.life.dead) by.stats.killed++
@@ -655,7 +655,7 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   function rows() {
     const out = []
     for (const p of players) if (!p.gone && !p.watching && (p.menu !== 2 || p.jump?.seen) && !p.life.dead) out.push([p.me.pos, ['p', p.id, p.name, r2(p.me.pos.x), r2(p.me.pos.y), r2(p.me.pos.z), r2(p.yaw), r2(p.pitch), POSES.indexOf(p.pose), flag(p.life.fire > 0, p.busy?.kind === 'shield', p.busy?.kind === 'bow', p.asleep, p.calm < 0.4, p.spared || p.life.god, ...[p.slot, SECOND, 36, 37, 38, 39].map(i => p.slots[i]?.up), [POWER, SECOND, p.slot].some(i => p.slots[i]?.id === 'grimoire'), p.slots[BACK]?.id === 'sandgourd', seen(p)[4]?.id === 'stormwings', p.hip) + (p.rolled || 0) * 65536, p.slots[p.slot]?.id || 0, p.slots[SECOND]?.id || 0, ...seen(p).slice(0, 4).map(s => s?.id || 0)], p])
-    for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground, m.glide, m.cast, m.hid, m.sleeps) + 4096 * max(0, ACTS.indexOf(m.act?.move)), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.says || 0, ...(m.hold ? [m.hold] : [])]])
+    for (const m of mobs.list) out.push([m.pos, ['m', m.uid, m.name, m.skin || m.job || 0, r2(m.pos.x), r2(m.pos.y), r2(m.pos.z), r2(m.yaw), r2(m.look[0]), r2(m.look[1]), flag(m.baby > 0, m.bare > 0, m.fire > 0, m.dying, m.sore > 0, m.swing > 0.6, m.angry, m.ground, m.glide, m.cast, m.hid, m.sleeps) + 4096 * max(0, ACTS.indexOf(m.act?.move)), m.fuse ? r2(m.fuse) : 0, m.tale ? m.called : m.kind.ally ? `${m.says || ''}#${Math.ceil(m.hp / m.kind.hp * 20) * 5}` : m.says || 0, ...(m.hold ? [m.hold] : [])]])
     for (const o of drops.items) out.push([o.pos, ['i', o.uid, o.stack.id, o.stack.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), ...(o.stack.up ? [1] : [])]])
     for (const o of drops.orbs) out.push([o.pos, ['o', o.uid, o.n, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z)]])
     for (const o of drops.arrows) out.push([o.pos, ['a', o.uid, r2(o.pos.x), r2(o.pos.y), r2(o.pos.z), r2(o.v.x), r2(o.v.y), r2(o.v.z), o.fire ? 1 + o.fire : +o.pearl, +!!o.stuck]])

@@ -51,7 +51,7 @@ for (const lair of LAIRS) {
     const open = wounds.filter(c => world.land.blocks[c] !== world.plain(c % 512, Math.floor(c / 512 / 512), Math.floor(c / 512) % 512)).length
     line.push(`near ${Math.round(near / all * 100)}%, still ${worst.toFixed(1)} s, ${holes} holes, ${golems.size} golems, whole after ${whole || 'never: ' + realm.repair.wounds.size} s`); assert(whole, `${name}: mended`); assert(golems.size, 'by golems'); assert.equal(world.get(...chest), ID.chest)
     // never again for the same one, but for somebody else
-    now += 0; const again = mobs.list.find(m => m.name === name) || mobs.add(name, x + 0.5, y + 1, z + 0.5, { lair, seat: [x + 0.5, y, z + 0.5] }); for (let n = 0; n < 40; n++) { stand(x + 5.5, ground(x + 5, y, z), z + 0.5); tick() } assert(!again.fight, `${name} leaves alone who has beaten him`); again.sore = 0; assert(!mobs.hurt(again, 50, null, 0, p), 'and cannot be farmed'); delete p.stats[`slew_${name}`]; for (let n = 0; n < 40; n++) { stand(x + 5.5, ground(x + 5, y, z), z + 0.5); tick() } assert(again.fight > 0, 'whoever is new to him has their fight')
+    now += 0; const again = mobs.list.find(m => m.name === name) || mobs.add(name, x + 0.5, y + 1, z + 0.5, { lair, seat: [x + 0.5, y, z + 0.5] }); for (let n = 0; n < 40; n++) { stand(x + 5.5, ground(x + 5, y, z), z + 0.5); tick() } assert(!again.fight, `${name} leaves alone who has beaten him`); again.sore = 0; assert(!mobs.hurt(again, 50, null, 0, p), 'and cannot be farmed'); delete p.stats[`slew_${name}`]; delete p.stats[`day_${name}`]; for (let n = 0; n < 40; n++) { stand(x + 5.5, ground(x + 5, y, z), z + 0.5); tick() } assert(again.fight > 0, 'whoever is new to him has their fight')
   }
   console.log(name.padEnd(12), line.join(', '))
 }

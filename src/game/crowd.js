@@ -13,16 +13,18 @@ const Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ')
 const on = (flags, i) => !!(flags >> i & 1), near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 
 /** A name over a head. */
-export function label(text, color, back = '#0007') {
+/** full: how much health they have left, in percent, as a bar below. */
+export function label(text, color, back = '#0007', full = null) {
   const c = document.createElement('canvas'), g = c.getContext('2d')
   g.font = '32px Pixel, monospace'
-  c.width = Math.ceil(g.measureText(text).width) + 16; c.height = 44
+  c.width = Math.ceil(g.measureText(text).width) + 16; c.height = full === null ? 44 : 60
   g.fillStyle = back; g.fillRect(0, 0, c.width, c.height)
   g.font = '32px Pixel, monospace'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, 8, 23)
+  if (full !== null) { g.fillStyle = '#000'; g.fillRect(6, 44, c.width - 12, 12); g.fillStyle = full > 50 ? '#5ee06a' : full > 25 ? '#ffc94a' : '#ff5a4a'; g.fillRect(8, 46, (c.width - 16) * full / 100, 8) }
   const map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.NearestFilter
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, toneMapped: false, transparent: true }))
-  s.scale.set(c.width / c.height * 0.24, 0.24, 1)
+  s.scale.set(c.width / 44 * 0.24, c.height / 44 * 0.24, 1)
   return s
 }
 /** What is written over the lords, their people and our friends. */
@@ -63,14 +65,14 @@ export function createCrowd(game) {
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
       Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, rolled: flags >> 16 & 63, gourd: on(flags, 13) && (on(flags, 15) ? 'hip' : 'gourd'), worn: [...worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null), on(flags, 14) ? { id: 'stormwings' } : null] })
     } else if (t === 'm') {
-      const [, , , skin, , , , yaw, a, b, flags, fuse, called, hold] = row, teller = e.name === 'teller'
+      const [, , , skin, , , , yaw, a, b, flags, fuse, words, hold] = row, [, called, full] = e.kind.ally && /^(.*)#(\d+)$/.exec(words) || [0, words], teller = e.name === 'teller'
       Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || '', fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
       if (on(flags, 3) && !e.dying) e.dying = 0.001
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1
       const title = titleOf(e.kind); if (title) {   // a name, or what they say just now
-        const text = e.kind.lord ? e.sleeps ? `${title} (asleep)` : title : called || title; e.said = called
-        if (e.named !== text) { unname(e); e.named = text; world.group.add(e.sign = label(text, e.kind.lord ? e.sleeps ? '#b8c0d8' : '#ffb27a' : e.kind.ally ? '#9affa8' : '#ff9a8a')); if (e.kind.lord) e.sign.scale.multiplyScalar(1.7) }
+        const text = e.kind.lord ? e.sleeps ? `${title} (asleep)` : title : called || title, shown = text + (full || ''); e.said = called
+        if (e.named !== shown) { unname(e); e.named = shown; world.group.add(e.sign = label(text, e.kind.lord ? e.sleeps ? '#b8c0d8' : '#ffb27a' : e.kind.ally ? '#9affa8' : '#ff9a8a', '#0007', full ? +full : null)); if (e.kind.lord) e.sign.scale.multiplyScalar(1.7) }
       } else if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called && !e.kind.lord) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3], up: row[7] }
     else if (t === 'o') e.n = row[2]

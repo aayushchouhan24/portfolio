@@ -88,7 +88,9 @@ export const acts = id => { const it = ITEMS[id]; return !!it && (!!(it.power ||
 export const wingsOnly = slots => { const storm = slots[BACK]?.id === 'stormwings' || /^storm/.test(slots[37]?.id); return [null, !storm && slots[37]?.id === 'elytra' ? slots[37] : null, null, null, storm ? { id: 'stormwings', n: 1 } : null] }
 /** What goes on the back, and what into the slot of the powers: the gourd is worn, the fruits and the book are powers. */
 export const carried = id => id === 'stormwings' || id === 'sandgourd', mighty = id => !!ITEMS[id].power && !carried(id)
-/** Rests, in seconds: what takes you somewhere 5 to 14, a light blow 12 to 14, a heavy one 15 to 18, the heaviest and those that strike again and again 20 and more, what holds them 35 to 60. */
+/** Between two attacks with any powers, in seconds. What takes you somewhere or holds them does not count, see strikes below. */
+export const GAP = 5
+/** Rests, in seconds: what takes you somewhere 5 to 14, what holds them 35 to 60. An attack is written here as 12 to 22 and rests 1.6 times as long, see below. */
 /** What the greatest lords leave. It never wears out, but needs a rest of so many seconds. eaten: a fruit, which works in the slot of the powers only. second: what it does while one sneaks, and its own rest. What they do is in hands.js. */
 for (const [id, name, every, text, more] of [
   ['thunderfruit', 'Thunder Fruit', 16, 'Lightning strikes where you look', { eaten: true, short: 'Thunder', pose: 'rain', second: { every: 6, short: 'Flash', pose: 'step', text: 'You become lightning: you flash ahead through everything' } }],
@@ -124,11 +126,12 @@ for (const [id, first, second] of [['thunderfruit', '#14', '#11'], ['dragonfruit
   ['flamefruit', `#12${burning(5)}`, `#9, again #7${burning(5)}`], ['icefruit', '#12', '#11'], ['sparkfruit', '#10', '#9 for each bolt'], ['smilefruit', '#7, then a bite of #8', '#12'], ['ancientfruit', '#8, then a bite of #10', '#14'], ['bladefruit', '#14', '#6, 4 times'],
   ['thornfruit', '#11', '#14'], ['waxfruit', '#8', '#15'], ['bombfruit', '#16', '#12 for each blast'], ['kilofruit', '#17', ''], ['molefruit', '#4 on the way, #13 where you come out', '#15'], ['handfruit', '#13, further away #7', '#13']]) {
   const says = n => n ? `Damage: ${n.replace(/#(\d+)/g, (_, k) => `${k} + ${share(+k)}%`).replace('%', '% of its health')}` : 'No damage', { power, once } = ITEMS[id], great = ITEMS[`true${id}`]?.power
-  for (const o of [power, once, great]) if (o) { o.hits = says(first); o.holds = HOLDS[id]?.[0]; if (o.second) { o.second.hits = says(second); o.second.holds = HOLDS[id]?.[1] } }
+  const attack = (o, n, holds, moves) => { o.strikes = !!n && !holds && !moves; if (o.strikes && o.every < 30 && id !== 'sandgourd') o.every = Math.round(o.every * 1.6) }
+  for (const o of [power, once, great]) if (o) { attack(o, first, HOLDS[id]?.[0], id === 'molefruit'); if (o.second) attack(o.second, second, HOLDS[id]?.[1], o.second.pose === 'step'); o.hits = says(first); o.holds = HOLDS[id]?.[0]; if (o.second) { o.second.hits = says(second); o.second.holds = HOLDS[id]?.[1] } }
 }
 /** Where one gets them, for whoever asks. */
 for (const [id, from] of Object.entries({ thunderfruit: 'Enel, on Skypiea', dragonfruit: 'Kaido, on Onigashima', darkfruit: 'Blackbeard, on Hachinosu', sandfruit: 'Crocodile, in Alabasta', sandgourd: 'Shukaku, in Alabasta', grimoire: 'Licht, in the Elf Forest', stormwings: 'Beat all 3 dragons, one is not enough', storm_chestplate: 'The crafting table',
-  flamefruit: 'Flame users, in the Ember Wastes', icefruit: 'Ice users, on Drum Island', sparkfruit: 'Lightning users, on Skypiea', smilefruit: 'SMILE users, on Onigashima', ancientfruit: 'Dinosaur users, on Onigashima', bladefruit: 'Mr. 1, in Alabasta', thornfruit: 'Miss Doublefinger, in Alabasta', waxfruit: 'Mr. 3, in Alabasta', bombfruit: 'Mr. 5, in Alabasta', kilofruit: 'Miss Valentine, in Alabasta', molefruit: 'Miss Merry Christmas, in Alabasta', handfruit: 'Miss All Sunday, in Alabasta' })) for (const it of [ITEMS[id], ITEMS[`true${id}`]]) if (it) it.from = from
+  flamefruit: 'Flame users, in the Ember Wastes', icefruit: 'Ice users, on Drum Island', sparkfruit: 'Big Mom, on Onigashima, and lightning users, on Skypiea', smilefruit: 'SMILE users, on Onigashima', ancientfruit: 'King and dinosaur users, on Onigashima', bladefruit: 'Mr. 1, in Alabasta', thornfruit: 'Miss Doublefinger, in Alabasta', waxfruit: 'Mr. 3, in Alabasta', bombfruit: 'Mr. 5, in Alabasta', kilofruit: 'Miss Valentine, in Alabasta', molefruit: 'Miss Merry Christmas, in Alabasta', handfruit: 'Miss All Sunday, in Alabasta' })) for (const it of [ITEMS[id], ITEMS[`true${id}`]]) if (it) it.from = from
 export const winged = slots => slots[BACK]?.id === 'stormwings' || slots[37]?.id === 'stormwings' || slots[37]?.id === 'storm_chestplate' || slots[37]?.id === 'elytra' && (slots[37].wear || 0) < ITEMS.elytra.armor.uses - 1
 thing('shield', 'Shield', { max: 1, shield: { uses: 336 } })
 thing('bow', 'Bow', { max: 1, bow: { uses: 384 } })

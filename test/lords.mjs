@@ -41,10 +41,10 @@ for (const lair of LAIRS) {
   const could = new Set([...kind.far, ...kind.near, ...kind.last, ...kind.air || []]); let did = 0; for (const move of could) if (seen.has(move === 'combo' ? 'combo1' : move)) did++; assert(did >= could.size - 2, `${name} did ${[...seen]} of ${[...could]}`); assert(!mobs.list.some(o => o.kind.arts && o.angry && !o.dying && o.pos.distanceTo(m.pos) < 24), 'nobody meddles'); if (kind.wings) assert(high > 3, `${name} flies: ${high}`)
   p.life.god = true; for (let n = 0; n < 45 * 20; n++) { put(n); for (const o of mobs.list) if (o.kind.ally) o.wait = 9; now += 50; realm.update(0.05) } assert.equal(m.hp, kind.hp, `${name} gets well`); assert(Math.hypot(m.pos.x - m.seat[0], m.pos.z - m.seat[2]) < (kind.beast ? 45 : 4), `${name} is home: ${m.pos.toArray()} ${m.seat}`); p.life.god = false
   for (let n = 0; n < 40; n++) { put(0); now += 50; realm.update(0.05) }
-  put(0); p.me.pos.copy(m.pos); m.hid = false; m.sore = 0; mobs.hurt(m, 9999, null, 0, p); assert.equal(p.stats[`slew_${name}`], 1); for (let n = 0; n < 60; n++) { put(n); now += 50; realm.update(0.05) } assert(!mobs.list.some(m => m.name === name), `${name} stays away`)
+  delete p.stats[`day_${name}`]; put(0); p.me.pos.copy(m.pos); m.hid = false; m.sore = 0; mobs.hurt(m, 9999, null, 0, p); assert.equal(p.stats[`slew_${name}`], 1); for (let n = 0; n < 60; n++) { put(n); now += 50; realm.update(0.05) } assert(!mobs.list.some(m => m.name === name), `${name} stays away`)
   console.log(name.padEnd(12), [...seen].join(' '), `| ${low.toFixed(1)}..${high.toFixed(1)} high, near ${Math.round(close / 24)}%`)
 }
-// our friends: they come while their own lord is fought, on foot, fight only him, take no more than a tenth of what he has, and go again when it is over
+// our friends: they come while their own lord is fought, on foot, fight only him, take a good share of what he has but leave us most of it, and go again when it is over
 for (const [name, kind] of Object.entries(FRIENDS)) {
   if (!wanted(name)) continue
   begin(); delete p.stats[`slew_${kind.with}`]; const [x, y, z] = LAIRS.find(l => l.name === kind.with).at; let last = null, hits = 0, step = 0, jumps = 0, off = 0, high = 0, hp = 0, came = -1, first = 0; const moves = new Set(), can = [...Object.keys(kind.moves || {}), ...Object.keys(kind.second?.moves || {})], flies = kind.flies || kind.second?.flies
@@ -52,10 +52,10 @@ for (const [name, kind] of Object.entries(FRIENDS)) {
     const a = x + 0.5 + Math.sin(n / 60) * 4, b = z + 0.5 + Math.cos(n / 60) * 4; stand(a, ground(a, y, b), b); now += 50; realm.update(0.05)
     if (n === (kind.early ? 900 : 60)) { const b = mobs.list.find(m => m.kind.becomes === kind.with); if (b) { b.sore = 0; mobs.hurt(b, 9999, null, 0, p) } }
     const f = mobs.list.find(m => m.name === name), lord = mobs.list.find(m => m.name === kind.with) || mobs.list.find(m => m.name === kind.early); if (f && came < 0) { came = n; first = f.pos.distanceTo(p.me.pos); assert(lord.fight > 4, 'nobody comes before the fight') } if (!f || !lord) { last = null; continue }
-    if (lord.hp < hp) hits++; hp = lord.hp; if (last) { const d = last.distanceTo(f.pos); if (d > 1.6) jumps++; else step = Math.max(step, d) } last = f.pos.clone(); high = Math.max(high, f.pos.y - ground(f.pos.x, f.pos.y + 0.5, f.pos.z)); if (f.act?.move) moves.add(f.act.move); off = Math.max(off, Math.hypot(f.pos.x - x, f.pos.z - z))
+    if (lord.hp < hp) hits++; mobs.hurt(lord, 0.001, null, 0, p); hp = lord.hp; if (last) { const d = last.distanceTo(f.pos); if (d > 1.6) jumps++; else step = Math.max(step, d) } last = f.pos.clone(); high = Math.max(high, f.pos.y - ground(f.pos.x, f.pos.y + 0.5, f.pos.z)); if (f.act?.move) moves.add(f.act.move); off = Math.max(off, Math.hypot(f.pos.x - x, f.pos.z - z))
   }
   assert(came > 0, `${name} comes`); assert(first > 5, `${name} does not appear beside us: ${first}`); assert(hits > 5, `${name} fights ${kind.with}: ${hits}`); assert(jumps <= (kind.moves?.shambles ? 60 : 4), `${name} is seldom all at once somewhere else: ${jumps}`); for (const k of can) assert(moves.has(k), `${name} never did ${k}: ${[...moves]}`); if (flies) assert(high > 3, `${name} flies: ${high}`); assert(off < 26, `${name} stays there: ${off}`)
-  assert(hp >= LORDS[kind.with].hp * 0.9, `${name} only helps: ${hp}`); assert(mobs.list.filter(m => m.kind.ally).every(m => m.kind.with === kind.with), 'nobody else is here')
+  { const took = 1 - hp / LORDS[kind.with].hp; assert(took > 0.12 && took < 0.75, `${name} helps, and only helps: ${took}`) }; assert(mobs.list.filter(m => m.kind.ally).every(m => m.kind.with === kind.with), 'nobody else is here')
   p.life.god = true; for (let n = 0; n < 24 * 20; n++) { stand(x + 0.5, y, z + 0.5); now += 50; realm.update(0.05) } p.life.god = false; assert(!mobs.list.some(m => m.name === name), `${name} leaves when it is over`)
   console.log(name.padEnd(12), `came after ${(came / 20).toFixed(0)} s, ${jumps} jumps, ${high.toFixed(1)} high, ${[...moves].join(' ')}, struck ${kind.with} ${hits} times, ${Math.round(LORDS[kind.with].hp - hp)} of ${LORDS[kind.with].hp}`)
 }

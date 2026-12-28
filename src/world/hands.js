@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { BLOCKS, HEAT, ID, LEVEL, SIDES, inside, walk } from './land.js'
 import { TREASURES } from './isles.js'
-import { share, acts, BACK, ITEMS, POWER, breakTime, mighty, wear, carried } from './items.js'
+import { GAP, share, acts, BACK, ITEMS, POWER, breakTime, mighty, wear, carried } from './items.js'
 import { SHELVES, charms, charmsOf, levelOf, offers } from './charms.js'
 import { blocked, cellOf, rayBox, sees, wet } from './body.js'
 import { irons } from './looks.js'
@@ -168,9 +168,12 @@ export function createHands(game) {
     if (last.distanceTo(p.head) < 2) { p.tell('say', 'Too close: look further away'); return false }
     return p.warp(last, true, ['leaf']) || (p.tell('say', 'No room to stand there'), false)
   }
+  /** One attack after the other, whatever they come from. */
+  const tooSoon = (p, o) => o.strikes && !p.life.god && game.time - (p.lastPower ?? -99) < GAP - 0.3
   function unleash(p, id, low = p.pose === 'sneak') {   // low: the second thing it can do
     const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
-    const two = low && !!it.second, did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : (two ? it.second : it).every - 0.3) && power(p, id, two); if (did) p.pose_((two ? it.second : it).pose); return did
+    const two = low && !!it.second, o = two ? it.second : it; if (tooSoon(p, o)) return false
+    const did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : o.every - 0.3) && power(p, id, two); if (did) { p.pose_(o.pose); if (o.strikes) p.lastPower = game.time } return did
   }
   const quiver = p => [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
   function item(p, i, first, target) {
@@ -181,7 +184,7 @@ export function createHands(game) {
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
     if (it.power?.eaten) { [p.slots[POWER], p.slots[i]] = [p.slots[i], p.slots[POWER]]; p.sfx('pickup'); p.tell('say', `${it.name} eaten. R: ${it.power.short}${it.power.second ? `, X: ${it.power.second.short}` : ''}`); return true }
     if (it.power) return unleash(p, id)
-    if (it.once) { if (!p.once('fruit', p.life.god ? 0.25 : 0.9)) return false; p.sfx('eat'); power(p, id); p.pose_(it.once.pose); spend(p, i); return true }   // one bite, once
+    if (it.once) { if (tooSoon(p, it.once) || !p.once('fruit', p.life.god ? 0.25 : 0.9)) return false; p.sfx('eat'); power(p, id); if (it.once.strikes) p.lastPower = game.time; p.pose_(it.once.pose); spend(p, i); return true }   // one bite, once
     if (id === 'rocket' || id === 'firework') { if (p.pose !== 'glide' || !p.once('rocket', 0.5)) return false; game.sfx('rocket', 1, p.head); world.burst(p.head.x - 0.5, p.head.y - 0.5, p.head.z - 0.5, 0, 16, () => [1, 0.75, 0.4], 1); if (id === 'firework') spend(p, i); return true }
     if (id === 'boat') {
       let on = null

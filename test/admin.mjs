@@ -74,6 +74,7 @@ await ask('role', { key: bo, op: false, banned: false }); const b3 = await come(
 b3.ws.send(JSON.stringify(['cmd', '/kill', 3])); await wait(300); assert(b3.news.some(n => n[0] === 'die'))
 
 d = await ask('map'); assert.equal(d.code, 200); assert.equal(inflateRawSync(Buffer.from(d.map, 'base64')).length, d.size ** 2 * 3)
+{ const dots = inflateRawSync(Buffer.from(d.map, 'base64')), row = z => dots.subarray((z * d.size) * 3, (z * d.size + 96) * 3), land = z => dots.subarray((z * d.size + 512) * 3, (z * d.size + 608) * 3); assert([200, 300, 400].some(z => !row(z).equals(land(z - 1)) && !row(z).equals(land(z))), 'outside is the sea, not the other side of the land') }
 assert.match((await ask('run', { text: '/list' })).lines[0], /2 here/); assert.equal((await ask('sounds', { wiki: false })).wiki, false); assert.equal((await ask('renew')).code, 200)
 d = await ask('tune', { rules: { golem: 30, monsters: 0 } }); assert.deepEqual(d.rules, { golem: 30, ore: 60, monsters: 0, crowd: 10, heal: 3, loot: 3, blasts: 1, fire: 1, fights: 1, keep: 0 })
 for (const rules of [{ golem: 0 }, { golem: '30' }, { golem: 1e9 }, { constructor: 1 }, null]) assert.equal((await ask('tune', { rules })).code, 500)

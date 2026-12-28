@@ -19,13 +19,15 @@ export function createAdmin({ client, owns, enter, leave, origins, wake, store, 
   let rim   // the sea around the world, which nobody changes
   const nonces = new Map()   // each is good for one login with Google: until when
   const isKey = k => typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)
+  /** The sea and the islets around the world: painted once, a few rows at a time, so that nobody who plays has to wait for it. */
+  async function paintSea(blocks) { const steps = around(offing(() => blocks)); for (;;) { const { done, value } = steps.next(); if (done) return value; await new Promise(setImmediate) } }
   const DO = {
     look,
     async leave({ word }) { await leave(word); return {} },
     /** The world from above as it is now, with the sea around it as far as one can swim, three bytes a block. */
     async map() {
-      const { blocks } = realm().game.world.land, N = W + 2 * ROAM, dots = Buffer.alloc(N * N * 3); rim ??= around(offing(() => blocks))
-      for (let i = 0; i < N * N; i++) { const x = i % N - ROAM, z = Math.floor(i / N) - ROAM; if (rim[i * 4 + 3]) dots.set(rim.subarray(i * 4, i * 4 + 3), i * 3); else above(blocks, x, z).forEach((v, k) => { dots[i * 3 + k] = Math.min(255, v) }) }
+      const { blocks } = realm().game.world.land, N = W + 2 * ROAM, dots = Buffer.alloc(N * N * 3), sea = await (rim ??= paintSea(blocks))
+      for (let i = 0; i < N * N; i++) { if (i % (N * 4) === 0) await new Promise(setImmediate); const x = i % N - ROAM, z = Math.floor(i / N) - ROAM; if (sea[i * 4 + 3]) dots.set(sea.subarray(i * 4, i * 4 + 3), i * 3); else above(blocks, x, z).forEach((v, k) => { dots[i * 3 + k] = Math.min(255, v) }) }
       return { size: N, map: deflateRawSync(dots).toString('base64') }
     },
     /** Who came, the latest first; before: the time of the last one the page has. The only way an address leaves the server. */

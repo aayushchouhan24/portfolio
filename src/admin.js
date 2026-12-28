@@ -15,13 +15,13 @@ new FontFace('Pixel', pixelFont()).load().then(f => document.fonts.add(f))
 const HOMES = (import.meta.env.VITE_REALM || `${location.origin}/realm`).split(',').map(h => `${h.replace(/^ws/, 'http')}/admin`), K = 4, VIEWS = { all: { from: [-ROAM, -ROAM], side: WIDE + 2 * ROAM }, first: { from: [20, 7], side: 222 } }   // pixels to a block; what the map of the island can show: the whole world, or the first island from near
 const $ = id => document.getElementById(id), mapOf = world => $(world).querySelector('.map'), make = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const box = (where, name, value) => { try { if (value === '') where.removeItem(name); else if (value) where.setItem(name, value); return where.getItem(name) } catch { return null } }   // private windows may refuse
-let word = '', state = null, found = [], missing = '', noted = 0, island = null, beat = 0, view = VIEWS.all, plain = null
+let word = '', state = null, found = [], missing = '', noted = 0, island = null, charting = false, beat = 0, view = VIEWS.all, plain = null
 
 async function ask(what, more, patience = 70e3) {
   let last = new Error('The server does not answer.')
   for (const home of HOMES) {
     let r, d
-    try { r = await fetch(home, { method: 'POST', body: JSON.stringify({ word, do: what, ...more }), signal: AbortSignal.timeout(home === HOMES.at(-1) ? patience : 6000) }); d = await r.json() } catch { continue }
+    try { r = await fetch(home, { method: 'POST', body: JSON.stringify({ word, do: what, ...more }), signal: AbortSignal.timeout(home === HOMES.at(-1) || what === 'map' ? patience : 6000) }); d = await r.json() } catch { continue }
     if (r.ok) return d
     last = Object.assign(new Error(d.error || `The server answered ${r.status}.`), { code: r.status })
     if (!d.elsewhere) break
@@ -59,10 +59,16 @@ tabs($('parts'), toEnd)   // what is hidden cannot be scrolled
   $('login').style.backgroundImage = `url(${c.toDataURL()})`
 }
 async function chart() {
-  const { size, map } = await ask('map', {}, 9000), raw = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
+  const { size, map } = await ask('map', {}, 40e3), raw = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(map), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())
   const from = make('canvas', { width: size, height: size }), p = from.getContext('2d'), dots = p.createImageData(size, size)
   for (let i = 0; i < size * size; i++) dots.data.set([raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2], 255], i * 4)
   p.putImageData(dots, 0, 0); plain = from; paint()
+}
+/** The map as it is now, one request at a time. As long as there is none at all it asks again soon: names on an empty sea tell nobody anything. */
+async function redraw() {
+  if (charting) return
+  charting = true
+  try { await chart() } catch { if (!plain && word) setTimeout(redraw, 3000) } finally { charting = false }
 }
 /** The part of the world that is wanted, with its road, and the names of the islands when it is all of it. */
 function paint() {
@@ -196,7 +202,7 @@ async function open() {
   show(await ask('look'))
   const was = box(localStorage, 'realm'); if (was && was !== word && !box(localStorage, 'guest')) box(localStorage, 'guest', was)   // who logs out is that guest again, as in game/net.js
   box(localStorage, 'realm', word); box(localStorage, 'admin', ''); $('login').hidden = true; $('all').hidden = false; $('wait').textContent = ''
-  const map = () => { chart().catch(() => {}); ask('letters', {}, 9000).then(letters, () => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
+  const map = () => { redraw(); ask('letters', {}, 9000).then(letters, () => {}); if (!paged) visits().catch(() => {}) }; paged = false; map(); clearInterval(beat); clearInterval(island)
   beat = setInterval(() => { if (!document.hidden) ask('look', {}, 6000).then(show, e => { if (e.code === 401) leave('You were logged out.'); else $('world').replaceChildren(make('span', { className: 'no', textContent: 'The server does not answer. What you see may be old.' })) }) }, 3000); island = setInterval(() => { if (!document.hidden) map() }, 30000)
 }
 function leave(text = '') { clearInterval(beat); clearInterval(island); word = ''; $('all').hidden = true; $('login').hidden = false; $('wait').textContent = text; }

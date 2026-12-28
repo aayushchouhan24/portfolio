@@ -1,7 +1,7 @@
 // Us in the block world: legs, eyes, hands and what they show. We walk by ourselves; everything else is decided by realm.js, here or on the server, and what we do is shown at once.
 import * as THREE from 'three'
 import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt, walk } from '../world/land.js'
-import { angles, flight, soaring, tumble } from './flight.js'
+import { angles, flight, soaring, righting, tumble } from './flight.js'
 import { GAP, BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, winged, wingsOnly } from '../world/items.js'
 import { createBag } from '../world/bag.js'
 import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
@@ -64,7 +64,7 @@ export function createPlayer(world, canvas, camera, from) {
   let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, blown = false, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
-  const flown = new THREE.Vector3(), air = flight(), drawn = {}, shot = { on: false }, spun = { q: null, x: 0, y: 0, vx: 0, vy: 0, side: 0, left: 0 }   // how our body and wings move while we fly
+  const flown = new THREE.Vector3(), air = flight(), drawn = {}, shot = { on: false }, spun = { q: null, x: 0, y: 0, vx: 0, vy: 0, side: 0, left: 0, roll: 0, turn: 0, vturn: 0 }   // how our body and wings move while we fly
   const LATE = 1.7, trail = new THREE.Vector3()   // seconds before the end from which the camera turns to the station; where the camera believes we are
   let homing = 0, whole = true   // homing: 0 to 1, how far the camera is on its way back into our head; whole: it is still outside of us
   let soar = null, behind = 0   // our flight between two stations: { way, t, to, yaw, pin: the word of the world that we are there }, and how far the camera has fallen back for it
@@ -74,7 +74,7 @@ export function createPlayer(world, canvas, camera, from) {
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let peeks = false   // the map is open only while its key is held
   /** How heavy a power feels, when, and where in what it is told its place stands. */
-  const WEIGHT = { thunder: [0.85, 0.16], boltstep: [0.7, 0.42, 3], arms: [0.8, 0.98, 4], burrow: [0.8, 0.85, 3], kilo: [1, 0.9], pounce: [0.8, 0], firetower: [0.7, 0.3], lionroar: [0.8, 0.38], tailsweep: [0.8, 0.42], waxfist: [0.8, 0.4], moleclaws: [0.75, 0.34], slap: [0.7, 0.5], thornrow: [0.4, 0.1], change: [0.5, 0], dragonfire: [0.45, 0.2], dragonrise: [0.7, 0.1], darkness: [0.95, 1.05], seaquake: [1, 0.06], sandstorm: [0.4, 0.3], spada: [0.55, 0.05], fireball: [0.55, 0.3, 3], icefield: [0.4, 0], beast: [0.6, 0], stomp: [0.85, 0], blast: [0.8, 0], blades: [0.3, 0], sandburst: [0.45, 0], doom: [0.5, 0] }
+  const WEIGHT = { thunder: [0.85, 0.16], boltstep: [0.7, 0.42, 3], pteradive: [0.6, 0.55], firewings: [0.8, 0.45], neckslam: [1, 0.62], dinobeam: [0.5, 0.7, 3], homies: [0.75, 0.75, 3], souls: [0.4, 0.3], arms: [0.8, 0.98, 4], burrow: [0.8, 0.85, 3], kilo: [1, 0.9], pounce: [0.8, 0], firetower: [0.7, 0.3], lionroar: [0.8, 0.38], tailsweep: [0.8, 0.42], waxfist: [0.8, 0.4], moleclaws: [0.75, 0.34], slap: [0.7, 0.5], thornrow: [0.4, 0.1], change: [0.5, 0], dragonfire: [0.45, 0.2], dragonrise: [0.7, 0.1], darkness: [0.95, 1.05], seaquake: [1, 0.06], sandstorm: [0.4, 0.3], spada: [0.55, 0.05], fireball: [0.55, 0.3, 3], icefield: [0.4, 0], beast: [0.6, 0], stomp: [0.85, 0], blast: [0.8, 0], blades: [0.3, 0], sandburst: [0.45, 0], doom: [0.5, 0] }
   let kick = 0   // the lens widens for a moment
   let form = null   // the animal we are for a while: { what, born, ends }
   let carry = null   // see CARRY in shows.js
@@ -874,8 +874,9 @@ export function createPlayer(world, canvas, camera, from) {
   const look3 = () => { if (free) return land(); view = (view + 1) % 3 }
   /** Turns our look: to the left and up, in radians. */
   const face = (left, up) => { if (life.dead || asleep || player.away || (soar ? soar.t > soar.way.long - LATE : behind && !shot.on && VIEWS[view] === 'first')) return;   // a camera that is on its way into our head ends where we look: until it is there nobody turns that
+    if (spun.q && !free) { spun.turn += left; spun.y += up; return }
     const to = p => Math.max(-1.55, Math.min(1.55, p + up)); if (free) { free.yaw += left; free.pitch = to(free.pitch) } else { yaw += left; pitch = to(pitch) } }
-  const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100) * (wings && !touch && !free ? S.wings / 100 : 1); if (spun.q && !free) { spun.x -= x * k; spun.y += (S.invert ? y : -y) * k; return } face(-x * k, (S.invert ? y : -y) * k) }
+  const steer = (x, y, k) => { k *= Math.max(0.05, S.speed / 100) * (wings && !touch && !free ? S.wings / 100 : 1); if (spun.q && !free && !touch) { spun.x -= x * k; spun.y += (S.invert ? y : -y) * k; return } face(-x * k, (S.invert ? y : -y) * k) }
   tilts((yaw, pitch) => { if (touch && S.gyro && playing()) face(yaw * S.tilt / 100 * zoom, pitch * S.tilt / 100 * zoom) })   // the phone is turned: the look goes along, one to one
   addEventListener('mousemove', e => {
     if (held) steer(e.movementX, e.movementY, 0.0022 * zoom)
@@ -1264,11 +1265,14 @@ export function createPlayer(world, canvas, camera, from) {
       if (asleep) sleep(dt)
       tilt = Math.max(0, tilt - dt * 3)
       if (life.dead) fallen = Math.min(1, fallen + dt)
-      if (wings && S.roll && !touch && !life.dead) {   // free flight: the mouse rolls and pulls up, A and D push the nose aside
-        if (!spun.q) { spun.q = new THREE.Quaternion().setFromEuler(euler.set(pitch, yaw, 0)); spun.x = spun.y = spun.vx = spun.vy = spun.side = 0; if (!S.rolled) { set('rolled', true); say('Mouse left and right: roll. Up and down: loop. A and D: steer. To turn it off: Options, Barrel Roll') } }
+      if (wings && S.roll && !life.dead) {   // free flight: the mouse rolls and pulls up, A and D push the nose aside. With thumbs the right one steers, as always, and the stick rolls
+        if (!spun.q) { spun.q = new THREE.Quaternion().setFromEuler(euler.set(pitch, yaw, 0)); spun.x = spun.y = spun.vx = spun.vy = spun.side = spun.turn = spun.vturn = 0; if (!S.rolled) { set('rolled', true); say(touch ? 'Left thumb sideways: barrel roll' : 'Mouse left and right: roll. Up and down: loop. A and D: steer. To turn it off: Options, Barrel Roll') } }
         if (dt) {
-          const soft = 1 - Math.exp(-13 * dt), on = k => +(!!keys[k] && !screens.kind && !free); spun.vx += spun.x; spun.vy += spun.y; spun.x = spun.y = 0; const dx = spun.vx * soft, dy = spun.vy * soft; spun.vx -= dx; spun.vy -= dy   // a hand that stops does not stop the body at once
-          spun.side += ((on('left') - on('right')) * 1.1 - spun.side) * (1 - Math.exp(-5 * dt)); [yaw, pitch, spun.left] = tumble(spun.q, dt, dy, Math.abs(dx) > 1e-4 ? dx * 1.5 : 0, spun.side * dt); lag.x = body = yaw; lag.y = pitch
+          const soft = 1 - Math.exp(-13 * dt), on = k => +(!!keys[k] && !screens.kind && !free); spun.vx += spun.x; spun.vy += spun.y; spun.vturn += spun.turn; spun.x = spun.y = spun.turn = 0; const turned = spun.vturn * soft; spun.vturn -= turned; const dx = spun.vx * soft, dy = spun.vy * soft; spun.vx -= dx; spun.vy -= dy   // a hand that stops does not stop the body at once
+          spun.side += ((on('left') - on('right')) * 1.1 - spun.side) * (1 - Math.exp(-5 * dt))
+          const push = touch && !screens.kind && !free && Math.abs(stick.dx) > 0.3 ? stick.dx - Math.sign(stick.dx) * 0.3 : 0; spun.roll += (-push * 7 - spun.roll) * (1 - Math.exp(-9 * dt))
+          const roll = touch ? spun.roll * dt + (push || Math.abs(dy) > 0.002 ? 0 : righting(spun.left, pitch, dt)) : Math.abs(dx) > 1e-4 ? dx * 1.5 : 0
+          ;[yaw, pitch, spun.left] = tumble(spun.q, dt, dy, roll, spun.side * dt + turned); lag.x = body = yaw; lag.y = pitch
         }
       } else if (spun.q) { spun.q = null; pitch = Math.max(-1.55, Math.min(1.55, pitch)) } else if (dt) spun.left *= Math.exp(-9 * dt)   // back on the feet the view rights itself
       { const up = (wings || !!soar && pose === 'glide') && !life.dead, y = soar ? soar.way.facing(soar.t, soar.yaw) : yaw; if (soar && dt) t1.copy(pos).sub(flown).divideScalar(dt).clampLength(0, 60); soaring(air, dt, up, soar ? t1 : v, y, soar ? soar.way.slope(soar.t) * 1.4 : pitch, burn > 0, spun.q ? spun.left : undefined); flown.copy(pos); if (up) world.vfx.wake(drawn, dt, air, pos, y) }

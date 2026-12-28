@@ -13,6 +13,8 @@ export function tumble(q, dt, nose, roll, side) {
   if (abs(lean) < 0.4 && !roll) q.multiply(Q.setFromAxisAngle(Z, -lean * (1 - exp(-1.6 * dt))))
   q.normalize(); return angles(q)
 }
+/** For thumbs: how far one rolls back in dt seconds to lie level again when the stick is let go, wherever the nose does not point straight up or down. */
+export const righting = (lean, pitch, dt) => -wrap(lean) * cos(pitch) ** 2 * (1 - exp(-2.2 * dt))
 export const angles = q => { E.setFromQuaternion(q, 'YXZ'); return [E.y, E.x, E.z] }
 
 /** in: how far one lies on the air, 0 standing; bank: the lean into a turn, left above 0; dive: where the head points; sweep: the wings back along the body; beat: how strongly they beat, phase: where in the beat; rush: how fast it feels; late: the legs, which follow a turn after the rest. */

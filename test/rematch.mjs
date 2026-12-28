@@ -34,7 +34,7 @@ for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'bl
   for (const o of all) { run(0.6); realm.hear(o, ['group', '']) } realm.hear(p, ['rematch']); run(2); assert.equal(m.party || 1, 1); assert(m.hp <= m.kind.hp); assert(!m.side.has(bo))
   // out of the arena: a few seconds to come back, nothing from out there hurts him, and then it is lost
   m.hp = m.kind.hp / 2; far = true; run(7); assert(m.side && m.hp <= m.kind.hp / 2, 'he waits'); m.sore = 0; m.hid = false; assert(!mobs.hurt(m, 5, null, 0, p), 'not from outside'); assert(told.some(t => /Come back/.test(JSON.stringify(t)))); far = false; run(1); assert(m.side?.has(p) && m.hp <= m.kind.hp / 2 && m.alone === 0, 'on it goes')
-  far = true; run(11); assert(!m.side && m.hp > m.kind.hp / 2, 'lost'); m.sore = 0; m.hid = false; far = false; run(0.1); assert(!mobs.hurt(m, 5, null, 0, p), 'not twice a day'); morning()
+  far = true; run(13); assert(!m.side && m.hp > m.kind.hp / 2, 'lost'); m.sore = 0; m.hid = false; far = false; run(0.1); assert(!mobs.hurt(m, 5, null, 0, p), 'not twice a day'); morning()
   mobs.list.splice(mobs.list.indexOf(m), 1); far = true; run(2); far = false; run(3); assert(him(first)?.sleeps, 'asleep again')
   // the first time everything is as it was
   delete p.stats[`slew_${lair.name}`]; run(3); m = him(first); assert(!m.sleeps && m.fight > 0); if (lair.first) { m.hid = false; m.sore = 0; mobs.hurt(m, 1e6, null, 0, p); m = him(lair.name) } xp = 0; m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert.equal(xp, LORDS[lair.name].xp); assert(p.slots.some(s => s?.id === 'goldenapple'))

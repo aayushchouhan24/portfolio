@@ -179,9 +179,10 @@ export function createVfx({ group, make, few, uniforms }) {
   const { ball } = M; M.ball = (kind, p, a, b, life, tint, more = {}) => { ball(kind, p, a, b, life, tint, more); if (kind !== VOID && !more.dark) lamp(...p, 5 + b * 2, tint.map(v => v * 0.26), life * 1.5, more.late, more.to) }
   /** A strong line from one place to another, of whatever the element is made of. */
   const line = (a, b, el, wide, life, late = 0) => { const v = b.map((q, i) => q - a[i]), { hot, puff: kind } = EL[el]; if (el === 4) for (let i = 0; i < 2; i++) M.tube(ARC, a, v, wide * (i ? 0.4 : 0.8), wide * (i ? 0.3 : 0.6), life, hot, { wind: 0.5 + i * 0.6, late }); else if (kind === FIRE) M.tube(FLAME, a, v, wide * 0.7, wide * 1.7, life, hot, { late }); else M.tube(LIGHT, a, v, wide * 0.6, wide, life, hot, { late }) }
+  /** k never above 1, not even by a rounding error: a root of less than nothing is no number, and turned all blocks black for a frame. */
   function shine() {
     for (let i = lamps.length; i--;) if (now > lamps[i].at + lamps[i].life) lamps.splice(i, 1)
-    const { uGlow, uGlowHue, uGlows } = uniforms, on = lamps.filter(l => now >= l.at).map(l => { const k = (now - l.at) / l.life; return { l, k, f: min(1, k * l.life * 16) * (1 - k) ** 1.5 * (0.86 + 0.14 * sin(now * 31 + l.seed * 7) * sin(now * 17 + l.seed)) } }).sort((a, b) => b.f * b.l.r - a.f * a.l.r).slice(0, 4)
+    const { uGlow, uGlowHue, uGlows } = uniforms, on = lamps.filter(l => now >= l.at).map(l => { const k = min(1, (now - l.at) / l.life); return { l, k, f: min(1, k * l.life * 16) * (1 - k) ** 1.5 * (0.86 + 0.14 * sin(now * 31 + l.seed * 7) * sin(now * 17 + l.seed)) } }).sort((a, b) => b.f * b.l.r - a.f * a.l.r).slice(0, 4)
     uGlows.value = on.length; for (let i = 0; i < 4; i++) { const o = on[i]; if (!o) { uGlowHue.value[i].set(0, 0, 0); continue } const p = o.l.to ? o.l.from.map((v, j) => v + (o.l.to[j] - v) * o.k) : o.l.from; uGlow.value[i].set(...p, o.l.r); uGlowHue.value[i].set(...o.l.tint).multiplyScalar(o.f) }
   }
   const live = new Map()   // what hangs on somebody: `${name}${uid}` -> { left, ... }

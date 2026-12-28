@@ -112,6 +112,24 @@ export function createHands(game) {
       const far = reach(12); fx('seaquake', from.x + aim.x * 0.6, from.y - 0.3 + aim.y, from.z + aim.z * 0.6, end.x, end.y, end.z); game.sfx('boom', 0.9, from); game.sfx('rock', 1, from); for (const m of along(far, 3.2)) hurt(m, 13, 1.5)
     } else if (id === 'sandfruit' && two) {
       fx('spada', pos.x, pos.y, pos.z, x, z, 18); game.sfx('blade', 1, from); game.sfx('sandstorm', 0.7, from); for (const m of ahead(18, 1.4, 0.16)) hurt(m, 13, 0.6)
+    } else if (id === 'pterafruit' && two) {
+      fx('firewings', pos.x, pos.y, pos.z, x, z); game.sfx('dragonfire', 1, from); p.life.effect('resistance', 8, 1); const spot = pos.clone()
+      soon(0.45, () => { game.sfx('boom', 0.9, spot); for (const m of around(spot, 8)) { hurt(m, 13, 1.2); mobs.ignite(m, 5, p) } })
+    } else if (id === 'pterafruit') {
+      fx('pteradive', pos.x, pos.y, pos.z, x, z, 20); game.sfx('dragon.roar', 0.9, from); game.sfx('whoosh', 1, from); soon(0.5, () => game.sfx('dragonfire', 1, from))
+      for (const m of ahead(20, 3)) soon(0.36 + m.pos.distanceTo(pos) / 34, () => { if (alive(m)) { hurt(m, 14, 0.7); mobs.ignite(m, 5, p) } })
+    } else if (id === 'brachiofruit' && two) {
+      const far = reach(24), hit = along(far, 1.8), to = end.clone(); fx('dinobeam', pos.x, pos.y, pos.z, to.x, to.y, to.z); game.sfx('dragon.roar', 0.7, from)
+      soon(0.42, () => game.sfx('beam', 1, from)); soon(0.7, () => { game.sfx('boom', 0.7, to); for (const m of hit) if (alive(m)) hurt(m, 14, 0.5) })
+    } else if (id === 'brachiofruit') {
+      fx('neckslam', pos.x, pos.y, pos.z, x, z); game.sfx('dragon.roar', 1, from); const hit = ahead(11, 2.6), to = pos.clone(); to.x += x * 7; to.z += z * 7
+      soon(0.62, () => { game.sfx('slam', 1, to); game.sfx('boom', 0.6, to); for (const m of hit) if (alive(m)) hurt(m, 17, 1.2) })
+    } else if (id === 'soulfruit' && two) {
+      const near = around(pos, 11).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos)); fx('souls', pos.x, pos.y, pos.z, ...near.slice(0, 8).flatMap(m => mid(m).toArray())); game.sfx('darkness', 0.8, from)
+      soon(0.3, () => { game.sfx('cast', 1, from); for (const m of near) if (alive(m)) hurt(m, 13, 0.1) }); if (near.length) soon(1.1, () => { if (!p.life.dead) p.life.hp = Math.min(20, p.life.hp + Math.min(8, near.length * 2)); p.sfx('level') })
+    } else if (id === 'soulfruit') {
+      const to = landing(24).clone(); fx('homies', pos.x, pos.y, pos.z, to.x, to.y, to.z, x, z); game.sfx('fire', 1, from)
+      soon(0.75, () => { game.sfx('boom', 1, to); for (const m of around(to, 4.2)) { hurt(m, 10, 0.5); mobs.ignite(m, 4, p) } }); soon(1.4, () => { game.sfx('thunder', 1, to); for (const m of around(to, 4.6)) hurt(m, 8, 0.3) })
     } else if (id === 'thunderfruit') {
       const { mob } = mobs.along(from, aim, 28, null) || {}; if (mob) end.copy(mob.pos); else reach(28)
       fx('thunder', end.x, end.y, end.z, from.x + aim.x, from.y - 0.3, from.z + aim.z); game.sfx('thunder', 1, end); for (const m of foes(m => m.pos.distanceTo(end) < 4 + m.half)) hurt(m, 14, 0.3)

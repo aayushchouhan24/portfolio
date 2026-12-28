@@ -7,8 +7,8 @@ import { face, whole } from './faces.js'
 
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const pic = (id, cls = '') => Object.assign(new Image(), { src: icon(id), alt: '', className: cls, draggable: false }), key = text => make('kbd', '', text)
-const GROUPS = [['Bosses leave these', ['thunderfruit', 'dragonfruit', 'darkfruit', 'sandfruit', 'grimoire', 'sandgourd']], ['Fruits of the pirates', Object.keys(ITEMS).filter(id => ITEMS[id].once)], ['Armour', ['stormwings', 'storm_chestplate']]]
-const HUES = { thunderfruit: '#8fc4ff', dragonfruit: '#5a8cff', darkfruit: '#a06af0', sandfruit: '#e8b860', grimoire: '#7ae0a0', sandgourd: '#d8a860', flamefruit: '#ff8a3a', icefruit: '#8adcff', sparkfruit: '#ffe05a', smilefruit: '#ffb04a', ancientfruit: '#8ac860', bladefruit: '#c8d4e4', thornfruit: '#e07aa8', waxfruit: '#f4ead0', bombfruit: '#ff6a4a', kilofruit: '#ffd84a', molefruit: '#c89a6a', handfruit: '#ff9ac8', stormwings: '#8fc4ff', storm_chestplate: '#8fc4ff' }
+const GROUPS = [['Bosses leave these', ['thunderfruit', 'dragonfruit', 'darkfruit', 'sandfruit', 'pterafruit', 'brachiofruit', 'soulfruit', 'grimoire', 'sandgourd']], ['Fruits of the pirates', Object.keys(ITEMS).filter(id => ITEMS[id].once)], ['Armour', ['stormwings', 'storm_chestplate']]]
+const HUES = { thunderfruit: '#8fc4ff', dragonfruit: '#5a8cff', darkfruit: '#a06af0', sandfruit: '#e8b860', pterafruit: '#ff7a3a', brachiofruit: '#8ad85a', soulfruit: '#ff9ad0', grimoire: '#7ae0a0', sandgourd: '#d8a860', flamefruit: '#ff8a3a', icefruit: '#8adcff', sparkfruit: '#ffe05a', smilefruit: '#ffb04a', ancientfruit: '#8ac860', bladefruit: '#c8d4e4', thornfruit: '#e07aa8', waxfruit: '#f4ead0', bombfruit: '#ff6a4a', kilofruit: '#ffd84a', molefruit: '#c89a6a', handfruit: '#ff9ac8', stormwings: '#8fc4ff', storm_chestplate: '#8fc4ff' }
 
 /** The crafting grid, filled, with what comes out of it and where its parts are from. */
 export function recipeOf(id) {
@@ -67,7 +67,7 @@ export function lesson(go, game, touch) {
       const m = game.chart(() => {}), way = (id, name, text) => make('li', '', pic(id), make('b', '', name), make('span', '', text)); m.inert = true
       return make('div', 'world', m, make('ul', '', way('boat', 'By boat', 'Five planks make one. Slow, but anybody can do it.'), way('elytra', 'On wings', 'Read all twelve stations about Aayush for your first pair.'), way('enderpearl', 'Up to Skypiea', 'A strong wind goes up beside the Old Swamp. Step into it.')))
     },
-    bosses: () => make('ul', 'bosses', boss('thundergod', 'Skypiea', 'thunderfruit'), boss('shuten', 'Onigashima', 'dragonfruit'), boss('blackbeard', 'Hachinosu', 'darkfruit'), boss('crocodile', 'Alabasta', 'sandfruit'), boss('shukaku', 'Alabasta', 'sandgourd'), boss('thornking', 'Elf Forest', 'grimoire'), trio()),
+    bosses: () => make('ul', 'bosses', boss('thundergod', 'Skypiea', 'thunderfruit'), boss('blueoni', 'Onigashima', 'brachiofruit'), boss('redoni', 'Onigashima', 'pterafruit'), boss('ogress', 'Onigashima', 'soulfruit'), boss('shuten', 'Onigashima', 'dragonfruit'), boss('blackbeard', 'Hachinosu', 'darkfruit'), boss('crocodile', 'Alabasta', 'sandfruit'), boss('shukaku', 'Alabasta', 'sandgourd'), boss('thornking', 'Elf Forest', 'grimoire'), trio()),
     eat: () => make('ol', 'steps', step(0, [pic('dragonfruit')], 'Win it', 'A boss gives it to you'), step(1, [pic('dragonfruit'), key(touch ? 'Use' : 'Right click')], 'Eat it', 'It goes into its own slot'), step(2, [key(touch ? 'Gold 1' : 'R')], 'First attack', 'It hits where you look'), step(3, [key(touch ? 'Gold 2' : 'X')], 'Second attack', 'It has a cooldown of its own')),
     powers: () => powersPage(game, touch),
     armour: () => recipeOf('storm_chestplate'),

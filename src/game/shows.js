@@ -144,6 +144,64 @@ export function createShows({ bodies, light, play, few }) {
       const out = pop(on(t, 0, 0.24)) * (1 - soft(on(t, 0.88, 1.12))), k = soft(on(t, 0.28, 0.66)); arm(joint(joint(root(x, y + 0.7, z, way), 0, 0, 0, 0, -1.8 + k * 3.5), 0, 0, 2.6, 1.42, PI / 2, 0, 3.8), out, 0.05, 0.12)
     } } },
   })
+  // ---- what the three on Onigashima leave
+  const ASH = [hue('#3a2c32'), hue('#4a3a40'), hue('#5e4a50')], WEB = [hue('#a8401e'), hue('#c85426')], MOSS = hue('#7aa850'), CREAM = hue('#dcd6a0'), NAVY = hue('#2e4a8a'), CLOUD = [hue('#5a5470'), hue('#6e6888'), hue('#484260')], SOUL = [hue('#ffd4ea'), hue('#fff2b8')]
+  const BURN = i => FIRE[i % 4], flames = (m, n, w, t, s) => { for (let i = 0; i < n; i++) { const q = (i * 0.618 + t * 2.4) % 1; glow(m, sin(i * 5.1) * w, sin(i * 3.7 + t * 9) * 0.12 + q * 0.3, -q * s, (1 - q) * 0.42, (1 - q) * 0.42, (1 - q) * 0.6, BURN(Math.floor(q * 4)), 1.5) } }
+  /** Two eyes and a grin, so that a sun and a cloud are somebody. */
+  const grin = (m, w, z, c, t) => { for (const s of [1, -1]) { box(m, s * w * 0.42, w * 0.22, z, w * 0.3, w * 0.36, 0.06, TOOTH); box(m, s * w * 0.38, w * 0.18, z + 0.03, w * 0.12, w * 0.2, 0.06, DARK); box(m, s * w * 0.42, w * 0.46, z + 0.03, w * 0.42, w * 0.1, 0.08, c, 'blank', 0, 0, s * 0.35) } const open = 0.3 + 0.25 * abs(sin(t * 11)); box(m, 0, -w * 0.32, z, w * 0.9, w * open, 0.06, DARK); for (let i = -1; i < 2; i++) box(m, i * w * 0.26, -w * 0.32 + w * open * 0.36, z + 0.03, w * 0.18, w * 0.14, 0.05, TOOTH) }
+  /** The neck of the brachiosaur from its shoulders to its head, along +y, then forward. lift: 0 along the ground, 1 upright; jaw: how far open. Returns where its mouth is. */
+  function neck(m, out, lean, bend, jaw, n = 8) {
+    m = joint(m, 0, 0, 0, lean); box(m, 0, -0.2, 0, 2.1 * out, 1.5, 2 * out, MOSS, 'scale')
+    for (let i = 0; i < n; i++) { const w = (1.6 - i * 0.1) * out; box(m, 0, 0.5 * out, 0, w, 1.06 * out, w, MOSS, 'scale'); box(m, 0, 0.5 * out, w * 0.42, w * 0.72, 1.04 * out, w * 0.3, CREAM, 'hide'); if (i % 2) box(m, 0, 0.5 * out, 0, w * 1.05, 0.3 * out, w * 1.05, NAVY); m = joint(m, 0, 0.98 * out, 0, bend / n) }
+    m = joint(m, 0, 0.1, 0, 0.35 - bend * 0.2, 0, 0, max(0.05, out)); box(m, 0, 0.35, 0.1, 1.25, 1.1, 1.3, MOSS, 'scale'); box(m, 0, 1, -0.1, 0.7, 0.5, 0.8, MOSS, 'scale'); box(m, 0, 0.42, 1.15, 1.05, 0.55, 1.2, MOSS, 'scale'); for (const s of [1, -1]) { glow(m, s * 0.64, 0.6, 0.45, 0.06, 0.26, 0.3, GOLD, 2.4); box(m, s * 0.62, 0.8, 0.45, 0.12, 0.14, 0.5, NAVY); for (let i = 0; i < 4; i++) box(m, s * 0.46, 0.08, 0.75 + i * 0.28, 0.12, 0.2, 0.14, TOOTH) }
+    const j = joint(m, 0, 0, 0.35, jaw * 0.7); box(j, 0, -0.12, 0.7, 0.9, 0.26, 1.3, CREAM, 'hide'); box(j, 0, 0.03, 0.7, 0.66, 0.05, 1.1, RED); return m
+  }
+  Object.assign(SHOWS, {
+    /** The pteranodon comes from behind, over our head, along the ground and up again. */
+    pteradive: (x, y, z, dx, dz, far) => { const way = atan2(dx, dz); return { long: 1.45, at: [0.42, 0.56, 0.7, 0.84].map((s, i) => [s, () => { play('blast', x + dx * (3 + i * 5), y + 0.5, z + dz * (3 + i * 5), 2.3, 1); if (i === 1) play('sweep', x + dx * 8, y, z + dz * 8, 5) }]), draw(t) {
+      const out = pop(on(t, 0, 0.16)) * (1 - on(t, 1.2, 1.42)); if (out < 0.02) return
+      const k = -7 + on(t, 0, 1.05) * (far + 7) + on(t, 1.05, 1.45) * 6, low = soft(on(t, 0.02, 0.42)), rise = soft(on(t, 0.86, 1.4)), h = 7.4 - 5.8 * low + 7 * rise, m = joint(root(x + dx * k, y + h, z + dz * k, way), 0, 0, 0, (1 - low) * 0.55 - rise * 0.7, 0, sin(t * 5) * 0.12, 1.75 * out), flap = sin(t * 13) * (0.25 + 0.5 * rise)
+      box(m, 0, 0, 0, 0.75, 0.7, 1.9, ASH[1], 'hide'); box(m, 0, -0.28, 0.1, 0.5, 0.3, 1.5, WEB[0], 'hide'); const n = joint(m, 0, 0.18, 0.9, -0.3); box(n, 0, 0, 0.35, 0.42, 0.42, 0.9, ASH[2], 'hide'); const e = joint(n, 0, 0.08, 0.85, 0.35)
+      box(e, 0, 0, 0.1, 0.52, 0.5, 0.7, ASH[0], 'hide'); box(e, 0, 0.05, 1.05, 0.26, 0.2, 1.4, WEB[1]); box(joint(e, 0, -0.1, 0.4, 0.3), 0, 0, 0.6, 0.22, 0.12, 1.2, WEB[0]); box(e, 0, 0.35, -0.65, 0.16, 0.34, 1.3, WEB[1], 'blank', 0.35); for (const s of [1, -1]) glow(e, s * 0.27, 0.1, 0.2, 0.05, 0.13, 0.18, GOLD, 2.6)
+      for (const s of [1, -1]) {
+        const a = joint(m, s * 0.35, 0.18, 0.35, 0, s * 0.12, s * (0.12 + flap)); box(a, s * 0.95, 0.03, 0.15, 1.9, 0.2, 0.22, ASH[0], 'hide'); for (let i = 0; i < 4; i++) box(a, s * 0.95, 0, -0.12 - i * 0.36, 1.9, 0.06, 0.37, WEB[i % 2], 'hide')
+        const b = joint(a, s * 1.9, 0, 0.1, 0, s * 0.32, s * flap * 0.6); box(b, s * 1.05, 0.02, 0.05, 2.1, 0.14, 0.16, ASH[1], 'hide'); for (let i = 0; i < 4; i++) box(b, s * (0.95 - i * 0.2), 0, -0.18 - i * 0.32, 1.9 - i * 0.42, 0.05, 0.33, WEB[(i + 1) % 2], 'hide'); flames(joint(b, s * 1.2, 0, -0.3), few ? 4 : 9, 0.8, t, 2.6)
+        box(joint(m, s * 0.22, -0.15, -0.95, 0.25), 0, 0, -0.45, 0.16, 0.16, 0.9, ASH[0], 'hide')
+      }
+      flames(joint(m, 0, 0.2, -0.7), few ? 7 : 16, 0.35, t, 4)
+    } } },
+    /** Wings of fire open on our back, rise and beat once. */
+    firewings: (x, y, z, dx, dz) => { const way = atan2(dx, dz); return { long: 1.5, at: [[0, () => play('gust', x, y + 1, z, x, y + 3, z, 1)], [0.45, () => { play('slam', x, y, z, 7, 1); play('sweep', x, y, z, 7) }], ...[0, 1, 2, 3, 4, 5].map(i => [0.45 + (i % 3) * 0.06, () => play('blast', x + cos(i * PI / 3) * 5, y + 0.6, z + sin(i * PI / 3) * 5, 2.2, 1)])], draw(t) {
+      const out = pop(on(t, 0, 0.26)) * (1 - soft(on(t, 1.05, 1.45))), hit = fall(on(t, 0.28, 0.46)); if (out < 0.02) return; const m = joint(root(x, y + 1.35, z, way), 0, 0, -0.35)
+      for (const s of [1, -1]) { let a = joint(m, s * 0.2, 0, 0, 0, s * (0.5 - hit * 1.1), s * (0.95 - hit * 1.15), out); for (let i = 0; i < 4; i++) { box(a, s * 0.62, 0.05, 0, 1.3, 0.24 - i * 0.03, 0.26, ASH[i % 3]); for (let f = 0; f < 4; f++) { const long = (1.5 + sin((i * 4 + f) / 15 * PI) * 1.5) * (1 + sin(t * 16 + i * 3 + f) * 0.08), g = joint(a, s * (0.15 + f * 0.32), 0, -0.05, 0.12, 0, s * (0.1 + i * 0.06)); glow(g, 0, -long * 0.32, 0, 0.3, long * 0.64, 0.14, BURN(1), 1.4); glow(g, 0, -long * 0.8, 0, 0.2, long * 0.36, 0.1, BURN(2), 1.4) } a = joint(a, s * 1.24, 0, 0, 0, 0, s * (i ? -0.32 : 0.1)) } }
+    } } },
+    neckslam: (x, y, z, dx, dz) => { const way = atan2(dx, dz), X = x + dx * 7.5, Z = z + dz * 7.5; return { long: 1.5, at: [[0, () => play('diggings', x + dz * 1.9, y, z - dx * 1.9, 2.2)], [0.62, () => { play('stomp', X, y, Z, 6.5); play('slam', X, y, Z, 5, 3) }], [0.68, () => play('diggings', X + dx * 2, y, Z + dz * 2, 3.4)], [1.25, () => play('diggings', x + dz * 1.9, y, z - dx * 1.9, 2)]], draw(t) {
+      const out = pop(on(t, 0, 0.26)) * (1 - soft(on(t, 1.15, 1.48))), hit = fall(on(t, 0.36, 0.62)); if (out < 0.02) return
+      neck(joint(root(x, y, z, way), 2.3, 0.7 - 0.12 * sin(on(t, 0.62, 0.8) * PI), 1.4, 0, -0.16, 0, 0.9), out, -0.42 * soft(on(t, 0.1, 0.36)) + hit * 1.86, 0.2 - 0.5 * hit * (1 - hit) * 4 * 0.6 - 0.1 * hit, 0.8 * (1 - hit))
+    } } },
+    dinobeam: (x, y, z, X, Y, Z) => { const way = atan2(X - x, Z - z), dx = sin(way), dz = cos(way), mx = x + dz * 2 + dx * 3.3, mz = z - dx * 2 + dz * 3.3, my = y + 3.7; return { long: 1.55, at: [[0, () => play('diggings', x + dz * 1.9, y, z - dx * 1.9, 2)], [0.32, () => play('beam', mx, my, mz, X, Y, Z, 6, 0.8)], [0.7, () => play('blast', X, Y, Z, 2.8, 6)]], draw(t) {
+      const out = pop(on(t, 0, 0.24)) * (1 - soft(on(t, 1.2, 1.52))), kick = sin(on(t, 0.68, 0.95) * PI); if (out < 0.02) return
+      const h = neck(joint(root(x, y, z, way), 2.2, 0.3, 1 - kick * 0.35, 0, -0.08, 0, 0.62), out, -0.15 - kick * 0.12, 1.15, soft(on(t, 0.2, 0.4)) * (1 - on(t, 1.05, 1.2)), 6), g = soft(on(t, 0.25, 0.65)) * (1 - on(t, 0.95, 1.1)); glow(h, 0, 0.1, 1.6, g * 0.8, g * 0.8, g * 0.8, [0.6, 1, 0.45], 2.6)
+    } } },
+    /** Prometheus the sun and Zeus the cloud: they rise beside us, the one falls, the other strikes. */
+    homies: (x, y, z, X, Y, Z, dx, dz) => { const way = atan2(dx, dz); return { long: 2.05, at: [[0.75, () => { play('blast', X, Y + 0.8, Z, 4, 1); play('stomp', X, Y, Z, 4) }], ...[1.4, 1.52, 1.64].map((s, i) => [s, () => play('strike', X + (i - 1) * 1.3, Y, Z + (i % 2) * 1.2, 4, 2.4)])], draw(t) {
+      const born = pop(on(t, 0, 0.24)), fly = fall(on(t, 0.36, 0.75)), sun = born * (1 - on(t, 0.74, 0.8)); if (sun > 0.02) {
+        const a = x + dz * 2 + dx * 0.6, b = z - dx * 2 + dz * 0.6, m = joint(root(a + (X - a) * fly, y + 3.2 + sin(fly * PI) * 3 + (Y + 0.8 - y - 3.2) * fly, b + (Z - b) * fly, way + PI * (1 - soft(on(t, 0.3, 0.42)))), 0, 0, 0, 0, 0, fly * 5, sun * (1 + fly * 0.5))
+        glow(m, 0, 0, 0, 1.5, 1.5, 1.3, FIRE[1], 1.25); glow(m, 0, 0, 0, 1.15, 1.8, 1, FIRE[1], 1.25); glow(m, 0, 0, 0, 1.8, 1.15, 1, FIRE[1], 1.25); grin(m, 0.95, 0.68, FIRE[3], t); for (let i = 0; i < 12; i++) { const h = joint(m, 0, 0, -0.1, 0, 0, i / 12 * 2 * PI + t * 1.5), l = 0.55 + 0.25 * sin(t * 15 + i * 2); glow(h, 0, 0.95 + l / 2, 0, 0.34, l, 0.4, FIRE[2], 1.35); glow(h, 0, 1 + l, 0, 0.18, l * 0.7, 0.24, FIRE[3], 1.4) }
+      }
+      const cloud = born * (1 - soft(on(t, 1.75, 2.02))), go = soft(on(t, 0.6, 1.2)); if (cloud < 0.02) return
+      const a = x - dz * 2 + dx * 0.6, b = z + dx * 2 + dz * 0.6, m = joint(root(a + (X - a) * go, y + 3.2 + (Y + 6 - y - 3.2) * go + sin(t * 4) * 0.1, b + (Z - b) * go, way + PI), 0, 0, 0, go * 0.35, 0, 0, cloud * (1 + go * 0.8)), zap = t > 1.38 && t < 1.7 && t * 20 % 2 < 1
+      for (const [i, [u, v, w, s]] of [[0, 0, 0, 1.7], [-1.05, -0.12, -0.05, 1.2], [1.05, -0.1, -0.05, 1.25], [-0.5, 0.6, -0.1, 1.15], [0.55, 0.65, -0.15, 1.05], [0, -0.2, -0.7, 1.4]].entries()) (zap ? glow : box)(m, u, v, w, s, s * 0.85, s * 0.9, zap ? SOUL[1] : CLOUD[i % 3], zap ? 1.4 : 'blank'); grin(m, 1, 0.8, CLOUD[2], t)
+    } } },
+    /** Their souls leave them and come to us. spots: where each stands. */
+    souls: (x, y, z, ...spots) => ({ long: 1.35, at: [[0, () => play('whirl', x, y, z, 9, 1.2)], ...spots.length ? [[0.3, () => { for (let i = 0; i < spots.length; i += 3) play('burst', spots[i], spots[i + 1], spots[i + 2], 9, 1) }], [1.1, () => play('burst', x, y + 1, z, 9, 2)]] : []], draw(t) {
+      for (let i = 0; i < spots.length; i += 3) {
+        const [a, b, c] = spots.slice(i), k = soft(on(t, 0.45 + i * 0.01, 1.05 + i * 0.01)), s = pop(on(t, 0.22, 0.42)) * (1 - on(t, 1.05 + i * 0.01, 1.2 + i * 0.01)); if (s < 0.02) continue
+        const m = joint(root(a + (x - a) * k + sin(t * 9 + i) * 0.25 * (1 - k), b + 1.2 * on(t, 0.22, 0.45) + (y + 1.1 - b - 1.2) * k + sin(k * PI) * 1.2, c + (z - c) * k, atan2(x - a, z - c)), 0, 0, 0, 0.3 * k, 0, sin(t * 12 + i) * 0.15, s * (1 - k * 0.45)), C = SOUL[i / 3 % 2]
+        glow(m, 0, 0.2, 0, 0.7, 0.66, 0.6, C, 1.15); for (let j = 0; j < 4; j++) glow(m, sin(t * 10 - j) * 0.08, -0.05 - j * 0.12, -0.24 - j * 0.24, 0.56 - j * 0.12, 0.46 - j * 0.1, 0.3, C, 1.15 - j * 0.12); for (const q of [1, -1]) { box(m, q * 0.16, 0.28, 0.31, 0.13, 0.2, 0.04, DARK); glow(m, q * 0.44, 0.05 + sin(t * 14 + q) * 0.08, 0.12, 0.2, 0.16, 0.2, C, 1.1) } box(m, 0, 0.03, 0.31, 0.16, 0.16 + abs(sin(t * 13)) * 0.1, 0.04, DARK)
+      }
+    } }),
+  })
   const paws = (m, s, c, art, out, wide) => { box(m, 0, -0.1, -0.3, 0.26 * wide, 0.24 * wide, 0.7, c, art); box(m, 0, -0.09, 0.12, 0.33 * wide, 0.25 * wide, 0.26, c, art); for (const i of [-1, 0, 1]) { const f = joint(m, i * 0.1 * wide, -0.06, 0.24, 0.25 + out * 0.3); box(f, 0, 0, 0.09, 0.055, 0.07, 0.24, CLAW) } }
   return {
     /** Somebody who is an animal now. at: their feet. o: { yaw, pitch, walk, stride, swing, age, born, ends, rush }, times in seconds of `age`. */

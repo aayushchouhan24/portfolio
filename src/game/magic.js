@@ -187,12 +187,11 @@ export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, few, SMOKE,
       for (let i = 0, n = some(80); i < n; i++) { const k = random(), a = rnd(0, 2 * PI), r = k * 1.6, o = [0, 1, 2].map(j => s[j] * cos(a) * r + u[j] * sin(a) * r), f = rnd(10, 18), late = rnd(0, 0.6); if (i % 3) puff(FIRE, x + w[0] * d * k + o[0], y + w[1] * d * k + o[1], z + w[2] * d * k + o[2], w[0] * f + o[0] * 2, w[1] * f + o[1] * 2 + 1, w[2] * f + o[2] * 2, rnd(0.3, 0.6), 0.3 + k * 0.5, 0.8 + k * 0.9, hot, dim, -2, 1.4, late); else puff(SPARK, x + w[0] * d * k + o[0], y + w[1] * d * k + o[1], z + w[2] * d * k + o[2], w[0] * f * 1.3 + o[0] * 3, w[1] * f + 2, w[2] * f * 1.3 + o[2] * 3, rnd(0.5, 1), 0.1, 0.02, pale, dim, 4, 0.8, late) }
       blast(X, Y, Z, 2.6, 10, 0.2); blast(X + rnd(-1, 1), Y, Z + rnd(-1, 1), 2, 10, 0.52)
     },
-    /** A dragon of blue flames climbs out of the ground around us, and what is near burns. */
+    /** Blue flames around the dragon that winds up in the middle of them: that is us, see shows.js. */
     dragonrise(x, y, z, r) {
-      const { hot, dim } = EL[10], blue = [0.25, 0.75, 2.4]; M.tube(DRAGON, [x, y - 1.5, z], [0, 15, 0], 0.85, 0.95, 2.6, blue, { wind: r * 0.55, turns: 2.6 }); M.sign(RUNE, [x, y + 0.12, z], ...flat(r), 2.2, hot); disc(CRACK, x, y, z, r, 3.4, hot)
+      const { hot, dim } = EL[10]; M.sign(RUNE, [x, y + 0.12, z], ...flat(r), 2.2, hot); disc(CRACK, x, y, z, r, 3.4, hot)
       for (let i = 0; i < 9; i++) { const t = i / 9 * 2 * PI, a = x + cos(t) * r * 0.8, b = z + sin(t) * r * 0.8; M.tube(FLAME, [a, y - 0.2, b], [cos(t + 1) * 0.8, rnd(4, 6.5), sin(t + 1) * 0.8], 0.95, 0.3, 0.9, hot, { late: 0.1 + i * 0.09 }) }
       M.ball(SHOCK, [x, y + 0.5, z], 1, r * 1.35, 0.7, hot, { late: 0.1 }); disc(RING, x, y, z, r * 1.2, 0.8, hot, 0.1); for (let i = 0, n = some(110); i < n; i++) { const t = i / n * 6 * PI, q = r * rnd(0.4, 1), up = rnd(0, 2); puff(i % 3 ? FIRE : SPARK, x + cos(t) * q, y + up, z + sin(t) * q, -sin(t) * 6, rnd(2, 7), cos(t) * 6, rnd(0.6, 1.2), i % 3 ? 0.5 : 0.1, i % 3 ? 1.2 : 0.02, hot, dim, -1, 1.2, i / n * 1.3) }
-      blast(x, y + 11, z, 3, 10, 1.75)
     },
     /** A black hole opens over the ground: all runs into it, then it lets go. */
     darkness(x, y, z, r) {

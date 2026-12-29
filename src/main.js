@@ -95,13 +95,16 @@ async function start() {
   let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower
   const RUSH = 2   // seconds a skip takes to reach the eye
   let rush = null   // { from, at }: where the skip began and how long it runs
-  let last = 0, drift = 0, sound = false, loading = false, failed = false
+  let last = 0, drift = 0, starved = false, sound = false, loading = false, failed = false
   /** A controller may start the film but not the music, for browsers want a key or a click for that: it joins in with the first one. */
   const late = () => { if (opened) return; theme.currentTime = film.t; theme.play().then(() => { sound = true }, () => {}) }
   const film = {
     t: 0, running: false,
     async play(withSound = true) {
-      if (withSound) sound = await theme.play().then(() => true, () => false)   // blocked or missing: the film still runs
+      if (withSound) {   // blocked, missing or slow: the film still runs. A slow line may keep us waiting for ever, so the music joins in when it comes
+        const plays = theme.play().then(() => true, () => false), soon = await Promise.race([plays, new Promise(r => setTimeout(r, 1500))])
+        sound = !!soon; if (soon === undefined) plays.then(yes => { if (yes) late() })
+      }
       if (withSound && !sound) for (const what of ['pointerdown', 'keydown']) addEventListener(what, e => { if (e.isTrusted && !sound) late() })
       film.running = true
       $('skip').hidden = false
@@ -124,7 +127,10 @@ async function start() {
   const loop = now => {
     if (!S.smooth && now - last < 10) return requestAnimationFrame(loop)   // a phone with a screen at 120 would only get hot
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
-    if (opened && intro.ready && film.t < DURATION) { film.t = LAND; film.running = true }   // Escape: straight there
+    if (opened && film.t < DURATION) {   // no film: straight there, and until there is a world one sees that it is coming
+      $('skip').hidden = intro.ready; $('skip').disabled = true; $('skip').textContent = 'Loading…'
+      if (intro.ready) { film.t = LAND; film.running = true }
+    }
     if (eager && intro.ready && !rush && !opened) { eager = false; $('skip').hidden = true; if (film.t < DIVE - RUSH) { rush = { from: film.t, at: 0 }; wanted = speed = theme.playbackRate = 1 } }
     if (film.t > DIVE - RUSH && !eager) $('skip').hidden = true   // nothing left to skip
     if (rush && !opened) {   // the film races to the eye, and is at its own pace when it starts and when it gets there
@@ -139,7 +145,9 @@ async function start() {
       speed = Math.abs(goal - speed) < 0.01 ? goal : speed + (goal - speed) * Math.min(1, (now - last) / 120)
       if (theme.playbackRate !== speed) theme.playbackRate = speed
       let pace = 1
-      if (sound && !opened && !theme.paused) {
+      if (sound && !opened && theme.readyState < 3) starved = true   // the music has run dry: the film does not wait for it
+      else if (starved) { starved = false; if (sound && !opened && film.t - theme.currentTime > 0.5) theme.currentTime = film.t }
+      else if (sound && !opened && !theme.paused) {
         const off = theme.currentTime - film.t
         if (Math.abs(off) > 0.25 * Math.max(1, speed)) { film.t += off; drift = 0 } else drift += (off - drift) * 0.03
         pace += Math.max(-0.03, Math.min(0.03, drift * 0.5))

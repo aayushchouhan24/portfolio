@@ -101,7 +101,7 @@ export function createCrowd(game) {
     /** A step of their flight, sooner than the usual news. */
     spot(id, x, y, z) { const e = all.get(`p${id}`); if (e) { head(e, x, y, z); e.soon = 0.4 } },
     /** Somebody is an animal for a while, see shows.js. */
-    form(id, what, secs, time, still) { const e = all.get(`p${id}`); if (e) e.form = { what, still, born: time, ends: time + secs } },
+    form(id, what, secs, time, still) { const e = all.get(`p${id}`); if (e) e.form = { what, still, born: still && e.form?.what === what && e.form.ends > time ? e.form.born : time, ends: time + secs } },
     wave(id, how) { const e = all.get(`p${id}`); if (e) { e.swing = 1; if (how) { e.casts = how; e.cast = 1 } } },
     update(dt) {
       for (const [key, e] of all) {

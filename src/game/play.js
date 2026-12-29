@@ -19,7 +19,7 @@ import { createShips } from './ships.js'
 import { createOnline } from './online.js'
 import { createDrops } from '../world/drops.js'
 import { plan } from '../world/ground.js'
-import { CARRY, createShows } from './shows.js'
+import { BEASTS, CARRY, createShows } from './shows.js'
 import { createHud } from './hud.js'
 import { createLife } from '../world/life.js'
 import { createDebug } from './debug.js'
@@ -183,7 +183,7 @@ export function createPlayer(world, canvas, camera, from) {
       else if (!soft || Math.hypot(pos.x - x, pos.z - z) > 6 || Math.abs(pos.y - y) > 4) { pos.set(x, y, z); v.set(0, 0, 0); high = y }
       link.send(['ok', pin]); told = ''
     },
-    form(id, what, secs, ours, still) { if (!ours) return crowd.form(id, what, secs, clock, still); form = { what, still, born: clock, ends: clock + secs }; if (!still) Object.assign(dash, { until: clock + 0.95, next: clock + 1.2, x: -Math.sin(yaw) * 12.5, z: -Math.cos(yaw) * 12.5 }) },
+    form(id, what, secs, ours, still) { if (!ours) return crowd.form(id, what, secs, clock, still); form = { what, still, born: still && form?.what === what && form.ends > clock ? form.born : clock, ends: clock + secs, show: clock + 1.7 }; if (still !== 1) Object.assign(dash, { until: clock + 0.95, next: clock + 1.2, x: -Math.sin(yaw) * 12.5, z: -Math.cos(yaw) * 12.5 }) },
     /** A power takes us along: we are there already, and see how we get there. */
     carry(how, h = 0) { if (CARRY[how] && !player.away) carry = { ...CARRY[how], h, t: 0, from: pos.clone(), at: pos.clone() } },
     set: put,
@@ -1006,10 +1006,11 @@ export function createPlayer(world, canvas, camera, from) {
     if (player.watch && !player.shown || player.chase || ghost) return   // a camera of its own looks; or we are through the gate already
     if (carry && head && carry.at.distanceTo(eye) > 2.6) {
       if (carry.hide?.(carry.t)) return
+      if (form) return shows.body(form.what, carry.at, burn, { ...form, yaw, pitch, walk: walked * 2.66, stride: 0, swing, age: clock })
       bodies.figure(modelOf(game.name), carry.at, burn, { yaw, head: [0, -pitch * 0.5], age: clock, swing, mix: stance(casts, cast), stride: 0, hold: it?.id, off: off?.id, worn: dress(), flash: carry.flash?.(carry.t) || 0, book: book(), gourd: gourd() }); return
     }
     if (carry) return
-    if (form && (clock > form.ends || life.dead)) { if (!life.dead) { shows.play('change', pos.x, pos.y, pos.z, form.what === 'spino' ? 1 : 0); sfx('whoosh', 0.7) } form = null }
+    if (form && (clock > form.ends || life.dead)) { if (!life.dead) { shows.play('change', pos.x, pos.y, pos.z, BEASTS[form.what].big || 0); sfx('whoosh', 0.7) } form = null }
     const beast = form && !asleep && !ride && !soar && !wings && { ...form, yaw: body, pitch, turn: Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), walk: walked * 2.66, stride: Math.min(1, Math.hypot(v.x, v.z) / 5), swing, age: clock }
     if (beast && (free || VIEWS[view] !== 'first' || behind) && head.distanceTo(eye) > 0.7) return shows.body(form.what, { x: pos.x, y: pos.y - lift, z: pos.z }, burn, beast)
     if ((free || VIEWS[view] !== 'first' || behind) && (behind && !soar && !shot.on && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > 0.7) || life.dead) {
@@ -1127,13 +1128,13 @@ export function createPlayer(world, canvas, camera, from) {
     if (kind === 'first' && !life.dead && !behind) return
     if (kind === 'front' && !soar) turn.multiply(new THREE.Quaternion(0, 1, 0, 0))
     const d = t1.set(0, 0, 1).applyQuaternion(turn).clone()
-    let far = life.dead ? 3 : kind === 'first' ? behind : Math.max(form?.what === 'spino' ? 8.5 : form ? 5.5 : 4 + air.in * (0.6 + air.rush), behind)   // in flight we see ourselves, whatever we look through otherwise
+    let far = life.dead ? 3 : kind === 'first' ? behind : Math.max(form ? BEASTS[form.what].far : 4 + air.in * (0.6 + air.rush), behind)   // in flight we see ourselves, whatever we look through otherwise
     for (const [i, j] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) {   // four corners of the lens
       const o = [i, j, 0], from = new THREE.Vector3(...o).applyQuaternion(turn).add(eye)
       walk(from.toArray(), d.toArray(), far, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; far = Math.min(far, Math.max(0.1, rayBox(from, d, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) - 0.1)); return true })
     }
     whole = true
-    const over = air.in > 0.02 && !soar; if ((form || over) && (kind !== 'first' || shot.on)) { let up = over ? (shot.on ? Math.min(1, behind / 4.4) : air.in) * 0.9 : (form.what === 'spino' ? 2.6 : 0.8) * Math.min(1, (clock - form.born) * 4, Math.max(0, form.ends - clock) * 4); const o = eye.clone().addScaledVector(d, far); const rise = over && spun.q ? new THREE.Vector3(0, 1, 0).applyQuaternion(headTurn) : new THREE.Vector3(0, 1, 0); walk(o.toArray(), rise.toArray(), up + 0.3, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; up = Math.max(0, Math.min(up, (rayBox(o, rise, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) ?? 0) - 0.3)); return true }); eye.addScaledVector(rise, up) }   // over the back of the animal, or over our own wings
+    const over = air.in > 0.02 && !soar; if ((form || over) && (kind !== 'first' || shot.on)) { let up = over ? (shot.on ? Math.min(1, behind / 4.4) : air.in) * 0.9 : BEASTS[form.what].up * Math.min(1, shot.on ? behind / 4.4 : 1, (clock - form.born) * 4, Math.max(0, form.ends - clock) * 4); const o = eye.clone().addScaledVector(d, far); const rise = over && spun.q ? new THREE.Vector3(0, 1, 0).applyQuaternion(headTurn) : new THREE.Vector3(0, 1, 0); walk(o.toArray(), rise.toArray(), up + 0.3, (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; if (b.soft || b.plant) return false; up = Math.max(0, Math.min(up, (rayBox(o, rise, { x: x + 0.5, y, z: z + 0.5 }, 0.5, 1) ?? 0) - 0.3)); return true }); eye.addScaledVector(rise, up) }   // over the back of the animal, or over our own wings
     if (kind === 'first' && !soar && !shot.on && !life.dead) { const [left, high, seen] = crown(homing, d.y * far), to = eye.y + high; eye.lerp(head, 1 - left); eye.x += d.x * far * left; eye.z += d.z * far * left; eye.y = to; whole = seen } else eye.addScaledVector(d, far)
     if (!wet(world, head)) for (let i = 0; i < 30 && wet(world, eye, -0.15); i++) eye.y += 0.1   // we swim at the surface: the camera stays above it too
   }
@@ -1254,6 +1255,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (soar && !player.chase) fly(real)
       if (soar) { behind += ((soar.way.into && soar.t > soar.way.long - 1 ? 4.5 : 7.5) - behind) * (1 - Math.exp(-(soar.way.into ? 4 : 6) * real)); homing = 0; shot.on = false }
       else if (wings && S.chase && VIEWS[view] === 'first' && !life.dead && !free) { shot.on = true; homing = 0; behind += (4.4 + air.rush * 1.2 - behind) * (1 - Math.exp(-2.6 * real)) }   // on wings the camera glides out of our head, if one wants that
+      else if (form && clock < form.show && VIEWS[view] === 'first' && !life.dead && !free && !carry && !wings && !ride) { shot.on = true; homing = 0; behind += (BEASTS[form.what].far - behind) * (1 - Math.exp(-6 * real)) }   // one wants to see what one has become
       else if (shot.on) { behind *= Math.exp(-3.2 * real); if (behind < 0.25 || VIEWS[view] !== 'first') { behind = 0; shot.on = false } }
       else if (behind) {
         if (VIEWS[view] === 'first') homing = Math.min(1, homing + real / 1.5); else behind *= Math.exp(-7 * real)
@@ -1279,7 +1281,7 @@ export function createPlayer(world, canvas, camera, from) {
       headTurn.setFromEuler(euler.set(pitch, yaw, Math.sin(bob) * 0.003 * sway + Math.sin(tilt * Math.PI) * 0.09 + (spun.q ? 0 : spun.left + (air.in > 0.01 ? air.lean * air.in * 0.2 : 0))))
       if (spun.q) headTurn.copy(spun.q)
       aim.set(0, 0, -1).applyQuaternion(headTurn)
-      const going = Math.hypot(v.x, v.z), way = going > 1 ? Math.atan2(-v.x, -v.z) : body, back = Math.cos(way - yaw) < -0.1 ? Math.PI : 0, turnTo = going > 1 ? way + back : body   // the body follows the feet, then the head
+      const going = Math.hypot(v.x, v.z), way = going > 1 ? Math.atan2(-v.x, -v.z) : body, back = Math.cos(way - yaw) < -0.1 ? Math.PI : 0, turnTo = form && clock < form.show ? yaw : going > 1 ? way + back : body   // the body follows the feet, then the head; a beast strikes where we look
       body += Math.atan2(Math.sin(turnTo - body), Math.cos(turnTo - body)) * Math.min(1, dt * 9)
       const ahead = Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body))
       if (Math.abs(ahead) > 0.85) body = yaw - Math.sign(ahead) * 0.85

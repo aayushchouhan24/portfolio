@@ -6,8 +6,8 @@ import { S, set } from './game/settings.js'
 
 const $ = id => document.getElementById(id)
 const theme = new Audio()   // gets its file when the picture has loaded: that needs the bandwidth first
-let asked, opened, again = null   // again: 'sound' or 'mute', when the page started itself anew in the middle of the game (see play.js): no film then
-try { again = sessionStorage.again || null; sessionStorage.removeItem('again') } catch {}   // no storage: never
+let asked, opened, again = null, whole = false, seen = false   // again: 'sound' or 'mute', when the page started itself anew (see play.js): nobody has to click then. The film runs until there is a world; whole: all of it, for they had not seen it yet. seen: a good part of it has run
+try { again = sessionStorage.again || null; sessionStorage.removeItem('again'); if (again?.endsWith('film')) { whole = true; again = again.split(' ')[0] } } catch {}   // no storage: never
 
 // Ctrl is how one runs and the wheel picks an item: together they would zoom the page. F5 changes the camera and would start it anew. The page without a picture keeps both
 const game = () => !document.body.classList.contains('plain')
@@ -27,11 +27,11 @@ function fadeOut() {
 
 addEventListener('gamepadconnected', () => import('./pad.js'), { once: true })   // it tells of itself with its first button
 
-/** Something did not arrive. After an update of the site the files an open tab still wants are gone, and only a new start gets the new ones: so the page starts itself anew, and whoever was in the film already goes straight to the world. The plain page is only for a browser that cannot draw, or when three starts in a row did not help. */
+/** Something did not arrive. After an update of the site the files an open tab still wants are gone, and only a new start gets the new ones: so the page starts itself anew, and whoever was in the film already sees it from the start. The plain page is only for a browser that cannot draw, or when three starts in a row did not help. */
 function restart(e) {
   console.error(e)
   let tries = 3   // no storage to count in: rather a page than going round for ever
-  try { tries = +sessionStorage.tries || 0; sessionStorage.tries = tries + 1; if (asked !== undefined && tries < 3) sessionStorage.again = asked ? 'sound' : 'mute' } catch {}
+  try { tries = +sessionStorage.tries || 0; sessionStorage.tries = tries + 1; if (asked !== undefined && tries < 3) sessionStorage.again = (asked ? 'sound' : 'mute') + (opened || seen ? '' : ' film') } catch {}
   if (tries >= 3 || !document.createElement('canvas').getContext('webgl2')) { try { sessionStorage.removeItem('tries') } catch {} return openSite(true) }
   setTimeout(() => location.reload(), tries * 3000)   // the first time at once
 }
@@ -88,7 +88,7 @@ async function start() {
   await gate
   Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work
-  if (again) import('./game/place.js').then(p => p.landMaker(), () => {})   // no film to wait behind: the land is made meanwhile
+  if (again) import('./game/place.js').then(p => p.landMaker(), () => {})   // they have waited once already: the land is made meanwhile
   const intro = await createIntro($('gl'), shape, blind)
 
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
@@ -122,13 +122,20 @@ async function start() {
     $('speed').classList.add('on')
     clearTimeout(hush); hush = setTimeout(() => $('speed').classList.remove('on'), 900)
   }, { passive: true })
+  /** While they wait for the world. Far too long at the same step: something hangs for good, and only a new start helps. */
+  let waited = 0, stage = 0
+  const waiting = secs => {
+    if (intro.stage !== stage) { stage = intro.stage; waited = 0 }
+    $('skip').hidden = false; $('skip').disabled = true; $('skip').textContent = 'Loading…'
+    if ((waited += Math.min(0.25, secs)) > 40 && !failed) { failed = new Error(`the world hangs at step ${stage}`); try { if (+sessionStorage.tries) set('quality', 'low') } catch {} }   // only what we see counts, not the time in the background
+  }
   let hurry = false   // somebody presses a key or clicks while the camera still comes down on the island: it is there at once, and we are in control
   for (const what of ['keydown', 'pointerdown']) addEventListener(what, () => { if (opened && film.t >= DURATION) { hurry = true; intro.hurry() } })
   const loop = now => {
     if (!S.smooth && now - last < 10) return requestAnimationFrame(loop)   // a phone with a screen at 120 would only get hot
     if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
     if (opened && film.t < DURATION) {   // no film: straight there, and until there is a world one sees that it is coming
-      $('skip').hidden = intro.ready; $('skip').disabled = true; $('skip').textContent = 'Loading…'
+      $('skip').hidden = intro.ready; $('skip').disabled = true
       if (intro.ready) { film.t = LAND; film.running = true }
     }
     if (eager && intro.ready && !rush && !opened) { eager = false; $('skip').hidden = true; if (film.t < DIVE - RUSH) { rush = { from: film.t, at: 0 }; wanted = speed = theme.playbackRate = 1 } }
@@ -154,9 +161,11 @@ async function start() {
       }
       film.t += (now - last) / 1000 * pace * speed
     }
+    if (!intro.ready && (eager || film.t > HOLD || opened && film.t < DURATION)) waiting((now - last) / 1000)
     last = now
     if (!intro.ready && film.t > HOLD) film.t = HOLD   // a slow line: wait in the tunnel
-    if (failed && (opened || eager || film.t === HOLD)) return restart(failed)
+    seen = film.t > 8
+    if (failed && (!seen || opened || eager || film.t === HOLD)) return restart(failed)
     if (film.t >= DURATION) openSite()
     if (film.t >= LAND) {
       film.t = LAND
@@ -175,7 +184,7 @@ async function start() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return openSite()   // no film, straight to the world
     film.play(asked)
   }
-  if (again && !opened) { asked = again === 'sound'; openSite() }
+  if (again && !opened) { asked = again === 'sound'; eager = !whole }
   if (asked !== undefined && !opened) begin()
 }
 

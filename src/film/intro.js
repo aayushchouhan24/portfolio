@@ -282,9 +282,11 @@ export async function createIntro(canvas, shape, broken) {
   let there = null, sounds = false   // there: the worlds behind the gate, if that is where we are
   const glimpse = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).translate(0, 0, -TUNNEL), new THREE.ShaderMaterial({ uniforms: { uPic: { value: null }, uRes: { value: new THREE.Vector2() } }, side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D uPic; uniform vec2 uRes; void main() { vec3 c = texture2D(uPic, gl_FragCoord.xy / uRes).rgb; gl_FragColor = vec4(mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)), 1.0); }' }))
-  let world = null, shine = null, guest = null, ready = false   // guest: we, already standing there while the film runs
+  let world = null, shine = null, guest = null, ready = false, stage = 0   // guest: we, already standing there while the film runs; stage: how many steps of load() are done, of STAGES
+  /** What must not hold up the way in for longer than this. */
+  const within = (what, ms) => Promise.race([what, new Promise(r => setTimeout(r, ms))])
   async function load(withSound) {
-    const place = await import('../game/place.js')
+    const place = await import('../game/place.js'); stage = 1
     place.knock()
     const w = place.createWorld(renderer.capabilities.getMaxAnisotropy(), SCALE, matchMedia('(pointer: coarse)').matches)
     w.group.rotation.y = Math.atan2(-AHEAD.x, -AHEAD.z)
@@ -294,7 +296,7 @@ export async function createIntro(canvas, shape, broken) {
     scene.add(w.group)
     shine = place.createShine(w, renderer); composer.insertPass(shine.pass, 2)
     world = w
-    await w.ready
+    await w.ready; stage = 2
     const old = new Set(w.group.children), [stand, sight] = post(camera.aspect), way = new THREE.Vector3(...stand).sub(own.fromArray(sight))
     guest = place.createPlayer(w, canvas, camera, { eye: new THREE.Vector3(...stand), yaw: Math.atan2(way.x, way.z), pitch: -Math.atan2(way.y, Math.hypot(way.x, way.z)) })
     guest.renderer = renderer
@@ -302,14 +304,14 @@ export async function createIntro(canvas, shape, broken) {
     const look = (pose, dt, screen) => { player.watch = pose; composer.renderToScreen = screen; film(LAND, before, dt); composer.renderToScreen = true; player.watch = null; return composer.readBuffer.texture }, mine = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 70 }
     guest.island = { view: (pose, dt) => look(pose, dt, false), show: (pose, dt) => { look(pose, dt, true) }, home(at) { mine.fov = Math.min(130, drone(LAND)[6] * guest.zoom); return guest.own(mine, at) }, fall: (at, ship) => guest.fall(at, ship), back: stop => guest.comeBack(stop), me: yes => { guest.shown = yes }, group: w.group, light: w.light, burst: p => { for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.5 + (i % 5) * 0.4; w.burst(p.x + Math.sin(a) * r, p.y + 0.15, p.z + Math.cos(a) * r, w.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)), 2) } } }
     w.fresh.push(...w.group.children.filter(o => !old.has(o)))
-    await Promise.race([guest.live, new Promise(r => setTimeout(r, 20000))])   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
+    await within(guest.live, 20000); stage = 3   // we fly into the world as it is now, not as it was made, and to where we are in it. Until then the film waits in the tunnel
     aim(0); sounds = withSound
-    await Promise.race([w.around(goal.outer), new Promise(r => setTimeout(r, 15000))])   // only now the land is drawn, with all that was changed there
+    await within(w.around(goal.outer), 10000); stage = 4   // only now the land is drawn, with all that was changed there
     if (guest.trip) {   // we are not on the island at all: the tunnel ends in the world we are in
-      there = await guest.gate.made()
+      there = await within(guest.gate.made(), 15000)
       if (there) { there.resume(guest.trip); glimpse.material.uniforms.uPic.value = there.beyond; tunnel.add(glimpse) } else guest.resume(null)
     }
-    await shine.warm(own.copy(goal.outer), camera)
+    stage = 5; await within(shine.warm(own.copy(goal.outer), camera), 10000); stage = 6
     for (let n = 0; n < 200 && w.fresh.some(strange); n++) await new Promise(requestAnimationFrame)   // whoever skips the film must not be the first to see any of it
     ready = true
     guest.code().catch(() => {})   // only the file: it is made once we have settled in
@@ -518,7 +520,7 @@ export async function createIntro(canvas, shape, broken) {
   return {
     render,
     /** Fetches the block world. Call it once the film runs; ready turns true when there is land to stand on. */
-    load, get ready() { return ready },
+    load, get ready() { return ready }, get stage() { return stage },
     /** Whoever wants to play does not wait for the landing. */
     hurry() { quick = 6 },
     /** The film is over for good: free the body, hand over the controls. */

@@ -191,7 +191,7 @@ export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, few, SMOKE,
     dragonrise(x, y, z, r) {
       const { hot, dim } = EL[10]; M.sign(RUNE, [x, y + 0.12, z], ...flat(r), 2.2, hot); disc(CRACK, x, y, z, r, 3.4, hot)
       for (let i = 0; i < 9; i++) { const t = i / 9 * 2 * PI, a = x + cos(t) * r * 0.8, b = z + sin(t) * r * 0.8; M.tube(FLAME, [a, y - 0.2, b], [cos(t + 1) * 0.8, rnd(4, 6.5), sin(t + 1) * 0.8], 0.95, 0.3, 0.9, hot, { late: 0.1 + i * 0.09 }) }
-      M.ball(SHOCK, [x, y + 0.5, z], 1, r * 1.35, 0.7, hot, { late: 0.1 }); disc(RING, x, y, z, r * 1.2, 0.8, hot, 0.1); for (let i = 0, n = some(110); i < n; i++) { const t = i / n * 6 * PI, q = r * rnd(0.4, 1), up = rnd(0, 2); puff(i % 3 ? FIRE : SPARK, x + cos(t) * q, y + up, z + sin(t) * q, -sin(t) * 6, rnd(2, 7), cos(t) * 6, rnd(0.6, 1.2), i % 3 ? 0.5 : 0.1, i % 3 ? 1.2 : 0.02, hot, dim, -1, 1.2, i / n * 1.3) }
+      M.ball(SHOCK, [x, y + 0.5, z], 1, r * 1.35, 0.7, hot, { late: 0.1 }); disc(RING, x, y, z, r * 1.2, 0.8, hot, 0.1); for (let i = 0, n = some(50); i < n; i++) { const t = i / n * 6 * PI, q = r * rnd(0.4, 1), up = rnd(0, 2); puff(i % 3 ? FIRE : SPARK, x + cos(t) * q, y + up, z + sin(t) * q, -sin(t) * 6, rnd(2, 7), cos(t) * 6, rnd(0.6, 1.2), i % 3 ? 0.5 : 0.1, i % 3 ? 1.2 : 0.02, hot, dim, -1, 1.2, i / n * 1.3) }
     },
     /** A black hole opens over the ground: all runs into it, then it lets go. */
     darkness(x, y, z, r) {

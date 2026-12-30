@@ -4,7 +4,7 @@ import { BLOCKS, TILE, TILES } from '../world/land.js'
 import { ITEMS } from '../world/items.js'
 import { ART } from './tiles.js'
 import { figures } from './figures.js'
-import { AAYUSH, LAZY, apart, lookOf } from '../world/looks.js'
+import { AAYUSH, LAZY, settled, lookOf } from '../world/looks.js'
 import { beatOf, hover } from './flight.js'
 
 const MOST = 2000, PX = 1 / 16
@@ -142,6 +142,7 @@ function bend(role, j, o, p) {
 const NONE = {}, STRAIGHT = [0, 0, 0], lerp = (a, b, k) => a + (b - a) * k, clamp01 = v => Math.max(0, Math.min(1, v))
 /** How a person stands while they do one of ACTS of world/lords.js: root: [how high, leaning ahead, turned], arms and legs: [forward, turned, to the side]. What is left out stays as it is. */
 const STANCE = {
+  palm: { root: [-1.4, 0.12, -0.2], armA: [-0.85, 0, -0.5], armB: [(t => -1.05 + Math.sin(t * 13) * 0.16), (t => 0.75 + Math.cos(t * 13) * 0.2), 0.1], legA: [0.4], legB: [-0.4], head: [0.1] }, thrust: { root: [-1.6, 0.4, 0.25], armA: [-1.75, 0, 0.05], armB: [0.8, 0, 0.35], legA: [0.8], legB: [-0.8], head: [-0.3] },
   combo1: { root: [-1, -0.05, 0.55], armA: [-2.3, 0.2, -0.7], armB: [-0.6, 0, 0.35], legA: [0.4], legB: [-0.4] }, combo2: { root: [-1.4, 0.12, -0.6], armA: [-1.3, 1.1, 0.3], armB: [0.5, 0, 0.5], legA: [-0.5], legB: [0.4] }, combo3: { root: [0.4, -0.24, 0], armA: [-2.95, 0, 0.2], armB: [-2.95, 0, -0.2], legA: [0.45], legB: [-0.3], head: [-0.15] },
   volley: { root: [0, -0.08, 0.35], armA: [-2.2, 0, -0.5], armB: [-1.4, 0, 0.1] }, fist: { root: [-0.8, -0.1, 0.6], armA: [0.9, 0, -0.3], armB: [-1.5, 0, 0], legA: [0.5], legB: [-0.45] }, leap: { root: [-3, 0.4, 0], armA: [0.9, 0, -0.4], armB: [0.9, 0, 0.4], legA: [-0.9], legB: [0.5], head: [-0.4] }, land: { root: [0, 0.35, 0], armA: [-2.9, 0, 0.1], armB: [-2.9, 0, -0.1], legA: [-1.1], legB: [0.6] },
   charge: { root: [-1.6, 0.35, 0.3], armA: [0.8, 0, -0.5], armB: [-0.9, 0, 0.3], legA: [0.6], legB: [-0.7], head: [-0.3] }, rush: { root: [-0.6, 0.55, 0], armA: [1.1, 0, -0.35], armB: [1.1, 0, 0.35], head: [-0.5] }, dive: { root: [0, 0.6, 0], armA: [1.2, 0, -0.3], armB: [1.2, 0, 0.3] }, breath: { root: [0, -0.28, 0], armA: [0.6, 0, -0.7], armB: [0.6, 0, 0.7], head: [-0.35] }, stream: { root: [0, 0.22, 0], armA: [0.7, 0, -0.6], armB: [0.7, 0, 0.6], head: [0.05] },
@@ -159,6 +160,8 @@ const STANCE = {
 }
 STANCE.topple = STANCE.shock
 Object.assign(STANCE, { bullthrust: STANCE.onigiri, hurricane: STANCE.tatsumaki, blackslash: STANCE.phoenix, divider: STANCE.phoenix, tornado: STANCE.rain, crescent: STANCE.repel, zephyr: STANCE.onigiri })
+/** How somebody stands with a Rasengan in the hand: one hand shapes it over the other, then the arm goes out. */
+export const holds = ({ t, secs }) => { const go = clamp01((t - secs) / 0.12); return { palm: clamp01(t * 8) * (1 - go), thrust: go } }
 const ROUND = Math.PI * 2, ACTIVE = Object.keys(STANCE), just = (v, t) => typeof v === 'function' ? v(t) : v || 0
 
 const JOINT = { head: [[0, 24, 0], 'head'], spine: [[0, 18, 0]], armL: [[6, 22, 0], 'armB'], armR: [[-6, 22, 0], 'armA'], legL: [[2, 12, 0], 'legB'], legR: [[-2, 12, 0], 'legA'] }
@@ -175,12 +178,13 @@ function dressed(look) {
     part([8, 8, 8], [0, 28, 0], 'head', look.skin), part([8, 8, 0.1], [0, 28, 4.03], 'head', '#ffffff', undefined, ['none', 'none', 'none', look.face ? `${look.key}Face` : 'eyes']),
     ...look.beard && !look.face ? [part([8.1, 8, 0.1], [0, 28, 4.07], 'head', look.hair, undefined, ['none', 'none', 'none', 'beard'])] : [],
     part([8, 12, 4], [0, 18, 0], 'spine', look.top), ...look.bent ? look.bent.map(p => part(...p)) : [...pair([4, 12, 4], [6, 18, 0], 'arm', look.sleeve), ...pair([4.2, 2.8, 4.2], [6, 13.3, 0], 'arm', look.skin)],
-    ...pair([4, 11.8, 4], [2, 6.1, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...apart(look.parts).map(p => ({ ...part(...p), extra: p[1][1], kept: p[2] === 'head' && p[1][1] < 29.3 && p[1][2] > 1 && p[3] !== look.hair })),
+    ...pair([4, 11.8, 4], [2, 6.1, 0], 'leg', look.bare ? look.skin : look.pants), ...pair([4.4, 3, 5.4], [2, 1.5, 0.6], 'leg', look.shoe), ...look.parts.map(p => ({ ...part(...p), extra: p[1][1], kept: p[2] === 'head' && p[1][1] < 29.3 && p[1][2] > 1 && p[3] !== look.hair })),
   ]
   const rgb = c => new THREE.Color(c).toArray(), w = look.wings
   if (w) all.wings = { sheet: rgb(w.sheet), edge: rgb(w.edge), set: w.set, sign: w.sign.map(([size, at, c]) => [size, at, rgb(c)]) }
-  return all
+  return settled(all)
 }
+for (const n in MODELS) settled(MODELS[n])
 MODELS.me = dressed(LAZY)
 // what his statue wears that no block is thin enough for: his glasses, and the sign on his jacket. A dot is a block there
 MODELS.statue = MODELS.me.filter(p => { const [w, h, d] = p.size, z = p.pivot[2] + p.off[2]; return p.role === 'head' && z > 4.68 && z < 4.8 || p.role === 'head' && w === 0.2 && d === 4.6 || !p.role && w === 0.2 && h === 0.2 }).map(p => p.role ? { ...p, tiles: all('blank') } : { ...p, tiles: all('blank'), off: [p.off[0], p.off[1], p.off[2] + 0.72] })
@@ -409,7 +413,7 @@ export function createBodies(make) {
         if (o.sit && r) { if (/leg/.test(r)) { rx = -1.4; rz = r === 'legA' ? -0.16 : 0.16 } else if (/arm/.test(r)) rx = -0.95 + Math.sin((o.walk || 0) + (r === 'armA' ? 0 : 0.5)) * 0.4 * (o.stride || 0) }
         if (o.crouch) { if (r === 'head') { up = -4.2; fwd = 1 } else if (!r) { rx += 0.45; up = -2.6; fwd = -0.6 } else if (/arm/.test(r)) { up = -3.2; rx += 0.35 } else if (/leg/.test(r)) { fwd = -3.6 } }
         if (r && w.air && !long && o.kind?.wings) { if (r === 'legA' || r === 'legB') rx = lerp(rx, 0.32 + Math.sin(age * 2.3 + (r === 'legA' ? 0 : 1.4)) * 0.12, w.air); else if ((r === 'armA' || r === 'armB') && !o.swing) rx = lerp(rx, 0.25, w.air * 0.7) }   // hanging in the air the legs trail
-        for (const a of on) { const to = just(STANCE[a][r], age); if (to) { const k = w[a] * (/arm/.test(r) && o.swing > 0.3 ? 0.25 : 1); rx = lerp(rx, to[0], k); ry = r === 'head' ? ry : lerp(ry, to[1] || 0, k); rz = lerp(rz, to[2] || 0, k) } }
+        for (const a of on) { const to = just(STANCE[a][r], age); if (to) { const k = w[a] * (/arm/.test(r) && o.swing > 0.3 ? 0.25 : 1); rx = lerp(rx, just(to[0], age), k); ry = r === 'head' ? ry : lerp(ry, just(to[1], age), k); rz = lerp(rz, to[2] || 0, k) } }
         if (name === 'gaara' && !o.swing && (r === 'armA' || r === 'armB')) { const k = Math.max(0, 1 - on.reduce((n, a) => n + w[a], 0)); rx = lerp(rx, r === 'armA' ? -0.95 : -1.1, k); rz = lerp(rz, r === 'armA' ? 1 : -1, k) }   // he never lifts a hand
         if (lean && (r === 'legA' || r === 'legB')) rx -= lean   // the feet stay below
         if (p.kick && o.swing) rx = -Math.sin(p1 * Math.PI) * 1.9

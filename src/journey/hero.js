@@ -1,6 +1,6 @@
 // The people behind the gate: block bodies with one skin over real joints, so that elbows, knees and backs bend. They can be pulled long and burn away.
 import * as THREE from 'three'
-import { AAYUSH, apart } from '../world/looks.js'
+import { AAYUSH, settled } from '../world/looks.js'
 import { NOISE, ease, smooth } from './stage.js'
 import { buildSuit } from './suit.js'
 
@@ -44,7 +44,8 @@ function build(look) {
   // ---- the boxes of the body
   const pos = [], nor = [], uvs = [], bones = [], weights = [], ix = [], E = new THREE.Euler(), M = new THREE.Matrix4(), V = new THREE.Vector3(), T = new THREE.Vector3(), bi = n => NAMES.indexOf(n)
   /** One box: size, middle, the joint that carries it, paint (a colour or six painters), more: { seg, bend: [joint above, joint below, y, soft], rot } */
-  const box = ([w, h, d], [x, y, z], bone, paint, { seg = 1, bend, rot } = {}) => {
+  const boxes = [], box = (size, off, bone, paint, more = {}) => boxes.push({ size, off, bone, tiles: typeof paint === 'string' ? paint : boxes.length, more, pivot: [0, 0, 0], lean3: more.rot, paint, role: (more.bend?.[0] || bone).replace('fore', 'arm').replace(/shin|foot/, 'leg').replace('hips', 'spine') })
+  const shape = ([w, h, d], [x, y, z], bone, paint, { seg = 1, bend, rot }) => {
     const b = new THREE.BoxGeometry(w, h, d, w > 2.5 ? 4 : 1, Math.max(seg, h > 2.5 ? 4 : 1), d > 2.5 ? 4 : 1), p = b.attributes.position, n = b.attributes.normal, t = b.attributes.uv, first = pos.length / 3
     M.makeRotationFromEuler(E.set(...(rot || [0, 0, 0])))
     for (let i = 0; i < p.count; i++) {
@@ -67,14 +68,16 @@ function build(look) {
   box([3.6, 1.6, 3.6], [0, 24, 0], 'spine', SKIN)
   // body
   box([8.4, 12, 4.4], [0, 18, 0], 'spine', HOOD, waist); box([8.8, 1.3, 4.8], [0, 12.4, 0], 'hips', look.hem || shade3(HOOD, 0.86))
+  const thin = look.parts.some(([size, , bone]) => bone === 'legL' && size[1] > 3.5) ? 0.8 : 0   // under trousers of his own the leg is thinner: it bends at the knee, they do not, and it came through them
   for (const [S, s] of [['L', 1], ['R', -1]]) {
     const arm = { seg: 14, bend: [`arm${S}`, `fore${S}`, 17, 2.1] }, leg = { seg: 14, bend: [`leg${S}`, `shin${S}`, 6.4, 2], }, c = look.sleeve, L = look.bare ? SKIN : PANTS
     box([3.9, 9.6, 4.2], [s * 6, 18.7, 0], '', { all: Object.assign(cloth(c, 0.05, 1), { key: `sleeve${c}` }) }, arm); if (c !== SKIN) box([4.3, 1.4, 4.6], [s * 6, 14, 0], `fore${S}`, shade3(c, 0.84))
     box([3.3, 2.4, 3.3], [s * 6, 12.3, 0], `fore${S}`, SKIN); box([1.1, 1.7, 1.2], [s * 4.5, 12.7, 1], `fore${S}`, shade3(SKIN, 0.94))
-    box([4.1, 11, 4.3], [s * 2.1, 7, 0], '', { all: Object.assign(cloth(L, 0.12, 1), { key: 'pants' }) }, leg); if (!look.bare) box([4.4, 1, 4.6], [s * 2.1, 2.1, 0], `shin${S}`, shade3(PANTS, 0.8))
+    box([4.1 - thin, 11, 4.3 - thin], [s * 2.1, 7, 0], '', { all: Object.assign(cloth(L, 0.12, 1), { key: 'pants' }) }, leg); if (!look.bare) box([4.4, 1, 4.6], [s * 2.1, 2.1, 0], `shin${S}`, shade3(PANTS, 0.8))
     box([4.1, 1.7, 6.2], [s * 2.1, 1.35, 0.9], `foot${S}`, SHOE); box([3.2, 1, 3], [s * 2.1, 2.3, 0.3], `foot${S}`, shade3(SHOE, 0.9)); box([4.4, 0.6, 6.7], [s * 2.1, 0.3, 0.95], `foot${S}`, '#f7f7f4'); box([1.8, 0.4, 2], [s * 2.1, 2.6, 2.2], `foot${S}`, '#f7f7f4', { rot: [0.35, 0, 0] })
   }
-  for (const [size, at, bone, c] of apart(look.parts)) box(size, at, bone[0] === 'l' ? bone.replace('leg', at[1] < 2.9 ? 'foot' : at[1] < 6.6 ? 'shin' : 'leg') : at[1] < 17 ? bone.replace('arm', 'fore') : bone, c === HAIR ? HAIRY : c)
+  for (const [size, at, bone, c] of look.parts) box(size, at, bone[0] === 'l' ? bone.replace('leg', at[1] < 2.9 ? 'foot' : at[1] < 6.6 ? 'shin' : 'leg') : at[1] < 17 ? bone.replace('arm', 'fore') : bone, c === HAIR ? HAIRY : c)
+  for (const { size, off, bone, paint, more } of settled(boxes)) shape(size, off, bone, paint, more)
   function shade3(c, k = 0.92) { const n = parseInt(c.slice(1), 16), f = v => Math.round(Math.min(255, v * k)).toString(16).padStart(2, '0'); return `#${f(n >> 16)}${f(n >> 8 & 255)}${f(n & 255)}` }
 
   const geometry = new THREE.BufferGeometry()
@@ -115,7 +118,7 @@ export function createHero(look = AAYUSH) {
           transformed = mix(position, mid + out_ * (fat + wave * 1.5), over * 0.9);
           transformed = mix(transformed, mid + out_ * (thick + 1.4 * max(0.0, wave) * (1.0 - vThin)), vThin);
           vSlick = normalMatrix * (skinMatrix * vec4(out_, 0.0)).xyz;
-        }` + '\n if (uReal > 0.0 && uReal < 1.0) { float band = smoothstep(5.0, 0.0, abs(position.y - (uReal * 46.0 - 6.0))); transformed += objectNormal * band * (0.5 + 2.6 * hash(floor(position * 0.8))); }')
+        }`)
       .replace('#include <project_vertex>', /* glsl */ `
         vec4 placed = modelMatrix * vec4(transformed, 1.0);
         if (uPull > 0.001) {

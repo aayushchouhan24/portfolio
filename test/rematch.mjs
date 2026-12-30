@@ -27,7 +27,7 @@ for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'bl
 
   // his fall
   for (const o of all) o.slots.fill(null); const { gain } = p.life; let xp = 0; p.life.gain = n => { xp += n; gain?.call(p.life, n) }
-  m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert(m.dying); assert.equal(xp, 8, 'no more xp than for a pirate'); assert(p.slots.every(s => !s || ['goldnugget', 'shell', 'iron'].includes(s.id) || ITEMS[s.id].once), JSON.stringify(p.slots.filter(Boolean))); assert.equal(p.stats[`slew_${lair.name}`], 1)
+  m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert(m.dying); assert.equal(xp, 8, 'no more xp than for a pirate'); assert(p.slots.every(s => !s || ['goldnugget', 'shell', 'iron'].includes(s.id) || ITEMS[s.id.replace(/^true/, '')].once), JSON.stringify(p.slots.filter(Boolean))); assert.equal(p.stats[`slew_${lair.name}`], 1)
   run(66); m = him(first); assert(m?.sleeps, `${first} is back and sleeps`); assert(!mobs.past(p), 'once a day'); realm.hear(p, ['rematch']); assert(m.sleeps); morning(); assert.equal(mobs.past(p), m, 'and again the next morning')
 
   // alone, and away in the middle of it: he sleeps, as strong as ever, until one asks again

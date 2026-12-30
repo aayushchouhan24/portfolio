@@ -85,15 +85,18 @@ const TEN = {
     [[2.6, 2.6, 0.5], [6, 14.8, 2.75], 'armL', '#33332f'], [[2, 2, 0.2], [6, 14.8, 3], 'armL', '#04100c'], [[1, 1, 0.2], [6.5, 15.3, 3.08], 'armL', GLOW], [[1, 1, 0.2], [5.5, 14.3, 3.08], 'armL', GLOW],
   ],
 }
-// the body under the parts: that of the island, then that behind the gate where it differs
-const BASE = [[[8, 8, 8], [0, 28, 0], 'head'], [[8, 12, 4], [0, 18, 0], 'spine'], [[8.4, 12, 4.4], [0, 18, 0], 'spine'], ...['L', 'R'].flatMap((S, i) => [[[4, 12, 4], 6, 18, 'arm'], [[3.9, 9.6, 4.2], 6, 18.7, 'arm'], [[4.2, 2.8, 4.2], 6, 13.3, 'arm'], [[4, 11.8, 4], 2, 6.1, 'leg']].map(([size, x, y, n]) => [size, [i ? -x : x, y, 0], n + S]))]
-/** The parts of a look, grown a little wherever a face would lie in the plane of an earlier one: those flicker. */
-export const apart = parts => parts.reduce((all, [size, at, bone, colour]) => {
-  const meet = (s, a, i) => Math.abs(at[i] - a[i]) < (size[i] + s[i]) / 2, level = (s, a, i) => [-0.5, 0.5].some(k => Math.abs(at[i] + size[i] * k - a[i] - s[i] * k) < 0.03)
-  const clash = () => all.some(([s, a, b, c]) => b === bone && c !== colour && [0, 1, 2].some(i => level(s, a, i) && meet(s, a, (i + 1) % 3) && meet(s, a, (i + 2) % 3)))
-  for (let i = 0; i < 40 && clash(); i++) size = size.map(v => v + 0.07)
-  return [...all, [size, at, bone, colour]]
-}, BASE).slice(BASE.length)
+/** Two faces of one joint in one plane flicker, for neither is nearer: the later box, which is what is worn over the other, gives that face a hair more. What lies hidden in a third box stays as it is. */
+export const settled = parts => {
+  const LEVEL = 0.04, OUT = 0.07, joints = new Map(), by = (o, s, a) => o.mid[a] + s * o.size[a] / 2
+  for (const p of parts) { if (p.ring || p.book !== undefined) continue; const free = !p.role && !p.chain, k = JSON.stringify([p.role, free || p.pivot, p.chain, p.leg, p.lean3]), o = { p, size: [...p.size], mid: p.off.map((v, i) => v + (free ? p.pivot[i] : 0)), look: JSON.stringify([p.tiles, p.tint, p.glow]) }; joints.set(k, [...joints.get(k) || [], o]) }
+  for (const all of joints.values()) all.forEach((o, n) => {
+    if (o.p.lean3) return
+    for (let i = 0; i < 6; i++) { const a = i >> 1, s = i % 2 ? 1 : -1, sides = [(a + 1) % 3, (a + 2) % 3]
+      for (let t = 0; t < 30 && all.some((q, j) => { if (j >= n || q.look === o.look || Math.abs(by(o, s, a) - by(q, s, a)) >= LEVEL) return false; const lo = sides.map(e => Math.max(by(o, -1, e), by(q, -1, e))), hi = sides.map(e => Math.min(by(o, 1, e), by(q, 1, e))); return hi.every((v, e) => v - lo[e] > 0.05) && !all.some(c => c !== o && c !== q && by(c, s, a) * s > by(o, s, a) * s + LEVEL && by(c, -s, a) * s < by(o, s, a) * s && sides.every((e, x) => by(c, -1, e) <= lo[x] && by(c, 1, e) >= hi[x])) }); t++) { o.size[a] += OUT; o.mid[a] += s * OUT / 2 } }
+    if (o.size.some((v, i) => v !== o.p.size[i])) Object.assign(o.p, { off: o.mid.map((v, i) => v - (!o.p.role && !o.p.chain ? o.p.pivot[i] : 0)), size: o.size })
+  })
+  return parts
+}
 const paint = (h, s, l) => { const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return `#${f(0)}${f(8)}${f(4)}` }
 /** A colour made lighter or darker. */
 export const tone = (c, k) => `#${[1, 3, 5].map(i => Math.round(Math.min(255, parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`

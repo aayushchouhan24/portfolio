@@ -16,10 +16,6 @@ const SCENES = who => {
       [4.1, (t, k) => face('orochimaru', mix(7.5, 2.5, soft(k)), mix(2.6, 0.7, soft(k)), mix(0.3, 0.8, soft(k)), mix(52, 38, k), { roll: mix(0.07, 0, k) })],
       [8.9, (t, k) => face('naruto', mix(3.4, 1.9, soft(k)), mix(-1.5, -0.5, k), mix(0.55, 0.82, k), mix(46, 37, k), { down: mix(0.12, 0, k) })],
       [11.6, (t, k) => face('sasuke', mix(2.3, 1.9, k), mix(1.9, 1.1, k), 0.84, mix(38, 34, k))]] }),
-    /** Our clones around one foe: no film, only a better place to see it from. way: where we stand, seen from it. */
-    barrage: (x, y, z, way, half, tall) => { const r = 5.6 + half * 2, h = min(tall, 5); return { action: true, long: 2.35, shake: t => 0.12 + 0.3 * on(t, 0.4, 1) + 1.1 * on(t, 1.28, 1.32) * (1 - on(t, 1.35, 2.1)), shots: [
-      [1.22, (t, k) => { const a = way + 1.2 - t * 0.75, q = mix(r + 1.4, r, soft(k)); return from(x + cos(a) * q, y + mix(3.2, 2.1, k), z + sin(a) * q, x, y + h * 0.5, z, 58, -0.06) }],
-      [2.35, (t, k) => { const a = way - 0.55 + k * 0.12, q = mix(r - 1, r + 2.6, 1 - (1 - k) ** 3); return from(x + cos(a) * q, y + mix(0.7, 1.5, k), z + sin(a) * q, x, y + h * 0.5, z, mix(66, 58, k), 0.07) }]] } },
     /** x, y, z: the middle of the hall. X, Y, Z: where he stands afterwards. */
     roof: (x, y, z, X, Y, Z) => { const him = () => who('orochimaru')?.pos || V(X, Y, Z); return { long: 10, shake: t => t < 2.4 ? 0.1 + 0.5 * on(t, 0.6, 2.4) ** 2 : 1.6 * (1 - on(t, 2.4, 5)), flash: t => t > 2.36 && t < 2.8 ? 0.9 * (1 - on(t, 2.42, 2.8)) : 0, shots: [
       [2.4, (t, k) => face('orochimaru', mix(3.6, 3, k), mix(1.8, -0.5, soft(k)), 0.16, mix(62, 52, k), { roll: mix(-0.09, 0.02, k), down: 0.1 })],
@@ -64,10 +60,10 @@ export function createScene(name, a, { who, room }) {
   let shown = -1, turned = false
   const free = (eye, at) => { const d = V().copy(eye).sub(at), l = d.length() || 1; return room(at, d.divideScalar(l), l) / l }
   const { long, shots } = made, q = new THREE.Quaternion(), m = new THREE.Matrix4(), e = new THREE.Euler(), up = V(0, 1, 0), way = V(), scene = {
-    t: 0, long, action: !!made.action, eye: V(), at: V(), turn: q, lens: 50, over: false,
+    t: 0, long, eye: V(), at: V(), turn: q, lens: 50, over: false,
     skip() { if (scene.t > 0.6) scene.t = max(scene.t, long - 0.25) },
     /** How black it is between the world and the film, how white, how dark the sky. */
-    get dark() { return made.action ? 0 : max(1 - on(scene.t, 0.02, 0.3), on(scene.t, long - 0.25, long - 0.03)) }, get flash() { return still ? 0 : made.flash?.(scene.t) || 0 }, get storm() { return made.storm?.(scene.t) || 0 },
+    get dark() { return max(1 - on(scene.t, 0.02, 0.3), on(scene.t, long - 0.25, long - 0.03)) }, get flash() { return still ? 0 : made.flash?.(scene.t) || 0 }, get storm() { return made.storm?.(scene.t) || 0 },
     /** Every frame. Returns false when it is over. */
     run(dt) {
       if ((scene.t += dt) >= long) { scene.over = true; return false }

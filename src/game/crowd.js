@@ -7,7 +7,7 @@ import { BLOCKS, H } from '../world/land.js'
 import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
 import { ACTS, POSES } from '../world/lords.js'
-import { modelOf } from './bodies.js'
+import { holds, modelOf } from './bodies.js'
 import { angles, flight as air, soaring } from './flight.js'
 const Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ')
 
@@ -151,7 +151,7 @@ export function createCrowd(game) {
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
         if (e.form && time > e.form.ends) { e.form = null }
         if (e.form && e.pose !== 3 && e.pose !== 4 && !e.lie) { world.shows?.body(e.form.what, e.pos, e.red > 0 ? [1.2, 0.35, 0.35] : look, { yaw: e.yaw, pitch: e.look?.[1] ? -e.look[1] : 0, walk: e.walk, stride: e.stride, swing: e.swing, age: time, ...e.form }); continue }
-        world.bodies.figure(e.part || modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.flown?.[0] ?? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, mix: e.cast > 0 ? { [e.casts]: Math.min(1, (1 - e.cast) * 9, e.cast * 2.6) } : undefined, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4 || !e.kind && e.wing?.in > 0.25, wing: e.wing, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
+        world.bodies.figure(e.part || modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.flown?.[0] ?? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, mix: e.spin ? holds(e.spin) : e.cast > 0 ? { [e.casts]: Math.min(1, (1 - e.cast) * 9, e.cast * 2.6) } : undefined, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4 || !e.kind && e.wing?.in > 0.25, wing: e.wing, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
       }
     },
   }

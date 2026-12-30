@@ -115,6 +115,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
   const game = {
     /** Something to see, see game/vfx.js. */
     fx(name, ...a) { const at = HUNG.includes(name) ? mobs.list.find(m => m.uid === a[0])?.pos : t2.set(a[0], a[1], a[2]); if (at) near(at, 64, p => p.tell('fx', name, ...a.map(v => typeof v === 'number' ? r2(v) : v))) },
+    /** A Rasengan grows in the hand of a creature, as `spin` below does for a player. */
+    spin(m, secs, big = 0) { near(m.pos, 64, p => p.tell('spin', m.uid, 1, r2(secs), big)) },
     world, sfx, players, clock, quiet: null, time: 0, hard, rules, uid: () => uid++,
     near(pos) { let best = NOBODY, far = Infinity; for (const p of players) { const d = p.me.pos.distanceToSquared(pos); if (d < far && !p.life.dead && p.awake) { best = p; far = d } } return best === NOBODY && players[0] || best },
     /** For finale.js: blocks that change with the story, those who walked with somebody and take their part in it now, and what one gets for all of it. */
@@ -339,6 +341,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       become(what, secs, still = 0) { if (still && p.form?.what === what && p.form.till > game.time + secs) return; p.form = { what, till: game.time + secs }; for (const o of players) o.tell('form', p.id, what, secs, o === p ? 1 : 0, still) },
       /** How they stand while a power leaves them: the others near see it, their own page knows. */
       pose_(how) { if (how) near(p.head, 48, o => { if (o !== p) o.tell('wave', p.id, how) }) },
+      /** A Rasengan grows in their hand for so many seconds; 0: it is gone. */
+      spin(secs, big = 0) { near(p.me.pos, 64, o => o.tell('spin', o === p ? 0 : p.id, 0, secs, big)) },
       /** Where a pearl of theirs landed. book: true, or which sound instead. */
       warp(pos, book = false, carry = null) {   // carry: how their page shows the way there, see CARRY in shows.js
         if (!players.includes(p) || p.gone || p.asleep || p.life.dead || pos.x < 1 - ROAM || pos.z < 1 - ROAM || pos.x > W + ROAM - 1 || pos.z > W + ROAM - 1 || pos.y < 0) return

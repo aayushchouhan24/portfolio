@@ -26,8 +26,10 @@ export function createVfx({ group, make, few, uniforms }) {
     const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; g.setAttribute('position', geometry.attributes.position); if (geometry.attributes.normal) g.setAttribute('normal', geometry.attributes.normal)
     const at = parts.map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-99), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a }); g.instanceCount = n
     const m = new THREE.Mesh(g, make(`${parts.map(k => `attribute vec4 ${k};`).join('')}\n${vertex}`, fragment, how)); m.frustumCulled = false; m.renderOrder = order; m.visible = false; group.add(m); all.push(m)
-    let next = 0, until = 0, from = n, to = 0
+    let next = 0, until = 0, from = n, to = 0, shown = 0
     return {
+      /** These and no others, for this frame: what a hand carries has another place in the next one. */
+      only(list) { for (let i = 0; i < max(list.length, shown); i++) at.forEach((a, k) => a.array.fill(0, i * 4, i * 4 + 4) && list[i] && a.set(list[i][k], i * 4)); if (list.length || shown) { from = 0; to = max(list.length, shown, 1) } shown = min(n, list.length); until = shown ? Infinity : 0 },
       add(life, ...rows) { rows.forEach((r, i) => at[i].set(r, next * 4)); from = min(from, next); to = max(to, next + 1); next = (next + 1) % n; until = max(until, now + life) },
       send() { m.visible = until > now; if (to <= from) return; for (const a of at) { a.clearUpdateRanges(); a.addUpdateRange(from * 4, (to - from) * 4); a.needsUpdate = true } from = n; to = 0 },
     }
@@ -355,6 +357,16 @@ export function createVfx({ group, make, few, uniforms }) {
     for (let n = due(h, dt, 34); n--;) puff(SPARK, ...skin(b), rnd(-3, 3), rnd(-1, 3), rnd(-3, 3), rnd(0.2, 0.4), 0.08, 0.02, hot, dim, 6, 0.8)
   }
   const AURA = { asta2: 13, yuno2: 14 }
+  /** The Rasengan in somebody's right hand: b.spin, as play.js sets it. It draws the air in while it grows. b.palm: where our own hand is, before our eyes. */
+  function spins(b, dt) {
+    const h = b.spin; h.t += dt; if (h.t > h.secs + 1.2 || b.dying) { b.spin = b.palm = null; return }
+    const form = min(1, h.t / (h.secs * 0.85)), grown = 1 - (1 - form) ** 2, k = b.tall / 1.8, go = min(1, max(0, (h.t - h.secs) / 0.12)), yaw = b.low ? b.yaw : b.turned ?? b.yaw, own = b.low && b.palm
+    const out = (0.7 + 0.3 * go) * k, side = (0.72 - 0.42 * go) * k, at = own ? own.at : [b.pos.x - sin(yaw) * out + cos(yaw) * side, b.pos.y + (1.18 + 0.18 * go) * k, b.pos.z - cos(yaw) * out - sin(yaw) * side], size = (own ? own.size : 0.27 * k) * h.big * (0.25 + 0.75 * grown) * (1 + 0.03 * sin(h.t * 47))
+    M.orb(at, size, form, h.t, h.seed); if (own && (h.next = (h.next ?? 0) - dt) > 0) return
+    const { hot, dim } = EL[10], r = own ? 0 : size * 5; h.next = 0.05
+    if (!own) for (let n = due(h, dt, form < 1 ? 70 : 24); n--;) { const t = rnd(0, 2 * PI), u = rnd(-0.8, 0.8), c = Math.sqrt(1 - u * u), d = [cos(t) * c * r, u * r, sin(t) * c * r], fast = 4.5; puff(SPARK, at[0] + d[0], at[1] + d[1], at[2] + d[2], -d[0] * fast - d[2] * 3, -d[1] * fast, -d[2] * fast + d[0] * 3, 0.2, 0.035 * k, 0.015, hot, dim, 0, 0.1) }
+    if (random() < 0.4) { const t = rnd(0, 2 * PI), q = rnd(0.5, 1.1) * k; puff(SMOKE, b.pos.x + cos(t) * q, b.pos.y + 0.08, b.pos.z + sin(t) * q, -sin(t) * 2.6, 0.25, cos(t) * 2.6, 0.5, 0.12, 0.42, [0.55, 0.58, 0.62], [0.5, 0.54, 0.6], 0, 1.4) } lamp(b.pos.x, b.pos.y + 1, b.pos.z, 5, [0.1, 0.32, 0.7], 0.12)
+  }
   return {
     all, wake,
     play(name, ...a) {
@@ -368,7 +380,7 @@ export function createVfx({ group, make, few, uniforms }) {
       for (const b of [...mobs, ...folk]) {
         if (b.hid || b.kind?.boat || b.pos.distanceTo(eye) > 60) continue
         if (zaps.some(z => hypot(z.x - b.pos.x, z.z - b.pos.z) < z.r + b.half && z.y > b.pos.y - 1.5 && z.y < b.pos.y + b.tall + 2)) b.zapped = 0.9
-        if (b.fire === true || b.fire > 0) ablaze(b, dt)
+        if (b.fire === true || b.fire > 0) ablaze(b, dt); if (b.spin) spins(b, dt)
         if ((b.zapped -= dt) > 0) crackles(b, dt)
         if (b.curse && !b.dying) for (let n = due(b.seep_ ??= {}, dt, [0, 5, 16, 34][b.curse] * (few ? 0.5 : 1)); n--;) {   // the curse mark seeps out of them, the more the further it is. Not into our own eyes
           const t = rnd(0, 2 * PI), r = b.half * (b.low ? rnd(2, 3) : rnd(1, 1.6)), at = [b.pos.x + cos(t) * r, b.pos.y + rnd(0.05, b.low ? 0.4 : 0.95) * b.tall, b.pos.z + sin(t) * r], up = rnd(0.5, 1.3) * (0.6 + b.curse * 0.4)
@@ -379,6 +391,7 @@ export function createVfx({ group, make, few, uniforms }) {
       zaps.length = 0
       for (const [key, h] of live) { const m = mobs.find(m => m.uid === h.uid); if (!m || m.dying || (h.left -= dt) < 0) { live.delete(key); continue } HANG[h.name](h, m, dt) }
       for (let i = loose.length; i--;) if (!drift(loose[i], dt)) loose.splice(i, 1)
+      M.grinding(dt)
       for (const a of arrows) if (a.fire && !a.over && !a.still) trail(a, dt)
       for (const m of mobs) {   // what burns or crackles about them all the time
         const el = AURA[m.skin] || m.kind.el; if (!el || m.dying || m.hid || m.sleeps && !m.kind.lord || m.pos.distanceTo(eye) > 45) continue

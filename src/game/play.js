@@ -4,7 +4,7 @@ import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt
 import { angles, flight, soaring, righting, tumble } from './flight.js'
 import { GAP, BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, partOf, winged, wingsOnly } from '../world/items.js'
 import { createBag } from '../world/bag.js'
-import { HAND, chain, createBodies, lay, modelOf } from './bodies.js'
+import { HAND, chain, createBodies, holds, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
 import { icon } from './icons.js'
 import { createArrange, rotate } from './arrange.js'
@@ -85,6 +85,7 @@ export function createPlayer(world, canvas, camera, from) {
   let peeks = false   // the map is open only while its key is held
   /** How heavy a power feels, when, and where in what it is told its place stands. */
   const WEIGHT = { thunder: [0.85, 0.16], boltstep: [0.7, 0.42, 3], pteradive: [0.6, 0.55], firewings: [0.8, 0.45], neckslam: [1, 0.62], dinobeam: [0.5, 0.7, 3], homies: [0.75, 0.75, 3], souls: [0.4, 0.3], arms: [0.8, 0.98, 4], burrow: [0.8, 0.85, 3], kilo: [1, 0.9], pounce: [0.8, 0], firetower: [0.7, 0.3], lionroar: [0.8, 0.38], tailsweep: [0.8, 0.42], waxfist: [0.8, 0.4], moleclaws: [0.75, 0.34], slap: [0.7, 0.5], thornrow: [0.4, 0.1], change: [0.5, 0], dragonfire: [0.45, 0.2], dragonrise: [0.8, 1], darkness: [0.95, 1.05], seaquake: [1, 0.06], sandstorm: [0.4, 0.3], spada: [0.55, 0.05], fireball: [0.55, 0.3, 3], icefield: [0.4, 0], beast: [0.6, 0], stomp: [0.85, 0], blast: [0.8, 0], blades: [0.3, 0], sandburst: [0.45, 0], doom: [0.5, 0] }
+  let lunge = null   // see its handler: who we shoot at, until when
   let kick = 0   // the lens widens for a moment
   let form = null   // the animal we are for a while: { what, born, ends }
   let carry = null   // see CARRY in shows.js
@@ -203,13 +204,17 @@ export function createPlayer(world, canvas, camera, from) {
     scene(name, ...a) {
       if (player.away || life.dead || free) return; if (screens.kind) go()
       filmed = createScene(name, a, { who: n => mobs.list.reduce((best, m) => m.name === n && !m.dying && !m.hid && (!best || m.pos.distanceTo(pos) < best.pos.distanceTo(pos)) ? m : best, null), room }); if (!filmed) return
-      still(); carry = null; if (filmed.action) return; sfx.hush?.(); $('scene').hidden = false; $('scene').querySelector('p').replaceChildren(); document.body.classList.add('filmed')
+      still(); carry = null; sfx.hush?.(); $('scene').hidden = false; $('scene').querySelector('p').replaceChildren(); document.body.classList.add('filmed')
     },
     carry(how, h = 0) { if (CARRY[how] && !player.away) carry = { ...CARRY[how], h, t: 0, from: pos.clone(), at: pos.clone() } },
     set: put,
     hang() { hung = true; world.hang() },
     unhang() { hung = false; world.hang(false) },
     /** Something to see, see vfx.js. What is heavy shakes us. */
+    /** A Rasengan grows in the hand of somebody for so many seconds: who: 0: ours. mob: it is a creature. secs 0: it is gone. */
+    spin(who, mob, secs, big) { const b = mob ? mobs.list.find(m => m.uid === who) : who ? crowd.people.find(o => o.uid === who) : self; if (b) b.spin = secs ? { t: 0, secs, big, seed: Math.random() } : null; if (b === self) b.palm = null },
+    /** We shoot ahead, at a creature if it is given, for at most so many seconds. */
+    lunge(uid, secs) { lunge = { uid, until: clock + secs }; kick = 1 },
     fx(name, ...a) { if (player.away) return; shows.play(name, ...a); world.vfx.play(name, ...a); if (name === 'slam') quake = Math.max(quake, Math.min(1, a[3] / 5) * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[1] - pos.y, a[2] - pos.z) / Math.max(20, a[3] * 5))); else if (WEIGHT[name]) { const [heavy, late, i = 0] = WEIGHT[name], near = Math.max(0, 1 - Math.hypot(a[i] - pos.x, a[i + 1] - pos.y, a[i + 2] - pos.z) / 34); setTimeout(() => { quake = Math.max(quake, heavy * near); kick = Math.max(kick, heavy * near) }, late * 1000) } else if (name === 'tread') quake = Math.max(quake, 0.3 * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[2] - pos.z) / 24)) },
     /** The cold: frost grows in from the edges of what we see. */
     dust() { const f = $('dust'); f.hidden = false; f.getAnimations().forEach(a => a.cancel()); f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.9, offset: 0.6 }, { opacity: 0 }], 2600) },
@@ -391,6 +396,10 @@ export function createPlayer(world, canvas, camera, from) {
     v.x += (wx * pace + run.x * 1.4 - v.x) * k
     v.z += (wz * pace + run.z * 1.4 - v.z) * k
     if (clock < dash.until) { v.x = dash.x; v.z = dash.z }
+    if (lunge) {   // straight to them, wherever they go meanwhile, and we stop an arm before them
+      const m = mobs.list.find(m => m.uid === lunge.uid && !m.dying), left = lunge.until - clock, x = m ? m.pos.x - pos.x : -Math.sin(yaw), z = m ? m.pos.z - pos.z : -Math.cos(yaw), d = Math.hypot(x, z) || 1, gap = m ? d - m.half - 1.1 : 4, fast = left > 0 ? Math.max(0, Math.min(34, gap / Math.max(left, 0.06))) : 0
+      v.x = x / d * fast; v.z = z / d * fast; if (m && Math.abs(m.pos.y - pos.y) > 0.6) v.y = Math.max(-20, Math.min(12, (m.pos.y - pos.y) / Math.max(left, 0.1))); if (left <= 0) lunge = null
+    }
     if (flying) v.y += ((jump - low) * 7.5 - v.y) * (1 - Math.exp(-10 * STEP))
     else if (swim || lava) {
       const to = jump ? (lava ? 1.8 : 3.4) : sneak ? -3 : crawling ? (depth < 2.5 && aim.y > -0.4 ? Math.max(-2, Math.min(2.6, (depth - 0.26) * 6)) : aim.y * pace) : lava ? -1 : depth < 2.5 ? Math.max(-1.2, Math.min(2, (depth - 1.35) * 3)) : -0.9   // at the surface we stay there, unless we look down
@@ -1035,7 +1044,7 @@ export function createPlayer(world, canvas, camera, from) {
   function drawMe(bob) {
     const look = lightAt(head), it = slots[slot], off = slots[SECOND], { bodies } = world, burn = life.fire > 0 ? [1.1, 0.75, 0.45] : look
     world.sheet.visible = false
-    if (filmed && !filmed.action && partOf(slots)) return   // somebody stands in for us
+    if (filmed && partOf(slots)) return   // somebody stands in for us
     if (player.watch && !player.shown || player.chase || ghost) return   // a camera of its own looks; or we are through the gate already
     if (carry && head && carry.at.distanceTo(eye) > 2.6) {
       if (carry.hide?.(carry.t)) return
@@ -1053,7 +1062,7 @@ export function createPlayer(world, canvas, camera, from) {
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(body_(), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: dress(), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
       bodies.figure(body_(), { x: pos.x, y: pos.y - lift, z: pos.z }, burn, {
-        yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide' || air.in > 0.25, wing: air, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, mix: stance(casts, cast), up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
+        yaw: soar && pose === 'glide' ? soar.way.facing(soar.t, soar.yaw) : wings ? yaw : body, fly: wings || !!soar && pose === 'glide' || air.in > 0.25, wing: air, head: [Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), -pitch], walk: walked * 2.66, stride: wings || soar ? 0 : Math.min(1, still / 5), swing, age: clock, mix: self.spin ? holds(self.spin) : stance(casts, cast), up: it?.id === 'map', crouch: pose === 'sneak', flat: pose === 'flat', swim: wet(world, pos, 0.1) && !flying && (pose === 'flat' ? 'crawl' : !me.ground && wet(world, pos, 0.9) && 'tread'), dive: soar && pose === 'glide' ? soar.way.slope(soar.t) * 1.4 : wings || wet(world, pos, 0.8) ? pitch : 0,
         hold: it?.id, off: off?.id, holdUp: it?.up, offUp: off?.up, guard: guard && off?.id === 'shield', arms: pull ? 'aim' : null, worn: dress(), tilt: Math.min(1, fallen * 1.6) * Math.PI / 2, flash: tilt > 0.3 || life.dead ? -0.45 : 0, book: book(), gourd: gourd(),
       })
       return
@@ -1075,6 +1084,11 @@ export function createPlayer(world, canvas, camera, from) {
       for (const [from, x, y, z, w, l, d] of CREEPS) if (far >= from) { const beat = from > 1 ? 0.5 + 0.5 * Math.sin(clock * 3 + y) : 0; bodies.own(M.copy(at.m).multiply(M2.makeTranslation((-side * 6 + x) / 16, y / 16, z / 16)).scale(t1.set(w / 16, l / 16, d / 16)), 'blank', beat ? [1, 1, 1] : look, beat ? `rgb(${40 + beat * 90 | 0},${6 + beat * 14 | 0},${60 + beat * 150 | 0})` : '#1a0626') }
     }
     if (beast) return
+    if (self.spin) {   // it grows over our right hand, the left one is out of the way; then the arm goes out
+      const { t, secs, big } = self.spin, up = 1 - (1 - Math.min(1, t * 6)) ** 3, go = Math.min(1, Math.max(0, (t - secs) / 0.1)), form = Math.min(1, t / secs), shake = Math.sin(t * 61) * 0.004 * form
+      arm(hang(1).t(lerp(0.5, 0.2, go) + shake, lerp(-1.05, lerp(-0.47, -0.3, go), up), lerp(-0.85, -1.25, go)).z(lerp(14, 6, go)).x(lerp(-62, -84, go)).y(180).t(6 / 16, -11 / 16, 0), 1)
+      const at = hang(1).t(lerp(0.42, 0.14, go) + shake, lerp(-0.9, lerp(-0.24, -0.1, go), up) + (big - 1) * 0.06, lerp(-0.98, -1.5, go)); self.palm = { at: t1.setFromMatrixPosition(at.m).toArray(), size: 0.19 * lens }; return
+    }
     const show = (id, side, main) => {
       if (id === 'grimoire') { if (!main) return; id = undefined }   // it floats: book()
       const s = main ? p : 0, r = main ? q : 0, down = main ? equip - 1 : 0, busy = main === (bite === slot)
@@ -1147,12 +1161,12 @@ export function createPlayer(world, canvas, camera, from) {
     const q = look(form.side), d = out(q); eye.lerp(o.addScaledVector(d, room(o, d, far)), k); turn.slerp(q, k); form.out = k
   }
   /** The film is over: we look out of our own eyes again. */
-  function cutBack() { if (filmed.action) { filmed = null; return } filmed = null; $('scene').hidden = true; document.body.classList.remove('filmed'); dusk = 0.35 }
+  function cutBack() { filmed = null; $('scene').hidden = true; document.body.classList.remove('filmed'); dusk = 0.35 }
   $('scene').querySelector('button').onclick = () => filmed?.skip()
   let dusk = 0   // how long the black between the film and the world still lasts
   /** What lies over the picture, and how the light of the day bends to the story. */
   function mood(dt) {
-    if (!filmed && !dusk || filmed?.action) return
+    if (!filmed && !dusk) return
     const { uniforms: u } = world, veil = $('scene').firstElementChild, storm = filmed?.storm || 0; dusk = filmed ? 0 : Math.max(0, dusk - dt)
     if (filmed) { const { dark, flash } = filmed; veil.style.background = dark > flash ? '#000' : '#eef4ff'; veil.style.opacity = Math.max(dark, flash) }
     if (storm) { u.uRain.value = Math.max(u.uRain.value, storm); u.uBeam.value.multiplyScalar(1 - 0.86 * storm); u.uAmb.value.multiplyScalar(1 - 0.62 * storm); u.uHaze.value.multiplyScalar(1 - 0.72 * storm); u.uZenith.value.multiplyScalar(1 - 0.8 * storm) }
@@ -1392,8 +1406,8 @@ export function createPlayer(world, canvas, camera, from) {
       const late = 1 - Math.exp(-dt * 14)
       lag.x += (yaw - lag.x) * late; lag.y += (pitch - lag.y) * late
       zoom += ((soar ? 1 + 0.26 * Math.min(1, soar.speed / 70) : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * (soar ? 4 : 9))
-      self.fire = life.fire > 0 && !life.dead; self.curse = life.curse; arena.draw(dt, eye); self.low = head.distanceTo(eye) < 0.7; world.vfx.update(world.uniforms.uTime.value, dt, mobs.list, drops.arrows, eye, [self, ...crowd.people])
-      world.bodies.begin(); world.bodies.least = filmed && !filmed.action ? 0.55 : 0
+      self.fire = life.fire > 0 && !life.dead; self.curse = life.curse; arena.draw(dt, eye); self.low = head.distanceTo(eye) < 0.7; self.yaw = yaw; self.tall = me.tall; world.vfx.update(world.uniforms.uTime.value, dt, mobs.list, drops.arrows, eye, [self, ...crowd.people])
+      world.bodies.begin(); world.bodies.least = filmed ? 0.55 : 0
       mobs.draw(clock, inSight); drops.draw(clock); crowd.draw(clock); drawMe(bob); shows.draw(flow); relics(clock, dt); if (!(frames % 12)) boards(signs, eye)
       world.bodies.end()
       tools.axes(debug && !bare, yaw, pitch); tools.draw(pos, solids)

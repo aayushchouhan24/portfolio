@@ -143,8 +143,41 @@ export function createMagic({ pool, now, few }) {
       ${NEAR}
     }`, 3)
 
+  /** The Rasengan: wind that runs round and round in a ball, along another way in each of its shells, white hot in the middle. Written anew every frame, for a hand carries it. */
+  const orbs = pool(16, new THREE.PlaneGeometry(2, 2), ['aAt', 'aHow'], /* glsl */ `
+    // aAt: where, how large. aHow: chance, how far it has formed, how long it has been there
+    varying vec2 vUv; varying vec3 vAt, vX, vY, vZ; varying vec4 vHow;
+    void main() {
+      vUv = position.xy * 2.3; vAt = aAt.xyz; vHow = aHow; vX = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vY = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vZ = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+      vec4 eye = viewMatrix * modelMatrix * vec4(aAt.xyz, 1.0); eye.xy += vUv * aAt.w * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * eye;
+    }`, common => /* glsl */ `
+    ${common} ${N3}
+    varying vec2 vUv; varying vec3 vAt, vX, vY, vZ; varying vec4 vHow;
+    vec2 spun(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+    /** The threads of wind on one shell: long along the way they run, thin across it. */
+    float threads(vec3 n, float shell, float t) {
+      n.xy = spun(n.xy, shell * 2.1 + vHow.x * 6.0); n.yz = spun(n.yz, shell * 1.3 + t * 0.7); vec2 q = spun(n.xz, t * (11.0 + shell * 4.0) + n.y * 2.6);
+      float a = n3(vec3(q * 1.3, n.y * 7.0 + shell * 9.0)), b = n3(vec3(q * 2.4, n.y * 15.0 + shell * 5.0)); return pow(1.0 - abs(2.0 * a - 1.0), 7.0) + 0.55 * pow(1.0 - abs(2.0 * b - 1.0), 9.0);
+    }
+    void main() {
+      float t = vHow.z, form = vHow.y, r = length(vUv), cover = 0.0; vec3 c = vec3(0.0), deep = vec3(0.03, 0.2, 0.75), blue = vec3(0.16, 0.6, 1.25), pale = vec3(0.75, 1.1, 1.3);
+      if (r < 1.0) {
+        for (int i = 0; i < 3; i++) { float shell = float(i), R = 1.0 - shell * 0.24; if (r < R) { float z = sqrt(R * R - r * r); vec3 on = vX * vUv.x + vY * vUv.y; float front = threads((on + vZ * z) / R, shell, t), back = threads((on - vZ * z) / R, shell + 3.0, t); c += mix(blue, pale, shell * 0.4) * (front * 0.75 + back * 0.3) * smoothstep(0.0, 0.35, z / R + 0.12); } }
+        c *= smoothstep(0.15, 0.8, form); c += deep * (0.42 + 0.5 * r * r) + blue * smoothstep(0.72, 0.98, r) * 0.75; cover = 0.62;
+      }
+      float heart = exp(-r * r * (13.0 - 2.0 * sin(t * 31.0))); c += vec3(1.25, 1.35, 1.4) * heart; cover = max(cover, heart);
+      float edge = smoothstep(1.03, 0.97, r); c *= mix(0.0, 1.0, max(edge, step(1.0, r))); cover *= edge;
+      if (r > 0.97) { float o = r - 0.97, a = atan(vUv.y, vUv.x) + log(r) * 3.4 - t * 15.0, n = n3(vec3(cos(a) * 1.6, sin(a) * 1.6, r * 2.0 - t * 3.0)); c += (blue * exp(-o * 4.2) * 0.55 + pale * pow(1.0 - abs(2.0 * n - 1.0), 6.0) * exp(-o * 3.2) * 0.6 * form) * smoothstep(2.25, 1.5, r); }   // what flies off it, and its light on the air
+      c *= smoothstep(0.0, 0.12, form); cover *= smoothstep(0.0, 0.12, form); if (max(c.b, cover) < 0.004) discard; gl_FragColor = vec4(far(min(c, vec3(1.45)), vAt), cover);
+    }`, 5), grinds = [], round_ = []
+
   return {
-    send() { tubes.send(); balls.send(); signs.send(); swords.send() },
+    send() { tubes.send(); balls.send(); signs.send(); swords.send(); orbs.only(round_); round_.length = 0; orbs.send() },
+    /** One picture of the sphere, for this frame alone. form: 0 to 1, t: how long it spins. */
+    orb([x, y, z], size, form, t, seed) { if (round_.length < 16) round_.push([[x, y, z, size], [seed, form, t, 0]]) },
+    /** It leaves the hand and bores on along w for so long: once a frame `grinding` draws those that do. */
+    grind(at, w, size, long) { grinds.push({ at, w, size, long, t: 0, seed: random() }) },
+    grinding(dt) { for (let i = grinds.length; i--;) { const g = grinds[i], k = (g.t += dt) / g.long; if (k > 1) { grinds.splice(i, 1); continue } this.orb(g.at.map((q, j) => q + g.w[j] * k * 0.35 + rnd(-0.03, 0.03) * k), g.size * (1 + 0.9 * k * k), 1, 3 + g.t * 1.4, g.seed) } },
     /** kind, from, its way, how wide at first and at last, how long, its light, { wind, turns: how it winds, go: where it goes to, late } */
     tube(kind, [x, y, z], way, a, b, life, tint, { wind = 0, turns = 0, go = [0, 0, 0], late = 0 } = {}) { tubes.add(life + late, [x, y, z, now() + late], [...way, life], [...go, kind], [a, b, wind, turns], [...tint, random()]) },
     ball(kind, [x, y, z], a, b, life, tint, { to = [x, y, z], late = 0, seed = random() } = {}) { balls.add(life + late, [x, y, z, now() + late], [...to, life], [a, b, kind, 0], [...tint, seed]) },
@@ -154,7 +187,7 @@ export function createMagic({ pool, now, few }) {
 }
 
 /** What each power looks like, put together from the bodies above and from what vfx.js throws about. */
-export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, few, SMOKE, FIRE, SPARK, SHARD, RING, CRACK, ORB, shape }) {
+export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, lamp, few, SMOKE, FIRE, SPARK, SHARD, RING, CRACK, ORB, shape }) {
   const GOLD = [2.8, 2.1, 0.6], some = n => few ? Math.ceil(n * 0.35) : n, flat = r => [[r, 0, 0], [0, 0, r]]
   /** Two directions across a way: to the side and up. */
   const across = w => { const l = hypot(w[0], w[2]) || 1, s = [w[2] / l, 0, -w[0] / l]; return [s, [w[1] * s[2], w[2] * s[0] - w[0] * s[2], -w[1] * s[0]]] }
@@ -277,14 +310,14 @@ export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, few, SMOKE,
       M.ball(SHOCK, b, 0.8, 13, 0.8, [1.8, 2.2, 3], { late: late + 0.06 }); M.ball(SHOCK, b, 0.5, 7, 0.5, red, { late: late + 0.12 }); disc(RING, X, Y, Z, 12, 0.7, blue, late); disc(RING, X, Y, Z, 8, 0.9, red, late + 0.1); disc(CRACK, X, Y, Z, 8.5, 6, [1.2, 1.5, 2.6], late); sparks(X, Y + 1, Z, 110, 15, blue, [0.1, 0.3, 0.9], late); sparks(X, Y + 1, Z, 50, 11, red, [0.4, 0.04, 0], late); dust(X, Y, Z, 44, 1.4, 12, [0.42, 0.36, 0.3], late)
       for (let i = 0; i < some(20); i++) { const t = rnd(0, 2 * PI), k = rnd(3, 8); lump([X + cos(t), Y, Z + sin(t)], [X + cos(t) * k, Y, Z + sin(t) * k], rnd(0.8, 1.4), rnd(0.2, 0.6), 3, rnd(2, 5), late) }
     },
-    /** A sphere that spins itself up in a hand, a lunge, and it bores into whoever stands at X, Y, Z. late: when. big: 1 is one of them. */
-    rasengan(x, y, z, X, Y, Z, late, big = 1) {
-      const a = [x, y, z], b = [X, Y, Z], [w, d, v] = to(a, b), [s, u] = across(w), hot = [0.55, 1.45, 2.8], pale = [1.5, 2.2, 3], dim = [0.08, 0.3, 0.9], flat_ = (n, k) => [s.map(q => q * n * k), u.map(q => q * n)]
-      M.ball(PLASMA, a, 0.06, 0.34 * big, late, hot, { to: a.map((q, i) => q + w[i] * 0.25) }); M.ball(PLASMA, a, 0.03, 0.2 * big, late, pale); for (let i = 0; i < 3; i++) M.sign(SWIRL, a, ...flat_(0.62 * big, i % 2 ? -1 : 1), late, i ? hot : pale, i * 0.03)
-      for (let i = 0; i < some(26 * big); i++) { const t = rnd(0, 2 * PI), k = rnd(0.7, 1.5), go = 0.22, o = [0, 1, 2].map(j => s[j] * cos(t) + u[j] * sin(t)); puff(SPARK, ...a.map((q, j) => q + o[j] * k), ...o.map((q, j) => -q * k / go + (s[j] * -sin(t) + u[j] * cos(t)) * 4), go, 0.07, 0.02, hot, dim, 0, 0.1, rnd(0, late * 0.7)) }
-      M.tube(LIGHT, a, v, 0.05, 0.16 * big, 0.26, hot, { late: late - 0.08 }); M.ball(PLASMA, b, 0.35 * big, 1.05 * big, 0.42, hot, { late, to: b.map((q, i) => q + w[i] * 0.5) }); M.ball(PLASMA, b, 0.2 * big, 0.6 * big, 0.34, pale, { late }); for (let i = 0; i < 2; i++) M.sign(SWIRL, b.map((q, j) => q - w[j] * (0.25 + i * 0.3)), ...flat_((1.7 - i * 0.5) * big, i ? -1 : 1), 0.5, i ? pale : hot, late + i * 0.04)
-      M.ball(SHOCK, b, 0.4 * big, 3.1 * big, 0.45, hot, { late: late + 0.08 }); for (let i = 0; i < 4; i++) { const t = i / 4 * 2 * PI, o = s.map((q, j) => q * cos(t) + u[j] * sin(t)); M.tube(CRESCENT, b, o.map(q => q * 1.25 * big), 0.4 * big, 1.2, 0.4, hot, { go: w.map(q => q * 0.01), late: late + 0.03 + i * 0.03 }) }
-      for (let i = 0; i < some(40 * big); i++) { const t = rnd(0, 2 * PI), f = rnd(3, 9) * big, o = [0, 1, 2].map(j => s[j] * cos(t) + u[j] * sin(t)); puff(SPARK, ...b, w[0] * 5 + o[0] * f, w[1] * 5 + o[1] * f + 1, w[2] * 5 + o[2] * f, rnd(0.3, 0.7), rnd(0.06, 0.12), 0.02, i % 3 ? hot : pale, dim, 5, 1.2, late) } dust(X, Y - 0.8, Z, 12 * big, 0.5, 5 * big, [0.5, 0.52, 0.55], late + 0.04); if (big > 1.5) { disc(RING, X, Y - 0.9, Z, 7, 0.6, hot, late); disc(CRACK, X, Y - 0.9, Z, 4.6, 4, hot, late); M.ball(SHOCK, b, 1, 9, 0.7, pale, { late: late + 0.1 }) }
+    /** The sphere has reached somebody at X, Y, Z: it bores into them along dx, dz, then lets go of all its wind at once. big: 1 is one of them. */
+    rasenhit(X, Y, Z, dx, dz, big = 1) {
+      const b = [X, Y, Z], w = [dx, 0, dz], [s, u] = across(w), hot = [0.45, 1.25, 2.6], pale = [1.5, 2.1, 2.8], dim = [0.05, 0.25, 0.8], late = 0.3, ring = t => s.map((q, j) => q * cos(t) + u[j] * sin(t)); M.grind(b, w, 0.3 * big, late)
+      for (let i = 0; i < some(46 * big); i++) { const t = rnd(0, 2 * PI), o = ring(t), go = ring(t + 1.35), f = rnd(5, 10) * big; puff(SPARK, ...b.map((q, j) => q + o[j] * 0.28 * big), ...go.map((q, j) => q * f - w[j] * rnd(0.5, 3)), rnd(0.16, 0.34), rnd(0.04, 0.08), 0.015, i % 3 ? hot : pale, dim, 3, 1.5, rnd(0, late)) }   // thrown off sideways, as from a grindstone
+      for (let i = 0; i < 6; i++) { const o = ring(i * 1.05 + 0.4); M.tube(CRESCENT, b, o.map(q => q * (0.7 + i * 0.12) * big), 0.12 * big, 1.1, 0.2, i % 2 ? hot : pale, { go: ring(i * 1.05 + 1.9).map(q => q * 0.01), late: i * 0.05 }) }
+      M.ball(SHOCK, b, 0.4 * big, 2.4 * big, 0.35, hot, { late }); M.tube(FUNNEL, b, w.map(q => q * 4.2 * big), 0.25 * big, 1.15 * big, 0.5, [0.5, 0.75, 1.05], { wind: 0.15, late }); for (let i = 0; i < 5; i++) { const o = ring(i * 1.257); M.tube(CRESCENT, b, o.map(q => q * 1.5 * big), 0.28 * big, 1.3, 0.36, i % 2 ? pale : hot, { go: w.map((q, j) => q * 7 + o[j] * 0.01), late: late + i * 0.02 }) }
+      for (let i = 0; i < some(44 * big); i++) { const t = rnd(0, 2 * PI), o = ring(t), side = ring(t + 1.57), f = rnd(2, 6) * big, on = rnd(4, 13) * big; puff(SPARK, ...b, ...w.map((q, j) => q * on + o[j] * f + side[j] * 5), rnd(0.25, 0.6), rnd(0.05, 0.1), 0.02, i % 3 ? hot : pale, dim, 5, 1.4, late) }
+      dust(X, Y - 0.9, Z, 14 * big, 0.6, 6 * big, [0.5, 0.52, 0.55], late); lamp(X, Y, Z, 7 * big, hot.map(q => q * 0.5), 0.5); if (big > 1.3) { disc(RING, X, Y - 0.9, Z, 6.5, 0.5, hot, late); disc(CRACK, X, Y - 0.9, Z, 4, 4, hot, late); for (let i = 0; i < some(12); i++) { const t = rnd(0, 2 * PI), k = rnd(2, 5); lump([X + cos(t), Y - 0.8, Z + sin(t)], [X + cos(t) * k + dx * 3, Y - 0.9, Z + sin(t) * k + dz * 3], rnd(0.7, 1.2), rnd(0.15, 0.4), 3, rnd(1.5, 3.5), late) } }
     },
     /** The sky closes, a dragon of lightning winds out of it and comes down on X, Y, Z after so many seconds. */
     kirin(X, Y, Z, late) {

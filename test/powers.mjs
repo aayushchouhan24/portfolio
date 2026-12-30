@@ -8,6 +8,7 @@ let now = 1e12
 const realm = createRealm({ clock: () => now }), { world, mobs } = realm.game, p = realm.join(null, () => {}, 'Ada'); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false
 let y = 63; while (y > 2 && BLOCKS[world.get(180, y - 1, 180)].soft) y--
 const run = n => { for (let i = 0; i < n; i++) { now += 50; realm.update(0.05) } }
+const { tell } = p; p.tell = (...a) => { if (a[0] === 'lunge' && a[1] === m.uid) p.me.pos.z = m.pos.z + 1.4; return tell(...a) }   // a page would shoot at them
 const { hurt } = mobs; let m, seen; mobs.hurt = (o, n, push, ...a) => { if (o === m && push) seen.push(n); return hurt(o, n, push, ...a) }   // fire has no push
 for (const { id, power, once } of Object.values(ITEMS).filter(it => it.power || it.once)) for (const [n, it] of [power || once, power?.second].entries()) {
   if (!it) continue

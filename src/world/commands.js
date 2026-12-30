@@ -43,7 +43,7 @@ export function quoted(text, names) {
   return wide.length ? text.replace(new RegExp(`"[^"]*"?|(?<!\\S)(?:${wide.join('|')})(?!\\S)`, 'gi'), m => m[0] === '"' ? m : `"${m}"`) : text
 }
 const plain = s => s.toLowerCase().replace(/^minecraft:/, '').replace(/[^a-z0-9]/g, '')
-const NAMES = new Map(Object.values(ITEMS).flatMap(it => [[plain(it.name), it.id], [plain(it.id), it.id]]))
+const NAMES = new Map(Object.values(ITEMS).filter(it => !it.part).flatMap(it => [[plain(it.name), it.id], [plain(it.id), it.id]]))
 class Wrong extends Error {}
 const wrong = text => { throw new Wrong(text) }
 

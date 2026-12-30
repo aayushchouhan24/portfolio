@@ -28,7 +28,7 @@ for (const [name, free] of [['Aayush', 0], ['Aayush Chouhan', 0], ['AayushSharma
 assert.match((await a.ask('in', 'Ada', 'long enough'))[1], /do not match/); assert.match((await a.ask('in', { $ne: 1 }, { $ne: 1 }))[1], /do not match/)
 const [what, word] = await a.ask('new', 'Ada', 'long enough'); assert.equal(what, 'key')
 const b = await come(word); assert.equal(b.as, 'ada'); assert.equal(b.name, 'Ada')
-const old = await come(a.word); assert.notEqual(old.word, a.word, 'the word of the guest opens nothing any more'); assert.equal(old.as, '')
+const old = await come(a.word); assert.notEqual(old.word, a.word, 'the word of the guest opens nothing any more'); assert.equal(old.as, ''); old.ws.send(JSON.stringify(['menu', 0]))   // a guest who is in the world, not only at its door
 assert.match((await old.ask('new', 'ADA', 'long enough'))[1], /taken/); assert.match((await old.ask('in', 'ada', 'long enougH'))[1], /do not match/)
 const again = await old.ask('in', 'ADA', 'long enough'); assert.equal(again[0], 'key'); assert.notEqual(again[1], word)
 const c = await come(again[1]); assert.equal(c.name, 'Ada')

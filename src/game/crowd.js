@@ -1,5 +1,6 @@
 // Everything that moves and is not us, as the world tells it ten times a second. In between it glides.
 import { wet } from '../world/body.js'
+import { PARTS } from '../world/items.js'
 import * as THREE from 'three'
 import { FALL } from '../world/drops.js'
 import { BLOCKS, H } from '../world/land.js'
@@ -63,7 +64,7 @@ export function createCrowd(game) {
     if (t === 'p') {
       const [, , name, , , , yaw, pitch, pose, flags, hand, off, ...worn] = row
       if (e.name !== name) { unname(e); e.name = name; world.group.add(e.sign = label(name, '#fff')) }
-      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, rolled: flags >> 16 & 63, gourd: on(flags, 13) && (on(flags, 15) ? 'hip' : 'gourd'), worn: [...worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null), on(flags, 14) ? { id: 'stormwings' } : null] })
+      Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, rolled: flags >> 16 & 63, gourd: on(flags, 13) && (on(flags, 15) ? 'hip' : 'gourd'), worn: [...worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null), on(flags, 14) ? { id: 'stormwings' } : null] }); e.curse = e.worn.curse = flags >> 22 & 3; e.part = PARTS[flags >> 24 & 3]
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, words, hold] = row, [, called, full] = e.kind.ally && /^(.*)#(\d+)$/.exec(words) || [0, words], teller = e.name === 'teller'
       Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || '', fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
@@ -71,7 +72,7 @@ export function createCrowd(game) {
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1
       const title = titleOf(e.kind); if (title) {   // a name, or what they say just now
-        const text = e.kind.lord ? e.sleeps ? `${title} (asleep)` : title : called || title, shown = text + (full || ''); e.said = called
+        const text = e.kind.lord ? title : called || title, shown = text + (full || ''); e.said = called
         if (e.named !== shown) { unname(e); e.named = shown; world.group.add(e.sign = label(text, e.kind.lord ? e.sleeps ? '#b8c0d8' : '#ffb27a' : e.kind.ally ? '#9affa8' : '#ff9a8a', '#0007', full ? +full : null)); if (e.kind.lord) e.sign.scale.multiplyScalar(1.7) }
       } else if ((called || '') !== (e.said || '')) { unname(e); e.sign = null; e.said = called; if (teller) e.tale = called; if (called && !e.kind.lord) world.group.add(e.sign = teller ? label(called, '#ffe07a') : label(called, '#ffc79a', '#000b')) }
     } else if (t === 'i') e.stack = { id: row[2], n: row[3], up: row[7] }
@@ -126,7 +127,7 @@ export function createCrowd(game) {
           if (titleOf(e.kind)) {   // what they do comes and goes softly: how much of it one sees just now
             const mix = e.mix ??= { air: 0, sleep: 0 }, to = (k, on, fast) => { mix[k] = (mix[k] || 0) + (on - (mix[k] || 0)) * (1 - Math.exp(-dt * fast)) }
             if (e.doing && !(e.doing in mix)) mix[e.doing] = 0
-            for (const k in mix) to(k, k === 'air' ? +e.glide : k === 'sleep' ? +e.sleeps : +(k === e.doing), k === 'air' ? 5 : k === 'sleep' ? 3 : k === e.doing ? 13 : 9)
+            for (const k in mix) to(k, k === 'air' ? +e.glide : k === 'sleep' ? +(e.sleeps && !e.kind.lord) : +(k === e.doing), k === 'air' ? 5 : k === 'sleep' ? 3 : k === e.doing ? 13 : 9)
             const turns = Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)); e.climb = (e.climb || 0) + ((dt ? (e.pos.y - M.y) / dt : 0) - (e.climb || 0)) * Math.min(1, dt * 5); e.bank = (e.bank || 0) + (Math.max(-0.6, Math.min(0.6, turns * 1.6)) - (e.bank || 0)) * Math.min(1, dt * 4)
             const r = e.run ??= [0, 0], X = dt ? (e.pos.x - M.x) / dt : 0, Z = dt ? (e.pos.z - M.z) / dt : 0, s = Math.sin(e.yaw), c = Math.cos(e.yaw), soft = Math.min(1, dt * 5); r[0] += (-X * s - Z * c - r[0]) * soft; r[1] += (X * c - Z * s - r[1]) * soft   // how fast it goes ahead and to the side
           }
@@ -141,15 +142,16 @@ export function createCrowd(game) {
           if (e.pose === 4 || e.wing?.in) { const s = e.speed ??= { x: 0, y: 0, z: 0 }; if (dt) for (const a of 'xyz') s[a] += ((e.pos[a] - M[a]) / dt - s[a]) * Math.min(1, dt * 8); const w = e.wing ??= air(); if (e.pose === 4) { const to = Q.setFromEuler(EU.set(e.pitch, e.turned, e.rolled ? (e.rolled - 32) / 31 * Math.PI : 0)); e.flown = angles(e.q ? e.q.slerp(to, 1 - Math.exp(-dt * 14)) : e.q = to.clone()); e.free ||= !!e.rolled } else { e.q = null; e.free = false }   // turned as one: past the top of a loop all three angles leap
             soaring(w, dt, e.pose === 4, s, e.flown?.[0] ?? e.turned, e.flown?.[1] ?? 0, false, e.free ? e.flown[2] : undefined); world.vfx?.wake(e, dt, w, e.pos, e.flown?.[0] ?? e.turned) }
         }
-        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works || e.skin === 'goku' ? 0.95 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid && !world.bodies?.least }
+        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps && !e.kind?.lord ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works || e.skin === 'goku' ? 0.95 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid && !world.bodies?.least }
       }
     },
     draw(time) {
       for (const e of people) {
+        if (e.part && world.bodies.least) continue   // in a film somebody stands in for them
         const look = world.light(Math.floor(e.pos.x), Math.min(H - 1, Math.floor(e.pos.y + 1)), Math.floor(e.pos.z))
         if (e.form && time > e.form.ends) { e.form = null }
         if (e.form && e.pose !== 3 && e.pose !== 4 && !e.lie) { world.shows?.body(e.form.what, e.pos, e.red > 0 ? [1.2, 0.35, 0.35] : look, { yaw: e.yaw, pitch: e.look?.[1] ? -e.look[1] : 0, walk: e.walk, stride: e.stride, swing: e.swing, age: time, ...e.form }); continue }
-        world.bodies.figure(modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.flown?.[0] ?? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, mix: e.cast > 0 ? { [e.casts]: Math.min(1, (1 - e.cast) * 9, e.cast * 2.6) } : undefined, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4 || !e.kind && e.wing?.in > 0.25, wing: e.wing, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
+        world.bodies.figure(e.part || modelOf(e.name), e.pose === 3 ? M.copy(e.pos).setY(e.pos.y - 0.55) : e.pos, e.red > 0 || e.sore && e.red < -1 ? [1.2, 0.35, 0.35] : e.fire ? [1.1, 0.75, 0.45] : look, { yaw: e.pose === 4 ? e.flown?.[0] ?? e.turned : e.yaw, head: e.look, walk: e.walk, stride: e.pose === 4 ? 0 : e.stride, swing: e.swing, mix: e.cast > 0 ? { [e.casts]: Math.min(1, (1 - e.cast) * 9, e.cast * 2.6) } : undefined, age: time + e.turn, crouch: e.pose === 1, fly: e.pose === 4 || !e.kind && e.wing?.in > 0.25, wing: e.wing, sit: e.pose === 3, flat: e.pose === 2, swim: wet(world, e.pos, 0.1) && (e.pose === 2 ? 'crawl' : wet(world, e.pos, 0.9) && 'tread'), dive: e.pose === 4 || wet(world, e.pos, 0.8) ? e.pitch : 0, lie: e.lie, hold: e.hand || null, off: e.off || null, holdUp: e.holdUp, offUp: e.offUp, guard: e.guard && e.off === 'shield', arms: e.pull ? 'aim' : null, worn: e.worn, book: e.book, gourd: e.gourd })
       }
     },
   }

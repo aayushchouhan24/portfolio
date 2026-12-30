@@ -95,6 +95,17 @@ export const PLATES = [
 ]
 for (const p of PLATES) for (const n of ['arm', 'leg']) if (p[`${n}B`]) p[`${n}A`] = p[`${n}B`]
 
+/** The curse mark on the skin, for each joint: [from which stage on, size, place, 1: eyes]. It begins at the left of the neck. */
+const INK = {
+  head: [[1, [1.2, 2.2, 0.3], [3, 1, 4.1]], [1, [1, 1.2, 0.3], [1.9, 0.6, 4.1]], [1, [0.3, 3, 1.6], [4.1, 1.5, 1]], [1, [0.3, 1.6, 1.1], [4.1, 3.6, 2.4]], [2, [0.9, 2.4, 0.3], [3.4, 5.4, 4.1]], [2, [1.3, 0.8, 0.3], [-2.8, 0.9, 4.1]], [2, [0.9, 1.8, 0.3], [-3.4, 2.2, 4.1]], [2, [0.9, 1.4, 0.3], [1.3, 6.9, 4.1]], [2, [0.3, 3, 1.4], [-4.1, 2, 0]], [2, [1.7, 0.8, 0.3], [2, 4, 4.12], 1], [2, [1.7, 0.8, 0.3], [-2, 4, 4.12], 1], [3, [4.4, 1, 0.4], [0, 2.5, 4.14]], [3, [1.1, 2.6, 0.4], [0, 2.5, 4.16]], [3, [0.9, 1.6, 0.3], [-1.6, 6.8, 4.1]]],
+  body: [[1, [2.6, 1, 0.3], [2.4, 4.8, 2.15]], [1, [1, 2.2, 0.3], [3.2, 3, 2.15]], [2, [1, 3, 0.3], [1.4, 1.8, 2.15]], [2, [0.9, 2.8, 0.3], [-1.6, 3.6, 2.15]], [2, [1.5, 0.9, 0.3], [-3, 1.4, 2.15]], [3, [1, 2.8, 0.3], [2.8, -2.4, 2.15]], [3, [1, 2.6, 0.3], [-2, -2, 2.15]]],
+  armB: [[1, [0.3, 3, 1.4], [2.15, -0.6, 0]], [1, [0.3, 2, 1], [2.15, -3.8, 1.1]], [1, [1.2, 2.6, 0.3], [0.8, -2.4, 2.15]], [1, [0.9, 2, 0.3], [-0.6, -5, 2.15]], [2, [1, 3.2, 0.3], [0.9, -7.2, 2.15]], [2, [0.3, 3, 1.2], [2.15, -7, -0.6]], [3, [4.4, 0.7, 4.4], [0, -8.4, 0]]],
+  armA: [[2, [0.3, 3, 1.4], [-2.15, -1.4, 0]], [2, [1.2, 2.6, 0.3], [-0.8, -3.4, 2.15]], [2, [0.3, 2.4, 1], [-2.15, -6, 1]], [3, [1, 3, 0.3], [0.6, -6.6, 2.15]], [3, [4.4, 0.7, 4.4], [0, -8.4, 0]]],
+  legB: [[2, [1, 3, 0.3], [0.6, -3.6, 2.15]], [2, [0.3, 3, 1.2], [2.15, -5.6, 0]], [3, [0.9, 2.6, 0.3], [-0.7, -7, 2.15]]], legA: [[2, [1, 3, 0.3], [-0.6, -5, 2.15]], [3, [0.3, 3, 1.2], [-2.15, -3.6, 0]], [3, [0.9, 2.6, 0.3], [0.7, -7.6, 2.15]]],
+}
+const PALE = [null, null, [0.86, 0.82, 0.94], [0.6, 0.55, 0.74]]   // what becomes of the skin
+/** The hands that grow out of the back in the end: how each finger stands and how long it is. */
+const FINGERS = [[1.2, 10], [0.78, 14], [0.36, 15], [-0.06, 13], [-0.5, 9]]
 const WINGED = new Set(['elytra', 'stormwings'])   // on the chest, but no breastplate
 /** The colours of the feathers, from the long ones below to the short ones on top, and of the bone. The storm's shine by themselves. */
 const FEATHERS = { elytra: { rows: [[0.115, 0.165, 0.225], [0.155, 0.22, 0.295], [0.21, 0.29, 0.375]], bone: [0.09, 0.125, 0.17] }, storm: { rows: [[0.05, 0.13, 0.62], [0.12, 0.3, 0.9], [0.4, 0.64, 1.05]], bone: [0.95, 0.5, 0.05], spark: [1.1, 1.2, 1.6], glows: true },
@@ -316,6 +327,21 @@ export function createBodies(make) {
     tiles.setXYZW(n, whole ? -top - 1 : top, side, bottom, front)
     light.setXYZW(n++, r, gr, b, flash)
   }
+  /** The curse mark on one joint; what is worn there lies under it. In the end two hands stand out of the back. */
+  function inked(curse, part, joint, look, o, k) {
+    const age = o.age || 0, slot = /arm|body/.test(part) ? 1 : /leg/.test(part) ? 2 : -1, out = o.worn[slot] && !WINGED.has(o.worn[slot].id) ? 1.2 : 0
+    for (const [from, [w, h, d], [x, y, z], eye] of INK[part] || []) { if (from > curse) continue; const beat = 0.5 + 0.5 * Math.sin(age * 3 + y), glow = curse > 1 && from === curse; add(place(M, joint, (x + (w < 0.4 ? Math.sign(x) * out : 0)) * k, y * k, (z + (d < 0.5 ? out : 0)) * k, 0, 0, 0, w * k, h * k, d * k), all('blank'), eye ? dye(GLOW, [1.3, 0.85, 0.1]) : glow ? dye([1, 1, 1], [0.12 + beat * 0.4, 0.02 + beat * 0.05, 0.2 + beat * 0.65]) : dye(look, [0.08, 0.02, 0.12]), o.flash || 0) }
+    if (part !== 'body' || curse < 3 || o.fly || o.flat) return
+    limb = 'back'; const plain = all('blank'), skin = [0.2, 0.15, 0.27], web = [0.1, 0.05, 0.16]
+    for (const s of [-1, 1]) {
+      place(WH, joint, s * 1.6, 3.4, -2.7, 0, s * (0.5 + Math.sin(age * 1.5) * 0.09 + Math.min(1, o.stride || 0) * 0.3), s * 0.12)
+      add(place(WM, WH, s * 2, 0.6, 0, 0, 0, s * 0.3, 4.6, 2.2, 1.6), plain, dye(look, skin), o.flash || 0); add(place(WM, WH, s * 5.4, 1.8, 0, 0, 0, s * 0.3, 4.6, 6, 1.5), plain, dye(look, skin), o.flash || 0)
+      FINGERS.forEach(([a, long], i) => {
+        const bone = (at, l, w, d, c, turn = a) => add(place(WM, WH, s * (5.4 + Math.cos(turn) * at), 1.8 + Math.sin(turn) * at, 0, 0, 0, s * turn, l, w, d), plain, dye(look, c), o.flash || 0)
+        bone(2 + long / 2, long, 2, 1.7, skin); bone(2.8 + long, 2.6, 1, 1, [0.5, 0.42, 0.6]); const next = FINGERS[i + 1]; if (next) { const l = Math.min(long, next[1]) * 0.8; bone(2 + l / 4, l / 2, 3.4, 0.5, web, (a + next[0]) / 2); bone(2 + l * 0.72, l * 0.5, 5.2, 0.5, web, (a + next[0]) / 2) }
+      })
+    }
+  }
   const bodies = {
     mesh, place,
     begin() { n = 0 },
@@ -338,6 +364,7 @@ export function createBodies(make) {
     figure(name, pos, look, o = {}) {
       const { least } = this; if (least && look[0] > look[1] * 2.5) look = [1, 1, 1]; if (least && look[0] < least) { const more = least / Math.max(0.05, look[0]); look = look.map(v => Math.min(1, v * more)) }
       if (name.startsWith('who:')) name = modelOf(name.slice(4))   // a shadow clone looks like its owner
+      const curse = o.worn?.curse || 0, flesh = PALE[curse] ? look.map((v, i) => v * PALE[curse][i]) : look, claws = curse > 2 && !o.fly && !o.flat
       if (o.worn?.some(w => w?.id === 'cursemark')) o = { ...o, worn: o.worn.map(w => w?.id === 'cursemark' ? null : w) }   // it lies on the skin, not over it
       const size = (o.size ?? 1) * PX, s = Math.cos(o.walk || 0) * (o.stride || 0) * 1.4, p1 = o.swing ? 1 - o.swing : 0, hit = o.swing ? 1 - (1 - p1) ** 4 : 0, twist = o.swing ? Math.sin(Math.sqrt(p1) * Math.PI * 2) * 0.2 : 0, age = o.age || 0
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
@@ -409,12 +436,14 @@ export function createBodies(make) {
         let grown = 1, far = 1; for (const a of on) { const { grow, far: out } = STANCE[a]; if (grow?.[r]) grown += grow[r] * w[a] / much; if (out?.[r]) far += out[r](age) * w[a] / much }
         if (grown > 1.01) place(joint, hand.copy(joint), 0, 0, 0, 0, 0, 0, grown)
         if (p.far && o.swing) far += Math.sin(p1 * Math.PI) * p.far / grown   // an arm that stretches
-        add(place(M, joint, p.off[0] * k, p.off[1] * k * far, p.off[2] * k, ...(p.lean3 || STRAIGHT), p.size[0] * k, p.size[1] * k * far, p.size[2] * k), p.tiles, p.glow ? p.tint ? dye(GLOW, p.tint) : GLOW : p.tint ? dye(look, p.tint) : look, o.flash || 0, p.whole)
+        add(place(M, joint, p.off[0] * k, p.off[1] * k * far, p.off[2] * k, ...(p.lean3 || STRAIGHT), p.size[0] * k, p.size[1] * k * far, p.size[2] * k), p.tiles, p.glow ? p.tint ? dye(GLOW, p.tint) : GLOW : p.tint ? dye(flesh, p.tint) : flesh, o.flash || 0, p.whole)
+        if (curse && (p.first ??= MODELS[name].find(q => q.role === r) === p)) inked(curse, r || 'body', joint, look, o, k)
         if (o.worn && (p.first ??= MODELS[name].find(q => q.role === r) === p)) for (let slot = 0; slot < 4; slot++) {   // what we wear, once for each joint
           const piece = o.worn[slot], plates = piece && !WINGED.has(piece.id) && PLATES[slot][r || 'body']
-          const back = slot === 1 && backOf(o)   // over a breastplate, if there is one
+          const back = slot === 1 && !claws && backOf(o)   // over a breastplate, if there is one
           if (back && !r) { limb = 'back'; feathers(back, joint, look, o, age, name === 'copper' ? 2.6 : 0, MODELS[name].wings?.sign, MODELS[name].wings?.set) }
-          if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1; for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(m === 'storm' ? trim ? 'goldenTrim' : 'netheriteSkin' : `${m}${trim ? 'Trim' : 'Skin'}`), look, (o.flash || 0) + (piece.up ? 4 : 0)) }
+          if (plates) { const m = piece.id.split('_')[0], side = /A$/.test(r) ? -1 : 1, cursed = piece.id === 'storm_curseplate', beat = 0.7 + Math.sin(age * 2.4) * 0.35; if (cursed && !r) for (const [w, h, x, y] of [[4.4, 0.5, 0, 3.9], [4.4, 0.5, 0, -0.5], [0.5, 4.4, 2.2, 1.7], [0.5, 4.4, -2.2, 1.7], [1.1, 1.1, 0, 2.7], [1.1, 1.1, -1, 0.9], [1.1, 1.1, 1, 0.9]]) add(place(M, joint, x * k, y * k, 3.25 * k, 0, 0, 0, w * k, h * k, 0.4 * k), all('blank'), dye([beat, beat, beat], [0.95, 0.25, 1.7]), o.flash || 0)   // his seal on the breast
+            for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(cursed && trim ? 'blank' : m === 'storm' ? trim ? 'goldenTrim' : 'netheriteSkin' : `${m}${trim ? 'Trim' : 'Skin'}`), cursed ? dye(trim ? [beat, beat, beat] : look, trim ? [0.42, 0.1, 0.75] : [0.72, 0.58, 0.9]) : look, (o.flash || 0) + (piece.up ? 4 : 0)) }
         }
         const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
         if (held && held !== 'grimoire') {   // the book floats

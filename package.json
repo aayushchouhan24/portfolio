@@ -6,8 +6,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node --env-file-if-exists=.env server/index.js",
-    "test": "node test/flight.mjs && node test/looks.mjs && node test/survival.mjs && node test/realm.mjs && node test/repair.mjs && node test/monuments.mjs && node test/knock.mjs && node test/arrow.mjs && node test/duel.mjs && node test/accounts.mjs && node test/admin.mjs && node test/visits.mjs && node test/switch.mjs && node test/sound.mjs && node test/voice.mjs && node test/tilt.mjs && node test/sight.mjs && node test/plan.mjs && node test/arrival.mjs && node test/pace.mjs && node test/fall.mjs && node test/gate.mjs && node test/isles.mjs && node test/chunks.mjs && node test/pages.mjs && node test/figures.mjs && node test/lords.mjs && node test/siege.mjs && node test/rematch.mjs && node test/rewards.mjs && node test/powers.mjs && node test/farm.mjs && node test/quiet.mjs && node test/missions.mjs && node test/hideout.mjs && node test/finale.mjs",
+    "start": "node --expose-gc --env-file-if-exists=.env server/index.js",
+    "test": "node --test --test-concurrency=4 \"test/!(page).mjs\"",
+    "test:page": "node test/page.mjs",
     "pack": "node tools/pack.mjs"
   },
   "dependencies": {

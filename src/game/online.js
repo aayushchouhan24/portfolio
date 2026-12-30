@@ -1,7 +1,7 @@
 // Who else is in the shared world: the list while Tab is held and in the menu, and the number under the small map.
+import { make } from './make.js'
 import { head } from './head.js'
 
-const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 /** game: { folk: [id, name, where, x, z] of the others, name, me }. away(): whether we are behind the gate. where: 0 on the island, 1 behind the gate, 2 not to be seen just now. */
 export function createOnline(game, away) {
   const box = document.getElementById('online'), line = document.getElementById('folks'), signal = document.getElementById('line'), touch = matchMedia('(pointer: coarse)').matches

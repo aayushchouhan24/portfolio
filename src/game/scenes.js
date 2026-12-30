@@ -21,10 +21,12 @@ const SCENES = who => {
       [1.22, (t, k) => { const a = way + 1.2 - t * 0.75, q = mix(r + 1.4, r, soft(k)); return from(x + cos(a) * q, y + mix(3.2, 2.1, k), z + sin(a) * q, x, y + h * 0.5, z, 58, -0.06) }],
       [2.35, (t, k) => { const a = way - 0.55 + k * 0.12, q = mix(r - 1, r + 2.6, 1 - (1 - k) ** 3); return from(x + cos(a) * q, y + mix(0.7, 1.5, k), z + sin(a) * q, x, y + h * 0.5, z, mix(66, 58, k), 0.07) }]] } },
     /** x, y, z: the middle of the hall. X, Y, Z: where he stands afterwards. */
-    roof: (x, y, z, X, Y, Z) => ({ long: 6.6, shake: t => t < 2.4 ? 0.1 + 0.5 * on(t, 0.6, 2.4) ** 2 : 1.6 * (1 - on(t, 2.4, 5)), flash: t => t > 2.36 && t < 2.8 ? 0.9 * (1 - on(t, 2.42, 2.8)) : 0, shots: [
+    roof: (x, y, z, X, Y, Z) => { const him = () => who('orochimaru')?.pos || V(X, Y, Z); return { long: 10, shake: t => t < 2.4 ? 0.1 + 0.5 * on(t, 0.6, 2.4) ** 2 : 1.6 * (1 - on(t, 2.4, 5)), flash: t => t > 2.36 && t < 2.8 ? 0.9 * (1 - on(t, 2.42, 2.8)) : 0, shots: [
       [2.4, (t, k) => face('orochimaru', mix(3.6, 3, k), mix(1.8, -0.5, soft(k)), 0.16, mix(62, 52, k), { roll: mix(-0.09, 0.02, k), down: 0.1 })],
-      [3.9, (t, k) => { const up = mix(y + 1.2, Y + 9, k * k * (2 - k)); return from(x + sin(t * 1.3) * 1.4, up, z + cos(t * 1.3) * 1.4, x, up + 10, z, mix(74, 62, k), k * 0.5) }],   // up through the hole with all that flies
-      [6.6, (t, k) => from(mix(x + 1, X - 4.2, soft(k)), mix(Y + 9, Y + 1.1, soft(k)), mix(z + 9, z + 1.6, soft(k)), mix(x + 9, X, soft(on(k, 0, 0.6))), mix(Y + 0.9, Y + 1.5, k), Z, mix(64, 42, k), mix(-0.09, 0, k))]] }),
+      [3.5, (t, k) => { const up = mix(y + 1.2, Y + 4, k * k * (2 - k)); return from(x + sin(t * 1.3) * 1.4, up, z + cos(t * 1.3) * 1.4, x, up + 10, z, mix(74, 62, k), k * 0.5) }],   // up through the hole with all that flies
+      [5.4, (t, k) => { const m = him(), a = Math.atan2(m.z - z, m.x - x); return from(x - cos(a) * 1.7, m.y + mix(0.5, 1.6, k), z - sin(a) * 1.7, m.x, m.y + 1.1, m.z, 64, 0.08) }],   // from the middle of the winding stair, as he runs around us
+      [7.2, (t, k) => { const m = him(); return from(x + 0.6, Y + mix(7, 5.5, k), z + 0.4, mix(x, m.x, 0.55), m.y, mix(z, m.z, 0.55), 58, mix(-0.1, 0.05, k)) }],   // and from above: the whole way up, and he comes towards us
+      [10, (t, k) => { const m = him(); return from(mix(X - 1, X - 4.4, soft(k)), Y + mix(0.6, 1.1, k), mix(z + 6.5, z + 2.6, soft(k)), m.x, m.y + mix(1.3, 1.45, k), m.z, mix(68, 46, soft(k)), mix(-0.09, 0, k)) }]] } },
     /** x, y, z: he. a and b: where the two coffins come up. */
     calls: (x, y, z, ax, ay, az, bx, by, bz) => { const m = [(ax + bx) / 2, (ay + by) / 2, (az + bz) / 2], d = hypot(m[0] - x, m[2] - z) || 1, f = [(m[0] - x) / d, (m[2] - z) / d]; return { long: 12, shake: t => 0.1 + 0.7 * on(t, 1.4, 1.7) * (1 - on(t, 2.6, 3.2)), shots: [
       [1.5, (t, k) => face('orochimaru', mix(3.2, 2.3, soft(k)), mix(-1.1, -0.4, k), mix(0.45, 0.8, k), mix(48, 40, k))],
@@ -80,5 +82,3 @@ export function createScene(name, a, { who, room }) {
   }
   return scene
 }
-
-export const FILMED = SCENES   // for the test

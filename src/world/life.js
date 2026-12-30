@@ -1,14 +1,18 @@
 // Being alive: hearts, hunger, air, fire, effects, experience. No picture in here.
-import { ITEMS, WORN, levelCost, wear } from './items.js'
+import { ITEMS, WORN, levelCost, marked, wear } from './items.js'
 import { levelOf } from './charms.js'
 import { SPARE } from './knock.js'
 
 export const EFFECTS = { speed: 'Speed', slowness: 'Slowness', strength: 'Strength', weakness: 'Weakness', regeneration: 'Regeneration', poison: 'Poison', fireresistance: 'Fire resistance', waterbreathing: 'Water breathing', jumpboost: 'Jump boost', slowfalling: 'Slow falling', resistance: 'Resistance' }
+/** The curse mark: the less health is left, the further it spreads, and the more it gives. For each of its three stages: how strong each effect is. below: under how much health the next one begins. */
+export const CURSE = { strength: [1, 2, 3], speed: [1, 2, 3], resistance: [1, 1.5, 2], jumpboost: [1, 1, 1], below: [12, 6] }
+export const CALM = 12   // seconds after the last blow until a fight is over, and the mark goes back to its first stage
+export const curseAt = hp => hp > CURSE.below[0] ? 1 : hp > CURSE.below[1] ? 2 : 3
 const BARE = new Set(['fell', 'drowned', 'starved', 'poisoned', 'suffocated', 'fell out of the world', 'burned'])   // armour does not help
 // what the chat says when somebody dies, where it is not the cause itself
 const TOLD = { fell: 'fell from a high place', starved: 'starved to death', poisoned: 'died of poison', suffocated: 'suffocated in a wall', burned: 'burned to death', 'swam in lava': 'tried to swim in lava', 'stood in the fire': 'went up in flames' }
 export const obituary = (name, cause) => `${name} ${TOLD[cause] || cause}`
-const FULL = { hp: 20, food: 20, sat: 5, tired: 0, air: 15, fire: 0, dead: null }
+const FULL = { hp: 20, food: 20, sat: 5, tired: 0, air: 15, fire: 0, dead: null, wounds: 0, fight: 0 }
 
 /** slots: our things; 36 to 39 are worn. on: { hurt(from, amount, cause), saves(): whether something keeps us alive this once, die(cause), broke(), level() } */
 export function createLife(slots, on) {
@@ -17,13 +21,17 @@ export function createLife(slots, on) {
     ...FULL, xp: 0, level: 0, god: false, effects: new Map(),   // god: creative mode, only for operators and whom they put there: only the void hurts; effects: name -> { left, strength, tick }
     armor: () => WORN.reduce((n, _, i) => n + (slots[36 + i] ? ITEMS[slots[36 + i].id].armor?.points || 0 : 0), 0),
     /** Strength of an effect, 1 and up; 0 if it is not there. */
-    has: name => (life.effects.get(name)?.strength ?? -1) + 1,
+    has: name => { const own = (life.effects.get(name)?.strength ?? -1) + 1, { curse } = life; return curse && CURSE[name] ? Math.max(own, CURSE[name][curse - 1]) : own },
+    /** How far the curse mark has spread, 1 to 3; 0 without it. */
+    get curse() { return !life.dead && marked(slots) ? curseAt(Math.max(life.hp, 20 - life.wounds)) : 0 },   // wounds: what the blows of this fight have cost and nothing has healed yet. A fall, fire or water do not wake it
+    /** They strike, or are struck: the fight goes on. */
+    fights(secs = CALM) { life.fight = Math.max(life.fight, secs) },
     effect(name, seconds, strength = 0) {
       const now = life.effects.get(name)
       if (!now || now.strength < strength || now.left < seconds) life.effects.set(name, { left: seconds, strength, tick: 0 })
     },
-    /** Hurts us, unless we were hurt just now. from: where it came from, for the push. Returns whether it did. */
-    hurt(amount, cause, from) {
+    /** Hurts us, unless we were hurt just now. from: where it came from, for the push. foe: whether somebody we fight did it. Returns whether it did. */
+    hurt(amount, cause, from, foe = false) {
       if (life.dead || safe > 0 || amount <= 0 || life.god && cause !== 'fell out of the world') return false
       const hot = /^(was )?burned|^swam in lava|^stood in the fire/.test(cause)
       if (life.has('fireresistance') && hot) return false
@@ -40,6 +48,7 @@ export function createLife(slots, on) {
         amount *= 1 - Math.min(20, guard) / 25
       }
       if (amount < 0.01) return false
+      if (foe) { life.wounds += Math.min(life.hp, amount); life.fights() }
       life.hp = life.hp - amount < 0.01 ? 0 : life.hp - amount
       life.tired += 0.1
       safe = SPARE
@@ -66,7 +75,7 @@ export function createLife(slots, on) {
     /** around: { head: 'water' | 'solid' | '', lava, fire, water, deep }. */
     update(dt, { head, lava, fire, water, deep }) {
       if (life.dead) return
-      safe -= dt
+      safe -= dt; life.fight = Math.max(0, life.fight - dt); life.wounds = life.fight ? Math.min(life.wounds, 20 - life.hp) : 0
       if (life.god) { life.tired = life.fire = 0; life.air = 15; if (deep) life.hurt(4, 'fell out of the world'); return }
       for (const [name, e] of life.effects) {
         e.tick += dt

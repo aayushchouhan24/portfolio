@@ -23,7 +23,7 @@ export function createBag(who) {
   function cell(name) {
     if (name === 'out') return bag.grid.length ? { out: true } : null
     const [, of, no] = /^([sgb])(\d{1,2})$/.exec(name) || [], i = +no, list = { s: slots, g: bag.grid, b: inside() }[of]
-    if (!list || i >= list.length) return null
+    if (!list || i >= list.length || list === slots && ITEMS[slots[i]?.id]?.part) return null   // whom somebody plays cannot be taken out
     const armor = of === 's' && i > 35 && i < 40, oven = of === 'b' && bag.kind === 'furnace'
     return { list, i, paid: oven && i === 2, can: of === 's' && i === 40 ? s => offhand(s.id) || s.id === 'cursemark' : of === 's' && i === BACK ? s => carried(s.id) || s.id === 'cursemark' : of === 's' && i === POWER ? s => mighty(s.id) || s.id === 'cursemark' : armor ? s => ITEMS[s.id].armor?.slot === i - 36 || s.id === 'cursemark' : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : of === 'b' && bag.kind === 'shell' ? s => s.id !== 'shellbox' : null }
   }
@@ -122,7 +122,7 @@ export function createBag(who) {
       if (op === 'lay') { const r = Number.isInteger(a) && RECIPES[a]; if (!r || !bag.grid.length) return false; for (let n = b ? 64 : 1; n-- && bag.affords(r);) lay(r); return true }
       if (op === 'deal') { const d = bag.kind === 'trade' && Number.isInteger(a) && a > 0 && TRADES[bag.box.job]?.[a]; if (!d) return false; let made = 0; while (deal(d, a) && ++made < (b ? 64 : 1)); return made > 0 }
       if (op === 'any') {
-        if (!who.life.god || typeof a !== 'string' || !Object.hasOwn(ITEMS, a)) return false
+        if (!who.life.god || typeof a !== 'string' || !Object.hasOwn(ITEMS, a) || ITEMS[a].part) return false
         const { max } = ITEMS[a], { carried } = bag
         if (b) stow(slots, { id: a, n: max }, OWN); else if (carried && carried.id !== a) bag.carried = null; else if (carried) carried.n = Math.min(max, carried.n + 1); else bag.carried = { id: a, n: 1 }
         return true

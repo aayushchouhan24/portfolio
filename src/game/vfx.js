@@ -370,13 +370,18 @@ export function createVfx({ group, make, few, uniforms }) {
         if (zaps.some(z => hypot(z.x - b.pos.x, z.z - b.pos.z) < z.r + b.half && z.y > b.pos.y - 1.5 && z.y < b.pos.y + b.tall + 2)) b.zapped = 0.9
         if (b.fire === true || b.fire > 0) ablaze(b, dt)
         if ((b.zapped -= dt) > 0) crackles(b, dt)
+        if (b.curse && !b.dying) for (let n = due(b.seep_ ??= {}, dt, [0, 5, 16, 34][b.curse] * (few ? 0.5 : 1)); n--;) {   // the curse mark seeps out of them, the more the further it is. Not into our own eyes
+          const t = rnd(0, 2 * PI), r = b.half * (b.low ? rnd(2, 3) : rnd(1, 1.6)), at = [b.pos.x + cos(t) * r, b.pos.y + rnd(0.05, b.low ? 0.4 : 0.95) * b.tall, b.pos.z + sin(t) * r], up = rnd(0.5, 1.3) * (0.6 + b.curse * 0.4)
+          if (n % 3) puff(SPARK, ...at, -sin(t) * 0.8, up, cos(t) * 0.8, rnd(0.5, 1), 0.07, 0.02, [1.3, 0.3, 2.1], [0.25, 0.03, 0.5], -0.6); else puff(SMOKE, ...at, 0, up * 0.7, 0, rnd(0.7, 1.2), 0.14, 0.34, [0.09, 0.03, 0.14], [0.03, 0.01, 0.06], -0.4)
+        }
+        if (b.curse > 2 && !b.low && !b.dying && random() < dt * 5) { const t = rnd(0, 2 * PI), r = b.half * 1.7; M.tube(SHADOW, [b.pos.x + cos(t) * r, b.pos.y, b.pos.z + sin(t) * r], [-cos(t) * r * 0.6, rnd(1.4, 2.6), -sin(t) * r * 0.6], 0.13, 0.03, 0.9, [1.3, 0.3, 2.1], { wind: 0.35, turns: 1.2 }) }
       }
       zaps.length = 0
       for (const [key, h] of live) { const m = mobs.find(m => m.uid === h.uid); if (!m || m.dying || (h.left -= dt) < 0) { live.delete(key); continue } HANG[h.name](h, m, dt) }
       for (let i = loose.length; i--;) if (!drift(loose[i], dt)) loose.splice(i, 1)
       for (const a of arrows) if (a.fire && !a.over && !a.still) trail(a, dt)
       for (const m of mobs) {   // what burns or crackles about them all the time
-        const el = AURA[m.skin] || m.kind.el; if (!el || m.dying || m.hid || m.sleeps || m.pos.distanceTo(eye) > 45) continue
+        const el = AURA[m.skin] || m.kind.el; if (!el || m.dying || m.hid || m.sleeps && !m.kind.lord || m.pos.distanceTo(eye) > 45) continue
         const { hot, dim, dust, puff: kind } = EL[el], k = m.kind.size || 1, h = m.air_ ??= {}
         if (m.name === 'shukaku') for (let n = due(m.land_ ??= {}, dt, 60); n--;) {   // sand runs off him all the time, and the wind drives it past us
           if (n % 2) { const t = rnd(0, 2 * PI), r = m.half * rnd(0.8, 1.5); puff(SMOKE, m.pos.x + cos(t) * r, m.pos.y + rnd(0.35, 1.1) * m.tall * 1.5, m.pos.z + sin(t) * r, 0, -2, 0, 1.1, 0.35, 0.7, dust, dust, 7, 0.2) } else puff(SPARK, eye.x + rnd(-14, 4), eye.y + rnd(-2, 5), eye.z + rnd(-12, 12), rnd(7, 11), rnd(-0.5, 0.5), rnd(-1, 2), 1.2, 0.05, 0.04, [0.8, 0.62, 0.36], [0.6, 0.45, 0.25], 0, 0.1)

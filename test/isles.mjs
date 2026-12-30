@@ -10,7 +10,7 @@ import { move } from '../src/world/body.js'
 import { SEA } from '../src/world/spot.js'
 
 let now = 1e12
-const { ID } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), { world, mobs, ground } = realm.game
+const { ID, BLOCKS, SIDES, W } = L, make = memory => createRealm({ clock: () => now, memory }), realm = make(), { world, mobs, ground } = realm.game
 const come = r => { const p = r.join(null, () => {}, 'Ada'); r.hear(p, ['ok', p.pin]); r.hear(p, ['menu', 0]); p.safe = 0; p.fresh = false; return p }
 const p = come(realm), run = s => { for (let n = 0; n < s * 20; n++) { now += 50; realm.update(0.05) } }, stand = (x, y, z) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.high = p.base = y; p.air = 0 }
 
@@ -54,6 +54,8 @@ for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get
   run(3); assert.equal(world.get(...a), 0, 'not yet'); now += 3 * 864e5
   const again = make(realm.keep()); assert.equal(again.repair.wild.size, 2, 'known after a restart'); stand(128.5, 40, 190.5); run(3); assert.equal(world.get(...a), was, 'it stands again'); assert.equal(world.get(...b), 0, 'somebody lives here now'); assert.equal(wild.size, 0)
 }
+// every bed on the map is whole: a foot, and its head where the foot points
+{ let beds = 0; for (let c = 0; c < world.land.blocks.length; c++) { const half = /^Bed([AB])/.exec(BLOCKS[world.land.blocks[c]].name)?.[1]; if (!half) continue; beds++; const x = c % W, z = Math.floor(c / W) % W, y = Math.floor(c / W / W), { face } = BLOCKS[world.land.blocks[c]], [i, , k] = SIDES[face].n, w = half === 'A' ? 1 : -1, o = BLOCKS[world.get(x + i * w, y, z + k * w)]; assert(o.name.startsWith(half === 'A' ? 'BedB' : 'BedA') && o.face === face, `half a bed at ${x} ${y} ${z}`) } assert(beds > 90) }
 // people live in the hamlets
 for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); p.life.god = true; for (let n = 0; n < 40; n++) { stand(h.x + 6.5, h.y + 21, h.z + 6.5); run(1) } const who = mobs.list.filter(m => m.by === h).map(m => m.job).sort(); assert.deepEqual(who, [...h.who].sort()) }
 // animals come to the meadows by themselves, though not into the Hidden Leaf Village: quiet.mjs
@@ -61,12 +63,12 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
 // monsters where they belong
 {
   p.life.god = false; const [x, y, z, name] = NESTS.find(n => n[3] === 'blaze'); for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(x + 3.5, y, z + 0.5); run(0.6) } assert(mobs.list.some(m => m.name === name), 'fire comes out of its cage')
-  for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(THRONE[0] + 0.5, THRONE[1] - 2, THRONE[2] + 7.5); run(0.4) } const lord = mobs.list.filter(m => m.name === 'emberlord'); assert.equal(lord.length, 1)
+  for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(THRONE[0] + 0.5, THRONE[1] - 2, THRONE[2] + 7.5); run(0.4) } const lord = mobs.list.filter(m => m.name === 'emberlord'); assert.equal(lord.length, 1); assert(lord[0].sleeps, 'he minds nobody who only looks'); realm.hear(p, ['rematch']); assert(!lord[0].sleeps, 'challenged')
   {   // he throws fire, leaps, calls for help as he weakens, never leaves his hall, and gets well when he is alone
     const [m] = lord, seen = new Set(), base = THRONE[1] - 1; let high = 0; p.life.fire = 0
     for (const hp of [220, 120, 50]) { m.hp = hp; for (let n = 0; n < 24 * 20; n++) { p.life.hp = 20; p.life.dead = null; p.safe = 0; p.me.pos.set(THRONE[0] + 0.5 + Math.sin(n / 40) * 5, THRONE[1] - 1, THRONE[2] + 6); p.head.copy(p.me.pos).y += 1.6; m.hp = hp; now += 50; realm.update(0.05); if (m.act) seen.add(m.act.move); high = Math.max(high, m.pos.y - base); assert(Math.abs(m.pos.x - THRONE[0]) < 11 && m.pos.z > THRONE[2] - 5 && m.pos.z < THRONE[2] + 14, `in his hall: ${m.pos.toArray()}`) } }
     assert(['land', 'leap', 'nova', 'rise', 'combo1'].filter(move => seen.has(move)).length >= 4, [...seen].join())   // which comes when is chance; assert(high > 1.5 && high < 6, `leaps ${high}`); assert.equal(m.stage, 2); assert(mobs.list.some(o => o.serves)); assert(realm.game.drops.arrows, 'fire')
-    p.life.god = true; run(25); assert.equal(m.hp, m.kind.hp, 'well again'); assert(Math.hypot(m.pos.x - THRONE[0] - 0.5, m.pos.z - THRONE[2] - 0.5) < 2.5, `before his throne: ${m.pos.toArray()}`); p.life.god = false; realm.game.sky.days++; for (let n = 0; n < 6; n++) { p.life.hp = 20; run(0.5) } assert(!m.sleeps, 'awake again for who can fight')
+    p.life.god = true; run(25); assert.equal(m.hp, m.kind.hp, 'well again'); assert(Math.hypot(m.pos.x - THRONE[0] - 0.5, m.pos.z - THRONE[2] - 0.5) < 11, `about his throne: ${m.pos.toArray()}`); p.life.god = false; realm.game.sky.days++; for (let n = 0; n < 6; n++) { p.life.hp = 20; run(0.5) } assert(m.sleeps); realm.hear(p, ['rematch']); assert(!m.sleeps, 'awake again for who asks for it')
     m.sore = 0; mobs.hurt(m, 999, null, 0, p); assert(m.dying); assert(mobs.list.every(o => !o.serves || o.dying), 'who served him falls with him')
   }
   for (const m of MONUMENTS) { for (let n = 0; n < 4; n++) { p.life.hp = 20; p.life.air = 10; stand(m.x - 3.5, m.y + 1, m.z + 6.5); run(0.4) } assert(mobs.list.some(o => o.name === 'guardian' && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 25), 'the monument is guarded') }

@@ -1,11 +1,11 @@
 // The bag, the crafting table, the furnace, the chest and the map: everything that opens in front of the world.
+import { make } from './make.js'
 import { BACK, COOK, ITEMS, POWER, RECIPES, WORN, usesOf } from '../world/items.js'
 import { CHARMS, SHELVES, charms, levelOf, titleOf } from '../world/charms.js'
 import { icon } from './tiles.js'
 import { RANKS, STOCK, TRADES, rankFor, rankOf } from '../world/trade.js'
 
 const $ = id => document.getElementById(id)
-const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i)
 export const TITLES = { bag: 'Inventory', table: 'Crafting table', furnace: 'Furnace', chest: 'Chest', ender: 'Ender Chest', shell: 'Shulker Box', guide: 'The book', talk: 'Talk', powers: 'Powers', memory: 'About Aayush', people: 'Players', group: 'Party', feats: 'Achievements', name: 'Your name', account: 'Account', login: 'Log in', write: 'Send a message', trade: 'Villager', enchant: 'Enchanting table', map: 'Map of the island', chart: 'Map of the island', sign: 'Sign', pause: 'Game menu', options: 'Options', sounds: 'Sound options', video: 'Video settings', controls: 'Controls', stats: 'Statistics' }
 
@@ -56,13 +56,13 @@ export function createScreens(game) {
     b.style.backgroundImage = `url(${icon('sandgourd')})`; b.onclick = () => { game.hang(!game.hip); tell() }; tell(); return b
   }
   const book = () => { const b = pin(make('button', 'book'), 0, 0); b.tip = ['Recipe book']; b.ariaLabel = 'Recipe book'; b.onclick = () => { reading = !reading; b.ariaExpanded = reading; list.hidden = !reading; refresh() }; b.ariaExpanded = reading; return b }
-  const TABS = [['Building blocks', 'grass', it => it.block], ['Tools and combat', 'iron_sword', it => it.tool || it.armor || it.shield || it.bow || it.lighter || it.id === 'arrow' || it.id === 'map'], ['Food', 'apple', it => it.eat], ['Powers', 'thunderfruit', it => it.power || it.once || /^storm/.test(it.id)], ['Ingredients', 'iron', () => true], ['Inventory', 'chest', null]]
+  const TABS = [['Building blocks', 'grass', it => it.block], ['Tools and combat', 'iron_sword', it => it.tool || it.armor && !/^storm/.test(it.id) || it.shield || it.bow || it.lighter || it.id === 'arrow' || it.id === 'map'], ['Food', 'apple', it => it.eat], ['Powers', 'thunderfruit', it => it.power || it.once || it.mark || /^storm/.test(it.id)], ['Ingredients', 'iron', () => true], ['Inventory', 'chest', null]]
 
   /** The recipes we know something about; a click lays one out. */
   function recipes() {
     const { can, cost } = bag
     const best = new Map()
-    for (const r of RECIPES) if (r.shape.flat().some(id => id && game.known.has(id)) && (!best.has(r.id) || can(r))) best.set(r.id, r)
+    for (const r of RECIPES) if (r.shape.flat().some(id => id && game.known.has(id)) && (!ITEMS[r.id].mark || game.known.has('cursemark')) && (!best.has(r.id) || can(r))) best.set(r.id, r)
     const all = [...best.values()].map(r => [r, can(r)]).sort((a, b) => b[1] - a[1]), key = all.map(([r, ok]) => r.id + ok).join()
     if (key === listKey && list.childElementCount) return
     listKey = key
@@ -79,7 +79,7 @@ export function createScreens(game) {
   /** Creative mode: everything there is. A click takes one, with Shift a full stack goes into the bag. */
   function everything() {
     if (list.childElementCount) return
-    const all = Object.values(ITEMS), stuff = all.filter(it => TABS.findIndex(t => t[2]?.(it)) === tab), fill = Math.max(45, Math.ceil(stuff.length / 9) * 9) - stuff.length
+    const all = Object.values(ITEMS).filter(it => !it.part), stuff = all.filter(it => TABS.findIndex(t => t[2]?.(it)) === tab), fill = Math.max(45, Math.ceil(stuff.length / 9) * 9) - stuff.length
     list.replaceChildren(...stuff.map(({ id, name, max, power, once }) => {
       const b = make('button', 'slot')
       paint(b, { id, n: 1 })

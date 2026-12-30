@@ -26,7 +26,6 @@ No setup is needed: without a `.env` the shared world runs beside the page and f
 | `api` | Vercel function: which set of sounds is on |
 | `public` | Only the packed film: the first thing a visitor waits for comes from the same address. Sounds, pictures and films are on ImageKit |
 | `tools` | Scripts that make the files in `public` |
-| `deploy` | How the server gets onto its machine |
 | `test` | `npm test` |
 
 `src/main.js` starts the film. Nothing of the island loads before the film runs, and the journey loads when the gate is near.
@@ -42,9 +41,7 @@ browser ── site and /admin ─────────── Vercel
 
 Only one machine may run the world at a time. The right to do so lies in Redis for 15 seconds and is renewed all the time. If the main machine goes silent, players land on the spare one with their things; when it comes back, the spare one saves, hands over and sends everybody back. When the site is renewed, the new machine calls the world over with its first visitor, for the old one goes on for another minute.
 
-A push to `main` tests everything and then deploys: Vercel and both Render servers, each by itself.
-
-The main server can also move to a machine on AWS. `deploy/setup.sh` and the last job in `.github/workflows/deploy.yml` are written for that, but have not run yet: the job is skipped until `AWS_ROLE` is set.
+A push to `main` deploys at once: Vercel and both Render servers, each by itself. The tests run beside it on GitHub, so run `npm test` before a push.
 
 ## Sounds
 

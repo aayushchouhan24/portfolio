@@ -1,5 +1,5 @@
 // Logging in with Google, for the game's account window and for the admin page.
-const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
+import { make } from './make.js'
 
 /** Google's own button cannot be dressed, so it lies unseen over one of ours and takes the click. */
 export function withGoogle(text, { google, nonce }, note, done, click) {

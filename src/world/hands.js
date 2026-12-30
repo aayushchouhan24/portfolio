@@ -82,7 +82,15 @@ export function createHands(game) {
     const soon = (secs, what) => later.push({ at: game.time + secs, p, what }), alive = m => !m.dying && mobs.list.includes(m)
     /** The ground under a place, or null if there is none near. */
     const floorAt = (i, h, k) => { for (let y = Math.floor(h) + 2; y > h - 5 && y > 1; y--) if (!BLOCKS[world.get(Math.floor(i), y - 1, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y + 1, Math.floor(k))].soft) return y; return null }
-    if (id === 'clonescroll') {   // two: they step out of the smoke; 'all': every one of them strikes with us, and they are gone
+    if (id === 'partsakura') {
+      if (two) { for (const o of game.players) if (o === p || p.group && o.group === p.group && o.awake && !o.life.dead && o.me.pos.distanceTo(pos) < 14) { o.life.hp = Math.min(20, o.life.hp + 8); const q = o.me.pos; fx('healing', q.x + 0.5, q.y, q.z + 0.5, q.x - 0.5, q.y, q.z - 0.5); if (o !== p) o.tell('say', `${p.name} heals you`) } game.sfx('level', 0.6, from); return true }
+      const spot = pos.clone().set(pos.x + x * 2.4, pos.y, pos.z + z * 2.4); game.sfx('whoosh', 0.8, from); soon(0.3, () => { fx('slam', spot.x, spot.y, spot.z, 7, 9); fx('blast', spot.x, spot.y + 0.4, spot.z, 2.4, 9); game.sfx('boom', 1, spot); game.sfx('rock', 0.8, spot); for (const m of around(spot, 6)) hurt(m, 17, 1.2) }); return true
+    }
+    if (id === 'partsai') {
+      if (two) { fx('inkbird', pos.x, pos.y, pos.z, x, z, 18); game.sfx('swing', 1, from); for (const m of ahead(18, 2.4)) soon(0.15 + m.pos.distanceTo(pos) / 28, () => { if (!alive(m)) return; hurt(m, 11, 0.1); numb(m, 6); fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, 8, 1.4) }); return true }
+      fx('inklions', pos.x, pos.y, pos.z, x, z, 15); game.sfx('dragon.roar', 0.5, from); for (const m of ahead(15, 2.8)) soon(0.12 + m.pos.distanceTo(pos) / 17, () => { if (alive(m)) { hurt(m, 13, 0.7); fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, 8, 1); game.sfx('smack', 0.8, m.pos) } }); return true
+    }
+    if (id === 'clonescroll' || id === 'partnaruto') {   // two: they step out of the smoke; 'all': every one of them strikes with us, and they are gone
       if (two === true) { mobs.split(p, 4, 20); fx('burst', pos.x, pos.y + 1, pos.z, 11, 3); game.sfx('whoosh', 1, from); p.tell('clones', mobs.shadows(p).length, 20); return true }
       const palm = (m, n, at, late, big) => { fx('rasengan', at.x, at.y + 1, at.z, m.pos.x, m.pos.y + Math.min(m.tall, 3) * 0.5, m.pos.z, late, big); soon(late, () => { if (!alive(m)) return; m.sore = 0; hurt(m, n, 0.9); game.sfx(big > 1 ? 'boom' : 'smack', big > 1 ? 0.8 : 1, m.pos) }) }
       if (two === 'all') {   // they stand around whom we look at, and one after the other drives it home
@@ -214,7 +222,7 @@ export function createHands(game) {
   const tooSoon = (p, o) => o.strikes && !p.life.god && game.time - (p.lastPower ?? -99) < GAP - 0.3
   function unleash(p, id, low = p.pose === 'sneak') {   // low: the second thing it can do
     const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
-    if (id === 'clonescroll') { const all = mobs.shadows(p); if (all.length) { if (!p.once('shadow', 0.4)) return false; if (!low) { const did = power(p, id, 'all'); if (did) { p.pose_('fist'); p.lastPower = game.time } return did } return trade(p, all) } }
+    if (id === 'clonescroll' || id === 'partnaruto') { const all = mobs.shadows(p); if (all.length) { if (!p.once('shadow', 0.4)) return false; if (!low) { const did = power(p, id, 'all'); if (did) { p.pose_('fist'); p.lastPower = game.time } return did } return trade(p, all) } }
     const two = low && !!it.second, o = two ? it.second : it; if (tooSoon(p, o)) return false
     const did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : o.every - 0.3) && power(p, id, two); if (did) { p.pose_(o.pose); if (o.strikes) p.lastPower = game.time } return did
   }
@@ -225,6 +233,7 @@ export function createHands(game) {
     if (it.crop && target && ground.sow(it.crop, target)) { spend(p, i); return true }
     if (!first && !it.block) return false
     if (id === 'enderpearl') { if (!p.once('pearl', 1)) return false; drops.arrow(t1.copy(p.head).addScaledVector(p.aim, 0.3), p.aim.clone().multiplyScalar(24), 0, p, true); game.sfx('swing', 1, p.head); spend(p, i); return true }
+    if (it.power?.eaten && ITEMS[p.slots[POWER]?.id]?.part) { p.tell('say', `Not while you are ${ITEMS[p.slots[POWER].id].name}`); return false }
     if (it.power?.eaten) { [p.slots[POWER], p.slots[i]] = [p.slots[i], p.slots[POWER]]; p.sfx('pickup'); p.tell('say', `${it.name} eaten. R: ${it.power.short}${it.power.second ? `, X: ${it.power.second.short}` : ''}`); return true }
     if (it.power) return unleash(p, id)
     if (it.once) { if (tooSoon(p, it.once) || !p.once('fruit', p.life.god ? 0.25 : 0.9)) return false; p.sfx('eat'); power(p, id); if (it.once.strikes) p.lastPower = game.time; p.pose_(it.once.pose); spend(p, i); return true }   // one bite, once
@@ -294,6 +303,7 @@ export function createHands(game) {
         if (short > 0.2 + time * 0.1 || p.early + short > 0.6) return false
         p.early = Math.max(0, p.early + short)
       } else if (!p.once('snap', 0.04)) return false
+      if (game.mobs.finale?.firm(x, y, z)) { p.tell('say', 'This is the way up. It cannot be broken'); return false }
       game.quiet = p
       ground.dig([[x, y, z]], p.slots[p.slot], false, p)
       game.quiet = null
@@ -328,7 +338,7 @@ export function createHands(game) {
       if (m.kind.boat) return p.board(m)
       if (hand && mobs.feed(m, hand.id)) { spend(p, p.slot); return true }
       if (hand?.id === 'shears' && mobs.shear(m)) { worn(p, p.slot, 1); return true }
-      if (m.tale) { p.tell('talk', m.tale); return true }
+      if (m.tale) { if (m.tale === 'leafhokage') p.tell('parts', game.parts?.(p) || null); p.tell('talk', m.tale); return true }
       if (m.job) { game.sfx(ninja(m) ? `v.${m.skin}.trade` : 'villager', 0.8, m.pos); p.open('trade', m); return true }
       if (m.name === 'mooshroom' && hand?.id === 'bowl') { become(p, p.slot, 'mushroomstew'); game.sfx('fill', 1, m.pos); return true }
       if (/^(cow|mooshroom)$/.test(m.name) && hand?.id === 'bucket') { become(p, p.slot, 'milk'); game.sfx('fill', 1, m.pos); return true }

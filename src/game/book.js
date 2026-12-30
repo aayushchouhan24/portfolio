@@ -1,13 +1,14 @@
 // The pages that tell the story: the book, what people say, and the memories.
+import { make } from './make.js'
 import { nextStory } from '../world/feats.js'
 import { LINKS, SECRETS, TELLERS, pages, talkOf } from '../world/tale.js'
 import { project } from './relics.js'
 import { icon } from './tiles.js'
 import { lesson } from './lesson.js'
+import { ITEMS } from '../world/items.js'
 import { portrait } from './faces.js'
 import { cover } from './tiles.js'
 
-const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 
 /** game: { sfx, found, tale, first }. go: as in menu.js. Returns the windows by name, each a function that builds one. */
 export function createBook(go, game, touch) {
@@ -40,20 +41,24 @@ export function createBook(go, game, touch) {
   function talk() {
     if (game.tale === 'goku') return lesson(go, game, touch)
     const who = TELLERS.find(t => t.id === game.tale) || TELLERS[0], text = make('p'), next = button('Next', () => step()), name = make('h2', '', who.name)
-    const part = talkOf(who, { missions: game.missions, has: id => game.slots.some(s => s?.id === id), beaten: n => game.stats[`slew_${n}`] > 0 }), { ask } = part, state = ask ? game.missions[ask.mission] || 0 : 0, lines = part.says.map((text, i) => [text, part.keys[i]]), said = ask && { yes: [ask.yes, 'yes'], no: [ask.no, 'no'], done: [ask.done, 'done'] }
+    const cast = who.id === 'leafhokage' && !game.slots.some(s => s?.id === 'snakescroll') && game.parts, part = cast ? { says: cast.mine ? [`You go as ${ITEMS[`part${cast.mine}`].name}. Stay close to ${cast.by}!`] : [`${cast.by} goes after Orochimaru. You can go along, as one of the three.`, 'But know this: the more of you come, the stronger he and Kabuto fight. Who will you be?'], keys: ['c0', 'c1'] } : talkOf(who, { missions: game.missions, has: id => game.slots.some(s => s?.id === id), beaten: n => game.stats[`slew_${n}`] > 0 }), { ask } = part, state = ask ? game.missions[ask.mission] || 0 : 0, lines = part.says.map((text, i) => [text, part.keys[i]]), said = ask && { yes: [ask.yes, 'yes'], no: [ask.no, 'no'], done: [ask.done, 'done'] }
     let pace = 2, all = state === 2 ? [said.done] : state === 1 ? [said.yes] : lines, at = -1, typing = 0   // who has said yes hears it once more, and whoever is back from it is thanked
     const answers = make('div', 'answers'), say = list => { clearInterval(typing); typing = 0; all = list; at = -1; answers.hidden = true; next.hidden = false; step() }
     const step = () => {
       if (typing) { clearInterval(typing); typing = 0; text.textContent = all[at][0]; return }   // impatient: the whole line at once
       if (++at >= all.length) return go()
-      const [line, key] = all[at], last = at === all.length - 1, asks = last && ask && (all === lines || all[0] === said.yes && state === 1)
+      const [line, key] = all[at], last = at === all.length - 1, picks = cast && last && all === lines, asks = last && ask && (all === lines || all[0] === said.yes && state === 1)
       let n = 0
-      pace = 2; if (part.hands && last) game.hand(who.id)
+      pace = 2; if (part.hands && last) game.swap(who.id)
       const voice = /^(yes|no|done)$/.test(key) ? who.id : part.voice; if (voice) game.sfx.speech?.(`v.${voice}.${key}`).then(long => { if (long && all[at]?.[0] === line) pace = Math.max(0.4, (line.length - n) / (long * 0.85 / 0.024)) })   // always, and the one before stops; the words appear as fast as they are said
       next.textContent = last ? 'Goodbye' : 'Next'
       if (asks) {   // yes or no; who is on the way already may still give it up
-        const answer = yes => { if (yes !== (state === 1)) game.mission(ask.mission, yes); if (yes && state === 1) return go(); say([said[yes ? 'yes' : 'no']]) }
+        const answer = yes => { if (!yes || state !== 1) game.mission(ask.mission, yes); if (!yes) game.seek = null; if (yes && state === 1) return go(); say([said[yes ? 'yes' : 'no']]) }
         answers.replaceChildren(button(state ? 'On my way' : "Yes, I'm in", () => answer(true)), button(state ? 'Give up' : 'Not now', () => answer(false))); answers.hidden = false; next.hidden = true
+      }
+      if (picks) {   // whom they will be; nobody is there twice
+        const be = id => { const { name, power } = ITEMS[`part${id}`]; game.part(id); say([[`${name} it is. ${touch ? 'Gold 1' : 'R'}: ${power.short}. ${touch ? 'Gold 2' : 'X'}: ${power.second.short}. When it is over you are yourself again.`, 'c2']]) }
+        answers.replaceChildren(...cast.mine ? [button('On my way', () => go()), button('Be myself again', () => { game.part(''); go() })] : [button('Myself', () => { game.parts = null; go('talk') }), ...['sai', 'sakura', 'naruto'].map(id => { const b = button(cast.taken[id] ? `${ITEMS[`part${id}`].name}: ${cast.taken[id]}` : ITEMS[`part${id}`].name, () => be(id)); b.disabled = !!cast.taken[id]; return b })]); answers.hidden = false; next.hidden = true
       }
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { text.textContent = line; return }
       text.textContent = ''

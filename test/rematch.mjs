@@ -13,7 +13,7 @@ for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'bl
   const run = secs => { for (let n = 0; n < secs * 20; n++) { const m = him(first) || him(lair.name), s = m?.seat || at; for (const o of all) { const x = s[0] + 4 + (far ? 150 : 0); o.me.pos.set(x, s[1], s[2]); o.head.set(x, s[1] + 1.6, s[2]); o.high = o.base = s[1]; o.air = 0; o.pin = 0; Object.assign(o.life, { hp: 20, dead: null, fire: 0 }); o.safe = 0 } now += 50; realm.update(0.05) } }
   for (const [o, g] of [[p, 'Red'], [bo, 'Red']]) { run(0.6); realm.hear(o, ['group', g]) }
   run(3); let m = him(first); assert(m?.sleeps, `${first} sleeps before those who have beaten him`); assert.equal(mobs.past(p), m); assert(!mobs.hurt(m, 5, null, 0, p))
-  delete cy.stats[`slew_${lair.name}`]; assert(!mobs.past(cy), 'nothing to repeat for who has not beaten him'); cy.stats[`slew_${lair.name}`] = 1
+  delete cy.stats[`slew_${lair.name}`]; assert.equal(mobs.past(cy), m, 'who has not beaten him yet may challenge him as well'); cy.stats[`day_${lair.name}`] = realm.game.sky.days + 1; assert(!mobs.past(cy), 'once a day'); delete cy.stats[`day_${lair.name}`]; cy.stats[`slew_${lair.name}`] = 1
 
   const day = `day_${lair.name}`, morning = () => { realm.game.sky.days++ }
   realm.hear(p, ['rematch']); assert(!m.sleeps, 'awake'); assert(m.side.has(p) && m.side.has(bo), 'the whole party'); assert(!m.side.has(cy), 'and nobody else'); assert(p.stats[day] && bo.stats[day] && !cy.stats[day]); assert(!mobs.past(p))
@@ -32,12 +32,12 @@ for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'bl
 
   // alone, and away in the middle of it: he sleeps, as strong as ever, until one asks again
   for (const o of all) { run(0.6); realm.hear(o, ['group', '']) } realm.hear(p, ['rematch']); run(2); assert.equal(m.party || 1, 1); assert(m.hp <= m.kind.hp); assert(!m.side.has(bo))
-  // out of the arena: a few seconds to come back, nothing from out there hurts him, and then it is lost
-  m.hp = m.kind.hp / 2; far = true; run(7); assert(m.side && m.hp <= m.kind.hp / 2, 'he waits'); m.sore = 0; m.hid = false; assert(!mobs.hurt(m, 5, null, 0, p), 'not from outside'); assert(told.some(t => /Come back/.test(JSON.stringify(t)))); far = false; run(1); assert(m.side?.has(p) && m.hp <= m.kind.hp / 2 && m.alone === 0, 'on it goes')
-  far = true; run(13); assert(!m.side && m.hp > m.kind.hp / 2, 'lost'); m.sore = 0; m.hid = false; far = false; run(0.1); assert(!mobs.hurt(m, 5, null, 0, p), 'not twice a day'); morning()
+  // out of the arena, as who died and woke up at home (held: where the wall would put them back to): a few seconds to come back, nothing from out there hurts him, and then it is lost
+  m.hp = m.kind.hp / 2; far = true; p.held = null; run(7); assert(m.side && m.hp <= m.kind.hp / 2, 'he waits'); m.sore = 0; m.hid = false; assert(!mobs.hurt(m, 5, null, 0, p), 'not from outside'); assert(told.some(t => /Come back/.test(JSON.stringify(t)))); far = false; run(1); assert(m.side?.has(p) && m.hp <= m.kind.hp / 2 && m.alone === 0, 'on it goes')
+  far = true; p.held = null; run(13); assert(!m.side && m.hp > m.kind.hp / 2, 'lost'); m.sore = 0; m.hid = false; far = false; run(0.1); assert(!mobs.hurt(m, 5, null, 0, p), 'not twice a day'); morning()
   mobs.list.splice(mobs.list.indexOf(m), 1); far = true; run(2); far = false; run(3); assert(him(first)?.sleeps, 'asleep again')
   // the first time everything is as it was
-  delete p.stats[`slew_${lair.name}`]; run(3); m = him(first); assert(!m.sleeps && m.fight > 0); if (lair.first) { m.hid = false; m.sore = 0; mobs.hurt(m, 1e6, null, 0, p); m = him(lair.name) } xp = 0; m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert.equal(xp, LORDS[lair.name].xp); assert(p.slots.some(s => s?.id === 'goldenapple'))
+  delete p.stats[`slew_${lair.name}`]; run(3); realm.hear(p, ['rematch']); run(2); m = him(first); assert(!m.sleeps && m.fight > 0); if (lair.first) { m.hid = false; m.sore = 0; mobs.hurt(m, 1e6, null, 0, p); m = him(lair.name) } xp = 0; m.hid = false; m.sore = 0; m.act = null; mobs.hurt(m, 1e6, null, 0, p); assert.equal(xp, LORDS[lair.name].xp); assert(p.slots.some(s => s?.id === 'goldenapple'))
   console.log(lair.name, 'ok')
 }
 console.log('rematch ok'); process.exit()

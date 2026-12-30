@@ -20,7 +20,7 @@ wish(p, 'mission', 'gaara', true); assert.equal(p.missions.gaara, 1); run(3, [p,
 assert.deepEqual(by(p), ['kakashi', 'naruto'], 'both come along'); assert(mobs.list.find(m => m.tale === 'leafnaruto').hid && mobs.list.find(m => m.tale === 'leafkakashi').hid, 'and are not at home')
 run(14, [p, ...here]); for (const l of ['v.withnaruto.join', 'v.kakashi.join']) assert(heard(l), l)
 // who was not sent is sent away: no fight, and the page is told whom to find
-{ const s = come(null, 'Di'), oni = [227.5, 46, 246.5], sand = [343.5, 30, 302.5], rest = [p, ...here]; for (const [place, name, id, words] of [[oni, 'blueoni', 'kaido', /not worthy.*Straw Hats/], [sand, 'gaara', 'gaara', /message to Tsunade/]]) {
+{ const s = come(null, 'Di'), oni = [227.5, 46, 246.5], sand = [237.5, 29, 316.5], rest = [p, ...here]; for (const [place, name, id, words] of [[oni, 'blueoni', 'kaido', /not worthy.*Straw Hats/], [sand, 'gaara', 'gaara', /message to Tsunade/]]) {
   told.length = 0; run(6, [s, ...place], rest); const m = mobs.list.find(m => m.name === name); assert(m?.sleeps, `${name} does not wake`); assert(told.some(t => t[0] === 'line' && words.test(t[1])), `${name} says why`); assert(told.some(t => t[0] === 'seek' && t[1] === id)); const { hp } = m; mobs.hurt(m, 50, null, 0, s); assert.equal(m.hp, hp) }
   s.missions.kaido = 1; run(6, [s, ...oni], rest); assert(!mobs.list.find(m => m.name === 'blueoni').sleeps, 'whom Luffy sent he fights'); realm.leave(s); for (const m of mobs.list) if (['blueoni', 'gaara'].includes(m.name)) m.pos.y = -9 }
 // they follow, however one travels
@@ -29,7 +29,7 @@ const village = [office.at[0] - 40, 29, office.at[1]]; run(8, [p, ...village]); 
 const q = come(null, 'Bo'); run(1, [p, ...village], [q, ...here]); wish(q, 'mission', 'gaara', true); run(3, [p, ...village], [q, ...here]); assert.deepEqual(by(q), ['kakashi', 'naruto']); assert.equal(by(p).length, 2)
 wish(q, 'mission', 'gaara', false); run(2, [p, ...village], [q, ...here]); assert.deepEqual(by(q), [], 'given up'); assert.equal(by(p).length, 2)
 // to the desert: they fight him with us from the start, but never without us
-const lair = [338.5, 30, 302.5]; run(6, [p, lair[0] + 5, lair[1], lair[2]], [q, ...here]); let g = mobs.list.find(m => m.name === 'gaara'); assert(g && !g.sleeps, 'he wakes'); assert(heard('v.withnaruto.there'))
+const lair = [232.5, 29, 316.5]; run(6, [p, lair[0] + 5, lair[1], lair[2]], [q, ...here]); let g = mobs.list.find(m => m.name === 'gaara'); assert(g && !g.sleeps, 'he wakes'); assert(heard('v.withnaruto.there'))
 { const { hp } = g; g.hitAt = -99; run(2, [p, lair[0] + 5, lair[1], lair[2]], [q, ...here]); assert.equal(g.hp, hp, 'nothing happens while we only watch') }
 const kill = name => { for (let n = 0; n < 4000; n++) { const m = mobs.list.find(m => m.name === name && !m.dying); if (!m) return; m.hid = false; m.sore = 0; m.numb = 0; mobs.hurt(m, 40, null, 0, p); run(0.05, [p, m.seat[0] + 5, m.seat[1], m.seat[2]], [q, ...here]) } assert.fail(`${name} does not fall`) }
 kill('gaara'); run(2, [p, lair[0] + 5, lair[1], lair[2]], [q, ...here]); assert(mobs.list.some(m => m.name === 'shukaku')); assert.equal(p.missions.gaara, 1, 'not over yet'); kill('shukaku')

@@ -61,7 +61,7 @@ export const ISLES = {
   ember: { name: 'Ember Wastes', x: 424, z: 124, flat: [{ x: 370, z: 146, y: 32, r: 21 }] },
   dunes: { name: 'Alabasta', x: 308, z: 290, flat: [{ x: 308, z: 286, y: 28, r: 23 }, { x: 352, z: 322, y: 28, r: 15 }] },
   frost: { name: 'Drum Island', x: 412, z: 404, flat: [{ x: 428, z: 384, y: 34, r: 13 }, { x: 374, z: 432, y: 29, r: 7 }, { x: 454, z: 442, y: 29, r: 7 }, { x: 412, z: 452, y: 29, r: 15 }, { x: 436, z: 414, y: 32, r: 19 }] },
-  jungle: { name: 'Elf Forest', x: 128, z: 400, flat: [{ x: 124, z: 394, y: 33, r: 22 }, { x: 166, z: 442, y: 29, r: 9 }, { x: 78, z: 416, y: 31, r: 20 }] },
+  jungle: { name: 'Elf Forest', x: 128, z: 400, flat: [{ x: 124, z: 394, y: 33, r: 22 }, { x: 166, z: 442, y: 29, r: 9 }, { x: 34, z: 434, y: 31, r: 20 }] },
   shroom: { name: 'Mushroom Isle', x: 266, z: 446, flat: [] },
   meadow: { name: 'Hidden Leaf Village', x: 408, z: 252, flat: [{ x: 408, z: 252, y: 28, r: 55 }, { x: 374, z: 250, y: 28, r: 31 }, { x: 382, z: 222, y: 28, r: 24 }, { x: 382, z: 284, y: 28, r: 18 }, { x: 412, z: 204, y: 28, r: 20 }, { x: 440, z: 206, y: 28, r: 21 }, { x: 406, z: 300, y: 28, r: 23 }, { x: 430, z: 298, y: 28, r: 17 }] },
   petal: { name: 'Cherry Vale', x: 300, z: 50, flat: [{ x: 300, z: 50, y: 28, r: 15 }] },

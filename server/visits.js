@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 const GRACE = 15e3, FRESH = 120e3   // ms a broken line has to come back before they have left; how long ago a machine before us may have written a visit that goes on here
+const GUEST = 180 * 864e5   // ms until a guest who does not come back is forgotten, with all they had
 export const FORGET = 90 * 864e5   // ms until the address and the device of a visit are deleted. The visit itself stays
 /** Which world somebody is in, or null between two of them and before they have landed. */
 const worldOf = p => !p.came ? null : p.gone ? p.trip && (p.trip[0] < 2000 ? 'white' : 'drawn') : p.menu === 2 ? null : 'island'
@@ -19,7 +20,7 @@ export function createVisits({ store, tell, grace = GRACE }) {
     tell(`${v.doc.name} left the world`)
   }
   const wait = key => { const v = all.get(key); clearTimeout(v.timer); v.timer = setTimeout(() => end(key), grace) }
-  const sweep = () => { swept = Date.now(); return store.forgetVisitors(new Date(swept - FORGET)).catch(lost) }
+  const sweep = () => { swept = Date.now(); return Promise.all([store.forgetVisitors(new Date(swept - FORGET)), store.forgetGuests(new Date(swept - GUEST))]).catch(lost) }
   return {
     /** What the machine before us left open: who comes back at once is still on the same visit. */
     async wake() {

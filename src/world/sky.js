@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { SUN, W, summit } from './land.js'
 
 export const DAY = 600   // seconds from one sunrise to the next
+/** How long until the next day begins, in words of our own time: a day here is ten minutes. */
+export const dayLeft = sky => { const s = Math.max(1, Math.ceil((1 - sky.time) * DAY)); return `${s > 59 ? `${Math.floor(s / 60)} min ` : ''}${s % 60} s left` }
 const START = Math.asin(SUN[1]) / Math.PI / 2   // the film ends with the sun where the shadows were baked
 const EAST = new THREE.Vector3(SUN[0], 0, SUN[2]).normalize(), { smoothstep: smooth, lerp } = THREE.MathUtils
 const color = (...c) => new THREE.Vector3(...c), DROPS = 900

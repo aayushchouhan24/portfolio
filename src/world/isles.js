@@ -15,12 +15,12 @@ export const TREASURES = []
 export const HAMLETS = [[ISLES.meadow, 0, ['librarian', 'butcher', 'smith', 'cleric', 'fletcher', 'mason', 'farmer'], 'ninja'], [ISLES.petal, 0, ['fisher', 'cleric', 'mason']], [ISLES.frost, 3, ['fisher', 'smith', 'librarian']], [ISLES.dunes, 1, ['mason', 'cleric', 'butcher', 'librarian']], [ISLES.acre, 0, ['fletcher', 'farmer', 'smith', 'fisher']]].map(([isle, n, who, look]) => ({ ...isle.flat[n], ...(look && { x: isle.x - 22 }), who, look })).concat({ ...SKY.town, who: ['librarian', 'cleric', 'farmer', 'mason', 'smith', 'fletcher'], look: 'sky' })
 /** Where the lord of Ember Isle sits. */
 export const THRONE = [370, 34, 136]
-/** Who rules where: at: where they wait, wake: how near one has to come, open: under the sky, on whatever ground is there, floats: on an island in the air, back to which they come if they fall off it, look: which way they look while they wait, always: one sees them there from far off, first: who stands there until he is beaten and becomes the other, tier: between which heights is their floor, where another one rules above or below. */
+/** Who rules where: at: where they wait, wake: how near one has to come to challenge them, or to be met by those of a mission, open: under the sky, on whatever ground is there, floats: on an island in the air, back to which they come if they fall off it, look: which way they look while they wait, always: one sees them there from far off, first: who stands there until he is beaten and becomes the other, ring: how wide the closed arena is, if not as far as they see, tier: between which heights is their floor, where another one rules above or below. */
 export const LAIRS = [
-  { name: 'emberlord', at: THRONE, wake: 13 },
-  { name: 'firedragon', at: [CRATER.x, CRATER.y + 3, CRATER.z], wake: 36 }, { name: 'frostdragon', at: [436, 34, 414], wake: 36, open: true }, { name: 'earthdragon', at: [78, 33, 416], wake: 36, open: true },
+  { name: 'emberlord', at: THRONE, wake: 13, ring: 27 },
+  { name: 'firedragon', at: [CRATER.x, CRATER.y + 3, CRATER.z], wake: 36, ring: 44 }, { name: 'frostdragon', at: [436, 34, 414], wake: 36, open: true }, { name: 'earthdragon', at: [34, 33, 434], wake: 36, open: true },
   { name: 'thornking', first: 'patolli', at: [124, 34, 408], wake: 13 },
-  { name: 'crocodile', at: [308, 35, 279], wake: 10 }, { name: 'shukaku', first: 'gaara', at: [338, 30, 302], wake: 18, open: true }, { name: 'blackbeard', at: [44, 29, 321], wake: 12, look: 0 },
+  { name: 'crocodile', at: [308, 35, 279], wake: 10 }, { name: 'shukaku', first: 'gaara', at: [232, 30, 316], wake: 18, open: true }, { name: 'blackbeard', at: [44, 29, 321], wake: 12, look: 0 },
   ...[['redoni', 0, -20, 14, 1], ['blueoni', 0, 13, 14, 1, [-2, 12.8]], ['ogress', 0, 14, 14, 14, [12.8, 30]], ['shuten', 0, 9, 13, 32]].map(([name, i, k, wake, up, tier]) => { const [x, z] = onOni(i, k).map(floor); return { name, ...(name === 'shuten' && { first: 'kaido' }), at: [x, ONI.y + up, z], wake, floats: true, look: Math.PI / 4, always: name === 'blueoni', tier: tier?.map(h => ONI.y + h) } }),
   { name: 'thundergod', at: [SKY.court.x, SKY.y + 5, SKY.court.z], wake: 14, floats: true },
 ]
@@ -485,7 +485,7 @@ export function wilds({ get, put: lay, top, hash, ID }) {
     // the helm, with the great compass behind it, and benches
     fill(12, S + 13, 0, 12, S + 14, 0, ID.log); for (let k = -1; k <= 1; k++) for (let h = -1; h <= 1; h++) if (abs(k) + abs(h) < 2) set(13, S + 15 + h, k, ID.logx); set(10, S + 13, 0, ID.fence); set(10, S + 14, 0, ID.lantern); for (const k of [-5, 5]) fill(9, S + 13, k, 12, S + 13, k, ID.slab)
     // the men's quarters below: bunks, a low table, lockers. Above them the women's: beds, books, a treasure
-    const bed = (i, h, k) => { set(i, h, k, ID.beda); set(i, h, k - 1, ID.bedb) }
+    const bed = (i, h, k) => { set(i, h, k, ID.beda + 3); set(i, h, k - 1, ID.bedb + 3) }
     for (const s of [-1, 1]) { fill(10, S + 5, s * 5, 10, S + 7, s * 5, ID.fence); fill(14, S + 5, s * 5, 14, S + 7, s * 5, ID.fence) } bed(9, S + 5, -5); bed(12, S + 5, -5); bed(9, S + 5, 7); bed(12, S + 5, 7); fill(10, S + 5, -1, 12, S + 5, 1, (i, _, k) => i === 11 && k === 0 ? ID.table : ID.slab); for (const k of [-3, 3]) set(16, S + 5, k, ID.chest1); set(16, S + 5, 0, ID.furnace1); set(11, S + 8, 0, ID.glowstone); set(8, S + 7, -7, ID.lantern)
     bed(11, S + 9, -4); bed(13, S + 9, -4); fill(17, S + 9, -2, 17, S + 10, 2, ID.bookshelf); set(15, S + 9, -5, ID.chest1); set(9, S + 9, 6, ID.table); fill(11, S + 9, 6, 13, S + 9, 6, ID.slab); fill(10, S + 9, -1, 13, S + 9, 1, (i, _, k) => undefined); set(11, S + 12, 0, ID.glowstone); set(7, S + 9, 7, ID.lantern)
 

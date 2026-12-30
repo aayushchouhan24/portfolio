@@ -135,7 +135,7 @@ export function createGround(game) {
     const gone = new Map(), queue = [...cells]
     while (queue.length) {
       const [x, y, z] = queue.pop(), id = world.get(x, y, z), k = key(x, y, z)
-      if (!inside(x, y, z) || gone.has(k) || !RULES[id]) continue
+      if (!inside(x, y, z) || gone.has(k) || !RULES[id] || game.mobs?.finale?.firm(x, y, z)) continue
       gone.set(k, [x, y, z, id])
       if (stands(world.get(x, y + 1, z)) || /^door[ac]$/.test(kindOf(world.get(x, y + 1, z)))) queue.push([x, y + 1, z])   // what stood on it
       if (/^door/.test(kindOf(id))) queue.push([x, y + (/[ac]$/.test(kindOf(id)) ? 1 : -1), z])   // its other half

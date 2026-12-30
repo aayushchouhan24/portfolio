@@ -1,10 +1,10 @@
 // The chat: what one writes everybody on the island reads. A line that begins with / is a command. T opens it, or /, Tab completes, the arrow up brings back what was typed before.
+import { make } from './make.js'
 import { ITEMS } from '../world/items.js'
 import { PLACES, SUMMON, quoted } from '../world/commands.js'
 import { EFFECTS } from '../world/life.js'
 import { ID } from '../world/land.js'
 
-const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e }
 const KEPT = 60, SHOWN = 9000   // lines, and ms until one fades
 
 /** What could stand where somebody is typing: [{ show, put: the whole line with it, or '' for how the command goes }]. commands: [name, what comes after it]. */
@@ -18,7 +18,7 @@ export function suggest(text, commands, names) {
   let at = parts.length - (ends && parts.length > 1 ? 1 : 0), from = parts[at]?.index ?? text.length
   for (let i = 1; i < at; i++) if (/player/.test(wants[i - 1]) && names.some(n => low(n).startsWith(low(text.slice(parts[i].index))))) { at = i; from = parts[i].index }   // the first half of a name with a space in it
   const want = wants[at - 1] || '', typed = low(text.slice(from).replace(/"/g, ''))
-  const all = /player/.test(want) ? [...new Set(names)] : /item/.test(want) ? typed ? Object.keys(ITEMS) : [] : /creature/.test(want) ? SUMMON : /effect/.test(want) ? Object.keys(EFFECTS) : /place/.test(want) ? PLACES : /block/.test(want) ? typed ? Object.keys(ID).filter(k => /^[a-z]+$/.test(k)) : [] : want.replace(/[<>[\]]/g, '').split('|').filter(s => /^[a-z]+$/.test(s) && !['text', 'count', 'seconds', 'level', 'points'].includes(s))
+  const all = /player/.test(want) ? [...new Set(names)] : /item/.test(want) ? typed ? Object.keys(ITEMS).filter(id => !ITEMS[id].part) : [] : /creature/.test(want) ? SUMMON : /effect/.test(want) ? Object.keys(EFFECTS) : /place/.test(want) ? PLACES : /block/.test(want) ? typed ? Object.keys(ID).filter(k => /^[a-z]+$/.test(k)) : [] : want.replace(/[<>[\]]/g, '').split('|').filter(s => /^[a-z]+$/.test(s) && !['text', 'count', 'seconds', 'level', 'points'].includes(s))
   const fit = all.filter(s => low(s).startsWith(typed)), more = typed ? all.filter(s => !fit.includes(s) && low(s).includes(typed)) : []
   return [{ show: `/${known[0]} ${known[1]}`.trim(), put: '' }, ...[...fit, ...more].map(s => ({ show: s, put: text.slice(0, from) + (/\s/.test(s) ? `"${s}"` : s) }))]
 }

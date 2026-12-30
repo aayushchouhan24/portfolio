@@ -145,6 +145,7 @@ export async function attach(http, { uri = process.env.MONGODB_URI, client = pro
   const owns = async word => typeof word === 'string' && /^[\w-]{43}$/.test(word) && await runs((await sessionOf(word))?.player)
   const door = createAdmin({ owns, leave: word => store.endSession(digest(word)), client, async enter({ id, password: pass, token }, nonce, ip) { const is = nonce ? await accounts.google(token, client, nonce, ip) : await accounts.enter('in', id, pass, ip); return is.error ? is : await runs(is.player) ? { word: await begin(is.player) } : { error: 'This account does not run the site' } }, origins, wake: () => wake(), store: () => store, realm: () => realm, present, kick })
   http.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => {})   // whoever hangs up hard must not take the server down with them
     if (!/^\/realm(\?|$)/.test(req.url)) return
     const no = code => { socket.write(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`); socket.destroy() }
     let host; try { host = new URL(req.headers.origin).host } catch { return no('403 Forbidden') }

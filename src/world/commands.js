@@ -114,7 +114,7 @@ export function createCommands({ game, players, place, mode: play, send, staff =
       if (!SUMMON.includes(kind)) wrong(`Creatures: ${SUMMON.join(', ')}`)
       if (game.mobs.list.length >= CROWD) wrong('There are too many creatures already')
       const to = at.length ? spot(at, p?.me.pos) : here(p || wrong('Say where: x y z')).me.pos.toArray()
-      game.mobs.add(kind, ...to); return `A ${kind} is here`
+      game.mobs.add(kind, ...to, { summoned: true }); return `A ${kind} is here`
     },
     heal(p, [name]) { const o = here(who(name, p)); Object.assign(o.life, { hp: 20, food: 20, sat: 20, fire: 0, air: 15 }); return `${o.name} is well` },
     say(p, a) { const text = a.join(' ').replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{S}]/gu, '').slice(0, 160).trim() || wrong('Say what?'); send('line', `[${p ? p.name : 'Aayush'}] ${text}`, 1) },

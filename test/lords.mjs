@@ -11,7 +11,7 @@ const only = process.argv[2]?.split(',')   // some of them: several can then be 
 const wanted = name => !only || only.includes(name)
 let now = 1e12
 let realm, world, mobs, p
-const begin = () => { realm = createRealm({ clock: () => now }); ({ world, mobs } = realm.game); p = realm.join(null, () => {}, 'Ada'); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; for (const n in LORDS) p.stats[`slew_${n}`] = 1 }
+const begin = () => { realm = createRealm({ clock: () => now }); ({ world, mobs } = realm.game); p = realm.join(null, () => {}, 'Ada'); Object.assign(p.missions, { gaara: 2, kaido: 2 }); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; for (const n in LORDS) p.stats[`slew_${n}`] = 1 }
 begin()
 const stand = (x, y, z) => { p.me.pos.set(x, y, z); p.head.set(x, y + 1.62, z); p.high = p.base = y; p.air = 0; p.life.hp = 20; p.life.dead = null; p.safe = 0; p.life.fire = 0 }
 const hard = (x, y, z) => { const b = BLOCKS[world.get(x, y, z)]; return b.name !== 'Air' && !b.soft && !b.plant }

@@ -1,15 +1,17 @@
 import { createVfx } from './vfx.js'
 import * as THREE from 'three'
-import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE, TILES, W, WET_STRIDE, BEYOND, ROAM, above, around, at, brim, inside, offing, patch, walk } from '../world/land.js'
+import { ANY, BLOCKS, BOXES, CHUNK, H, ID, ORDER, SEEN, SIDES, STRIDE, SUN, TILE, W, WET_STRIDE, BEYOND, ROAM, above, around, at, brim, inside, offing, patch, walk } from '../world/land.js'
 import { SEA, SIGN } from '../world/spot.js'
 import { CRAG, ONI, SKY, seenFrom } from '../world/island.js'
+import { SIZE } from '../world/billows.js'
+import { thin } from '../world/abroad.js'
 import { BEES } from '../world/leafvillage.js'
 import { createBodies, shade } from './bodies.js'
 import { drawBanner, drawVillage, gateFont } from './gatesigns.js'
 import { drawSign } from './sign.js'
 import { inner } from './pace.js'
 import { S } from './settings.js'
-import { chip, tileTexture } from './tiles.js'
+import { chip, fillTiles, tileTexture } from './tiles.js'
 
 /**
  * The place behind the eye, and the site's only scene: a block world to walk, mine and build in. One unit is one block.
@@ -20,21 +22,9 @@ const THICK = 30, FOOT = SKY.y - 26, HID = SKY.y - 36, SEEN_FROM = SKY.y - 18   
 const FLOOR = 13, BRIM = SEA + brim(ID.water)   // the bottom and the top of the open sea
 const vec = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`, list = (k, extra) => `vec3[8](${[...SIDES.map(s => s[k]), ...extra].map(vec).join(',')})`
 
-/** What clouds are made of: a cube of round heaps that repeats on every side. Red: large ones on larger ones, green: small ones for the rims. */
-function billows() {
-  const N = 40, data = new Uint8Array(N ** 3 * 2), rnd = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }
-  const cells = n => {   // how near the closest of the points is, one in each of n x n x n cells
-    const at = Float32Array.from({ length: n ** 3 * 3 }, (_, i) => rnd(i + n * 977)), out = new Float32Array(N ** 3)
-    for (let z = 0, o = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, o++) {
-      const p = x * n / N, q = y * n / N, r = z * n / N, a = Math.floor(p), b = Math.floor(q), c = Math.floor(r); let best = 9
-      for (let k = c - 1; k < c + 2; k++) for (let j = b - 1; j < b + 2; j++) for (let i = a - 1; i < a + 2; i++) { const e = ((i + n) % n + ((j + n) % n) * n + ((k + n) % n) * n * n) * 3, u = i + at[e] - p, v = j + at[e + 1] - q, w = k + at[e + 2] - r, d = u * u + v * v + w * w; if (d < best) best = d }
-      out[o] = 1 - Math.min(1, Math.sqrt(best))
-    }
-    return out
-  }
-  const [a, b, c] = [3, 6, 12].map(cells)
-  for (let i = 0; i < N ** 3; i++) { data[i * 2] = 255 * Math.min(1, a[i] * 0.72 + b[i] * 0.42); data[i * 2 + 1] = 255 * Math.min(1, b[i] * 0.6 + c[i] * 0.55) }
-  const t = new THREE.Data3DTexture(data, N, N, N); t.format = THREE.RGFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true
+/** The heaps clouds are made of (billows.js), as a picture for the card. */
+function heaped(data, n) {
+  const t = new THREE.Data3DTexture(data, n, n, n); t.format = THREE.RGFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true
   return t
 }
 
@@ -201,7 +191,7 @@ export function createWorld(anisotropy, scale, touch) {
     uGlow: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uGlowHue: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) }, uGlows: { value: 0 },
     uFine: { value: 0 }, uRay: { value: new THREE.Vector3(...SUN) }, uShade: { value: new THREE.Matrix4() }, uDepth: { value: null }, uBoxes: { value: new THREE.DataTexture(Float32Array.from(BOXES.flatMap(b => [...b.slice(0, 3), 0, ...b.slice(3, 6), 0]), v => v / 16), 2, BOXES.length, THREE.RGBAFormat, THREE.FloatType) } }
   uniforms.uBoxes.value.needsUpdate = true
-  uniforms.uPuffs = { value: billows() }; uniforms.uPuffSteps = { value: 30 }
+  uniforms.uPuffs = { value: heaped(new Uint8Array(2), 1) }; uniforms.uPuffSteps = { value: 30 }
   const make = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms, vertexShader: common + vertexShader, fragmentShader: typeof fragmentShader === 'function' ? fragmentShader(common) : fragmentShader, ...more })
 
   // ---- faces: one small record each, the graphics card makes the square
@@ -438,37 +428,14 @@ export function createWorld(anisotropy, scale, touch) {
     }`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }))
   veil.frustumCulled = false; veil.renderOrder = 3; group.add(veil)
   group.add(sky, spread(ring(FLOOR + 1, BEYOND), TILE.sand, false), spread(ring(BRIM), TILE.water, true))
-  /** What lies beyond the border, block by block like the land, in pieces of 64: the bed of the sea as it goes on from ours, and the islets (offing() in land.js). A row of the same blocks at the same height is one face. Made a few rows a frame, for all at once would hold up the start by a second. */
-  function* abroad() {
-    const { high, real, woods } = outside, parts = new Map(), bright = y => y > SEA ? 1 : Math.max(0, 15 - 2 * (SEA + 1 - y)) / 15, ours = (x, z) => x >= 0 && z >= 0 && x < W && z < W
-    /** A face: its first corner, its two edges, the way it looks, its picture. */
-    const face = (x, y, z, [ux, uy, uz], [vx, vy, vz], side, tile, sky) => {
-      const key = (x >> 6) + ',' + (z >> 6), p = parts.get(key) || { at: [], n: [], uv: [], index: [] }; parts.set(key, p); const n = SIDES[side].n, c = p.at.length / 3, wall = !n[1]
-      for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const q = [x + ux * i + vx * j, y + uy * i + vy * j, z + uz * i + vz * j]; p.at.push(...q); p.n.push(...n); p.uv.push(...(wall ? [n[0] ? q[2] : q[0], q[1]] : [q[0], q[2]]), tile, sky) }
-      p.index.push(c, c + 1, c + 2, c, c + 2, c + 3)
-    }
-    const stuff = make(/* glsl */ `
-      attribute vec4 aUv; varying vec3 vUv; centroid varying vec3 vLight, vAt; centroid varying float vSunk; centroid varying vec3 vN, vRaw;
-      void main() { vN = normal; vRaw = vec3(aUv.w, 0.0, 0.0); vSunk = position.y < ${SEA + 1}.0 ? 1.0 : 0.0; vAt = position; vUv = aUv.xyz; vLight = lightOn(normal, aUv.w, aUv.w, 0.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, surface, { side: THREE.DoubleSide })
-    const show = () => { for (const p of parts.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.n, 3)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(p.uv, 4)); g.setIndex(p.index); g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) free(a); g.computeBoundingBox(); const m = new THREE.Mesh(g, stuff); m.matrixAutoUpdate = false; const { min, max } = g.boundingBox; m.userData.crag = false; for (let x = min.x; x <= max.x; x += CHUNK) for (let z = min.z; z <= max.z; z += CHUNK) if (seenFrom(x, z, 0) > 0) m.userData.crag = !touch
-      group.add(m); world.fresh.push(m); shores.push(m) } parts.clear() }
-    const from = -BEYOND, to = W + BEYOND, E = SIDES.findIndex(s => s.n[0] > 0), O = SIDES.findIndex(s => s.n[0] < 0), S = SIDES.findIndex(s => s.n[2] > 0), N = SIDES.findIndex(s => s.n[2] < 0), UP = SIDES.findIndex(s => s.n[1] > 0)
-    const what = (x, y, z) => ours(x, z) ? world.get(x, y, z) : real(x, y, z)
-    for (let z = from; z < to; z++) { if (!(z & 3)) yield; if (!(z & 63)) show(); for (let x = from; x < to; x++) {
-      if (ours(x, z)) { if (x > 0 && z > 0 && x < W - 1 && z < W - 1) { x = W - 2; continue } }
-      else {
-        const h = high(x, z), id = real(x, h, z); let n = 1; while (x + n < to && x + n & 63 && !ours(x + n, z) && high(x + n, z) === h && real(x + n, h, z) === id) n++
-        if (!(x > from && x & 63 && !ours(x - 1, z) && high(x - 1, z) === h && real(x - 1, h, z) === id)) face(x, h + 1, z, [0, 0, 1], [n, 0, 0], UP, TILES[id][UP], bright(h + 1))
-      }
-      const h = high(x, z)   // the walls one sees from above this column: those of its neighbours that stand higher
-      for (const [i, k, side] of [[1, 0, O], [-1, 0, E], [0, 1, N], [0, -1, S]]) {
-        const a = x + i, b = z + k; if (a < from || b < from || a >= to || b >= to || ours(x, z) && ours(a, b)) continue
-        for (let y = h + 1, top = high(a, b); y <= top;) { const id = what(a, y, b), t = TILES[id][side]; let n = 1; while (y + n <= top && y + n <= SEA && TILES[what(a, y + n, b)][side] === t) n++; face(i > 0 ? a : x, y, k > 0 ? b : z, i ? [0, 0, 1] : [1, 0, 0], [0, n, 0], side, t, bright(y + n - 1)); y += n }
-      }
-    } }
-    let count = 0
-    for (const [key, id] of woods()) { if (!(++count % 1500)) yield; const [x, y, z] = key.split(',').map(Number); SIDES.forEach(({ n }, side) => { const o = real(x + n[0], y + n[1], z + n[2]); if (o && (o === id || !BLOCKS[o].see && !BLOCKS[o].soft)) return; const p = [x + (n[0] > 0), y + (n[1] > 0), z + (n[2] > 0)]; face(...p, n[0] ? [0, 0, 1] : [1, 0, 0], n[1] ? [0, 0, 1] : [0, 1, 0], side, TILES[id][side], n[1] < 0 ? 0.6 : 1) }) }
-    show()
+  /** What lies beyond the border (abroad.js), in pieces that come one by one. */
+  const offshore = make(/* glsl */ `
+    attribute vec4 aUv; varying vec3 vUv; centroid varying vec3 vLight, vAt; centroid varying float vSunk; centroid varying vec3 vN, vRaw;
+    void main() { vN = normal; vRaw = vec3(aUv.w, 0.0, 0.0); vSunk = position.y < ${SEA + 1}.0 ? 1.0 : 0.0; vAt = position; vUv = aUv.xyz; vLight = lightOn(normal, aUv.w, aUv.w, 0.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, surface, { side: THREE.DoubleSide })
+  function shore(p) {
+    const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', p.at, 3], ['normal', p.n, 3], ['aUv', p.uv, 4]]) g.setAttribute(name, new THREE.BufferAttribute(list, size)); g.setIndex(new THREE.BufferAttribute(p.index, 1)); g.boundingBox = new THREE.Box3(new THREE.Vector3(...p.low), new THREE.Vector3(...p.top)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); for (const a of [...Object.values(g.attributes), g.index]) free(a)
+    const m = new THREE.Mesh(g, offshore), { min, max } = g.boundingBox; m.matrixAutoUpdate = false; m.userData.crag = false; for (let x = min.x; x <= max.x; x += CHUNK) for (let z = min.z; z <= max.z; z += CHUNK) if (seenFrom(x, z, 0) > 0) m.userData.crag = !touch
+    group.add(m); world.fresh.push(m); shores.push(m)
   }
   // ---- the border: nobody gets any farther. The sea goes on behind it; only who touches it sees a breath of light
   /** The bees of the Hidden Leaf Village, ten to a hive. The picture alone moves them: out over the flowers and the roofs, back again, and at night they stay at home. */
@@ -614,9 +581,10 @@ export function createWorld(anisotropy, scale, touch) {
   bodies.mesh.layers.enable(1)
 
   const outside = offing(() => world.land.blocks)
-  let rim, painting   // see world.outer
+  let rim, sheer   // see world.outer and world.sheer
+  const run = steps => { let step; while (!(step = steps.next()).done); return step.value }
+  const frame = dots => { const N = W + 2 * ROAM; rim = Object.assign(document.createElement('canvas'), { width: N, height: N }); rim.getContext('2d').putImageData(new ImageData(dots, N, N), 0, 0) }
   const shores = []   // its pieces that are made
-  let beyond   // what is still to be made of the world outside
   /** Light in a cell as a colour. */
   function light(x, y, z) {
     x = Math.max(0, Math.min(W - 1, x)); z = Math.max(0, Math.min(W - 1, z)); if (!world.land || !inside(x, y, z)) return [1, 1, 1]
@@ -642,14 +610,10 @@ export function createWorld(anisotropy, scale, touch) {
     changed: null,   // called with the cells after every change
     links: [],
     above: null,   // the island on a canvas, a pixel a block
-    /** The sea and the islets around it, the same way, from -ROAM on. Nobody changes them: painted once, when first looked at. */
-    get outer() { while (!world.paint()); return rim },
-    /** One small step of painting it. Returns whether it is done. */
-    paint() {
-      if (rim) return true
-      const { done, value } = (painting ??= around(outside)).next(); if (!done) return false
-      const N = W + 2 * ROAM; rim = Object.assign(document.createElement('canvas'), { width: N, height: N }); rim.getContext('2d').putImageData(new ImageData(value, N, N), 0, 0); painting = null; return true
-    },
+    /** The sea and the islets around it, the same way, from -ROAM on. Nobody changes them: the worker paints them once. Whoever looks earlier waits. */
+    get outer() { if (!rim) frame(run(around(outside))); return rim },
+    /** How thick each place is on the big map. The same. */
+    get sheer() { return sheer ??= run(thin(world.land.blocks, outside)) },
     high: outside.high,
     /** The address under a ray, if it hits one of the map's links and nothing is in the way. */
     link(eye, d) {
@@ -676,7 +640,6 @@ export function createWorld(anisotropy, scale, touch) {
     /** dt: seconds since the last frame, eye: the camera in blocks. */
     update(time, dt, eye, show, height) {
       uniforms.uTime.value = time
-      if (beyond?.next().done) beyond = null
       uniforms.uShow.value = show; uniforms.uPuffSteps.value = Math.min(inner.puffs, touch ? 14 : 30)
       uniforms.uEye.value.copy(eye)
       { const { uView } = uniforms, far = Math.min(view(), Math.max(40, clear)); uView.value = far < uView.value ? Math.max(far, uView.value - 400 * dt) : Math.min(far, uView.value + 90 * dt) }   // the haze steps back as the land comes, so nobody sees a hole
@@ -703,16 +666,18 @@ export function createWorld(anisotropy, scale, touch) {
   const worker = landMaker(), old = new Set()   // old: columns of the map that have changed
   /** Resolves once there is land to stand on. */
   world.ready = new Promise((ready, fail) => {
-    const hear = ({ data: { chunks = [], gone, settled, map, light, hole, ...land } }) => {
+    const hear = ({ data: { chunks = [], gone, settled, map, light, hole, piece, far, puffs, tiles, ...land } }) => {
+      if (piece) return shore(piece)
+      if (far) { outside.know(far.tall); frame(far.sea); sheer = far.sheer; return }
       if (hole !== undefined) { clear = hole; return }
       gone?.forEach(drop)
       for (const c of chunks) show(c.key, c)
       for (let i = 0; i < settled; i++) waits[i]()
       if (map) {
-        world.land = land
+        fillTiles(tiles); world.land = land; uniforms.uPuffs.value.dispose(); uniforms.uPuffs.value = heaped(puffs, SIZE)
         world.above = Object.assign(document.createElement('canvas'), { width: W, height: W })
         world.above.getContext('2d').putImageData(new ImageData(map, W, W), 0, 0)
-        hang(); beyond = abroad(); bees()
+        hang(); bees()
         ready()
       } else for (const l of light || []) patch(world.land, l.box, l)
     }

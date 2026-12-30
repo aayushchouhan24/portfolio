@@ -8,10 +8,14 @@ export const SHOTS = [null,
   { tile: 'slime', look: [0.9, 1.6, 0.8], hue: [0.4, 0.9, 0.35], word: 'poisoned', curse: ['poison', 4] }, { tile: 'glass', look: [1.4, 1.5, 1.6], hue: [0.9, 1, 1], word: 'cut down' }, { tile: 'obsidian', look: [1, 0.8, 1.3], hue: [0.5, 0.2, 0.9], word: 'swallowed by the dark', curse: ['slowness', 3] }, { tile: 'blaze', look: [1.8, 1, 1.2], hue: [1, 0.5, 0.65], word: 'burned' }, { tile: 'lamp', look: [0.7, 1, 1.9], hue: [0.35, 0.6, 1], word: 'burned' }, { tile: 'glass', look: [0.9, 1.3, 1.9], hue: [0.4, 0.75, 1], word: 'cut down' }]
 /** What is heard from far away. */
 export const LOUD = /^(boom|slam|bolt|beam|breath|thunder|dragonfire|darkness|sandstorm)$|\.(roar|die)$|^v\./   // v.: somebody speaks
+/** Those who walk with us on a mission, as they are recorded for that. */
+const WALKS = /^(withnaruto|kakashi|shipluffy)$/
 /** How far a sound carries, in blocks. Somebody who speaks is heard by those they speak to, not by the whole island: a lord across his arena, a friend across the fight, all others only close by. */
-export const reachOf = name => { const who = /^v\.(\w+)\./.exec(name)?.[1]; return !who ? LOUD.test(name) ? 60 : 20 : LORDS[who] ? LORDS[who].beast ? 75 : 48 : FRIENDS[who] ? 40 : 12 }
+export const reachOf = name => { const who = /^v\.(\w+)\./.exec(name)?.[1]; return !who ? LOUD.test(name) ? 60 : 20 : LORDS[who] ? LORDS[who].beast ? 75 : 48 : FRIENDS[who] || WALKS.test(who) ? 40 : 12 }
+/** Words of a mission: they are said once and must be heard, so they wait until the one who speaks now is done. */
+export const must = name => /^v\.\w+\.(join|way|there|meet|done)$|^v\.last/.test(name)
 /** For how many seconds nobody hears the same line of theirs again. */
-export const restOf = name => { const [, who, what] = name.split('.'); return what === 'hurt' ? 0 : what === 'wake' || what === 'fall' ? 20 : LORDS[who] || who === 'kaido' ? 90 : FRIENDS[who] ? 150 : 300 }
+export const restOf = name => { const [, who, what] = name.split('.'); return what === 'hurt' || must(name) ? 0 : what === 'wake' || what === 'fall' ? 20 : LORDS[who] || who === 'kaido' ? 90 : WALKS.test(who) ? 30 : FRIENDS[who] ? 150 : 300 }
 /** Which of n lines comes now: one that was not heard for long enough, or -1. said: when each was heard, by name and number. */
 export const nextLine = (name, n, said, now) => { const fresh = Array.from({ length: n }, (_, k) => k).filter(k => !(now - said[name + k] < restOf(name))); return fresh.length ? fresh[Math.floor(Math.random() * fresh.length)] : -1 }
 /** What somebody is doing, by number: the page shows each its own way, see bodies.js. */
@@ -126,6 +130,28 @@ export const FRIENDS = {
   surgeon: friend({ called: 'Law', with: 'ogress', moves: { shambles: 'Room. Shambles!', gamma: 'Gamma Knife!', takt: 'Takt!' }, deals: [3, 7], rest: 1.5, reach: 1.2, hue: [0.35, 0.75, 1], holds: 'iron_sword', power: { from: 12, every: 5, el: 7, deals: [8, 13], room: true, paint: [[0.35, 0.75, 1], [0.8, 0.95, 1]], word: 'Room. Shambles.' }, cries: ['The operation begins.', 'Hold still. This will only hurt you.', 'I never said we were a team.', "You're already in my room."], shouts: ['Stay out of my room', 'This will need surgery', 'I give the orders here'] }),
   naruto: friend({ called: 'Naruto', with: 'shukaku', pace: 4, deals: [3, 7], rest: 1.2, reach: 0.8, hue: [1, 0.6, 0.15], power: { from: 20, every: 4.5, el: 11, deals: [8, 13], paint: [[0.4, 0.75, 1], [1, 0.65, 0.2]], word: 'Rasenshuriken!' }, cries: ["You're not alone. I'm here.", 'Took me a while, but I made it!', 'Get away from my friend!', "I don't quit. Not ever.", 'I know how lonely that sand is, Shukaku.', 'One more hit! Together!'], shouts: ['Believe it!', 'Shadow Clone Jutsu!', 'Hey, Shukaku! Remember me?'] }),
   magnet: friend({ called: 'Kid', with: 'ogress', moves: { gibson: 'Punk Gibson!', repel: 'Repel!', railgun: 'Damned Punk!' }, deals: [4, 8], rest: 1.6, reach: 0.9, hue: [1, 0.3, 0.3], power: { from: 12, every: 4.5, el: 8, deals: [8, 13], paint: [[0.7, 0.72, 0.78], [0.8, 0.3, 1]], word: 'Punk Gibson!' }, cries: ["Out of my way! I'll crush it!", 'More iron! More!', 'You call that strong?', "That's going to leave a dent. In you."], shouts: ['Out of my way!', 'I need more iron!', 'Do not tell me what to do!'] }),
+}
+
+/** Who fights beside us only when they were told to walk with us: MISSIONS in tale.js. The same as FRIENDS. */
+export const ESCORTS = {
+  kakashi: friend({ called: 'Kakashi', with: 'shukaku', pace: 4.2, deals: [3, 7], rest: 1.2, reach: 0.7, hue: [0.5, 0.85, 1], power: { from: 16, every: 5, springs: true, el: 7, deals: [8, 13], paint: [[0.55, 0.85, 1], [1, 1, 1]], word: 'Lightning Blade!' }, cries: ['Stay behind me until you see an opening.', 'Time to stop reading.', 'I can see your next move, Gaara.'], shouts: ['Lightning Blade!'] }),
+}
+
+/** Who has a part in the last chapter: finale.js. */
+Object.assign(ESCORTS, {
+  sasuke: friend({ called: 'Sasuke', with: 'orochimaru', pace: 4.6, deals: [3, 7], rest: 1, reach: 0.9, hue: [0.55, 0.6, 1], power: { from: 18, every: 4.5, springs: true, el: 4, deals: [8, 13], paint: [[0.6, 0.8, 1], [1, 1, 1]], word: 'Chidori!' }, cries: [], shouts: ['Chidori!'] }),
+  sakura: friend({ called: 'Sakura', with: 'kabuto', pace: 4, deals: [3, 6], rest: 1.3, reach: 0.7, hue: [1, 0.6, 0.75], power: { from: 12, every: 5, springs: true, el: 9, deals: [6, 10], paint: [[1, 0.6, 0.8], [1, 1, 1]], word: 'Shannaro!' }, cries: [], shouts: ['Shannaro!'] }),
+  sai: friend({ called: 'Sai', with: 'kabuto', pace: 3.8, deals: [2, 5], rest: 1.4, reach: 0.8, hue: [0.8, 0.8, 0.85], power: { from: 18, every: 5, el: 8, deals: [6, 10], paint: [[0.15, 0.15, 0.2], [0.8, 0.8, 0.9]], word: 'Super Beast Scroll!' }, cries: [], shouts: ['Super Beast Scroll!'] }),
+})
+ESCORTS.shadow = friend({ called: 'Clone', model: 'me', with: '', hp: 60, pace: 4.6, deals: [2, 4], rest: 1.1, reach: 0.6, hue: [0.5, 0.8, 1], power: { from: 10, every: 6, springs: true, el: 11, deals: [5, 8], paint: [[0.45, 0.75, 1], [1, 1, 1]], word: 'Rasengan!' }, cries: [], shouts: ['Rasengan!'] })
+export const STORY = {
+  orochimaru: lord({ voice: 'man', boxes: MAN(8), el: 8, sub: 'He wants to live for ever', hp: 1300, shows: 90000, half: 0.45, tall: 2.6, pace: 4.2, sees: 26, hit: 10, xp: 0, size: 1.3, title: 'Orochimaru', called: 'Orochimaru', hue: [0.7, 0.45, 1], shot: 8, far: ['volley', 'burrow', 'spikes', 'step'], near: ['combo', 'shock', 'spikes', 'step'], last: ['twister', 'rain'], loot: () => [] }),
+  sasukecursed: lord({ voice: 'man', boxes: MAN(8), el: 4, sub: 'Those are not his eyes', hp: 700, shows: 60000, half: 0.4, tall: 2.3, pace: 4.8, sees: 30, hit: 10, xp: 0, size: 1.15, title: 'Sasuke', called: 'Sasuke', hue: [0.75, 0.4, 1], shot: 4, far: ['bolts', 'step', 'charge'], near: ['combo', 'step', 'shock'], last: ['rain'], loot: () => [] }),
+  kabuto: agent('Kabuto', ['combo', 'step'], { hp: 260, clone: true, voice: 'man', speaks: null, sees: 26, el: 8, shot: 8, xp: 0, loot: () => [] }),
+  hashirama: agent('Hashirama', ['fist', 'combo', 'line'], { hp: 320, clone: true, voice: 'man', speaks: null, sees: 34, hit: 8, half: 0.35, size: 1.1, tall: 2.1, el: 3, shot: 3, xp: 40, loot: () => [] }),
+  tobirama: agent('Tobirama', ['step', 'combo', 'line'], { hp: 280, clone: true, voice: 'man', speaks: null, sees: 34, hit: 8, half: 0.35, size: 1.1, tall: 2.1, el: 5, shot: 5, xp: 40, loot: () => [] }),
+  orosnake: { hp: 10, half: 0.4, tall: 0.9, pace: 0, xp: 0, safe: true, folk: true, size: 1, loot: () => [] },
+  anbu: { hp: 20, half: 0.3, tall: 1.95, pace: 1.2, xp: 0, folk: true, safe: true, loot: () => [] },
 }
 
 /** How much harder a lord hits: half as much more for each more of a party. */

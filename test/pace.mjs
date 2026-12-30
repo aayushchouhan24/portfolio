@@ -26,6 +26,14 @@ const fast = () => 8, weak = (by, shaders) => (shaders ? 34 : 24) * by * by
 }
 { const m = machine(() => 33); m.play(30); assert.equal(inner.by, 1, 'a screen at 30: a coarser picture would not help'); assert(S.shaders) }
 { const m = machine((by, shaders) => weak(by, shaders) * 1.6, false); m.play(10); assert(S.shaders, 'the film keeps its shaders'); m.cost = fast; m.pace.land(); m.play(90); assert.equal(inner.by, 1) }
+{   // it crawls, every frame longer than a quarter of a second: down to the least within seconds, before the world is drawn
+  const m = machine((by, shaders) => shaders ? 700 * by : 300 * by, false); m.play(15); assert.equal(inner.by, 0.5, 'a crawl counts'); assert(!S.shaders, 'and has no shaders'); assert(inner.far < 1)
+}
+{   // the processor is slow, not the card: a coarser picture is no help, fewer things in it are
+  const m = machine(() => 40); for (let t = 0; t < 20e3; t += 40) m.pace.tick(40, 34); assert(inner.lean && inner.by === 1 && inner.far === 0.5 && !S.shaders, 'as little as possible to draw')
+  for (let t = 0; t < 20e3; t += 16) m.pace.tick(16, 3); assert(!inner.lean, 'and all of it again when there is time')
+}
+{ const m = machine(fast); for (let i = 0; i < 20; i++) { m.pace.tick(900); m.play(3) } assert.equal(inner.by, 1, 'single hitches do not count') }
 {   // a quality that was chosen stays, however slow it is; Auto takes over again when asked to
   const m = machine(() => 60); for (const q in LEVELS) { set('quality', q); m.pace.choose(); m.play(30); assert.equal(inner.by, LEVELS[q][0], `${q} stays`) }
   set('quality', 'auto'); m.pace.choose(); assert.equal(inner.by, 1); m.cost = weak; m.play(20); assert(inner.by < 1, 'Auto follows the machine')

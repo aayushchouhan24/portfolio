@@ -1,4 +1,5 @@
 // The block world as plain data: what is where, how light falls, and which faces can be seen. No three.js, so the worker can run it too.
+import { closeUp, hideout } from './hideout.js'
 import { inTown } from './leafvillage.js'
 import { SEA, SIGN, SPAWN } from './spot.js'
 import { settle } from './places.js'
@@ -176,7 +177,7 @@ export function offing(blocks) {
     if (h <= SEA + 1) return y === h && rough(x + 900, z + 900, 12) > 0.6 ? ID.gravel : ID.sand
     return y < h - 2 || h > SEA + 16 && rough(x + 900, z + 900, 6) > 0.5 || hash(x >> 1, 93, z >> 1) < 0.08 ? ID.stone : y === h ? ID.grass : ID.dirt
   }
-  return Object.assign((x, y, z) => y < H && max(-x, -z, x - W + 1, z - W + 1) > ROAM ? ID.bedrock : real(x, y, z), { high, real, woods: () => woods || grow() })
+  return Object.assign((x, y, z) => y < H && max(-x, -z, x - W + 1, z - W + 1) > ROAM ? ID.bedrock : real(x, y, z), { high, real, woods: () => woods || grow(), tall, /** Takes over the heights somebody else has worked out. */ know: heights => tall.set(heights) })
 }
 
 // ---- the shape of the land
@@ -292,6 +293,7 @@ export function generate() {
       if (near) for (let n = 1; n <= gap[i]; n++) { const c = i + (y - n) * LAYER; blocks[c] = blocks[i + y * LAYER]; built[c] = 1 }
     }
   }
+  hideout(hands)   // after the foundations: they would fill its stairs
   for (let i = 0; i < W * W * 13; i++) if (blocks[i] === ID.stone) { const x = i % W, y = floor(i / W / W), z = floor(i / W) % W; if (y < 8 + hash(x, 11, x < MAIN && z < MAIN ? x + z * MAIN + y * MAIN * MAIN : i) * 4) blocks[i] = ID.deepslate }   // the deep. The first island is numbered as it was when it was all there was
   /** How much room there is around: 0 on the road or on level ground. */
   const clear = (x, z) => min(road[x + z * W] - 3, pad[x + z * W], x > SIGN.x - 8 && x < SIGN.x + SIGN.w + 4 && z > SIGN.z - 5 && z < SPAWN[2] + 9 ? 0 : 99)
@@ -342,6 +344,7 @@ export function generate() {
     const flowers = rough(x + 60, z + 20, 12) > 0.62 ? 0.12 : 0.004   // they stand in patches
     if (r < (wild === 'jungle' ? 0.3 : 0.07)) blocks[c] = ID.weed; else if (r > 1 - flowers / 2) blocks[c] = ID.poppy; else if (r > 1 - flowers) blocks[c] = ID.dandelion
   }
+  closeUp((x, y, z) => blocks[at(x, y, z)])
   return blocks
 }
 

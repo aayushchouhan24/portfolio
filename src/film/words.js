@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { breath } from './breath.js'
+import { ink } from './ink.js'
+import { MEASURES } from './measures.js'
 
 // Each language: the fonts it may be set in, then its words. The first font is also the fallback.
 const LANGUAGES = {
@@ -62,46 +64,62 @@ const NAMES = 'Mummy|Papa|Nandini Didi|Muskan Didi|Harsh Bhiya|Patel Bhiya|Ankur
 
 const SIZE = 4096
 
-/** Draws every word once. words and sentences hold { u0, v0, u1, v1, aspect }; hero(text, font) finds a big one. */
-export async function buildAtlas(anisotropy, heroes) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
-  const g = canvas.getContext('2d')
-  g.fillRect(0, 0, SIZE, SIZE)
-  g.fillStyle = '#fff'
-  g.textBaseline = 'alphabetic'
+/** What MEASURES was made from: other words, fonts or sizes, and it no longer counts. */
+const keyOf = heroes => { let h = 0; for (const c of JSON.stringify([heroes.map(([w, f]) => [w, f]), LANGUAGES, SENTENCES, NAMES, SIZE])) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h }
+
+/** Finds each word its place on the sheet, at once: they hold { u0, v0, u1, v1, aspect }. draw(): then puts them there, and returns the texture. measured: for measures.js, see there. */
+export function buildAtlas(heroes, known = MEASURES.key === keyOf(heroes) ? MEASURES.list : null) {
+  const g = known ? null : document.createElement('canvas').getContext('2d')
   let x = 0, y = 0, row = 0
-  const put = (word, font, h) => {
+  const measured = [], draws = [], face = (font, px) => font.replace('"', `${px}px "`) + ', sans-serif'
+  /** [size of the type, room to its left, room it takes, its line]. To ask the browser costs a slow phone seconds. */
+  const measure = (word, font, h) => {
     // scale each font so its tallest strokes fill the cell: scripts then look equally big
-    const set = px => { g.font = font.replace('"', `${px}px "`) + ', sans-serif'; return g.measureText(word) }
+    const set = px => { g.font = face(font, px); return g.measureText(word) }
     let m = set(100)
     const px = Math.min(h * 0.92, 100 * h * 0.86 / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent))
     m = set(px)
     const pad = h * 0.09, w = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight + pad * 2)
-    if (x + w > SIZE || h !== row) { if (x) y += row; x = 0; row = h }
-    if (y + h > SIZE) throw new Error('word atlas is full')
     const ink = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
     // small letters sit on a shared line, tall words are centred
-    const base = ink < h * 0.6 ? h * 0.76 : (h - ink) / 2 + m.actualBoundingBoxAscent
-    g.fillText(word, x + pad + m.actualBoundingBoxLeft, y + base)
+    return [px, pad + m.actualBoundingBoxLeft, w, ink < h * 0.6 ? h * 0.76 : (h - ink) / 2 + m.actualBoundingBoxAscent].map(v => +v.toFixed(2))
+  }
+  const put = (word, font, h) => {
+    const at = known ? known.slice(measured.length, measured.length + 4) : measure(word, font, h), [px, left, w, base] = at; measured.push(...at)
+    if (x + w > SIZE || h !== row) { if (x) y += row; x = 0; row = h }
+    if (y + h > SIZE) throw new Error('word atlas is full')
+    const X = x + left, Y = y + base; draws.push([word, font, px, X, Y])
     const r = { u0: x / SIZE, v0: 1 - (y + h) / SIZE, u1: (x + w) / SIZE, v1: 1 - y / SIZE, aspect: w / h }
     x += w
     return r
   }
   const big = []
-  for (const [word, font] of heroes) { await breath(); big.push(put(word, font, 208)) }
+  for (const [word, font] of heroes) big.push(put(word, font, 208))
   const latin = [], world = []
   for (const [lang, [fonts, list]] of Object.entries(LANGUAGES)) for (const [i, word] of list.split('|').entries()) {
-    await breath()
     if (lang === 'en') for (const j of [0, 3]) latin.push(put(word, fonts[(i + j) % fonts.length], 88))
     else world.push(put(word, fonts[i % fonts.length], 88))
   }
   const sentences = SENTENCES.map((s, i) => s.split(' ').map(w => put(w, LANGUAGES.en[0][[1, 0, 5][i % 3]], 88)))
   const names = NAMES.split('|').map((w, i) => put(w, LANGUAGES.en[0][i % 2], 88))
-  // one channel is enough: a quarter of the memory
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.format = THREE.RedFormat
-  texture.anisotropy = anisotropy
-  return { texture, big, latin, world, sentences, names }
+  return {
+    big, latin, world, sentences, names, measured: { key: keyOf(heroes), list: measured },
+    /** faces: the fonts as they came in the pack, for a worker has none of the page's. */
+    async draw(faces) {
+      let texture
+      try {
+        const picture = await new Promise((ok, no) => { const w = new Worker(new URL('./sheet.worker.js', import.meta.url), { type: 'module' }), end = f => v => { w.terminate(); f(v) }; w.onmessage = e => end(ok)(e.data); w.onerror = end(no); w.postMessage({ size: SIZE, faces, draws }) })
+        texture = new THREE.Texture(picture); texture.flipY = false; texture.needsUpdate = true
+      } catch (e) {   // an old browser: on the page itself, a little at a time
+        console.warn('drawn on the page itself', e.message)
+        const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE }), put = ink(canvas.getContext('2d'), SIZE)
+        for (const word of draws) { await breath(24); put(word) }
+        texture = new THREE.CanvasTexture(canvas)
+      }
+      texture.format = THREE.RedFormat   // one channel is enough: a quarter of the memory
+      return texture
+    },
+  }
 }
 
 /** Words bent around circles, merged into one geometry. rings: [{ r, h, z, wall, color }]; wall = stand on the tunnel wall. */

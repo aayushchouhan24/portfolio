@@ -56,8 +56,8 @@ for (const [x, y, z] of NESTS) { assert(!mainland(x, z)); assert.equal(world.get
 }
 // people live in the hamlets
 for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); p.life.god = true; for (let n = 0; n < 40; n++) { stand(h.x + 6.5, h.y + 21, h.z + 6.5); run(1) } const who = mobs.list.filter(m => m.by === h).map(m => m.job).sort(); assert.deepEqual(who, [...h.who].sort()) }
-// animals come to the meadows by themselves
-{ const { x, z } = ISLES.meadow; let y = 62; while (!world.get(x, y, z)) y--; for (let n = 0; n < 30; n++) { realm.game.sky.time = 0.25; stand(x + 0.5, y + 1.2, z + 0.5); run(1) } assert(mobs.list.some(m => m.kind.tame && Math.hypot(m.pos.x - x, m.pos.z - z) < 64), 'animals') }
+// animals come to the meadows by themselves, though not into the Hidden Leaf Village: quiet.mjs
+{ const { x, z } = ISLES.acre; let y = 62; while (!world.get(x, y, z)) y--; for (let n = 0; n < 30; n++) { realm.game.sky.time = 0.25; stand(x + 0.5, y + 1.2, z + 0.5); run(1) } assert(mobs.list.some(m => m.kind.tame && Math.hypot(m.pos.x - x, m.pos.z - z) < 64), 'animals') }
 // monsters where they belong
 {
   p.life.god = false; const [x, y, z, name] = NESTS.find(n => n[3] === 'blaze'); for (let n = 0; n < 4; n++) { p.life.hp = 20; stand(x + 3.5, y, z + 0.5); run(0.6) } assert(mobs.list.some(m => m.name === name), 'fire comes out of its cage')

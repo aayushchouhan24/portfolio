@@ -278,7 +278,7 @@ export function createVfx({ group, make, few, uniforms }) {
       if (!round) shape(RING, x + dx * 1.5, y + 1.1, z + dz * 1.5, [-dz * 1.3, 0, dx * 1.3], [0, 1.3, 0], 0.3, hot); if (!whole) throws(el, x + dx, y + 1, z + dz, few ? 6 : 16, 0.8, 6, 0.7, 0.6)
     },
     gather: (uid, el, secs) => hang('gather', uid, secs, { el }), breath: (uid, el, secs, far = 12) => hang('breath', uid, secs, { el, far }), dash: (uid, el, secs) => hang('dash', uid, secs, { el }),
-    room(uid, r, secs) { hang('room', uid, secs, { r, new: true }) }, pull(uid, r, secs) { hang('pull', uid, secs, { r }) },
+    room(uid, r, secs) { hang('room', uid, secs, { r, new: true }) }, pull(uid, r, secs) { hang('pull', uid, secs, { r }) }, cloak(uid, secs) { hang('cloak', uid, secs, {}) },
   }
   Object.assign(FX, powers({ M, FX, EL, puff, disc, throws, smoke, lump, lamp, few, SMOKE, FIRE, SPARK, SHARD, RING, CRACK, ORB, shape }))
   /** Where the mouth of a dragon is, or the hands of a man: [x, y, z], and the way it looks. */
@@ -298,6 +298,14 @@ export function createVfx({ group, make, few, uniforms }) {
     h.was = [pos.x, pos.y, pos.z]
   }
   const HANG = {
+    /** A cloak of red that boils out of him, with tails of it that lash about, and the ground he stands on comes loose. */
+    cloak(h, m, dt) {
+      const hot = [2.7, 0.62, 0.12], dim = [0.5, 0.03, 0], { x, y, z } = m.pos, back = [sin(m.yaw), cos(m.yaw)], big = min(1, (h.long - h.left) / 1.6)
+      for (let n = due(h, dt, few ? 40 : 110); n--;) { const t = rnd(0, 2 * PI), r = m.half * rnd(0.8, 1.7), up = random() * m.tall; puff(n % 4 ? FIRE : SPARK, x + cos(t) * r, y + up, z + sin(t) * r, cos(t) * 0.5, rnd(1.6, 4.4) * (0.5 + big), sin(t) * 0.5, rnd(0.3, 0.65), n % 4 ? rnd(0.24, 0.42) : 0.08, n % 4 ? 0.12 : 0.02, hot, dim, -2, 1.2) }
+      if ((h.beat = (h.beat ?? 0) - dt) < 0) { h.beat = 0.09; for (let i = 0; i < 3; i++) { const a = (i - 1) * 0.65 + sin(now * 5 + i * 2) * 0.35, c = cos(a), s = sin(a), b = [back[0] * c - back[1] * s, back[1] * c + back[0] * s], l = (1.2 + 1.5 * big) * rnd(0.9, 1.1); M.tube(FLAME, [x + back[0] * 0.25, y + 0.75, z + back[1] * 0.25], [b[0] * l, 0.9 + 0.8 * sin(now * 4 + i), b[1] * l], 0.26, 0.09, 0.26, hot, { wind: 0.2 }) } shape(ORB, x, y + m.tall * 0.55, z, [1.6 + big, 0, 0], [0, 1, 0], 0.16, hot.map(v => v * 0.22)); lamp(x, y + 1, z, 7, [0.9, 0.2, 0.05], 0.3) }
+      if (random() < dt * 14 * big) { const t = rnd(0, 2 * PI), k = rnd(0.8, 2.6); puff(SHARD, x + cos(t) * k, y + 0.05, z + sin(t) * k, 0, rnd(1.5, 3.5), 0, rnd(0.8, 1.4), rnd(0.1, 0.24), 0.05, [0.34, 0.28, 0.22], [0.2, 0.16, 0.12], 0.4, 0.4) }
+      if (!h.on) { h.on = true; disc(CRACK, x, y, z, 3, h.long + 1, hot) }
+    },
     gather(h, m, dt) { const { hot, dim } = EL[h.el], [x, y, z] = front(m), r = 1.2 + (m.kind.size || 1); if (m.kind.beast && (h.glow = (h.glow ?? 0) - dt) < 0) { h.glow = 0.05; shape(ORB, x, y, z, [0.5 + 2.6 * (1 - h.left / h.long), 0, 0], [0, 1, 0], 0.1, hot) }   // it glows in its throat
       for (let n = due(h, dt, 46); n--;) { const t = rnd(0, 2 * PI), u = rnd(-1, 1), c = Math.sqrt(1 - u * u), d = [cos(t) * c * r, u * r, sin(t) * c * r]; puff(SPARK, x + d[0], y + d[1], z + d[2], -d[0] * 2.6, -d[1] * 2.6, -d[2] * 2.6, 0.36, 0.05, 0.12, hot, hot, 0, 0.1); if (n % 3 === 0 && EL[h.el].puff !== SPARK) puff(EL[h.el].puff, x, y, z, rnd(-1, 1), rnd(-0.5, 1), rnd(-1, 1), 0.4, 0.2, 0.55, EL[h.el].puff === FIRE ? hot : EL[h.el].dust, EL[h.el].puff === FIRE ? dim : EL[h.el].dust) } },
     breath(h, m, dt) {

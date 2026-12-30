@@ -1,11 +1,11 @@
 import { keepApart } from './apart.js'
 import { face } from './faces.js'
 import { head, headOf } from './head.js'
-import { PORTAL, SEA as TIDE, SIGN, VILLAGE } from '../world/spot.js'
+import { PORTAL, SIGN, VILLAGE } from '../world/spot.js'
 import { GATE } from '../world/stations.js'
 import { ISLES, ONI, ROADS, SKY, WIDE, follow } from '../world/island.js'
 import { HAMLETS, LAIRS } from '../world/isles.js'
-import { H, LEVEL, ROAM, W } from '../world/land.js'
+import { ROAM, W } from '../world/land.js'
 import { LORDS } from '../world/lords.js'
 
 /** What the maps show of the world: blocks from the west, from the north, across. */
@@ -24,26 +24,18 @@ export function drawRoad(g, color, wide, dash) {
 export const REALMS = LAIRS.map(({ name, at: [x, , z] }) => { const i = ['blueoni', 'redoni', 'ogress', 'shuten'].indexOf(name); return i < 0 ? [name, x, z, name === 'earthdragon' ? 27 : name === 'thornking' ? 20 : LORDS[name].beast ? 34 : name === 'emberlord' ? 22 : name === 'shukaku' || name === 'crocodile' ? 15 : 26] : [name, ONI.x + (i % 2 ? 17 : -17), ONI.z + (i > 1 ? 17 : -17), 0] }).concat([['', ONI.x, ONI.z, 40]])
 // where a name stands beside its island, so that none covers another one or a face: [to the east, to the south]
 const ASIDE = { ember: [0, 34], dunes: [0, 30], frost: [0, 28], jungle: [0, -34], meadow: [0, 24], petal: [0, 22], acre: [0, 22], west: [0, 34], rock: [8, 82], oni: [0, 46], shroom: [0, 20], harbour: [0, 20], middle: [0, 18], peaks: [0, 20] }
-// how thick each place is on the big map. To ask the height of every column takes a third of a second, so it is done once, a few rows at a time
-// shortcut: land that players build into the sea stays thin until the page loads again, ask those columns anew if anybody minds
+// how thick each place is on the big map, see thin() in abroad.js
 let sheer = null
-function veil(world, rows = Infinity) {
-  const { from, low, size } = SEA
-  if (!sheer) { const c = Object.assign(document.createElement('canvas'), { width: size, height: size }); sheer = { c, z: 0, dots: c.getContext('2d').createImageData(size, size) } }
-  const { c, dots } = sheer; if (!dots) return c
-  for (let o = sheer.z * size * 4 + 3; sheer.z < size && rows-- > 0; sheer.z++) {
-    const z = sheer.z
-    for (let x = 0; x < size; x++, o += 4) { const a = x + from, b = z + low; if (a < 0 || b < 0 || a >= W || b >= W) { dots.data[o] = world.high(a, b) < TIDE ? 30 : 205; continue } let y = H - 1; while (y > 0 && !world.get(a, y, b)) y--; dots.data[o] = LEVEL[world.get(a, y, b)] >= 0 ? 30 : 205 }
-  }
-  if (sheer.z === size) { c.getContext('2d').putImageData(dots, 0, 0); sheer.dots = null }
-  return c
+function veil(world) {
+  if (sheer) return sheer
+  const { size } = SEA, dots = new ImageData(size, size), all = world.sheer; for (let i = 0; i < all.length; i++) dots.data[i * 4 + 3] = all[i]
+  sheer = Object.assign(document.createElement('canvas'), { width: size, height: size }); sheer.getContext('2d').putImageData(dots, 0, 0)
+  return sheer
 }
-/** Gets the big map ready while one plays, so that it opens at once. */
-export function unroll(world) { if (world.paint()) veil(world, 6); if (!sheer || sheer.dots) setTimeout(() => unroll(world), 50) }
 
 /** The whole world on one sheet: the islands by name, the lords by their faces in their own lands, the road, the chapters by number, the gate, us and the others. Whose name is not written says it when one points at them. here: the station we stand at, or -1: only from there one can fly. go(i): somebody chose a station; the gate is the last. warp(x, z): only operators have it; wherever they click, there they are. */
 export function bigMap(world, us, go) {
-  const { pos, yaw, people, marks, names, here, crew = [], warp } = us
+  const { pos, yaw, people, marks, names, here, crew = [], warp, places = [] } = us
   const root = document.createElement('div'), canvas = document.createElement('canvas'), K = 2, { from, low, size } = SEA, side = size * K, g = canvas.getContext('2d')
   root.className = here < 0 ? 'chart afoot' : 'chart'; canvas.width = canvas.height = side
   g.imageSmoothingEnabled = false
@@ -64,6 +56,7 @@ export function bigMap(world, us, go) {
   marks.forEach((m, i) => { const { cls, name, more } = at(i, names[i]); pin(m.x, m.z, 'button', `pin tip${m.has ? ' has' : ''}${m.to ? ' to' : ''}${cls}`, [['b', i + 1], ['span', name]], more) })
   const gate = at(GATE, 'My projects'); pin(PORTAL.x + 3, PORTAL.z - 2, 'button', `pin tip gate${gate.cls}`, [['b', ''], ['span', gate.name]], gate.more)
   for (const [name, x, z] of REALMS) if (name) { const { title, sub } = LORDS[name]; pin(x, z, 'button', 'pin tip lord', [['span', title]], { type: 'button', ariaLabel: `${title}, ${sub}` }).prepend(face(name)) }
+  for (const [x, z, name] of places) pin(x, z, 'p', 'pin plain high', [['span', name]])
   crew.forEach(([x, z], i) => pin(x, z, 'p', 'pin golem', [['b', ''], ['span', i ? '' : `${crew.length} golem${crew.length === 1 ? '' : 's'}`]]))
   for (const p of people) pin(p.pos.x, p.pos.z, 'p', 'pin one', [['span', p.name]]).prepend(head(p.name))
   keepApart(root, '.plain', 'button.pin b, button.pin canvas')

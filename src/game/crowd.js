@@ -141,7 +141,7 @@ export function createCrowd(game) {
           if (e.pose === 4 || e.wing?.in) { const s = e.speed ??= { x: 0, y: 0, z: 0 }; if (dt) for (const a of 'xyz') s[a] += ((e.pos[a] - M[a]) / dt - s[a]) * Math.min(1, dt * 8); const w = e.wing ??= air(); if (e.pose === 4) { const to = Q.setFromEuler(EU.set(e.pitch, e.turned, e.rolled ? (e.rolled - 32) / 31 * Math.PI : 0)); e.flown = angles(e.q ? e.q.slerp(to, 1 - Math.exp(-dt * 14)) : e.q = to.clone()); e.free ||= !!e.rolled } else { e.q = null; e.free = false }   // turned as one: past the top of a loop all three angles leap
             soaring(w, dt, e.pose === 4, s, e.flown?.[0] ?? e.turned, e.flown?.[1] ?? 0, false, e.free ? e.flown[2] : undefined); world.vfx?.wake(e, dt, w, e.pos, e.flown?.[0] ?? e.turned) }
         }
-        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works || e.skin === 'goku' ? 0.95 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid }
+        if (e.sign) { e.sign.position.set(e.pos.x, e.pos.y + (e.kind?.beast || e.kind?.drake ? e.kind.size * 2.5 : e.sleeps ? 1.6 : e.tall) + (e.kind?.lord ? 0.5 : 0) + (e.pose === 1 ? 0.15 : e.kind?.works || e.skin === 'goku' ? 0.95 : 0.45), e.pos.z); e.sign.visible = !e.dying && e.pos.distanceTo(game.eye) < (e.kind?.lord ? 44 : e.kind ? 24 : 48) && !e.hid && !world.bodies?.least }
       }
     },
     draw(time) {

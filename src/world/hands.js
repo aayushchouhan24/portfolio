@@ -82,6 +82,21 @@ export function createHands(game) {
     const soon = (secs, what) => later.push({ at: game.time + secs, p, what }), alive = m => !m.dying && mobs.list.includes(m)
     /** The ground under a place, or null if there is none near. */
     const floorAt = (i, h, k) => { for (let y = Math.floor(h) + 2; y > h - 5 && y > 1; y--) if (!BLOCKS[world.get(Math.floor(i), y - 1, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y, Math.floor(k))].soft && BLOCKS[world.get(Math.floor(i), y + 1, Math.floor(k))].soft) return y; return null }
+    if (id === 'clonescroll') {   // two: they step out of the smoke; 'all': every one of them strikes with us, and they are gone
+      if (two === true) { mobs.split(p, 4, 20); fx('burst', pos.x, pos.y + 1, pos.z, 11, 3); game.sfx('whoosh', 1, from); p.tell('clones', mobs.shadows(p).length, 20); return true }
+      const palm = (m, n, at, late, big) => { fx('rasengan', at.x, at.y + 1, at.z, m.pos.x, m.pos.y + Math.min(m.tall, 3) * 0.5, m.pos.z, late, big); soon(late, () => { if (!alive(m)) return; m.sore = 0; hurt(m, n, 0.9); game.sfx(big > 1 ? 'boom' : 'smack', big > 1 ? 0.8 : 1, m.pos) }) }
+      if (two === 'all') {   // they stand around whom we look at, and one after the other drives it home
+        const all = mobs.shadows(p), at = around(pos, 18).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos)), m = at[0]; p.tell('clones', 0, 0); game.sfx('charge', 1, from)
+        if (!m) { for (const c of all) mobs.vanish(c); p.tell('say', 'Nobody to strike'); return true }
+        const way = Math.atan2(pos.z - m.pos.z, pos.x - m.pos.x), last = all.length - 1; p.safe = Math.max(p.safe, game.time + 2.6); p.tell('scene', 'barrage', m.pos.x, m.pos.y, m.pos.z, way, m.half, m.tall)
+        all.forEach((c, n) => {
+          const a = way + (n + 0.5) / all.length * 6.283, r = m.half + 2.6, x = m.pos.x + Math.cos(a) * r, z = m.pos.z + Math.sin(a) * r, y = floorAt(x, m.pos.y + 1, z) ?? m.pos.y; fx('burst', c.pos.x, c.pos.y + 0.9, c.pos.z, 11, 0.8); c.pos.set(x, y, z); c.high = y; c.numb = 4; c.yaw = Math.atan2(-(m.pos.x - x), -(m.pos.z - z))
+          const late = 0.4 + n * 0.2 + (n === last ? 0.3 : 0); palm(m, n === last ? 24 : 9, c.pos.clone(), late, n === last ? 2 : 0.8); soon(late - 0.12, () => { c.swing = 1; c.pos.lerp(m.pos, (r - m.half - 0.7) / r) }); soon(late + 0.28, () => mobs.vanish(c))
+        }); return true
+      }
+      const hand = pos.clone().set(pos.x + x * 0.5 - z * 0.45, pos.y + 0.05, pos.z + z * 0.5 + x * 0.45), aim_ = ahead(5, 1.4).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos)), one = aim_[0]; p.tell('carry', 'palm'); game.sfx('charge', 0.8, from)
+      if (one) palm(one, 15, hand, 0.5, 1.2); else fx('rasengan', hand.x, hand.y + 1, hand.z, pos.x + x * 2.6, pos.y + 1, pos.z + z * 2.6, 0.5, 1); for (const m of aim_.slice(1)) soon(0.5, () => { if (alive(m)) hurt(m, 15, 0.9) }); return true
+    }
     const aimed = far => { const { mob } = mobs.along(from, aim, far, null) || {}; if (mob) end.copy(mid(mob)); else { reach(far); end.addScaledVector(aim, -0.4) } return end }
     /** The same, on the ground, and rather on a foe ahead than on the empty air beside it. */
     const landing = far => { const { mob } = mobs.along(from, aim, far, null) || {}, m = mob || ahead(far, 2.6).sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))[0]; if (m) end.copy(mid(m)); else aimed(far); while (end.y > 1 && !solid()) end.y -= 0.5; end.y = Math.floor(end.y) + 1; return end }
@@ -189,10 +204,17 @@ export function createHands(game) {
     if (last.distanceTo(p.head) < 2) { p.tell('say', 'Too close: look further away'); return false }
     return p.warp(last, true, ['leaf']) || (p.tell('say', 'No room to stand there'), false)
   }
+  /** Into the clone one looks at, or the nearest: we stand where it stood, and it where we did. */
+  function trade(p, all) {
+    const at = m => { const d = m.pos.clone().setY(m.pos.y + 1).sub(p.head), far = d.length() || 1; return d.dot(p.aim) / far - far / 60 }, to = all.sort((a, b) => at(b) - at(a))[0], was = p.me.pos.clone(), there = to.pos.clone()
+    if (!p.warp(there, 'whoosh', ['leaf'])) return p.tell('say', 'No room to stand there'), false
+    to.pos.copy(was); to.high = was.y; for (const q of [was, there]) game.fx('burst', q.x, q.y + 0.9, q.z, 11, 1); return true
+  }
   /** One attack after the other, whatever they come from. */
   const tooSoon = (p, o) => o.strikes && !p.life.god && game.time - (p.lastPower ?? -99) < GAP - 0.3
   function unleash(p, id, low = p.pose === 'sneak') {   // low: the second thing it can do
     const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
+    if (id === 'clonescroll') { const all = mobs.shadows(p); if (all.length) { if (!p.once('shadow', 0.4)) return false; if (!low) { const did = power(p, id, 'all'); if (did) { p.pose_('fist'); p.lastPower = game.time } return did } return trade(p, all) } }
     const two = low && !!it.second, o = two ? it.second : it; if (tooSoon(p, o)) return false
     const did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : o.every - 0.3) && power(p, id, two); if (did) { p.pose_(o.pose); if (o.strikes) p.lastPower = game.time } return did
   }
@@ -247,7 +269,7 @@ export function createHands(game) {
     /** What was set off a moment ago lands. */
     update() { for (let i = later.length - 1; i >= 0; i--) if (game.time >= later[i].at) { const { p, what } = later.splice(i, 1)[0]; if (game.players.includes(p)) what() } },
     /** What is in the other hand: the book, the gourd, or a fruit. */
-    other(p, two, main) { const s = p.slots[main ? p.slot : SECOND], it = ITEMS[s?.id]; return !!it && !!it.power && !it.power.eaten && unleash(p, s.id, two) },
+    other(p, two, main) { const s = p.slots[main ? p.slot : SECOND], it = ITEMS[s?.id]; if (main && s?.id === 'clonescroll') { p.tell('say', 'It works in the left hand only'); return false } return !!it && !!it.power && !it.power.eaten && unleash(p, s.id, two) },
     power: (p, two) => unleash(p, p.slots[POWER]?.id, two || p.pose === 'sneak' && two === undefined),
     /** Takes one of the three offers. */
     charm(p, i) {

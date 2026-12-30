@@ -6,7 +6,8 @@ import { PLASMA } from './plasma.js'
 import { PORTAL } from '../world/spot.js'
 import { sideOf } from '../world/fall.js'
 
-const SETTLE = 1.5, NEAR = 56, LOOK = 24, RIM = 0.16
+const SETTLE = 1.5, NEAR = 56, LOOK = 24, RIM = 0.16, CLOSE = 16   // CLOSE: whoever has only just come, or has a slow machine, gets the journey made no sooner than this near, for it stops the picture again and again
+const weak = () => inner.lean || inner.by < 0.7
 const MID = new THREE.Vector3(PORTAL.x + PORTAL.w / 2, PORTAL.y + PORTAL.h / 2, PORTAL.z + 0.5), WIDE = PORTAL.w - 2, HIGH = PORTAL.h - 2
 /** player: { eye, turn, lens, away, head, third: seen from outside, chase: a camera that follows us in, pace: how fast we fly into the gate, 0: we walk. The eye alone cannot tell, one uneven frame and we would stand up in the middle of the flight }. fetch(): makes the journey. renew(): starts the page again where we stand; false: it just did. go(from, v): we are through. */
 export function createGate({ world, player, fetch, renew, go, say }) {
@@ -76,7 +77,7 @@ export function createGate({ world, player, fetch, renew, go, say }) {
       if ((look -= dt) < 0) { look = 0.4; there = world.get(PORTAL.x + 2, PORTAL.y + 2, PORTAL.z) === ID.portalx }
       const far = eye.distanceTo(MID)
       pool.visible = there; sparks.visible = there && far < 60
-      if (here > SETTLE && !player.away && far < NEAR) make()
+      if (here > SETTLE && !player.away && far < (here > 10 && !weak() ? NEAR : CLOSE)) make()
       let see = false
       if (sweep && journey) {
         sweep = Math.min(1, sweep + dt / 1.25); aim.set(0, 0, -1).applyQuaternion(player.turn)
@@ -88,7 +89,7 @@ export function createGate({ world, player, fetch, renew, go, say }) {
         const c = player.chase, who = player.third ? player.head : eye, side = c ? c.side : sideOf(who.z - MID.z, before === null ? 0 : came)
         came = side
         rest(); pane.position.setZ(MID.z + side * 0.03); if (side < 0) pane.quaternion.copy(AROUND)
-        aim.set(0, 0, -1).applyQuaternion(player.turn); see = there && !!journey && !player.away && far < LOOK && at.copy(MID).sub(eye).dot(aim) > -3
+        aim.set(0, 0, -1).applyQuaternion(player.turn); see = there && !!journey && !player.away && far < (weak() ? 8 : LOOK) && at.copy(MID).sub(eye).dot(aim) > -3
         real = Math.max(0, Math.min(1, real + (see ? dt : -dt) * 1.6))
         const gap = (who.z - MID.z) * side, inside = Math.abs(who.x - MID.x) < WIDE / 2 && Math.abs(who.y - MID.y) < HIGH / 2
         if (c) {   // straight in: from standing faster and faster, out of a flight as fast as we came

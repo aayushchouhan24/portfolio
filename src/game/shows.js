@@ -8,6 +8,13 @@ const SKIN = hue('#f3cdb2'), NAIL = hue('#ffe9dc'), CUFF = hue('#7a3f9a'), FUR =
 const HIDE = hue('#5f7a48'), BELLY = hue('#c8c08a'), SAIL = [hue('#c8452a'), hue('#e0782e')], WAX = [hue('#fbf6e6'), hue('#f1e9d0'), hue('#fffdf4')], WICK = hue('#3a2c20'), GOLD = hue('#ffcf4a'), IRON = hue('#8f97a3'), STEEL = hue('#5d6570')
 const DIGIT = { 1: ['010', '110', '010', '010', '111'], 0: ['111', '101', '101', '101', '111'] }
 
+const PALE_ = hue('#f4f0f8'), VIOLET = hue('#a884d0'), MURREX = hue('#7a4aa8'), BOARD = [hue('#4a3222'), hue('#5a3e2a'), hue('#3e291b')], PARCH = hue('#efe6d0'), CINNABAR = hue('#a8281e'), PITCH = hue('#0a0608')
+/** The way of a snake through the air or over the ground, from a to b. high: how far up it rises in the middle. k: 0 to 1, and beyond. */
+export const slither = (a, b, high) => { const d = hypot(b[0] - a[0], b[2] - a[2]) || 1, s = [(b[2] - a[2]) / d, -(b[0] - a[0]) / d]; return k => { const q = max(0, min(1, k)), w = sin(k * d * 0.95) * 0.75 * sin(q * PI) ** 0.6; return [a[0] + (b[0] - a[0]) * k + s[0] * w, a[1] + (b[1] - a[1]) * q + sin(q * PI) * high, a[2] + (b[2] - a[2]) * k + s[1] * w] } }
+
+/** How it flees: away in a rush, slower at the end. */
+export const flees = k => 1 - (1 - k) ** 1.8
+
 export function createShows({ bodies, light, play, few }) {
   const list = [], pool = Array.from({ length: 400 }, () => new THREE.Matrix4()), top = new THREE.Matrix4(), M = new THREE.Matrix4(), bright = [0, 0, 0]
   let used = 0, look = [1, 1, 1]
@@ -60,6 +67,34 @@ export function createShows({ bodies, light, play, few }) {
 
   // each: how long it lasts, what happens at which moment, and how it looks t seconds in
   const SHOWS = {
+    /** A great white snake from one place to another. into: it creeps out of one mouth and into the other, so only what lies between is seen. */
+    serpent: (x, y, z, X, Y, Z, secs, high, into) => {
+      const way = slither([x, y, z], [X, Y, Z], high), d = hypot(X - x, Y - y, Z - z) || 1, n = into ? 30 : 32, step = 0.23 / d, fat = into ? 0.46 : 0.72, end = into ? secs : secs + 0.15
+      return { long: end, at: [], draw(t) {
+        const h = into ? t / secs * (1 + n * step) : flees(on(t, 0, secs)), root_ = k => way(k)
+        for (let i = n; i >= 0; i--) {
+          const k = h - i * step; if (k < 0 && into || k > 1 && into || k < -n * step) continue
+          const p = root_(k), q = root_(k + step * 0.8), l = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, turn = atan2(q[0] - p[0], q[2] - p[2]), tip = -Math.asin(max(-1, min(1, (q[1] - p[1]) / l))), w = fat * (i < 3 ? 0.8 + i * 0.07 : 1 - 0.82 * ((i - 3) / n) ** 1.6), m = joint(root(p[0], p[1], p[2], turn), 0, 0, 0, tip)
+          if (i) { box(m, 0, 0, 0, w, w * 0.86, 0.3, PALE_); box(m, 0, -w * 0.42, 0, w * 0.7, w * 0.1, 0.31, PARCH); if (i % 3 === 1) { box(m, 0, w * 0.44, 0, w * 0.62, w * 0.05, 0.24, VIOLET); for (const s of [1, -1]) box(m, s * w * 0.5, w * 0.1, 0, w * 0.03, w * 0.4, 0.16, VIOLET) } } else {   // the head: a broad skull, a jaw that gapes, eyes that glow
+            const s = fat * 1.25, jaw = 0.35 + 0.25 * sin(t * 9), c = joint(m, 0, 0, 0.1, 0, sin(t * 5) * 0.12); box(c, 0, s * 0.16, s * 0.55, s * 1.12, s * 0.52, s * 1.3, PALE_); box(c, 0, s * 0.1, s * 1.32, s * 0.72, s * 0.36, s * 0.5, PALE_); box(c, 0, s * 0.44, s * 0.3, s * 0.5, s * 0.08, s * 0.9, VIOLET)
+            for (const e of [1, -1]) { glow(c, e * s * 0.53, s * 0.24, s * 0.86, s * 0.1, s * 0.2, s * 0.3, GOLD, 3); box(c, e * s * 0.585, s * 0.24, s * 0.86, s * 0.03, s * 0.2, s * 0.07, DARK); box(c, e * s * 0.5, s * 0.4, s * 0.86, s * 0.18, s * 0.08, s * 0.5, MURREX); box(c, e * s * 0.26, -s * 0.16, s * 1.42, s * 0.09, s * 0.34, s * 0.09, TOOTH) }
+            const j = joint(c, 0, -s * 0.06, s * 0.1, jaw); box(j, 0, -s * 0.1, s * 0.65, s * 0.86, s * 0.18, s * 1.25, PALE_); box(j, 0, s * 0.01, s * 0.65, s * 0.6, s * 0.05, s * 1.1, PINK); const lick = 0.5 + 0.5 * sin(t * 16); for (const e of [1, -1]) box(joint(j, 0, s * 0.05, s * 1.1, 0, e * 0.14), 0, 0, s * 0.35 * lick, s * 0.06, s * 0.05, s * 0.8 * lick, RED)
+          }
+        }
+      } }
+    },
+    /** A coffin comes up out of the ground and opens towards `turn` (0: +z), stands, and sinks again. */
+    coffin: (x, y, z, turn) => ({ long: 11, at: [[0, () => play('edo', x, y, z)], [1.72, () => play('lid', x + sin(turn) * 1.6, y, z + cos(turn) * 1.6)]], draw(t) {
+      const out = soft(on(t, 0.05, 1.15)), sink = soft(on(t, 9.6, 10.9)), open = fall(on(t, 1.32, 1.72)), rattle = sin(t * 60) * 0.02 * (1 - on(t, 1, 1.4)) * on(t, 0, 0.2), m = joint(root(x + rattle, y - 3 + 3 * out - 3.1 * sink, z, turn), 0, 0, 0, 0, 0, rattle * 1.4)
+      box(m, 0, 1.35, -0.5, 1.5, 2.7, 0.12, BOARD[2]); box(m, 0, 1.35, -0.42, 1.3, 2.5, 0.05, PITCH); for (const s of [1, -1]) { box(m, s * 0.72, 1.35, -0.05, 0.12, 2.7, 0.9, BOARD[0]); box(m, 0, s > 0 ? 2.68 : 0.05, -0.05, 1.56, 0.12, 0.96, BOARD[1]) }
+      const l = joint(m, 0, 0.02, 0.46, open * PI / 2 * 0.985); for (let i = 0; i < 4; i++) box(l, -0.56 + i * 0.375, 1.36, 0, 0.365, 2.72, 0.11, BOARD[i % 3]); for (const h of [0.5, 2.2]) box(l, 0, h, 0.07, 1.5, 0.14, 0.05, BOARD[2])
+      box(l, 0, 1.42, 0.075, 0.5, 1.15, 0.03, PARCH); for (const [a, b, w, h] of [[0, 1.75, 0.3, 0.07], [0, 1.52, 0.07, 0.4], [-0.09, 1.3, 0.07, 0.3], [0.1, 1.28, 0.07, 0.34], [0, 1.05, 0.26, 0.06]]) box(l, a, b, 0.095, w, h, 0.02, CINNABAR)
+    } }),
+    /** The ground above flies out, from the depth y up to top. */
+    blowout: (x, y, z, top) => {
+      const bits = Array.from({ length: few ? 40 : 110 }, (_, i) => { const a = i * 2.4, r = 1 + 4.5 * random(), up = top - y; return { x: x + cos(a) * r, y: y + up * (0.25 + 0.75 * random()), z: z + sin(a) * r, vx: cos(a) * (2 + random() * 7), vz: sin(a) * (2 + random() * 7), vy: 12 + random() * 17, late: random() * 0.22, s: 0.45 + random() * 0.75, spin: random() * 9 - 4.5, id: ['dirt', 'cobblestone', 'stone'][i % 3] } })
+      return { long: 3.4, at: [], draw(t) { const m = root(0, 0, 0); for (const b of bits) { const q = t - b.late; if (q < 0) continue; const h = b.y + b.vy * q - 12 * q * q; if (h < y - 1) continue; block(m, b.id, b.x + b.vx * q, h, b.z + b.vz * q, b.s * (1 - on(t, 2.8, 3.4)), b.spin * q, b.spin * 0.7 * q) } } }
+    },
     /** The flower fruit: arms bloom all around, and two as tall as a house come down on whoever stands at X, Y, Z. */
     arms: (x, y, z, r, X, Y, Z) => {
       const n = few ? 8 : 16, ring = Array.from({ length: n }, (_, i) => { const k = (0.5 + 0.5 * ((i * 0.618) % 1)) * r * 0.85, a = i * 2.4; return [x + cos(a) * k, z + sin(a) * k, a, k, random()] }), way = atan2(X - x, Z - z) + PI / 2
@@ -299,6 +334,7 @@ export const CARRY = {   // side: how far the camera goes round
   bolt: { long: 0.85, back: 4.6, side: 0.35, k: t => soft(on(t, 0.26, 0.42)), up: t => sin(on(t, 0, 0.26) * PI) * 0.35, flash: t => t < 0.12 ? 0 : t < 0.46 ? 0.9 : 0.9 * (1 - on(t, 0.46, 0.7)), hide: t => t > 0.27 && t < 0.41 },
   leaf: { long: 0.65, back: 3.6, side: 0.3, k: t => soft(on(t, 0.18, 0.4)), up: t => sin(on(t, 0.05, 0.5) * PI) * 0.8, flash: t => sin(on(t, 0.1, 0.5) * PI) * 0.7, hide: t => t > 0.2 && t < 0.38 },
   mole: { long: 2.05, back: 8, side: 0.75, k: t => on(t, 0.3, 0.8), up: t => t < 0.8 ? -2.3 * soft(on(t, 0.04, 0.3)) : -2.3 * (1 - on(t, 0.8, 0.88)) + sin(on(t, 0.84, 1.25) * PI) * 1.7, eye: 1 },
+  palm: { long: 1.15, back: 3.9, side: 0.75, k: () => 1, up: t => 0, eye: -0.15 },
   kilo: { long: 1.85, back: 11, side: 0.6, k: t => soft(on(t, 0, 0.6)), up: (t, h) => t < 0.72 ? soft(on(t, 0, 0.55)) * h + 3.3 * on(t, 0.42, 0.64) : t < 1.5 ? h * (1 - fall(on(t, 0.72, 0.9))) + 2.9 : 2.9 * (1 - fall(on(t, 1.5, 1.72))), eye: -1.4 },
 }
 export const along = { on, soft }

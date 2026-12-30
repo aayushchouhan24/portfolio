@@ -248,7 +248,14 @@ export function createBodies(make) {
   const M = new THREE.Matrix4(), T = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), root = new THREE.Matrix4(), joint = new THREE.Matrix4(), hand = new THREE.Matrix4()
   let n = 0, caught = null, limb = ''   // caught: boxes go into this list instead of the picture; limb: what carries them
   const dyed = [0, 0, 0], dye = ([r, g, b], t) => { dyed[0] = r * t[0]; dyed[1] = g * t[1]; dyed[2] = b * t[2]; return dyed }
-  const place = (out, base, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => out.multiplyMatrices(base, T.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)))
+  const place = (out, base, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => {
+    if (rx || ry || rz) return turned(out, base, x, y, z, rx, ry, rz, sx, sy, sz)
+    const a = base.elements, o = out.elements   // most boxes do not turn: a quarter of the work
+    const i = a[0] * x + a[4] * y + a[8] * z + a[12], j = a[1] * x + a[5] * y + a[9] * z + a[13], k = a[2] * x + a[6] * y + a[10] * z + a[14]
+    o[0] = a[0] * sx; o[1] = a[1] * sx; o[2] = a[2] * sx; o[4] = a[4] * sy; o[5] = a[5] * sy; o[6] = a[6] * sy; o[8] = a[8] * sz; o[9] = a[9] * sz; o[10] = a[10] * sz; o[12] = i; o[13] = j; o[14] = k; o[3] = o[7] = o[11] = 0; o[15] = 1
+    return out
+  }
+  const turned = (out, base, x, y, z, rx, ry, rz, sx, sy, sz) => out.multiplyMatrices(base, T.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)))
   /** What hangs on the back, or nothing; and how far folded wings stand off it: walking lifts them, so that arms and legs have room to swing. */
   const backOf = o => !o.worn ? null : o.worn[4]?.id === 'stormwings' ? 'storm' : o.worn[1]?.id === 'elytra' ? 'elytra' : /^storm/.test(o.worn[1]?.id) ? 'storm' : o.fly ? 'elytra' : null, lift = o => 0.12 + Math.min(1, o.stride || 0) * 0.32
   const WM = new THREE.Matrix4(), WH = new THREE.Matrix4()
@@ -327,7 +334,11 @@ export function createBodies(make) {
     /** The same figure as a list of boxes, in sixteenths, standing straight: see suit.js. */
     capture(name, o) { caught = []; bodies.figure(name, { x: 0, y: 0, z: 0 }, [1, 1, 1], { ...o, size: 16, yaw: -Math.PI, rest: true }); const list = caught; caught = null; return list },
     /** A creature. o: { yaw, head: [yaw, pitch], walk (phase), stride (0..1), swing (0..1 of a blow), arms ('out' | 'aim'), size, big: head size, tilt, flash, crouch, flat, flap, hold, off, worn } */
+    least: 0,   // how dark somebody may be at most: in a film one sees the faces, in a cave too
     figure(name, pos, look, o = {}) {
+      const { least } = this; if (least && look[0] > look[1] * 2.5) look = [1, 1, 1]; if (least && look[0] < least) { const more = least / Math.max(0.05, look[0]); look = look.map(v => Math.min(1, v * more)) }
+      if (name.startsWith('who:')) name = modelOf(name.slice(4))   // a shadow clone looks like its owner
+      if (o.worn?.some(w => w?.id === 'cursemark')) o = { ...o, worn: o.worn.map(w => w?.id === 'cursemark' ? null : w) }   // it lies on the skin, not over it
       const size = (o.size ?? 1) * PX, s = Math.cos(o.walk || 0) * (o.stride || 0) * 1.4, p1 = o.swing ? 1 - o.swing : 0, hit = o.swing ? 1 - (1 - p1) ** 4 : 0, twist = o.swing ? Math.sin(Math.sqrt(p1) * Math.PI * 2) * 0.2 : 0, age = o.age || 0
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
       const long = o.kind?.beast || o.kind?.drake, w = o.mix || NONE, on = long ? [] : ACTIVE.filter(a => w[a] > 0.01), much = Math.max(1, on.reduce((n, a) => n + w[a], 0)); let lean = 0   // much: one stance goes while the next one comes, and both together must not bend them twice as far

@@ -1,8 +1,27 @@
 // The story of the island: who tells it, what lies hidden, and the book everybody carries. Plain data.
 import { spotOf } from './leafvillage.js'
 import { PORTAL, SPAWN, VILLAGE } from './spot.js'
+import { SHIP } from './island.js'
+/** Whom one must have beaten before the Hokage sends for us. The dragons and the Ember Lord do not count, they are no people. */
+export const PEOPLE_BEATEN = ['thornking', 'shukaku', 'crocodile', 'blackbeard', 'blueoni', 'redoni', 'ogress', 'shuten', 'thundergod']
 
-/** People who tell a part of it. at: the column they stand in, skin: a model of bodies.js, y: where their feet are, if there is a roof over them. */
+/** What some of them ask of us. by: who, title: what the line under the small map says, steps: [who has to be beaten, what it says then, where: [x, z]], with: who walks with us, gone: who is not at home meanwhile. The last step ends it. Nobody in steps fights us before we were sent: plea is what they say then, and find where the line under the small map leads: [whom to find, where they are]. */
+export const MISSIONS = {
+  gaara: { by: 'leafhokage', plea: 'Send a message to Tsunade... I may not hold it any more...', find: ['Find Tsunade', 'Leaf Village, top of the round hall'], title: 'Mission: stop Gaara', steps: [['shukaku', 'Stop Gaara in the desert', [338, 302]]], with: ['naruto', 'kakashi'], gone: ['leafnaruto', 'leafkakashi'] },
+  kaido: { by: 'shipluffy', plea: 'You are not worthy. Bring the Straw Hats here!', find: ['Find Luffy', 'On the ship of the Straw Hats'], title: 'Mission: Onigashima', steps: [['blueoni', 'Beat Queen', [227, 251]], ['redoni', 'Beat King', [203, 227]], ['ogress', 'Beat Big Mom', [227, 251]], ['shuten', 'Beat Kaido with Luffy', [224, 248]]], with: [] },
+  oro: { by: 'leafhokage', plea: '', find: ['Find Tsunade', 'Leaf Village, top of the round hall'], title: 'Mission: find Orochimaru', steps: [['orochimaru', 'The hideout is under the Elf Forest', [173, 442]]], with: ['naruto', 'sakura', 'sai'], gone: ['leafnaruto', 'leafsakura', 'leafsasuke'] },
+}
+/** What somebody says to us now. who: one of TELLERS, now: { missions, has(id): whether we carry it, beaten(name) }. says, keys: under which name each line is recorded, ask: as above, hands: they take something from us at the end and give something for it. */
+export function talkOf(who, { missions, has, beaten }) {
+  const own = { says: who.says, keys: who.says.map((_, i) => `l${i}`), ask: who.ask, voice: who.spoken && who.id }
+  if (who.id === 'leafhokage' && has('snakescroll')) return { says: ["You're all alive. Give me that scroll.", "Take this letter to Jiraiya. You've earned it."], keys: ['scroll', 'letter'], hands: true, voice: 'lasttsunade' }
+  if (who.id === 'leafjiraiya' && has('tsunadeletter')) return { says: ['A letter from Tsunade? Let me see!', "This scroll holds two of my best student's moves. Use it well!"], keys: ['letter', 'scroll'], hands: true, voice: 'lastjiraiya' }
+  if (who.id === 'leafhokage' && missions.oro !== 2 && (missions.oro === 1 || PEOPLE_BEATEN.every(beaten))) return { ...own, says: ["We found Orochimaru's hideout. Sasuke is there.", 'Go with Naruto, Sakura and Sai. Bring Sasuke home.'], keys: ['hideout', 'go'], ask: { ...who.ask, mission: 'oro' }, voice: 'lasttsunade' }
+  return own
+}
+/** Which mission one needs for a lord, by the name of his lair. */
+export const NEEDS = Object.fromEntries(Object.entries(MISSIONS).flatMap(([id, M]) => M.steps.map(([who]) => [who, id])))
+/** People who tell a part of it. at: the column they stand in, skin: a model of bodies.js, y: where their feet are, if there is a roof over them. spoken: their lines are recorded (voices.json: l0, l1 and so on). ask: { mission, and what they say to yes and to no, and when it is done }. */
 export const TELLERS = [
   { id: 'aayush', name: 'Aayush', skin: 'me', at: [SPAWN[0] - 5.5, SPAWN[2] - 5], says: [
     'Hey! You came in through my eye. I am Aayush Chouhan, and this island is my portfolio.',
@@ -40,7 +59,14 @@ export const TELLERS = [
   { id: 'leafshikamaru', name: 'Shikamaru', skin: 'leafshikamaru', at: spotOf(-30, -19), y: 29, says: ['Walking all the way here to talk to me... what a bother.', 'See that cloud? It has nothing to do today. I envy it.'] },   // rests under a tree
   { id: 'leafiruka', name: 'Iruka', skin: 'leafiruka', at: spotOf(47, 16), y: 29, says: ['Welcome to the academy. Class starts soon, so no running!', 'Every one of them was loud once. The loudest one made me the proudest.'] },   // at the academy
   { id: 'leafjiraiya', name: 'Jiraiya', skin: 'leafjiraiya', at: spotOf(3, -46), y: 29, says: ['A traveller! So am I. Welcome to the Hidden Leaf Village.', 'I am writing a new book. The hero has just walked through a gate like this one.'] },   // just inside the gate
-  { id: 'leafkonohamaru', name: 'Konohamaru', skin: 'leafkonohamaru', at: spotOf(24, 24), y: 29, says: ['Shh! We are playing hide and seek. You have not seen me!', 'One day I will be the one who looks after this village. Just wait!'] },   // plays by the hall
+  { id: 'leafkonohamaru', name: 'Konohamaru', skin: 'leafkonohamaru', at: spotOf(24, 24), y: 29, says: ['Shh! We are playing hide and seek. You have not seen me!', 'The Hokage? In the round hall, right up under the roof. The ladder is at the back.', 'One day I will be the one who looks after this village. Just wait!'] },   // plays by the hall
+  { id: 'leafhokage', name: 'Tsunade', skin: 'leafhokage', at: spotOf(0, 22), y: 46, spoken: true, says: ["So you're the new one. Good, I need someone tough.", 'Gaara has lost control in the desert. If Shukaku wakes, sand buries us all.', 'Take Naruto and Kakashi and stop him. Will you do it?'],
+    ask: { mission: 'gaara', yes: "Good. Go now, and don't die. That's an order!", no: "Then stop wasting my time. Come back when you're ready.", done: 'You really did it. The village owes you one.' } },   // the Hokage, in the room under the roof of the round hall
+  // the straw hats, on the lawn of their ship
+  { id: 'shipluffy', name: 'Luffy', skin: 'strawhat', at: [SHIP.x + 2.5, SHIP.z + 2.5], y: 29, spoken: true, says: ['Hey! Welcome aboard! Got any meat?', "We're going to Onigashima to beat Kaido. Wanna join us?"],
+    ask: { mission: 'kaido', yes: 'Yes! I knew I liked you! Meet you there!', no: 'Aww. Okay, tell me when you change your mind.', done: 'We won! Time for a party!' } },
+  { id: 'shipzoro', name: 'Zoro', skin: 'swordsman', at: [SHIP.x - 3.5, SHIP.z - 1.5], y: 29, spoken: true, says: ['The island is that way. Or that way.', "Don't slow us down."] },
+  { id: 'shipsanji', name: 'Sanji', skin: 'cook', at: [SHIP.x - 4.5, SHIP.z + 3.5], y: 29, spoken: true, says: ['Eat something first. Nobody fights hungry on my ship.', 'Leave some of Queen for me.'] },
 ]
 
 const GITHUB = 'https://github.com/aayushchouhan24', LINKEDIN = 'https://www.linkedin.com/in/aayushchouhan24/'

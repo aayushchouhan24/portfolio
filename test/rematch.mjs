@@ -7,7 +7,7 @@ import { LORDS } from '../src/world/lords.js'
 
 for (const lair of LAIRS.filter(l => ['emberlord', 'shukaku', 'frostdragon', 'blueoni'].includes(l.name))) {
   let now = 1e12; const realm = createRealm({ clock: () => now }), { mobs } = realm.game, first = lair.first || lair.name, told = []
-  const come = name => { const p = realm.join(null, () => {}, name); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; const { tell } = p; p.tell = (...a) => { told.push(a); tell(...a) }; for (const n in LORDS) p.stats[`slew_${n}`] = 1; return p }
+  const come = name => { const p = realm.join(null, () => {}, name); Object.assign(p.missions, { gaara: 2, kaido: 2 }); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; const { tell } = p; p.tell = (...a) => { told.push(a); tell(...a) }; for (const n in LORDS) p.stats[`slew_${n}`] = 1; return p }
   const all = ['Ada', 'Bo', 'Cy'].map(come), [p, bo, cy] = all, at = [lair.at[0] + 0.5, lair.at[1], lair.at[2] + 0.5]; let far = false
   const him = name => mobs.list.find(m => m.name === name && !m.dying)
   const run = secs => { for (let n = 0; n < secs * 20; n++) { const m = him(first) || him(lair.name), s = m?.seat || at; for (const o of all) { const x = s[0] + 4 + (far ? 150 : 0); o.me.pos.set(x, s[1], s[2]); o.head.set(x, s[1] + 1.6, s[2]); o.high = o.base = s[1]; o.air = 0; o.pin = 0; Object.assign(o.life, { hp: 20, dead: null, fire: 0 }); o.safe = 0 } now += 50; realm.update(0.05) } }

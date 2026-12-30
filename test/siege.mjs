@@ -10,7 +10,7 @@ for (const lair of LAIRS) {
   if (only && !only.includes(lair.name)) continue
   let now = 1e12, realm, world, mobs, p, struck = 0, told = []
   const begin = () => {
-    realm = createRealm({ clock: () => now }); ({ world, mobs } = realm.game); told = []; p = realm.join(null, n => told.push(...n), 'Ada'); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; struck = 0
+    realm = createRealm({ clock: () => now }); ({ world, mobs } = realm.game); told = []; p = realm.join(null, n => told.push(...n), 'Ada'); Object.assign(p.missions, { gaara: 2, kaido: 2 }); realm.hear(p, ['ok', p.pin]); realm.hear(p, ['menu', 0]); p.fresh = false; struck = 0
     for (const n in LORDS) if (n !== lair.name) p.stats[`slew_${n}`] = 1
     const { struck: real } = p; p.struck = (...a) => { const is = real(...a); if (is) struck++; return is }
   }

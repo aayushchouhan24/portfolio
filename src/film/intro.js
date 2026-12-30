@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { buildAtlas, ringGeometry } from './words.js'
-import { typeset } from './typeset.js'
+import { createDice, setBody } from './setter.js'
 import { EYES, EYE_SIZE, R0, ballGeometry, eyeGeometry } from './eye.js'
 import { unpackShape } from './pack.js'
 import { fly, sample } from './drone.js'
@@ -199,36 +199,35 @@ const wordFragment = /* glsl */ `
     gl_FragColor = vec4(vCol * (1.0 - 0.18 * vSoft), a);
   }`
 
-/** shape: what loadPack() returned. The pack's fonts must be registered already. */
-export async function createIntro(canvas, shape, broken) {
+/** Draws the sheet with all words. The pack's fonts must be registered already; nothing else is needed, so it is done while the rest still comes in. */
+export function setSheet(faces) { const sheet = buildAtlas(READ.flatMap(g => g.lines.flat())); return { ...sheet, texture: sheet.draw(faces) } }
+/** shape: what loadPack() returned, sheet: setSheet()'s. */
+export async function createIntro(canvas, shape, sheet, broken) {
   const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   renderer.debug.checkShaderErrors = import.meta.env.DEV && location.hash === '#shaders'   // only when asked: each question about a shader waits until the card has done all its work: up to 0.4 s on a weak one
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#020106')
   const camera = new THREE.PerspectiveCamera(34, 1, 0.003, 30)
 
-  const heroes = READ.flatMap(g => g.lines.flat())
-  let seed = 24
-  const random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 
   const { position, index, parts } = await unpackShape(shape)
-  const skin = new THREE.BufferGeometry()
-  skin.setAttribute('position', new THREE.BufferAttribute(position, 3))
-  skin.setIndex(new THREE.BufferAttribute(index, 1))
-  skin.computeVertexNormals()
-  const atlas = await buildAtlas(renderer.capabilities.getMaxAnisotropy(), heroes)
-  const everyWord = [...atlas.latin, ...atlas.world]
+  const { big, latin, world: others, sentences, names, texture } = sheet, everyWord = [...latin, ...others]
   let n = 0
-  const groups = READ.map(g => ({ ...g, dir: new THREE.Vector3(...g.dir).normalize(), lines: g.lines.map(l => l.map(w => ({ rect: atlas.big[n++], at: beat(w[2]) }))) }))
-  const { geometry } = await typeset(skin, parts, atlas, groups, {
-    random, scale: matchMedia('(max-width: 700px)').matches ? 1.35 : 1,
-  })
+  const groups = READ.map(g => ({ ...g, lines: g.lines.map(l => l.map(w => ({ rect: big[n++], at: beat(w[2]) }))) }))
+  const [text, atlas] = await Promise.all([setBody({ position, index, parts, rects: { latin, world: others, sentences, names }, groups: groups.map(g => ({ ...g, dir: new THREE.Vector3(...g.dir).normalize().toArray() })), scale: matchMedia('(max-width: 700px)').matches ? 1.35 : 1, seed: 24 }), texture])
+  atlas.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  const { roll: random } = createDice(text.seed), base = new THREE.PlaneGeometry(1, 1, 4, 1), geometry = new THREE.InstancedBufferGeometry(), skin = new THREE.BufferGeometry()
+  geometry.index = base.index; geometry.setAttribute('position', base.attributes.position); geometry.setAttribute('uv', base.attributes.uv); geometry.instanceCount = text.count
+  for (const [k, [array, size]] of Object.entries(text.attributes)) geometry.setAttribute(k, new THREE.InstancedBufferAttribute(array, size))
+  for (const [k, array] of [['position', position], ['normal', text.normal], ['aCover', text.cover]]) skin.setAttribute(k, new THREE.BufferAttribute(array, 3))
+  skin.setIndex(new THREE.BufferAttribute(index, 1))
+  groups.forEach((g, i) => { const { centre, dir, right, half } = text.groups[i]; Object.assign(g, { centre: new THREE.Vector3(...centre), dir: new THREE.Vector3(...dir), right: new THREE.Vector3(...right), half }) })
   for (const g of groups) { const times = g.lines.flat().map(w => w.at); g.from = Math.min(...times); g.to = Math.max(...times) }
   let drone
 
   const uniforms = {
     uTime: { value: 0 }, uFilm: { value: 0 }, uAssemble: { value: 0 }, uBurst: { value: 0 }, uDive: { value: 0 }, uFocus: { value: 1 }, uBlur: { value: 0 }, uHush: { value: 0 }, uTint: { value: 0 }, uTouch: { value: null }, uTouchWidth: { value: 0 },
-    uMap: { value: atlas.texture }, uEye: { value: EYE }, uEyeN: { value: EYE_N },
+    uMap: { value: atlas }, uEye: { value: EYE }, uEyeN: { value: EYE_N },
   }
   const words = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
     uniforms, vertexShader: wordVertex, fragmentShader: wordFragment, side: THREE.DoubleSide, alphaToCoverage: true,
@@ -285,14 +284,17 @@ export async function createIntro(canvas, shape, broken) {
   let world = null, shine = null, guest = null, ready = false, stage = 0   // guest: we, already standing there while the film runs; stage: how many steps of load() are done, of STAGES
   /** What must not hold up the way in for longer than this. */
   const within = (what, ms) => Promise.race([what, new Promise(r => setTimeout(r, ms))])
+  /** The files of the block world, in two bites, or the picture stands still while all of it starts. */
+  const code = async () => { await import('../game/bodies.js'); await new Promise(requestAnimationFrame); return import('../game/place.js') }
   async function load(withSound) {
-    const place = await import('../game/place.js'); stage = 1
+    const place = await code(); stage = 1
     place.knock()
     const w = place.createWorld(renderer.capabilities.getMaxAnisotropy(), SCALE, matchMedia('(pointer: coarse)').matches)
     w.group.rotation.y = Math.atan2(-AHEAD.x, -AHEAD.z)
     w.group.position.fromArray(DOOR).multiplyScalar(-SCALE).applyQuaternion(w.group.quaternion).add(MOUTH)
     w.group.updateMatrixWorld()
     w.group.visible = false
+    const { updateMatrixWorld } = w.group; w.group.updateMatrixWorld = function (force) { if (this.visible) updateMatrixWorld.call(this, force) }   // nobody sees it while the film runs: hundreds of pieces need not be placed anew in every frame
     scene.add(w.group)
     shine = place.createShine(w, renderer); composer.insertPass(shine.pass, 2)
     world = w
@@ -379,7 +381,7 @@ export async function createIntro(canvas, shape, broken) {
     const g = world.group, base = Math.atan2(-AHEAD.x, -AHEAD.z)
     g.quaternion.setFromAxisAngle(UP, base); g.position.fromArray(DOOR).multiplyScalar(-SCALE).applyQuaternion(g.quaternion).add(MOUTH)
     axis.fromArray(stand).multiplyScalar(SCALE).applyQuaternion(g.quaternion).add(g.position)   // where the film ends by itself
-    g.quaternion.setFromAxisAngle(UP, base + yaw - side); g.position.copy(axis).sub(seen.copy(outer).multiplyScalar(SCALE).applyQuaternion(g.quaternion)); g.updateMatrixWorld()
+    g.quaternion.setFromAxisAngle(UP, base + yaw - side); g.position.copy(axis).sub(seen.copy(outer).multiplyScalar(SCALE).applyQuaternion(g.quaternion)); g.updateWorldMatrix(false, false)
   }
   /** Seconds the last stretch takes, from where the flight came down to our own eye. */
   const stretch = () => goal.way ? goal.long && Math.max(0.9, Math.min(4.5, goal.long / 7)) : 1.8
@@ -406,7 +408,11 @@ export async function createIntro(canvas, shape, broken) {
   /** t: seconds into the film (0 while waiting at the gate); clock: free-running seconds. */
   function render(t, clock) {
     if (lost) return
-    if (t && pace.tick((clock - before) * 1000)) player?.say('Shaders are off, so that it runs smoothly. Video Settings has the switch')
+    const began = performance.now(); try { picture(t, clock) } finally { busy = performance.now() - began }
+  }
+  let busy = 0   // ms our own work on the last picture took
+  function picture(t, clock) {
+    if (t && pace.tick((clock - before) * 1000, busy)) player?.say('Shaders are off, so that it runs smoothly. Video Settings has the switch')
     if (player?.away?.render) { const dt = Math.max(0, clock - before); before = clock; player.away.render(dt); return }   // on the way through the gate
     film(t, clock, Math.min(0.1, Math.max(0, clock - before)))
     before = clock
@@ -501,8 +507,9 @@ export async function createIntro(canvas, shape, broken) {
   /** The film is over: it is us now. */
   function close(withSound = sounds) {
     gone = true; pace.land()
+    delete world.group.updateMatrixWorld; world.group.updateMatrixWorld(true)
     for (const o of [scene, world.group]) { o.updateMatrix(); o.matrixAutoUpdate = false }   // from here on the island lies still: else the place of every piece of land is worked out again in every frame
-    atlas.texture.dispose()
+    atlas.dispose(); atlas.image.close?.()
     const turn = back.copy(world.group.quaternion).invert().multiply(there ? last.copy(world.group.quaternion).multiply(back.setFromEuler(new THREE.Euler(goal.pitch, goal.yaw, 0, 'YXZ'))) : camera.quaternion), look = new THREE.Euler().setFromQuaternion(turn, 'YXZ')
     player = guest
     player.arrive({ eye: there ? goal.eye.clone() : world.group.worldToLocal(camera.position.clone()), yaw: look.y, pitch: look.x }, withSound)
@@ -520,7 +527,7 @@ export async function createIntro(canvas, shape, broken) {
   return {
     render,
     /** Fetches the block world. Call it once the film runs; ready turns true when there is land to stand on. */
-    load, get ready() { return ready }, get stage() { return stage },
+    load, code, get ready() { return ready }, get stage() { return stage },
     /** Whoever wants to play does not wait for the landing. */
     hurry() { quick = 6 },
     /** The film is over for good: free the body, hand over the controls. */

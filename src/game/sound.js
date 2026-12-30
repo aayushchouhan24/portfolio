@@ -1,7 +1,7 @@
 // Every sound of the block world: Minecraft's, by links to minecraft.wiki (wiki.js), or our own free recordings (SOUNDS.md), cut into one file by tools/sounds.py. The admin page says which. Silent until wake().
 import { BLOCKS } from '../world/land.js'
 import { bed } from './bed.js'
-import { nextLine, reachOf } from '../world/lords.js'
+import { nextLine, reachOf, must } from '../world/lords.js'
 import CREATURES from './foes.json'
 import KIN from './kin.json'
 import SPOKEN from './voices.json'
@@ -23,7 +23,7 @@ export const loadSounds = () => choice ??= fetch('/api/sounds', { signal: AbortS
 export function createSound() {
   let audio, out, loud, tape, foes, kin, wiki, on = false
   const said = {}   // when each line was heard last
-  let talking = 0   // until when somebody speaks
+  let talking = 0, speaker = null   // until when somebody speaks, and with which sound
   const spoken = {}, last = {}, loops = {}, files = {}, groups = {}, sets = {}, ready = {}   // ready: the takes of a sound, as [recording, from, how long, gain]
   const link = url => files[url] ??= fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer() }).then(b => audio.decodeAudioData(b)).then(b => {
     let peak = 0.05
@@ -49,7 +49,7 @@ export function createSound() {
     if (name === 'portal') return hum()
     if (name === 'battle') return [await link(`${CDN}battle.mp3?v=1`)]
     const [, who, what] = name.startsWith('v.') ? name.split('.') : [0, 'powers', name]
-    if (SPOKEN[who]?.[what]) { const [b, late] = await (spoken[who] ??= taped(`voices/${who}.mp3?v=2`)); return SPOKEN[who][what].map(([from, long]) => [b, from + late, long, 1]) }
+    if (SPOKEN[who]?.[what]) { const [b, late] = await (spoken[who] ??= taped(`voices/${who}.mp3?v=2`).catch(e => { delete spoken[who]; throw e })); return SPOKEN[who][what].map(([from, long]) => [b, from + late, long, 1]) }
     if (FOES[name]) { const [b, late] = await (KIN[name] ? kin ??= taped('voices/kin.mp3?v=1') : foes ??= taped('foes.mp3?v=1')); return FOES[name].map(([from, long]) => [b, from + late, long, 1]) }
     tape ??= ours().then(b => audio.decodeAudioData(b.slice(0))).then(b => [b, b.getChannelData(0).findIndex(v => abs(v) > 0.4) / b.sampleRate - MARK])
     const [b, late] = await tape
@@ -59,13 +59,14 @@ export function createSound() {
   const fetchSet = name => sets[name] ??= (async () => {
     const got = wiki && WIKI[name] ? (await Promise.allSettled(WIKI[name].map(link))).flatMap(r => r.value ? [r.value] : []) : []
     ready[name] = got.length ? got : await cut(name)   // the wiki does not answer, or this browser cannot read .ogg
-  })().catch(() => {})   // quiet
+  })().catch(() => { delete sets[name] })   // quiet, and asked for again the next time
   const start = (name, volume, pan, pitch, group = groupOf(name)) => {
     const takes = ready[name], words = name.startsWith('v.') && !name.endsWith('.hurt'), now = audio.currentTime
     let i = floor(random() * takes.length)
     if (i === last[name]) i = (i + 1) % takes.length   // never the same one twice
     if (words) {   // one voice at a time, and nobody repeats themselves: better silent than the same line again
-      if (now < talking && !/\.(wake|fall)$/.test(name) || (i = nextLine(name, takes.length, said, now)) < 0) return
+      if (now < talking - 1.2 && must(name)) { const { hushed } = sfx; return setTimeout(() => hushed === sfx.hushed && start(name, volume, pan, pitch, group), (talking - 1.2 - now) * 1000 + 30) }   // in a story one answers the other at once
+      if (now < talking && !must(name) && !/\.(wake|fall)$/.test(name) || (i = nextLine(name, takes.length, said, now)) < 0) return
       said[name + i] = now; talking = now + takes[i][2] + 1.5
     }
     last[name] = i
@@ -75,13 +76,13 @@ export function createSound() {
     g.gain.value = volume * gain
     p.pan.value = pan
     s.connect(g).connect(p).connect(groups[group])
-    s.start(0, from, long)
+    s.start(0, from, long); if (words) speaker = s
   }
   const play = (name, volume, pan = 0, pitch = 0.08, group) => {
     if (!on) return
     if (ready[name]) return start(name, volume, pan, pitch, group)
     const asked = audio.currentTime
-    fetchSet(name).then(() => { if (ready[name] && audio.currentTime - asked < (name.startsWith('v.') ? 4 : 0.5)) start(name, volume, pan, pitch, group) })   // later it would no longer fit what we see
+    fetchSet(name).then(() => { if (ready[name] && audio.currentTime - asked < (must(name) ? 12 : name.startsWith('v.') ? 4 : 0.5)) start(name, volume, pan, pitch, group) })   // later it would no longer fit what we see
   }
   /** Plays a sound. at, ear: where it is and where we are, if it is not our own. */
   const sfx = (name, volume = 1, at, ear) => {
@@ -96,6 +97,10 @@ export function createSound() {
   }
   /** Somebody explains something: one line, always, and whatever was said before stops. No name: silence. Gives how many seconds it takes, 0 if it is not heard. */
   let speech, asked = 0
+  /** Whoever speaks falls silent, and whoever waited to: a scene begins. */
+  sfx.hushed = 0; sfx.hush = () => { sfx.hushed++; talking = 0; try { speaker?.stop() } catch { } speaker = null }
+  /** Fetches the voices of a story before they are needed, so that nobody opens a mouth and says nothing. */
+  sfx.warm = () => { if (on) for (const who in SPOKEN) if (/^last/.test(who)) for (const what in SPOKEN[who]) fetchSet(`v.${who}.${what}`) }
   sfx.speech = async name => {
     const mine = ++asked; speech?.stop(); speech = null
     if (!on || !name) return 0

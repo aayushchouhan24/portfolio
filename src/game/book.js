@@ -1,6 +1,6 @@
 // The pages that tell the story: the book, what people say, and the memories.
 import { nextStory } from '../world/feats.js'
-import { LINKS, SECRETS, TELLERS, pages } from '../world/tale.js'
+import { LINKS, SECRETS, TELLERS, pages, talkOf } from '../world/tale.js'
 import { project } from './relics.js'
 import { icon } from './tiles.js'
 import { lesson } from './lesson.js'
@@ -40,23 +40,31 @@ export function createBook(go, game, touch) {
   function talk() {
     if (game.tale === 'goku') return lesson(go, game, touch)
     const who = TELLERS.find(t => t.id === game.tale) || TELLERS[0], text = make('p'), next = button('Next', () => step()), name = make('h2', '', who.name)
-    let at = -1, typing = 0
+    const part = talkOf(who, { missions: game.missions, has: id => game.slots.some(s => s?.id === id), beaten: n => game.stats[`slew_${n}`] > 0 }), { ask } = part, state = ask ? game.missions[ask.mission] || 0 : 0, lines = part.says.map((text, i) => [text, part.keys[i]]), said = ask && { yes: [ask.yes, 'yes'], no: [ask.no, 'no'], done: [ask.done, 'done'] }
+    let pace = 2, all = state === 2 ? [said.done] : state === 1 ? [said.yes] : lines, at = -1, typing = 0   // who has said yes hears it once more, and whoever is back from it is thanked
+    const answers = make('div', 'answers'), say = list => { clearInterval(typing); typing = 0; all = list; at = -1; answers.hidden = true; next.hidden = false; step() }
     const step = () => {
-      const all = who.says[at]
-      if (typing) { clearInterval(typing); typing = 0; text.textContent = all; return }   // impatient: the whole line at once
-      if (++at >= who.says.length) return go()
-      const line = who.says[at]
+      if (typing) { clearInterval(typing); typing = 0; text.textContent = all[at][0]; return }   // impatient: the whole line at once
+      if (++at >= all.length) return go()
+      const [line, key] = all[at], last = at === all.length - 1, asks = last && ask && (all === lines || all[0] === said.yes && state === 1)
       let n = 0
-      next.textContent = at === who.says.length - 1 ? 'Goodbye' : 'Next'
+      pace = 2; if (part.hands && last) game.hand(who.id)
+      const voice = /^(yes|no|done)$/.test(key) ? who.id : part.voice; if (voice) game.sfx.speech?.(`v.${voice}.${key}`).then(long => { if (long && all[at]?.[0] === line) pace = Math.max(0.4, (line.length - n) / (long * 0.85 / 0.024)) })   // always, and the one before stops; the words appear as fast as they are said
+      next.textContent = last ? 'Goodbye' : 'Next'
+      if (asks) {   // yes or no; who is on the way already may still give it up
+        const answer = yes => { if (yes !== (state === 1)) game.mission(ask.mission, yes); if (yes && state === 1) return go(); say([said[yes ? 'yes' : 'no']]) }
+        answers.replaceChildren(button(state ? 'On my way' : "Yes, I'm in", () => answer(true)), button(state ? 'Give up' : 'Not now', () => answer(false))); answers.hidden = false; next.hidden = true
+      }
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { text.textContent = line; return }
       text.textContent = ''
-      typing = setInterval(() => { text.textContent = line.slice(0, n += 2); if (n >= line.length) { clearInterval(typing); typing = 0 } }, 24)
+      typing = setInterval(() => { text.textContent = line.slice(0, Math.ceil(n += pace)); if (n >= line.length) { clearInterval(typing); typing = 0 } }, 24)
     }
+    answers.hidden = true
     step()
     const bye = button('Close', () => { clearInterval(typing); go() })
-    const box = make('div', 'talk', make('i', 'who', portrait(who.skin)), make('section', '', name, text), make('nav', '', next, bye))
+    const box = make('div', 'talk', make('i', 'who', portrait(who.skin)), make('section', '', name, text), make('nav', '', next, answers, bye))
     box.style.setProperty('--planks', cover('planks', 0.35)); box.style.setProperty('--dark', cover('planks', 0.82))
-    box.onclick = e => { if (!e.target.closest('button')) step() }   // a tap on the words goes on too
+    box.onclick = e => { if (!e.target.closest('button') && (typing || answers.hidden)) step() }   // a tap on the words goes on too
     return box
   }
   /** A station of the story: pictures on one side, what it is on the other, and the way to the next. */

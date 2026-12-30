@@ -10,12 +10,12 @@ const TOLD = { fell: 'fell from a high place', starved: 'starved to death', pois
 export const obituary = (name, cause) => `${name} ${TOLD[cause] || cause}`
 const FULL = { hp: 20, food: 20, sat: 5, tired: 0, air: 15, fire: 0, dead: null }
 
-/** slots: our things; 36 to 39 are worn. on: { hurt(from, amount, cause), die(cause), broke(), level() } */
+/** slots: our things; 36 to 39 are worn. on: { hurt(from, amount, cause), saves(): whether something keeps us alive this once, die(cause), broke(), level() } */
 export function createLife(slots, on) {
   let safe = 0, heal = 0, starve = 0, breath = 0
   const life = {
     ...FULL, xp: 0, level: 0, god: false, effects: new Map(),   // god: creative mode, only for operators and whom they put there: only the void hurts; effects: name -> { left, strength, tick }
-    armor: () => WORN.reduce((n, _, i) => n + (slots[36 + i] ? ITEMS[slots[36 + i].id].armor.points : 0), 0),
+    armor: () => WORN.reduce((n, _, i) => n + (slots[36 + i] ? ITEMS[slots[36 + i].id].armor?.points || 0 : 0), 0),
     /** Strength of an effect, 1 and up; 0 if it is not there. */
     has: name => (life.effects.get(name)?.strength ?? -1) + 1,
     effect(name, seconds, strength = 0) {
@@ -29,9 +29,9 @@ export function createLife(slots, on) {
       if (life.has('fireresistance') && hot) return false
       // as in Minecraft: armour first, which gives way to hard blows unless it is tough, then what is enchanted. Not rounded: small blows would all cost the same, whatever one wears
       if (!BARE.has(cause)) {
-        const points = life.armor(), tough = WORN.reduce((n, _, i) => n + (slots[36 + i] && ITEMS[slots[36 + i].id].armor.tough || 0), 0), raw = amount
+        const points = life.armor(), tough = WORN.reduce((n, _, i) => n + (slots[36 + i] && ITEMS[slots[36 + i].id].armor?.tough || 0), 0), raw = amount
         amount *= 1 - Math.min(20, Math.max(points / 5, points - 4 * raw / (tough + 8))) / 25
-        for (let i = 36; i < 40; i++) if (slots[i]?.id !== 'elytra' && wear(slots, i, Math.max(1, Math.floor(raw / 4)))) on.broke()
+        for (let i = 36; i < 40; i++) if (slots[i]?.id !== 'elytra' && ITEMS[slots[i]?.id]?.armor && wear(slots, i, Math.max(1, Math.floor(raw / 4)))) on.broke()
       }
       amount *= Math.max(0, 1 - 0.2 * life.has('resistance'))
       if (cause !== 'starved' && cause !== 'fell out of the world') {
@@ -44,6 +44,7 @@ export function createLife(slots, on) {
       life.tired += 0.1
       safe = SPARE
       on.hurt(from, amount, cause)
+      if (!life.hp && cause !== 'fell out of the world' && on.saves?.()) { life.hp = 20; life.fire = 0 }
       if (!life.hp) { life.dead = cause; on.die(cause) }
       return true
     },

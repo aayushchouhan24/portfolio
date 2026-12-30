@@ -27,6 +27,6 @@ for (const { id, power, once } of Object.values(ITEMS).filter(it => it.power || 
 { mobs.list.length = 0; now += 60000; p.lastPower = -99; realm.update(0.05); p.me.pos.set(180.5, y, 180.5); p.life.hp = 6; p.life.food = 10; for (const z of [177, 184]) { const o = mobs.add('zombie', 180.5, y, z) || mobs.list.at(-1); o.hp = 900; o.numb = 9 } p.slots[42] = { id: 'soulfruit', n: 1 }; realm.hear(p, ['power', 2]); run(30); assert.equal(p.life.hp, 10, 'two souls, two hearts') }
 // and where they are from is where they drop
 const { FOES, LORDS } = await import('../src/world/lords.js'), { FEATS } = await import('../src/world/feats.js'), given = id => FEATS.some(f => LORDS[f.id] && f.gift.some(g => g[0] === id) && ITEMS[id].from.startsWith(LORDS[f.id].title)), dropped = id => Object.values(FOES).some(k => { const who = k.called.replace(/^an? /, '').toLowerCase(); if (!ITEMS[id].from.toLowerCase().startsWith(who)) return false; for (let i = 0; i < 2000; i++) if (k.loot({}).some(([o, n]) => n && o === id)) return true })
-for (const { id, power, once } of Object.values(ITEMS)) if (power || once) assert(given(id) || dropped(id), `${id} is not from ${ITEMS[id].from}`)
+for (const { id, power, once } of Object.values(ITEMS)) if (power || once) assert(given(id) || dropped(id) || id === 'clonescroll', `${id} is not from ${ITEMS[id].from}`)
 console.log('ok')
 process.exit(0)

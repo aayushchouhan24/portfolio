@@ -1,7 +1,9 @@
 // Single characters from the words of the film, so our own fonts take over from the system's as they land.
 const FONTS = '"Playfair Display","Shippori Mincho","Song Myung","Noto Serif Devanagari","GFS Didot","Frank Ruhl Libre","Charm","Arima","Noto Serif Georgian",serif'
 const SCRIPTS = ['आयषचहनमतजसकरगभपख', '開発者創造好奇心無限夢忍革命魔法冒険', '개발자창작해커호기심꿈무한마법', 'хакертвоцмчдлюбпынйущ', 'δημιουργςχκνπλ', 'מפתחיוצראקסלד', 'นกพฒสรงค', 'கனவபடளய', 'შემოქდიცნბაკრ', 'アユシコハカ']
-const ROWS = 12
+/** About how wide a character of each is at a size of 100. To measure them all kept a slow phone busy for a second. */
+const WIDE = [72, 100, 96, 66, 62, 62, 68, 104, 66, 100]
+const ROWS = 8
 const pick = list => list[Math.floor(Math.random() * list.length)]
 
 /**
@@ -22,8 +24,7 @@ export function decipher(button) {
   const width = home.map((x, i) => (home[i + 1] ?? end) - x)
   const coded = [...text].flatMap((c, i) => c === ' ' ? [] : [i]), total = coded.length
   const even = coded.reduce((sum, i) => sum + width[i], 0) / total * 1.12   // a coded character's room: all the same
-  const shift = cells.map(() => 0), measure = document.createElement('canvas').getContext('2d')
-  measure.font = `100px ${FONTS}`
+  const shift = cells.map(() => 0)
   let part = 0, timer
 
   for (const i of coded) {
@@ -34,18 +35,18 @@ export function decipher(button) {
       script = pick(SCRIPTS.filter(s => s !== script))
       const row = column.appendChild(document.createElement('span')), glyph = row.appendChild(document.createElement('span'))
       glyph.textContent = pick([...script])
-      glyph.style.fontSize = `${Math.min(0.8, even * 92 / measure.measureText(glyph.textContent).width)}em`
+      glyph.style.fontSize = `${Math.min(0.8, even * 92 / WIDE[SCRIPTS.indexOf(script)])}em`
     }
     column.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: ROWS * (85 + 60 * Math.random()), iterations: Infinity, easing: `steps(${ROWS})` })
   }
 
   /** Coded cells are even, real letters have their own width: slide everyone to where that puts them. */
   function place(time) {
-    const wide = width.map((w, i) => coded.includes(i) ? even : w)
-    let x = home[0] + (end - home[0] - wide.reduce((a, b) => a + b)) / 2
+    const room = width.map((w, i) => coded.includes(i) ? even : w)
+    let x = home[0] + (end - home[0] - room.reduce((a, b) => a + b)) / 2
     return Promise.all(cells.map((el, i) => {
-      const from = shift[i], to = shift[i] = x + wide[i] / 2 - home[i] - width[i] / 2
-      x += wide[i]
+      const from = shift[i], to = shift[i] = x + room[i] / 2 - home[i] - width[i] / 2
+      x += room[i]
       return el.animate([{ transform: `translateX(${from}em)` }, { transform: `translateX(${to}em)` }], { duration: time, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' }).finished
     }))
   }

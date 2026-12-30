@@ -172,7 +172,7 @@ console.log('sound ok')
 }
 // every picture is drawn, and a lit frame of obsidian becomes a portal
 {
-  const { ART, tileTexture } = await import('../src/game/tiles.js'), { portal } = await import('../src/world/ground.js'), pixels = tileTexture(1).image.data
+  const { ART, fillTiles, tileTexture } = await import('../src/game/tiles.js'), painted = fillTiles((await import('../src/game/paint.js')).data), { portal } = await import('../src/world/ground.js'), pixels = tileTexture(1).image.data
   for (const [name, n] of Object.entries(ART)) assert(name === 'none' || pixels.subarray(n * 1024, n * 1024 + 1024).some((v, i) => i % 4 === 3 && v), `${name} is blank`)
   const frame = (wide, high, gap) => (x, y, z) => z !== 5 || x < 0 || y < 0 || x > wide + 1 || y > high + 1 ? L.ID.stone : x === gap && y === 0 ? L.ID.dirt : x === 0 || y === 0 || x === wide + 1 || y === high + 1 ? L.ID.obsidian : L.ID.air
   assert.equal(portal(frame(2, 3), 2, 3, 5).length, 6)

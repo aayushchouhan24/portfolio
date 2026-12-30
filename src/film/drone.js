@@ -62,13 +62,14 @@ export function fly(path, duration) {
   }
 }
 
+const known = new WeakMap()   // what sample() has worked out for a list of keys, which nobody changes after
 /** A smooth curve through unevenly timed keys that carries its speed through every one of them. */
 export function sample(t, keys) {
-  const flat = k => [...k[1], ...k[2], k[3], k[4]]
+  let { flats, bends } = known.get(keys) || {}; if (!flats) known.set(keys, { flats, bends } = { flats: keys.map(k => [...k[1], ...k[2], k[3], k[4]]), bends: [] })
   let i = 0
   while (i < keys.length - 2 && t > keys[i + 1][0]) i++
   const T = j => keys[j][0], dt = T(i + 1) - T(i), u = Math.min(1, Math.max(0, (t - T(i)) / dt))
-  const rate = (j, c) => (flat(keys[j + 1])[c] - flat(keys[j])[c]) / (T(j + 1) - T(j))
+  const rate = (j, c) => (flats[j + 1][c] - flats[j][c]) / (T(j + 1) - T(j))
   // The speed at a key points along the average of both sides, but is never faster than the slower side allows: it glides
   // into a close-up instead of swinging past it. Each group of numbers (place, look, zoom, tilt) is limited as a whole.
   const parts = [[0, 1, 2], [3, 4, 5], [6], [7]]
@@ -83,7 +84,7 @@ export function sample(t, keys) {
     }
     return out
   }
-  const sa = slopes(i), sb = slopes(i + 1)
-  const a = flat(keys[i]), b = flat(keys[i + 1]), u2 = u * u, u3 = u2 * u
+  const sa = bends[i] ??= slopes(i), sb = bends[i + 1] ??= slopes(i + 1)
+  const a = flats[i], b = flats[i + 1], u2 = u * u, u3 = u2 * u
   return a.map((x, c) => x * (2 * u3 - 3 * u2 + 1) + b[c] * (3 * u2 - 2 * u3) + sa[c] * dt * (u3 - 2 * u2 + u) + sb[c] * dt * (u3 - u2))
 }

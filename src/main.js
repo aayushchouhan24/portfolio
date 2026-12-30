@@ -36,12 +36,13 @@ function restart(e) {
   setTimeout(() => location.reload(), tries * 3000)   // the first time at once
 }
 
-/** The graphics card dropped everything. The page starts anew where we stood; if it happens again within minutes, with less to draw, and in the end without a picture. */
+/** The graphics card dropped everything. The page starts anew where we stood; if it happens again within minutes, with less to draw, and in the end without a picture. On the way into the world the same picture would only bring it down again: there it is the least at once. */
 function blind() {
   let n = 4
+  const early = !opened || performance.now() - opened < 30e3
   try { const [times, at] = (sessionStorage.blind || '0 0').split(' ').map(Number); n = Date.now() - at < 3e5 ? times + 1 : 1; sessionStorage.blind = `${n} ${Date.now()}` } catch {}
-  if (n > 3) { document.exitPointerLock?.(); return openSite(true) }
-  if (n > 1) set('quality', n > 2 ? 'potato' : 'low')
+  if (n > 3 || early && n > 1 && S.quality === 'potato') { document.exitPointerLock?.(); return openSite(true) }
+  if (early || n > 1) set('quality', early || n > 2 ? 'potato' : 'low')
   setTimeout(restart, 700, new Error('the graphics card was lost'))   // our own world is being written down
 }
 
@@ -49,7 +50,7 @@ function blind() {
 function openSite(plain) {
   if (plain) { document.body.classList.add('plain'); $('site').hidden = false }
   if (opened) return
-  opened = true
+  opened = performance.now()
   $('skip').hidden = true
   if (!theme.paused) fadeOut()
   document.body.classList.remove('loading')
@@ -82,14 +83,16 @@ async function start() {
   })
   gate.catch(() => {})   // the same failure reaches pack.shape
 
-  const [{ createIntro }, shape] = await Promise.all([import('./film/intro.js'), pack.shape])
+  const film_ = import('./film/intro.js'), sheet = Promise.all([film_, pack.fonts]).then(([{ setSheet }, faces]) => setSheet(faces))
+  sheet.catch(() => {})   // whoever waits for it hears of it
+  const [{ createIntro }, shape] = await Promise.all([film_, pack.shape])
   theme.preload = 'auto'
   theme.src = 'https://ik.imagekit.io/technoaayush/portfolio/sound/theme.mp3'
   await gate
   Promise.all(lines.map(l => l.settle())).then(() => { if (!opened) $('enter').inert = false })
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))   // the last letters are under way before the heavy work
   if (again) import('./game/place.js').then(p => p.landMaker(), () => {})   // they have waited once already: the land is made meanwhile
-  const intro = await createIntro($('gl'), shape, blind)
+  const intro = await createIntro($('gl'), shape, await sheet, blind)
 
   const HOLD = DURATION - 0.01   // the end of the tunnel, still dark
   let speed = 1, wanted = 1, hush   // the wheel turns the film faster or slower
@@ -133,7 +136,7 @@ async function start() {
   for (const what of ['keydown', 'pointerdown']) addEventListener(what, () => { if (opened && film.t >= DURATION) { hurry = true; intro.hurry() } })
   const loop = now => {
     if (!S.smooth && now - last < 10) return requestAnimationFrame(loop)   // a phone with a screen at 120 would only get hot
-    if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // not one byte of the block world before the film runs
+    if (!loading && (film.t || opened)) { loading = true; intro.load(asked).then(() => { try { sessionStorage.removeItem('tries') } catch {} }, e => { failed = e || true }) }   // nobody enters the block world before the film runs
     if (opened && film.t < DURATION) {   // no film: straight there, and until there is a world one sees that it is coming
       $('skip').hidden = intro.ready; $('skip').disabled = true
       if (intro.ready) { film.t = LAND; film.running = true }
@@ -186,6 +189,7 @@ async function start() {
   }
   if (again && !opened) { asked = again === 'sound'; eager = !whole }
   if (asked !== undefined && !opened) begin()
+  else intro.code().catch(() => {})   // they still look at the title: what starts the block world would else hold up the film. Only its files, nobody goes in yet
 }
 
 start().catch(restart)

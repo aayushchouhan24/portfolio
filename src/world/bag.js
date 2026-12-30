@@ -25,7 +25,7 @@ export function createBag(who) {
     const [, of, no] = /^([sgb])(\d{1,2})$/.exec(name) || [], i = +no, list = { s: slots, g: bag.grid, b: inside() }[of]
     if (!list || i >= list.length) return null
     const armor = of === 's' && i > 35 && i < 40, oven = of === 'b' && bag.kind === 'furnace'
-    return { list, i, paid: oven && i === 2, can: of === 's' && i === 40 ? s => offhand(s.id) : of === 's' && i === BACK ? s => carried(s.id) : of === 's' && i === POWER ? s => mighty(s.id) : armor ? s => ITEMS[s.id].armor?.slot === i - 36 : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : of === 'b' && bag.kind === 'shell' ? s => s.id !== 'shellbox' : null }
+    return { list, i, paid: oven && i === 2, can: of === 's' && i === 40 ? s => offhand(s.id) || s.id === 'cursemark' : of === 's' && i === BACK ? s => carried(s.id) || s.id === 'cursemark' : of === 's' && i === POWER ? s => mighty(s.id) || s.id === 'cursemark' : armor ? s => ITEMS[s.id].armor?.slot === i - 36 || s.id === 'cursemark' : oven && i === 1 ? s => !!ITEMS[s.id].fuel : of === 'b' && bag.kind === 'enchant' ? charms : of === 'b' && bag.kind === 'shell' ? s => s.id !== 'shellbox' : null }
   }
   const product = () => bag.grid.length ? match(bag.grid.map(s => s && s.id), bag.wide) : null
   function craft() {

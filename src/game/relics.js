@@ -7,7 +7,7 @@ import { icon } from './tiles.js'
 import { PORTAL } from '../world/spot.js'
 import { PLACES } from '../world/island.js'
 import { ID } from '../world/land.js'
-import { SECRETS } from '../world/tale.js'
+import { SECRETS, MISSIONS, TELLERS } from '../world/tale.js'
 import { nextStory } from '../world/feats.js'
 
 let all = null
@@ -146,9 +146,13 @@ export function createRelics(game, touch) {
     const left = all.filter(r => !game.found.has(r.id))
     let next = left.find(r => r.id === game.guide)
     if (!next) { next = left.find(r => all.indexOf(r) > all.findIndex(o => o.id === game.tale)) || left[0]; game.guide = next?.id }
-    const at = next ? next.g.position : to.set(PORTAL.x + 1, PORTAL.y, PORTAL.z), dx = at.x - game.me.pos.x, dz = at.z - game.me.pos.z
+    const at = next ? next.g.position : to.set(PORTAL.x + 1, PORTAL.y, PORTAL.z), [mx, mz] = [at.x - game.me.pos.x, at.z - game.me.pos.z]; let dx = mx, dz = mz
     relics.marks = all.map(r => ({ x: r.g.position.x, z: r.g.position.z, has: game.found.has(r.id), to: r === next }))
-    const story = nextStory(game.found), text = `${next ? `${all.indexOf(next) + 1}. ${next.s.area}` : 'The gate to my projects'}|${Math.round(Math.hypot(dx, dz))} blocks|${story ? `Read ${story.more} more: ${story.first}` : ''}`
+    const task = Object.entries(MISSIONS).find(([id]) => game.missions?.[id] === 1)?.[1], step = task?.steps.find(([who], i) => i === task.steps.length - 1 || !game.stats?.[`slew_${who}`])
+    const has = id => game.slots?.some(s => s?.id === id), errand = has('snakescroll') ? { by: 'leafhokage', find: ['Scroll for Tsunade', 'Leaf Village, top of the round hall'] } : has('tsunadeletter') ? { by: 'leafjiraiya', find: ['Letter for Jiraiya', 'By the gate of the Leaf Village'] } : null
+    const seek = errand || (game.seek && MISSIONS[game.seek.id] && !game.missions?.[game.seek.id] && performance.now() < game.seek.till ? MISSIONS[game.seek.id] : null), deep = !seek && task === MISSIONS.oro && (game.me.pos.y < 24 || game.me.pos.x > 240), goal = seek ? TELLERS.find(t => t.id === seek.by).at : deep ? [275, 462] : step?.[2]
+    if (goal) { dx = goal[0] - game.me.pos.x; dz = goal[1] - game.me.pos.z }   // a mission goes before the story
+    const story = nextStory(game.found), text = seek ? `${seek.find[0]}|${Math.round(Math.hypot(dx, dz))} blocks|${seek.find[1]}` : step ? `${task.title}|${Math.round(Math.hypot(dx, dz))} blocks|${deep ? 'He waits in the last room' : step[1]}` : `${next ? `${all.indexOf(next) + 1}. ${next.s.area}` : 'The gate to my projects'}|${Math.round(Math.hypot(dx, dz))} blocks|${story ? `Read ${story.more} more: ${story.first}` : ''}`
     if (text !== told) { told = text; const [a, b, c] = text.split('|'); quest.replaceChildren(quest.firstElementChild, ...[['b', a], ['span', b], ['small', c]].map(([tag, t]) => Object.assign(document.createElement(tag), { textContent: t }))) }
     const e = new THREE.Euler().setFromQuaternion(game.turn, 'YXZ')
     quest.firstElementChild.style.rotate = `${e.y - Math.atan2(-dx, -dz)}rad`

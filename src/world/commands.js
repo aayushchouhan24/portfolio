@@ -8,7 +8,7 @@ import { LAIRS } from './isles.js'
 import { BLOCKS, ID } from './land.js'
 
 const TIMES = { day: 1000, noon: 6000, night: 13000, midnight: 18000 }, CROWD = 200   // no more creatures than this by command
-export const SUMMON = Object.keys(KINDS).filter(k => !['copper', 'teller', 'villager', 'boat', 'bobber'].includes(k))
+export const SUMMON = Object.keys(KINDS).filter(k => !['copper', 'teller', 'villager', 'boat', 'bobber', 'shadow'].includes(k))
 /** Name, what comes after it, what it does. */
 export const COMMANDS = {
   help: ['', 'Lists the commands'],
@@ -63,18 +63,20 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     return at.every(Number.isFinite) && at[0] > 0.5 - out && at[0] < W - 0.5 + out && at[2] > 0.5 - out && at[2] < W - 0.5 + out && at[1] >= 1 && at[1] < H + 30 ? at : wrong('That place is not on the island')
   }
   const block = name => { const k = plain(name || ''); return k === 'air' ? 0 : ID[k] && !BLOCKS[ID[k]].wet && k !== 'bedrock' ? ID[k] : wrong(`There is no block ${name || ''}`) }, cell = (list, p) => spot(list, p?.me.pos).map(Math.floor)
+  /** Nobody wants to read a whole list in the chat: it stands there while one types. Here only what comes close. */
+  const none = (what, said, list) => { const s = plain(said || ''), near = s.length > 1 ? list.filter(n => plain(n).includes(s.slice(0, 3))).slice(0, 3) : []; wrong(`${said ? `There is no ${what} ${said}.` : `Which ${what}?`} ${near.length ? `Did you mean ${near.join(' or ')}?` : 'Pick one from the list while you type'}`) }
   const DO = {
     effect(p, [how, ...a]) {
-      if (!['give', 'clear'].includes(how)) wrong(`/effect give or clear. Effects: ${Object.keys(EFFECTS).join(', ')}`)
+      if (!['give', 'clear'].includes(how)) wrong('/effect give or /effect clear')
       const known = s => Object.keys(EFFECTS).find(k => plain(k) === plain(s || '')), o = here(known(a[0]) || !a.length ? p || wrong('Say which player') : who(a.shift(), p)), name = known(a[0])
       if (how === 'clear') { if (a[0] && !name) wrong(`There is no effect ${a[0]}`); if (name) o.life.effects.delete(name); else o.life.effects.clear(); return `${o.name} is rid of ${name || 'all effects'}` }
-      const secs = +(a[1] ?? 30), level = +(a[2] ?? 1); if (!name) wrong(`Effects: ${Object.keys(EFFECTS).join(', ')}`); if (!(secs >= 1 && secs <= 3600)) wrong('How long? 1 to 3600 seconds'); if (!Number.isInteger(level) || level < 1 || level > 5) wrong('Which level? 1 to 5')
+      const secs = +(a[1] ?? 30), level = +(a[2] ?? 1); if (!name) none('effect', a[0], Object.keys(EFFECTS)); if (!(secs >= 1 && secs <= 3600)) wrong('How long? 1 to 3600 seconds'); if (!Number.isInteger(level) || level < 1 || level > 5) wrong('Which level? 1 to 5')
       o.life.effect(name, secs, level - 1); return `${o.name} has ${name} ${level} for ${secs} s`
     },
     xp(p, [name, n]) { const o = here(who(name, p)); if (!/^\d{1,5}$/.test(n || '')) wrong('How much? 0 to 99999'); o.life.gain(+n); return `${o.name} got ${n} experience` },
     locate(p, [name]) {
       const l = LAIRS.find(l => l.name === name || l.first === name), from = p?.me.pos || { x: W / 2, z: W / 2 }, halls = HALLS.filter(h => h.theme === name && h.door).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))
-      if (!l && !halls.length) wrong(`Places: ${PLACES.join(', ')}`); return l ? `${name} is at ${l.at.join(' ')}` : `The way down is at ${halls[0].door.join(' ')}, the cave at ${halls[0].x} ${halls[0].y + 1} ${halls[0].z}`
+      if (!l && !halls.length) none('place', name, PLACES); return l ? `${name} is at ${l.at.join(' ')}` : `The way down is at ${halls[0].door.join(' ')}, the cave at ${halls[0].x} ${halls[0].y + 1} ${halls[0].z}`
     },
     setblock(p, a) { const [x, y, z] = cell(a.slice(0, 3), p); game.world.set([[x, y, z, block(a[3])]]); return `Changed ${x} ${y} ${z}` },
     fill(p, a) {
@@ -110,11 +112,12 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     },
     time(p, [set, t]) { const n = TIMES[t] ?? (/^\d+$/.test(t || '') ? +t : -1); if (set !== 'set' || n < 0 || n > 24000) wrong('/time set day, noon, night, midnight or 0 to 24000'); game.sky.time = n % 24000 / 24000; return `The time is ${t}` },
     weather(p, [w]) { if (!['clear', 'rain'].includes(w)) wrong('Clear or rain?'); if (game.sky.raining !== (w === 'rain')) game.sky.next = 0; return w === 'rain' ? 'It begins to rain' : 'The sky clears up' },
-    summon(p, [kind, ...at]) {
-      if (!SUMMON.includes(kind)) wrong(`Creatures: ${SUMMON.join(', ')}`)
+    summon(p, [said, ...at]) {
+      const kind = SUMMON.find(k => plain(k) === plain(said || '')) || none('creature', said, SUMMON), { title, called } = KINDS[kind], name = title || called || `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`
       if (game.mobs.list.length >= CROWD) wrong('There are too many creatures already')
-      const to = at.length ? spot(at, p?.me.pos) : here(p || wrong('Say where: x y z')).me.pos.toArray()
-      game.mobs.add(kind, ...to, { summoned: true }); return `A ${kind} is here`
+      if (KINDS[kind].ally && !p) wrong('A friend comes only to somebody who is here')
+      const far = 2.5 + KINDS[kind].half * 2, to = at.length ? spot(at, p?.me.pos) : here(p || wrong('Say where: x y z')).me.pos.toArray().map((v, i) => v - [Math.sin(p.yaw), 0, Math.cos(p.yaw)][i] * far)   // before our eyes, not around our head
+      game.mobs.summon(kind, ...to, p); return `${name[0].toUpperCase()}${name.slice(1)} is here`
     },
     heal(p, [name]) { const o = here(who(name, p)); Object.assign(o.life, { hp: 20, food: 20, sat: 20, fire: 0, air: 15 }); return `${o.name} is well` },
     say(p, a) { const text = a.join(' ').replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{S}]/gu, '').slice(0, 160).trim() || wrong('Say what?'); send('line', `[${p ? p.name : 'Aayush'}] ${text}`, 1) },

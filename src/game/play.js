@@ -94,6 +94,7 @@ export function createPlayer(world, canvas, camera, from) {
   let kick = 0   // the lens widens for a moment
   let form = null   // the animal we are for a while: { what, born, ends }
   let carry = null   // see CARRY in shows.js
+  let slide = null   // we changed places with a clone: the eye glides there from where it was, whichever view we have
   let filmed = null   // the scene that runs, see scenes.js: it has the camera, and we stand still
   let casts = '', cast = 0, bitten = 0   // the stance of a power, and how much of it is left
   const rests = {}   // when each power is ready again
@@ -211,7 +212,7 @@ export function createPlayer(world, canvas, camera, from) {
       filmed = createScene(name, a, { who: n => mobs.list.reduce((best, m) => m.name === n && !m.dying && !m.hid && (!best || m.pos.distanceTo(pos) < best.pos.distanceTo(pos)) ? m : best, null), room }); if (!filmed) return
       still(); carry = null; sfx.hush?.(); $('scene').hidden = false; $('scene').querySelector('p').replaceChildren(); document.body.classList.add('filmed')
     },
-    carry(how, h = 0) { if (CARRY[how] && !player.away) carry = { ...CARRY[how], h, t: 0, from: pos.clone(), at: pos.clone() } },
+    carry(how, h = 0) { if (how === 'leaf') slide = { from: pos.clone(), t: 0 }; else if (CARRY[how] && !player.away) carry = { ...CARRY[how], h, t: 0, from: pos.clone(), at: pos.clone() } },
     set: put,
     hang() { hung = true; world.hang() },
     unhang() { hung = false; world.hang(false) },
@@ -1063,7 +1064,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (form && (clock > form.ends + 0.35 || life.dead)) form = null   // the camera comes back when we are ourselves again, so that it does not fly through the beast
     const beast = form && !form.over && !asleep && !ride && !soar && !wings && { ...form, yaw: body, pitch, turn: Math.atan2(Math.sin(yaw - body), Math.cos(yaw - body)), walk: walked * 2.66, stride: Math.min(1, Math.hypot(v.x, v.z) / 5), swing, age: clock }
     if (beast && (free || VIEWS[view] !== 'first' || behind || form.out > 0.4) && head.distanceTo(eye) > 0.7) return shows.body(form.what, { x: pos.x, y: pos.y - lift, z: pos.z }, burn, beast)
-    if ((free || filmed || VIEWS[view] !== 'first' || behind || form?.out) && (behind && !soar && !shot.on && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > 0.7) || life.dead) {
+    if ((free || filmed || VIEWS[view] !== 'first' || behind || form?.out) && (behind && !soar && !shot.on && VIEWS[view] === 'first' ? whole : head.distanceTo(eye) > (slide ? 1.7 : 0.7)) || life.dead) {
       if (asleep && (!bed.stood || asleep > 0.5) && asleep < MORNING + 0.4) { bodies.figure(body_(), bed, burn, { yaw: bed.yaw, lie: true, age: clock, worn: dress() }); return }
       if (ride) { const m = mobs.list.find(m => m.uid === ride.id), at = m || ride; bodies.figure(body_(), { x: pos.x, y: pos.y - 0.55, z: pos.z }, burn, { yaw: ride.yaw, sit: true, head: [Math.max(-1.5, Math.min(1.5, Math.atan2(Math.sin(yaw - ride.yaw), Math.cos(yaw - ride.yaw)))), -pitch], walk: at.walk, stride: at.stride, swing, age: clock, worn: dress(), flash: tilt > 0.3 ? -0.45 : 0 }); return }
       const still = life.dead || flying ? 0 : Math.hypot(v.x, v.z)
@@ -1074,7 +1075,7 @@ export function createPlayer(world, canvas, camera, from) {
       return
     }
     if (book() && !asleep && !free && !soar) bodies.figure('grimoire', { x: pos.x, y: pos.y - lift, z: pos.z }, look, { yaw, age: clock, swing, eyes: { y: eye.y - pos.y + lift, pitch, wide: camera.aspect * Math.tan(camera.fov * Math.PI / 360) } })
-    if (asleep || free) return   // under the blanket, or outside of ourselves
+    if (asleep || free || slide && VIEWS[view] !== 'first') return   // under the blanket, outside of ourselves, or the eye glides right through us
     // the hands, moved the way they move in Minecraft: in a space of its own before the eye, made for a lens of 70 degrees
     const wide = camera.aspect, lens = Math.tan(camera.fov * Math.PI / 360) / Math.tan(35 * Math.PI / 180) * HAND, half = 0.504 * wide, narrow = Math.max(0, 0.62 - half)
     const p = swing ? 1 - swing : 0, q = Math.sqrt(p), sin = a => Math.sin(a * Math.PI), step = 0.1 * sway
@@ -1084,15 +1085,15 @@ export function createPlayer(world, canvas, camera, from) {
       const push = cast > 0 && !CALM.has(casts) ? Math.sin(Math.min(1, (1 - cast) * 1.25) ** 0.6 * Math.PI) : 0   // both hands go into a power
       return chain(root).t(-side * 0.16 * push, 0.13 * push, -0.3 * push).t(0, crawling ? Math.sin(arm) * 0.16 : 0, crawling ? Math.cos(arm) * 0.18 : 0).x((lag.y - pitch) * 5.7).y((lag.x - yaw) * 5.7).t(Math.sin(bob) * step * 0.5, -Math.abs(Math.cos(bob)) * step, 0).z(Math.sin(bob) * step * 3).x(Math.abs(Math.cos(bob - 0.2)) * step * 5).t(-side * narrow, 0, 0)
     }
-    const arm = (at, side) => {   // the box of an arm, from the shoulder down
+    const arm = (at, side, long) => {   // the box of an arm, from the shoulder down. long: held far out, and the picture must not show where it ends
       const dress = CAST[partOf(slots)] || lookOf(game.name), far = life.curse, dark = far > 2 ? look.map((v, i) => v * [0.6, 0.55, 0.74][i]) : look, piece = (y, l, wide, art, color) => bodies.own(M.copy(at.m).multiply(M2.makeTranslation(-side * 6 / 16, y / 16, 0)).scale(t1.set(wide / 16, l / 16, wide / 16)), art, art === 'skin' ? dark : look, dress.own ? null : color)
-      piece(4.6, 9.2, 4.1, 'sleeve', dress.sleeve); piece(9.8, 1.2, 4.5, 'hoodie', dress.sleeve); piece(11.2, 1.8, 3.8, 'skin', dress.skin)
+      for (let y = 4.6; y > (long ? -24 : 0); y -= 9.2) piece(y, 9.2, 4.1, 'sleeve', dress.sleeve); piece(9.8, 1.2, 4.5, 'hoodie', dress.sleeve); piece(11.2, 1.8, 3.8, 'skin', dress.skin)
       for (const [from, x, y, z, w, l, d] of CREEPS) if (far >= from) { const beat = from > 1 ? 0.5 + 0.5 * Math.sin(clock * 3 + y) : 0; bodies.own(M.copy(at.m).multiply(M2.makeTranslation((-side * 6 + x) / 16, y / 16, z / 16)).scale(t1.set(w / 16, l / 16, d / 16)), 'blank', beat ? [1, 1, 1] : look, beat ? `rgb(${40 + beat * 90 | 0},${6 + beat * 14 | 0},${60 + beat * 150 | 0})` : '#1a0626') }
     }
     if (beast) return
     /** A hand of ours at x, y, z, its arm turned and tipped, with that many fingers held out. */
     const hand = (side, [x, y, z, roll, tip, fingers = 0], lower = 0) => {
-      const at = hang(0).t(x, y - lower, z).z(roll).x(tip).s(0.82).t(side * 6 / 16, -11 / 16, 0), { skin } = CAST[partOf(slots)] || lookOf(game.name); arm(at, side)
+      const at = hang(0).t(x, y - lower, z).z(roll).x(tip).s(0.82).t(side * 6 / 16, -11 / 16, 0), { skin } = CAST[partOf(slots)] || lookOf(game.name); arm(at, side, true)
       for (const [x, l, k] of [[-0.95, 4.6, 0.9], [0.95, 5, 1]].slice(0, fingers)) bodies.own(chain(F.copy(at.m)).t((-side * 6 + x) / 16, 11.6 / 16, 0).x(-tip * 0.9).t(0, l / 32, 0).s(1.55 / 16, l / 16, 1.5 / 16).m, 'skin', look.map(v => v * k), CAST[partOf(slots)]?.own ? null : skin)   // straight up, however the arm leans
     }
     if (cast > 0 && SEALS[casts] && !self.spin) {
@@ -1101,7 +1102,7 @@ export function createPlayer(world, canvas, camera, from) {
     }
     if (self.spin) {   // it grows over our right hand, the left one is out of the way; then the arm goes out
       const { t, secs, big, gone = 0 } = self.spin, up = 1 - (1 - Math.min(1, t * 6)) ** 3 - back(gone), go = gone ? 1 : Math.min(1, Math.max(0, (t - secs) / 0.1)), form = Math.min(1, t / secs), shake = Math.sin(t * 61) * (gone ? 0.016 : 0.004) * form
-      arm(hang(1).t(lerp(0.5, 0.2, go) + shake, lerp(-1.05, lerp(-0.47, -0.3, go), up), lerp(-0.85, -1.25, go)).z(lerp(14, 6, go)).x(lerp(-62, -84, go)).y(180).t(6 / 16, -11 / 16, 0), 1)
+      arm(hang(1).t(lerp(0.5, 0.2, go) + shake, lerp(-1.05, lerp(-0.47, -0.3, go), up), lerp(-0.85, -1.25, go)).z(lerp(14, 6, go)).x(lerp(-62, -84, go)).y(180).t(6 / 16, -11 / 16, 0), 1, true)
       const at = hang(1).t(lerp(0.42, 0.14, go) + shake, lerp(-0.9, lerp(-0.24, -0.1, go), up) + (big - 1) * 0.06, lerp(-0.98, -1.5, go)); self.palm = { at: t1.setFromMatrixPosition(at.m).toArray(), size: 0.19 * lens * Math.min(1, 0.6 + half * 0.65) }   // smaller on an upright phone, or it hides whom one strikes
       const off = Math.max(0, form - 0.8) * 5 + 1 - Math.min(1, t * 5); if (off < 0.98) hand(-1, [0.02 - narrow + Math.cos(t * 17) * 0.06 - (big - 1) * 0.14 * form, -0.13 + Math.sin(t * 17) * 0.07, -1.02, -48, -56], off * 0.8)   // the left hand shapes it, round and round
       return
@@ -1196,6 +1197,10 @@ export function createPlayer(world, canvas, camera, from) {
     if (free) { eye.copy(free.pos); turn.setFromEuler(euler.set(free.pitch, free.yaw, 0)); return }
     turn.copy(headTurn)
     eye.copy(head)
+    if (slide) {
+      const way = slide.from.clone().sub(pos), far = way.length(); if (far > 0.01 || slide.t) slide.t += dt; const k = Math.min(1, slide.t / 0.3)
+      if (k === 1 || life.dead || soar || far > 0.4 && room(head, way.clone().divideScalar(far), far) < far - 0.4) slide = null; else eye.addScaledVector(way, 1 - k * k * (3 - 2 * k))   // through no wall
+    }
     if (carry) {   // from outside, a little above: this is worth seeing
       carry.t += dt; const { t, long, from } = carry; if (t >= long || life.dead || soar) carry = null; else {
         carry.at.lerpVectors(from, pos, carry.k(t)); carry.at.y += carry.up(t, carry.h) - lift
@@ -1425,7 +1430,7 @@ export function createPlayer(world, canvas, camera, from) {
       zoom += ((soar ? 1 + 0.26 * Math.min(1, soar.speed / 70) : pull ? 1 - 0.16 * Math.min(1, pull) : running && going > 4.5 ? 1.1 : 1) - zoom) * Math.min(1, dt * (soar ? 4 : 9))
       self.fire = life.fire > 0 && !life.dead; self.curse = life.curse; arena.draw(dt, eye); self.low = head.distanceTo(eye) < 0.7; self.yaw = yaw; self.tall = me.tall; world.vfx.update(world.uniforms.uTime.value, dt, mobs.list, drops.arrows, eye, [self, ...crowd.people])
       world.bodies.begin(); world.bodies.least = filmed ? 0.55 : 0
-      mobs.draw(clock, inSight); drops.draw(clock); crowd.draw(clock); drawMe(bob); shows.draw(flow); relics(clock, dt); if (!(frames % 12)) boards(signs, eye)
+      drawMe(bob); mobs.draw(clock, inSight); drops.draw(clock); crowd.draw(clock); shows.draw(flow); relics(clock, dt); if (!(frames % 12)) boards(signs, eye)
       world.bodies.end()
       tools.axes(debug && !bare, yaw, pitch); tools.draw(pos, solids)
       minimap(pos, yaw, online.others(crowd.people), relics.marks, game.crew)

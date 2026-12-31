@@ -352,7 +352,6 @@ export const BEASTS = { lion: { far: 6, up: 1.7, ahead: 2, side: 1.1 }, spino: {
 /** The way our own body goes while a power carries it. k(t): how far along, up(t): how high above the way, back: how far the camera steps back, long: seconds. */
 export const CARRY = {   // side: how far the camera goes round
   bolt: { long: 0.85, back: 4.6, side: 0.35, k: t => soft(on(t, 0.26, 0.42)), up: t => sin(on(t, 0, 0.26) * PI) * 0.35, flash: t => t < 0.12 ? 0 : t < 0.46 ? 0.9 : 0.9 * (1 - on(t, 0.46, 0.7)), hide: t => t > 0.27 && t < 0.41 },
-  leaf: { long: 0.65, back: 3.6, side: 0.3, k: t => soft(on(t, 0.18, 0.4)), up: t => sin(on(t, 0.05, 0.5) * PI) * 0.8, flash: t => sin(on(t, 0.1, 0.5) * PI) * 0.7, hide: t => t > 0.2 && t < 0.38 },
   mole: { long: 2.05, back: 8, side: 0.75, k: t => on(t, 0.3, 0.8), up: t => t < 0.8 ? -2.3 * soft(on(t, 0.04, 0.3)) : -2.3 * (1 - on(t, 0.8, 0.88)) + sin(on(t, 0.84, 1.25) * PI) * 1.7, eye: 1 },
   kilo: { long: 1.85, back: 11, side: 0.6, k: t => soft(on(t, 0, 0.6)), up: (t, h) => t < 0.72 ? soft(on(t, 0, 0.55)) * h + 3.3 * on(t, 0.42, 0.64) : t < 1.5 ? h * (1 - fall(on(t, 0.72, 0.9))) + 2.9 : 2.9 * (1 - fall(on(t, 1.5, 1.72))), eye: -1.4 },
 }

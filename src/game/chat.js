@@ -48,7 +48,8 @@ export function createChat(game) {
     /** Something for us to read. loud: from an operator, or about us. */
     line(text, loud) { const li = make('li', loud ? 'loud' : '', text); list.append(li); if (list.childElementCount > KEPT) list.firstChild.remove(); setTimeout(() => li.classList.add('old'), SHOWN); list.scrollTop = list.scrollHeight },
   }
-  form.onsubmit = e => { e.preventDefault(); const text = input.value.trim(); if (text && text !== '/') { if (typed.at(-1) !== text) typed.push(text); if (text[0] === '/') game.run(text); else game.chat(text) } self.hide() }
+  form.onsubmit = e => { e.preventDefault(); const text = input.value.trim(); if (commands.some(([n, args]) => text === `/${n}` && args[0] === '<')) { input.value = `${text} `; return draw() }   // half a command: what may follow stands there
+    if (text && text !== '/') { if (typed.at(-1) !== text) typed.push(text); if (text[0] === '/') game.run(text); else game.chat(text) } self.hide() }
   input.oninput = draw
   input.onblur = () => self.hide()
   input.onkeydown = e => {

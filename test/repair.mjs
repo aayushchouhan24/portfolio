@@ -8,13 +8,14 @@ const { ID } = L
 function island() {
   let now = 0
   const news = [], realm = createRealm({ clock: () => 1e12 + now, rules: { golem: 10, monsters: 0 } }), p = realm.join(null, n => news.push(...n), 'Muskan'), { world, mobs } = realm.game; p.life.god = true
+  // step: how far anybody comes at once; who stands where a block is set is lifted out of it, by two at most
   const seen = { most: 0, step: 0, reach: 0, poles: 0, slow: 0, placed: 0 }, was = new Map(), set = world.set
   world.set = cells => { const crew = realm.repair.crew; if (crew.length && !hands) for (const [x, y, z, id] of cells) if (id !== ID.scaffold && realm.repair.broken.has(L.at(x, y, z))) { seen.placed++; seen.reach = Math.max(seen.reach, Math.min(...crew.map(g => Math.hypot(x + 0.5 - g.pos.x, y + 0.5 - g.pos.y - 0.7, z + 0.5 - g.pos.z)))) } set(cells) }
   let hands = false
   const run = (s, until) => { for (let i = 0; i < s * 20; i++) {
     now += 50; p.life.hp = 20; const t = performance.now(); realm.update(0.05); seen.slow = Math.max(seen.slow, performance.now() - t); if (i % 2) realm.post()
     const crew = mobs.list.filter(m => m.name === 'copper'); seen.most = Math.max(seen.most, crew.length); seen.poles = Math.max(seen.poles, realm.repair.poles.size)
-    for (const g of crew) { const o = was.get(g); if (o) seen.step = Math.max(seen.step, g.pos.distanceTo(o)); was.set(g, g.pos.clone()) }
+    for (const g of crew) { const o = was.get(g); if (o) seen.step = Math.max(seen.step, Math.hypot(g.pos.x - o.x, g.pos.z - o.z), Math.abs(g.pos.y - o.y) - 0.6); was.set(g, g.pos.clone()) }
     if (until?.()) return i / 20
   } return s }
   return { tick() { now += 50; realm.update(0.05) }, realm, p, news, world, mobs, run, seen, dig(cells) { hands = true; realm.game.ground.dig(cells, null, false, p); hands = false }, stand(...to) { p.me.pos.set(...to) }, crew: () => mobs.list.filter(m => m.name === 'copper'), left: () => { let n = 0; for (const id of world.land.blocks) n += id === ID.scaffold; return n } }

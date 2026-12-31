@@ -1,7 +1,7 @@
 // Whatever can walk about can be drawn: a kind without a body stops the whole page.
 import assert from 'node:assert/strict'
 import { KINDS } from '../src/world/mobs.js'
-import { MODELS, modelOf } from '../src/game/bodies.js'
+import { MODELS, MOST, modelOf } from '../src/game/bodies.js'
 import { TELLERS } from '../src/world/tale.js'
 
 // a villager is drawn as what they work as, a teller as who they are
@@ -14,4 +14,5 @@ for (const name of ['Aayush', 'Techno Aayush', 'Harsh', 'Mummy', ...Array.from({
   for (const [name, parts] of Object.entries(MODELS)) { const joints = Map.groupBy(parts.filter(p => !p.ring && !p.lean3 && p.book === undefined), p => JSON.stringify([p.role, !p.role && !p.chain || p.pivot, p.chain, p.leg])); let much = 0
     for (const all of joints.values()) all.forEach((p, n) => { for (const q of all.slice(0, n)) if (look(p) !== look(q)) for (const [a, u, v] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-1, 1]) { if (Math.abs(at(p, s, a) - at(q, s, a)) > 0.03) continue; const lo = [u, v].map(e => Math.max(at(p, -1, e), at(q, -1, e))), hi = [u, v].map(e => Math.min(at(p, 1, e), at(q, 1, e))); if (hi.some((h, i) => h - lo[i] < 0.06) || all.some(c => c !== p && c !== q && at(c, s, a) * s > at(p, s, a) * s + 0.03 && at(c, -s, a) * s < at(p, s, a) * s && [u, v].every((e, i) => at(c, -1, e) <= lo[i] + 0.01 && at(c, 1, e) >= hi[i] - 0.01))) continue; much += (hi[0] - lo[0]) * (hi[1] - lo[1]) } })
     assert(much < 1.5, `${name} flickers: ${much}`) } }
+assert(MOST >= 12 * Math.max(...Object.values(MODELS).map(m => m.length)), 'one of us, four clones and a crowd fit into one picture: or the last one loses his hair')
 console.log(`figures ok: ${Object.keys(MODELS).length} bodies, the largest has ${Math.max(...Object.values(MODELS).map(m => m.length))} boxes`)

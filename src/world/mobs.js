@@ -1044,6 +1044,8 @@ export function createMobs(game) {
     shadows: p => list.filter(m => m.name === 'shadow' && m.escort === p && m.pos.y > -5 && !m.dying),
     /** n of them step out of the smoke around somebody, and are gone after so many seconds. */
     split(p, n, secs) { for (let i = 0; i < n; i++) { const { x, y, z } = p.me.pos, m = add('shadow', x, y, z, { escort: p, home: [x, y, z], speech: 0, skin: partOf(p.slots) || `who:${p.name}`, bye: now + secs }); if (!beside(m, p.me, 1.4, 3.4, 11)) list.splice(list.indexOf(m), 1) } },
+    /** An operator calls one up. A lord belongs where he appears, for he has no hall there; a friend goes along with whoever called, for ten minutes. */
+    summon(name, x, y, z, p) { const { ally, lord } = KINDS[name], m = add(name, x, y, z, { summoned: true, ...(ally && p ? { escort: p, home: [x, y, z], speech: 0, bye: now + 600 } : {}) }); lift(m); m.high = m.pos.y; if (lord) m.seat = m.pos.toArray(); return m },
     /** One of them, or all, are smoke again. */
     vanish(m) { fx('poof', m.pos.x, m.pos.y, m.pos.z, 1); m.pos.y = -9 },
     /** The lord near somebody whom they may challenge now, for the first time or again. The page asks this too, for its button. */
@@ -1168,6 +1170,7 @@ export function createMobs(game) {
     /** sees(pos, size): whether that can be in the picture; without it all are drawn. */
     draw(time, sees) {
       for (const m of list) {
+        if (m.name === 'shadow' && Math.hypot(m.pos.x - game.eye.x, m.pos.z - game.eye.z) < 0.95 && Math.abs(m.pos.y + 1 - game.eye.y) < 1.5) continue   // our own clone does not stand in our eyes
         if (m.hid || world.bodies.least && !m.sign && !m.kind.lord || m.pos.distanceTo(game.eye) > (m.kind.beast ? AWAY : 80) || sees && !m.kind.beast && !sees(m.pos, 1.5 + m.tall + 2 * (m.kind.size || 1))) continue
         const look = world.light(Math.floor(m.pos.x), Math.min(H - 1, Math.floor(m.pos.y + m.tall * 0.6)), Math.floor(m.pos.z)), baby = m.baby > 0, puff = m.fuse ? 1 + 0.12 * m.fuse + 0.03 * Math.sin(time * 40) : 1
         if (m.fire > 0 && Math.random() < 0.3) world.burst(m.pos.x - 0.5, m.pos.y + rnd(0, m.tall), m.pos.z - 0.5, 0, 1, () => [1, rnd(0.4, 0.8), 0.1])

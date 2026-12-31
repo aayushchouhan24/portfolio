@@ -187,6 +187,7 @@ a.slots[0] = null; run(0.2); realm.hear(a, ['use', [129, y + 1, 206, 2], true, f
   realm.role(a, true); assert(names({ mail: a.news }).includes('ban'))
   assert.match(ask(a, '/gamemode creative'), /creative/); assert(a.life.god); ask(a, '/gamemode survival Ada'); assert(!a.life.god)
   const count = () => a.slots.reduce((n, s) => n + (s?.id === 'diamond' ? s.n : 0), 0), had = count(); assert.match(ask(a, '/give ada minecraft:Diamond 70'), /70/); assert.equal(count() - had, 70)
+  assert.match(ask(a, '/summon Zomby'), /There is no creature Zomby. Did you mean zombie/); assert(ask(a, '/summon').length < 60, 'no endless lists in the chat'); assert.match(ask(a, '/summon Pig'), /^A pig is here/); assert.match(ask(a, '/locate nowhere'), /^There is no place nowhere/)
   for (const no of ['/give Ada nothing', '/give Ada diamond 1e9', '/give Ada diamond -1', '/tp 9999 60 1', '/tp a b c', '/tp NaN 1 1', '/summon teller', '/time set noonish']) { const was = JSON.stringify(a.slots), at = a.me.pos.clone(); assert(ask(a, no)); assert.equal(JSON.stringify(a.slots), was, no); assert(a.me.pos.distanceTo(at) < 0.01, no) }
   ask(a, '/tp -60 40 128'); assert.deepEqual(a.me.pos.toArray(), [-59.5, 40, 128.5], 'the sea past the border can be reached'); realm.hear(a, ['ok', a.pin])
   ask(a, '/tp 128 60 128'); assert.deepEqual(a.me.pos.toArray(), [128.5, 60, 128.5]); realm.hear(a, ['ok', a.pin]); ask(a, '/tp Bo Ada'); assert.deepEqual(b.me.pos.toArray(), a.me.pos.toArray()); realm.hear(b, ['ok', b.pin])

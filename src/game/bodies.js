@@ -7,7 +7,7 @@ import { figures } from './figures.js'
 import { AAYUSH, LAZY, settled, lookOf } from '../world/looks.js'
 import { beatOf, hover } from './flight.js'
 
-const MOST = 2000, PX = 1 / 16
+export const MOST = 8000, PX = 1 / 16   // MOST: boxes in one picture. Somebody dressed has up to 400, and five of him stand together with his clones
 export const HAND = 0.2   // our own hands are drawn this much smaller and nearer: it looks the same, and they never touch a wall
 const TURN = new THREE.Matrix4(), RAD = Math.PI / 180
 /** Turns and moves a matrix step by step, in degrees. */

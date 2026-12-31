@@ -236,7 +236,6 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
     if (sand > 0 && game.time - at < 0.5) return 0   // fire and lava ask sixty times a second: one blow at a time, as without it
     p.gourd = { sand: has - took, at: game.time }
     if (took > 0 && p.once('sandwall', 0.12)) { t2.copy(from || p.me.pos).sub(p.me.pos).setY(0); if (t2.lengthSq() > 0.01) t2.normalize(); else t2.set(0, 0, 0); const { x, z } = t2; game.fx('sandwall', p.me.pos.x, p.me.pos.y, p.me.pos.z, x, z, has > took ? 1 : 0, irons(p.name)); sfx('sandwall', 0.8, p.head) }
-    if (took >= has && p.once('sandless', 6)) p.tell('line', 'The sand is spent. It gathers again when nothing hits you', 1)
     return n - took
   }
   /** Pays for what they have achieved, one thing a second. */

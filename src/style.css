@@ -110,7 +110,7 @@ body:has(#boss:not([hidden])) #feat{top:74px}
 #guest b{display:block;font-weight:400;color:#ffe07a}
 #effects span{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#0009}
 #hud.creative :is(#life,#effects>:not(.curse)){display:none}
-#effects .curse{align-items:flex-start;gap:10px;max-width:280px;padding:8px 10px;background:#12061cd9;box-shadow:inset 0 0 0 2px #5a1a7c;color:#e6d0ff}#effects .curse img{width:32px;height:32px;image-rendering:pixelated}#effects .curse div{display:grid;gap:5px}#effects .curse b{font-weight:400;color:#fff}#effects .curse small{font-size:13px;line-height:1.15;color:#cbb2e6}#effects .c2{box-shadow:inset 0 0 0 2px #9a3ad8}#effects .c3{box-shadow:inset 0 0 0 2px #d06aff,0 0 18px #a03aff99}
+#effects .curse{box-shadow:inset 0 0 0 1px #5a1a7c;color:#e6d0ff}#effects .curse img{width:16px;height:16px;margin:-2px 0;image-rendering:pixelated}#effects .c2{box-shadow:inset 0 0 0 1px #9a3ad8}#effects .c3{box-shadow:inset 0 0 0 1px #d06aff,0 0 10px #a03aff80}
 #effects i{width:12px;height:12px}
 #hurt,#fire{position:absolute;inset:0;opacity:0;background:radial-gradient(transparent 35%,#d00a)}
 #fire{opacity:1;background:linear-gradient(to top,#ff7a18cc,#ff9a2c55 28%,transparent 52%);animation:flicker .16s steps(2) infinite alternate}
@@ -297,7 +297,7 @@ body:not(.touch) .finger{display:none}
 .touch #map p{font-size:12px;white-space:normal;text-align:center}.touch #map #line{font-size:11px;letter-spacing:-.5px;white-space:nowrap}
 .touch #quest{right:calc(var(--side) + 110px);top:max(12px,env(safe-area-inset-top));padding:6px 10px;font-size:14px;gap:0 8px}
 .touch #guest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px;width:auto;padding:7px 10px;opacity:1;background:#0d0718c0;font-size:14px;text-align:left;pointer-events:auto;cursor:pointer}
-.touch #effects{right:var(--side);top:156px;font-size:13px}
+.touch #effects{right:calc(var(--side) + 110px);top:calc(max(12px,env(safe-area-inset-top)) + 68px);max-width:44cqw;display:flex;flex-wrap:wrap;justify-content:flex-end;font-size:12px}
 .touch #hud:has(#screen:not([hidden]),#dead:not([hidden]),#chat.open) :is(.finger,.stick,#quest,#guest){visibility:hidden}
 .touch #hud:has(#screen .talk) :is(#foot,#map){visibility:hidden}
 @container (orientation:portrait){
@@ -309,6 +309,7 @@ body:not(.touch) .finger{display:none}
   .touch #bar .slot.pow{left:calc(24*var(--u))}
   .touch #quest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px}
   .touch #guest{top:118px}
+  .touch #effects{right:var(--side);top:calc(max(12px,env(safe-area-inset-top)) + 172px);max-width:none;flex-direction:column;align-items:flex-end}   /* under the map */
   .touch #name{position:absolute;bottom:calc(100% + 270px);width:92cqw;text-align:center}
   .touch #chat:not(.open){top:172px;width:64cqw}
 }

@@ -1,15 +1,12 @@
 // Hearts, hunger, armour, air and experience above the bar, and the chips of what works on us. Drawn anew only when something changed.
 import { levelCost } from '../world/items.js'
-import { CURSE, EFFECTS } from '../world/life.js'
+import { EFFECTS } from '../world/life.js'
 import { icon } from './tiles.js'
 
 const $ = id => document.getElementById(id)
 const HEART = ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..', '...#...'], FOOD = ['...###.', '..#####', '..#####', '..####.', '.o.#...', 'oo.....', '.o.....']
 const PLATE = ['##...##', '#######', '#######', '.#####.', '.#####.', '.#####.', '.......'], AIR = ['..###..', '.#...#.', '#.o...#', '#.....#', '#.....#', '.#...#.', '..###..']
 const TINT = { speed: '#7cc8f0', slowness: '#6a7a94', strength: '#d8443a', weakness: '#8a8a92', regeneration: '#f07ab0', poison: '#6ab84c', fireresistance: '#f0962c', waterbreathing: '#4a78d8', jumpboost: '#6ae08a', slowfalling: '#f0e6d2', resistance: '#b08a5a' }
-
-/** What the curse mark does at that stage, in words. */
-export const curseSays = n => `+${3 * CURSE.strength[n - 1]} damage, ${20 * CURSE.speed[n - 1]}% faster, ${20 * CURSE.resistance[n - 1]}% less damage taken`
 
 /** spent(): how long until the curse mark can keep us alive again, '' if it can now. */
 export function createHud(life, spent = () => '') {
@@ -46,8 +43,8 @@ export function createHud(life, spent = () => '') {
     if (chipKey !== lastChips) {
       lastChips = chipKey
       const tag = (name, cls, ...kids) => { const e = document.createElement(name); if (cls) e.className = cls; e.append(...kids); return e }
-      const mark = curse ? [tag('span', `curse c${curse}`, Object.assign(new Image(), { src: icon('cursemark'), alt: '' }), tag('div', '', tag('b', '', `Curse mark, stage ${curse}`), tag('small', '', curseSays(curse)), tag('small', '', curse < 3 ? `Stage ${curse + 1}: a fight brings you to ${CURSE.below[curse - 1] / 2} hearts` : 'It has spread all the way'), ...curse > 1 ? [tag('small', '', 'Fades when the fight is over')] : [], tag('small', '', 'Falls, fire and water do not count'), tag('small', '', spent() ? `It has saved your life. Again in 1 Minecraft day (${spent()})` : 'Saves your life once per Minecraft day: ready')))] : []
-      chips.replaceChildren(...mark, ...list.map(([name, text, left]) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = TINT[name]; s.append(i, `${text} ${left}`); return s }))
+      const left = curse && spent(), mark = curse ? [tag('span', `curse c${curse}`, Object.assign(new Image(), { src: icon('cursemark'), alt: '' }), `Curse mark ${curse}${left ? `, saves you in ${left}` : ''}`)] : []   // what each stage does is told in the bag, under Powers
+      chips.replaceChildren(...mark, ...list.map(([name, text, time]) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = TINT[name]; s.append(i, `${text} ${time}`); return s }))
     }
   }
 }

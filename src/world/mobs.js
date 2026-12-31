@@ -486,7 +486,7 @@ export function createMobs(game) {
   /** What an element does besides hurting. */
   const harm = (p, el) => { if (el === 2) p.tell('chill'); if (el === 1 || el > 8 && el < 12) p.life.fire = Math.max(p.life.fire, 3); else if (el === 2 || el === 5) p.life.effect('slowness', 3); else if (el === 6) p.life.effect('poison', 4) }
   /** What a friend takes from somebody. From a lord all of it, and as much more as he has for a party, until together they took a third of what he has; from then on a quarter, and never the last blow, for the victory is ours. They only hurt him while we fight too. */
-  function aid(foe, deals) { if (foe.kind.lord && now - (foe.hitAt ?? -99) > LAZY) return; const deal = some(...deals), least = foe.part && !foe.kind.lord ? Math.min(Math.ceil(deal / 3), Math.ceil(foe.hp) - 1) : foe.kind.lord ? Math.min(Math.ceil(deal * (foe.party || 1) / ((foe.aided || 0) < full(foe) / 3 ? 1 : 4)), Math.ceil(foe.hp) - 1) : deal; if (least > 0) { foe.aided = (foe.aided || 0) + least; mobs.hurt(foe, least) } }
+  function aid(foe, deals) { if (foe.conjured) return void mobs.hurt(foe, some(...deals)); if (foe.kind.lord && now - (foe.hitAt ?? -99) > LAZY) return; const deal = some(...deals), least = foe.part && !foe.kind.lord ? Math.min(Math.ceil(deal / 3), Math.ceil(foe.hp) - 1) : foe.kind.lord ? Math.min(Math.ceil(deal * (foe.party || 1) / ((foe.aided || 0) < full(foe) / 3 ? 1 : 4)), Math.ceil(foe.hp) - 1) : deal; if (least > 0) { foe.aided = (foe.aided || 0) + least; mobs.hurt(foe, least) } }
   const SIGNERS = new Set(['naruto', 'kakashi', 'sasuke', 'sai'])
   /** The power of a friend: it flies to him, or they leap at him. Around the surgeon everything is in his room, and what is in there he cuts wherever it stands. */
   function unleash(m, foe) {
@@ -910,12 +910,13 @@ export function createMobs(game) {
       if (m.angry && (m.jump = (m.jump ?? 3) - dt) < 0) { m.jump = rnd(2.5, 5); if (far > 7) blink(m, me.pos, 4) }
       if (!m.angry && game.sky.day > 0.75 && !roofed(pos.x, pos.y + 2, pos.z) && Math.random() < dt / 6) blink(m)
     } else if (kind.sees && !kind.calm && prey && !m.angry && far < kind.sees && (m.think -= dt) < 0) { m.think = 0.5; m.angry = (m.name !== 'spider' || dark(Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z)) < 9) && sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.85), p.head) }
+    if (m.conjured && kind.sees && !kind.ally && !kind.lord && prey && !m.angry && far < kind.sees && sees(world, a.copy(pos).setY(pos.y + kind.tall * 0.85), p.head)) m.angry = true
     if (m.angry && (!prey || far > prey * 1.6)) m.angry = false
     if (m.waits) m.angry = false
-    if (kind.sees && !kind.lord && !kind.calm && !kind.clone) { const lord = m.away > now ? m.leaves : arena(pos.x, pos.y, pos.z); if (lord && !(m.away > now)) { m.away = now + 1; m.leaves = lord } if (lord) { m.angry = false; m.act = null; m.cast = false; m.scared = 0.5; m.think = 1; m.going = Math.atan2(lord.pos.x - pos.x, lord.pos.z - pos.z) + (m.wall ? rnd(-1.5, 1.5) : 0) } }   // while a lord fights, everybody else keeps out of it
+    if (kind.sees && !kind.lord && !kind.calm && !kind.clone && !m.conjured) { const lord = m.away > now ? m.leaves : arena(pos.x, pos.y, pos.z); if (lord && !(m.away > now)) { m.away = now + 1; m.leaves = lord } if (lord) { m.angry = false; m.act = null; m.cast = false; m.scared = 0.5; m.think = 1; m.going = Math.atan2(lord.pos.x - pos.x, lord.pos.z - pos.z) + (m.wall ? rnd(-1.5, 1.5) : 0) } }   // while a lord fights, everybody else keeps out of it
     let foe = null
     if (m.escort) m.home = m.escort.me.pos.toArray()
-    if (kind.guards && (!kind.ally || m.escort || m.hunts || list.some(o => foeOf(kind, o.name) && !o.dying && !o.alone && !o.sleeps))) if (m.hunts) { for (const o of list) if (m.hunts.includes(o.name) && !o.dying && !o.hid && !o.guarded && Math.abs(o.pos.y - pos.y) < 9 && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : 34)) foe = o } else for (const o of list) if (o.kind.sees && !o.dying && !o.hid && o.name !== 'creeper' && (kind.ally ? (foeOf(kind, o.name, m.escort) ? !o.alone && !o.sleeps && (!m.escort || o.side?.has(m.escort)) : o.kind.lord ? m.name === 'shadow' && !o.sleeps && !!o.side?.has(m.escort) : Math.abs(o.pos.y - pos.y) < 4) && Math.hypot(o.pos.x - m.home[0], o.pos.z - m.home[2]) < 20 && o.pos.y > m.home[1] - 5 : Math.abs(o.pos.y - pos.y) < 4) && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : kind.guards)) foe = o
+    if (kind.guards && (!kind.ally || m.escort || m.hunts || list.some(o => foeOf(kind, o.name) && !o.dying && !o.alone && !o.sleeps))) if (m.hunts) { for (const o of list) if (m.hunts.includes(o.name) && !o.dying && !o.hid && !o.guarded && Math.abs(o.pos.y - pos.y) < 9 && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : 34)) foe = o } else for (const o of list) if (o.kind.sees && !o.dying && !o.hid && o.name !== 'creeper' && (kind.ally ? (foeOf(kind, o.name, m.escort) ? !o.alone && !o.sleeps && (!m.escort || o.side?.has(m.escort)) : o.conjured ? true : o.kind.lord ? m.name === 'shadow' && !o.sleeps && !!o.side?.has(m.escort) : Math.abs(o.pos.y - pos.y) < 4) && Math.hypot(o.pos.x - m.home[0], o.pos.z - m.home[2]) < 20 && o.pos.y > m.home[1] - 5 : Math.abs(o.pos.y - pos.y) < 4) && o.pos.distanceTo(pos) < (foe ? foe.pos.distanceTo(pos) : kind.guards)) foe = o
     if (m.angry) {
       const flat = Math.hypot(me.pos.x - pos.x, me.pos.z - pos.z), level = Math.abs(me.pos.y - pos.y) < 1.6, clear = kind.shoots || m.name === 'creeper' ? sees(world, a.copy(pos).setY(pos.y + 1.6), p.head) : level
       goal = kind.swims && water ? Math.atan2(-(me.pos.x - pos.x), -(me.pos.z - pos.z)) : toward(m, p); pace = (kind.chase || kind.pace) + (m.stage || 0) * 0.8; if (kind.lord) pace = Math.max(pace, Math.min(7.4, pace + (flat - girth(m) - 3) * 0.4))   // faster than we run, until he is near
@@ -940,7 +941,7 @@ export function createMobs(game) {
     } else if (foe) {   // it walks up to a monster and throws it into the air
       goal = m.face = Math.atan2(-(foe.pos.x - pos.x), -(foe.pos.z - pos.z)); pace = kind.pace * 1.6
       const off = Math.hypot(foe.pos.x - pos.x, foe.pos.z - pos.z)
-      if (kind.ally && foe.kind.lord) {   // while we fight he gets well, and if we only run he loses heart: a little more than a minute, and he falls
+      if (kind.ally && foe.kind.lord && !foe.conjured) {   // while we fight he gets well, and if we only run he loses heart: a little more than a minute, and he falls
         m.hp = Math.min(kind.hp, m.hp + kind.hp * dt * (now - (foe.hitAt ?? -99) > LAZY ? -1 / 75 : 1 / 12))
         if (m.hp <= 0) { for (const q of foe.side || []) if (!q.gone) q.tell('line', `${kind.called} has fallen. Your friends need you to fight as well`, 1); fx('burst', pos.x, pos.y + 0.8, pos.z, 7, 0.8); game.sfx('smack', 1, pos, game.eye); if (m.escort) (m.escort.waits ??= {})[m.name] = now + 90; else away.set(m.name, now + 90); pos.y = -9; return }
       }
@@ -1044,8 +1045,8 @@ export function createMobs(game) {
     shadows: p => list.filter(m => m.name === 'shadow' && m.escort === p && m.pos.y > -5 && !m.dying),
     /** n of them step out of the smoke around somebody, and are gone after so many seconds. */
     split(p, n, secs) { for (let i = 0; i < n; i++) { const { x, y, z } = p.me.pos, m = add('shadow', x, y, z, { escort: p, home: [x, y, z], speech: 0, skin: partOf(p.slots) || `who:${p.name}`, bye: now + secs }); if (!beside(m, p.me, 1.4, 3.4, 11)) list.splice(list.indexOf(m), 1) } },
-    /** An operator calls one up. A lord belongs where he appears, for he has no hall there; a friend goes along with whoever called, for ten minutes. */
-    summon(name, x, y, z, p) { const { ally, lord } = KINDS[name], m = add(name, x, y, z, { summoned: true, ...(ally && p ? { escort: p, home: [x, y, z], speech: 0, bye: now + 600 } : {}) }); lift(m); m.high = m.pos.y; if (lord) m.seat = m.pos.toArray(); return m },
+    /** An operator calls one up. conjured: whatever it is, it can be killed; a foe goes for the players at once, a friend for every monster and also for a lord who was called up. A lord belongs where he appears, for he has no hall there; a friend goes along with whoever called, for ten minutes. */
+    summon(name, x, y, z, p) { const { ally, lord } = KINDS[name], m = add(name, x, y, z, { summoned: true, conjured: true, ...(ally && p ? { escort: p, home: [x, y, z], speech: 0, bye: now + 600 } : {}) }); lift(m); m.high = m.pos.y; if (lord) m.seat = m.pos.toArray(); return m },
     /** One of them, or all, are smoke again. */
     vanish(m) { fx('poof', m.pos.x, m.pos.y, m.pos.z, 1); m.pos.y = -9 },
     /** The lord near somebody whom they may challenge now, for the first time or again. The page asks this too, for its button. */
@@ -1069,7 +1070,7 @@ export function createMobs(game) {
     dodge: m => !!m.kind.stares && blink(m),
     /** push: the way it is knocked, and how hard. Returns whether it felt it. */
     hurt(m, amount, push, hard = 0.4, by = null) {
-      if (m.kind.safe || m.dying || m.hid || m.sore > 0 && push) return false
+      if (m.kind.safe && !m.conjured || m.dying || m.hid || m.sore > 0 && push) return false
       if (m.sleeps) { if (by) dreams(m, by); return false }
       if (m.kind.lord && m.lair && by) {
         const why = barred(m, by); if (why) { if (by.once('barred', 6)) by.tell('line', why, 1); return false }
@@ -1098,7 +1099,7 @@ export function createMobs(game) {
       return true
     },
     /** Sets it on fire. by: whose work it is if it burns to death. */
-    ignite(m, seconds, by) { if (m.kind.fireproof || m.kind.safe || m.kind.boat) return; m.fire = Math.max(m.fire, seconds); m.lit = by },
+    ignite(m, seconds, by) { if (m.kind.fireproof || m.kind.safe && !m.conjured || m.kind.boat) return; m.fire = Math.max(m.fire, seconds); m.lit = by },
     /** Gives it food. Returns whether it took it. */
     feed(m, id) {
       if (m.kind.guards && id === 'iron' && !m.kind.ally && m.hp < 100 && !m.dying) { m.hp = Math.min(100, m.hp + 25); game.sfx.block(ID.ironblock, 0.8, 'break', m.pos); return true }   // an ingot mends it

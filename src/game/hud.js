@@ -1,6 +1,7 @@
 // Hearts, hunger, armour, air and experience above the bar, and the chips of what works on us. Drawn anew only when something changed.
 import { levelCost } from '../world/items.js'
 import { EFFECTS } from '../world/life.js'
+import { icon as sign } from './icons.js'
 import { icon } from './tiles.js'
 
 const $ = id => document.getElementById(id)
@@ -8,8 +9,10 @@ const HEART = ['.##.##.', '#######', '#######', '#######', '.#####.', '..###..',
 const PLATE = ['##...##', '#######', '#######', '.#####.', '.#####.', '.#####.', '.......'], AIR = ['..###..', '.#...#.', '#.o...#', '#.....#', '#.....#', '.#...#.', '..###..']
 const TINT = { speed: '#7cc8f0', slowness: '#6a7a94', strength: '#d8443a', weakness: '#8a8a92', regeneration: '#f07ab0', poison: '#6ab84c', fireresistance: '#f0962c', waterbreathing: '#4a78d8', jumpboost: '#6ae08a', slowfalling: '#f0e6d2', resistance: '#b08a5a' }
 
-/** spent(): how long until the curse mark can keep us alive again, '' if it can now. */
-export function createHud(life, spent = () => '') {
+/** How long, as a clock says it. */
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+/** spent(): how many seconds until the curse mark can keep us alive again, 0 if it can now. */
+export function createHud(life, spent = () => 0) {
   const canvas = $('stats'), g = canvas.getContext('2d'), chips = $('effects')
   let last = '', lastChips = '', blink = 0, wave = 0, hp = life.hp, shown = 0
   const stamp = (shape, x, y, color, from = 0, to = 7) => shape.forEach((row, j) => { for (let i = from; i < to; i++) if (row[i] !== '.') { g.fillStyle = row[i] === 'o' ? '#fff' : color; g.fillRect(x + i, y + j, 1, 1) } })
@@ -39,11 +42,11 @@ export function createHud(life, spent = () => '') {
       g.fillStyle = '#8ae83a'; g.fillRect(2, 24, Math.floor(180 * life.xp / levelCost(life.level)), 3)
       $('level').textContent = life.level || ''
     }
-    const list = [...life.effects].map(([name, e]) => [name, `${EFFECTS[name]}${e.strength ? ` ${e.strength + 1}` : ''}`, `${Math.floor(e.left / 60)}:${String(Math.floor(e.left % 60)).padStart(2, '0')}`]), { curse } = life, chipKey = String([curse, curse && spent(), ...list])
+    const list = [...life.effects].map(([name, e]) => [name, `${EFFECTS[name]}${e.strength ? ` ${e.strength + 1}` : ''}`, clock(e.left)]), { curse } = life, chipKey = String([curse, curse && spent(), ...list])
     if (chipKey !== lastChips) {
       lastChips = chipKey
       const tag = (name, cls, ...kids) => { const e = document.createElement(name); if (cls) e.className = cls; e.append(...kids); return e }
-      const left = curse && spent(), mark = curse ? [tag('span', `curse c${curse}`, Object.assign(new Image(), { src: icon('cursemark'), alt: '' }), `Curse mark ${curse}${left ? `, saves you in ${left}` : ''}`)] : []   // what each stage does is told in the bag, under Powers
+      const left = curse && spent(), mark = curse ? [tag('span', `curse c${curse}`, Object.assign(new Image(), { src: icon('cursemark'), alt: '' }), `Curse mark ${curse}`, Object.assign(tag('b', left ? 'spent' : '', sign('heart'), left ? clock(left) : '+1'), { ariaLabel: left ? `Your extra life is back in ${clock(left)}` : 'One extra life today' }))] : []   // the heart: the mark can still keep us alive today, or when it can again. What each stage does is told in the bag, under Powers
       chips.replaceChildren(...mark, ...list.map(([name, text, time]) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = TINT[name]; s.append(i, `${text} ${time}`); return s }))
     }
   }

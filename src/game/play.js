@@ -35,7 +35,7 @@ import { createLink } from './net.js'
 import { createScreens, paint } from './screens.js'
 import { S, set, watch } from './settings.js'
 import { tilts } from '../tilt.js'
-import { createSky, dayLeft } from '../world/sky.js'
+import { createSky, secondsLeft } from '../world/sky.js'
 import { createSound } from './sound.js'
 import { createTalk } from './talk.js'
 import { SKY, gustAt, updraft } from '../world/island.js'
@@ -129,7 +129,7 @@ export function createPlayer(world, canvas, camera, from) {
     },
   }
   const bag = game.bag = createBag({ slots, known, stats: { crafted: 0 }, life: { get god() { return life.god }, gain() {} }, sfx, drop() { sfx('swing') } })
-  const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), boards = createBoards(world), screens = createScreens(game), hud = createHud(life, () => game.stats.day_mark === game.sky.days + 1 ? dayLeft(game.sky) : ''), minimap = createMinimap(world)
+  const sky = game.sky = createSky(world, world.make), drops = game.drops = createDrops(game), mobs = game.mobs = createMobs(game), crowd = createCrowd(game), relics = createRelics(game, touch), boards = createBoards(world), screens = createScreens(game), hud = createHud(life, () => game.stats.day_mark === game.sky.days + 1 ? secondsLeft(game.sky) : 0), minimap = createMinimap(world)
   const touched = new Set()   // cells that were ever unlike the island as it was made
   world.changed = cells => { for (const [x, y, z] of cells) touched.add(x + z * W + y * W * W); sky.changed(cells) }
 

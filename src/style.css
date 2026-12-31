@@ -110,7 +110,7 @@ body:has(#boss:not([hidden])) #feat{top:74px}
 #guest b{display:block;font-weight:400;color:#ffe07a}
 #effects span{display:flex;align-items:center;gap:8px;padding:5px 8px;background:#0009}
 #hud.creative :is(#life,#effects>:not(.curse)){display:none}
-#effects .curse{box-shadow:inset 0 0 0 1px #5a1a7c;color:#e6d0ff}#effects .curse img{width:16px;height:16px;margin:-2px 0;image-rendering:pixelated}#effects .c2{box-shadow:inset 0 0 0 1px #9a3ad8}#effects .c3{box-shadow:inset 0 0 0 1px #d06aff,0 0 10px #a03aff80}
+#effects .curse{box-shadow:inset 0 0 0 1px #5a1a7c;color:#e6d0ff}#effects .curse img{width:16px;height:16px;margin:-2px 0;image-rendering:pixelated}#effects .curse b{display:flex;align-items:center;gap:4px;font-weight:400;color:#ffd76a}#effects .curse svg{width:14px;fill:currentColor}#effects .curse .spent{color:#a8a0b4}#effects .c2{box-shadow:inset 0 0 0 1px #9a3ad8}#effects .c3{box-shadow:inset 0 0 0 1px #d06aff,0 0 10px #a03aff80}
 #effects i{width:12px;height:12px}
 #hurt,#fire{position:absolute;inset:0;opacity:0;background:radial-gradient(transparent 35%,#d00a)}
 #fire{opacity:1;background:linear-gradient(to top,#ff7a18cc,#ff9a2c55 28%,transparent 52%);animation:flicker .16s steps(2) infinite alternate}

@@ -233,52 +233,56 @@ body:not(.touch) .shut:not(:focus-visible){position:absolute;clip-path:inset(50%
   .touch .shut{position:fixed;right:12px;top:12px;min-width:88px;margin:0}
 }
 body:not(.touch) .finger{display:none}
-/* the buttons for thumbs: icons.js, stick.js. --b is one of the four on the right, --low where they begin above the bar */
-.finger{position:absolute;display:grid;place-items:center;align-content:center;gap:5px;padding:0;border:0;background:#0d071880;box-shadow:inset 0 0 0 2px #ffffff59;color:#fff;font:14px/1 var(--pixel);text-shadow:1px 1px #000;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
-.finger svg{width:26px;fill:#fff;filter:drop-shadow(1px 1px #0008)}
-.finger:is(.down,:active,[aria-pressed=true]){background:#ffffffb0;color:#1a0d30;text-shadow:none}
+/* the buttons for thumbs: icons.js, stick.js. --b is one of them, --low where they begin above the bar, --all and --k how large somebody wants all of them or this one: arrange.js */
+.finger{position:absolute;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#0d071878;box-shadow:inset 0 0 0 2px #ffffff48;color:#fff;font:12px/1 var(--pixel);text-shadow:1px 1px #000;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;scale:var(--k,1)}
+.finger::before{content:"";position:absolute;inset:-6px;border-radius:50%}   /* a thumb that lands just beside it means it */
+.finger svg{width:42%;max-width:34px;fill:#fff;filter:drop-shadow(1px 1px #0008)}
+.finger:is(.down,:active,[aria-pressed=true]){background:#ffffffb0}
 .finger:is(.down,:active,[aria-pressed=true]) svg{fill:#1a0d30;filter:none}
-.touch{--t:44px;--gap:8px}
+.touch{--t:42px;--gap:8px}
 @media (orientation:portrait){.touch{--t:40px;--gap:6px}}
-.touch #hud{--b:64px;--low:20px;--side:max(14px,env(safe-area-inset-right))}
-:is(#jump,#sneak,#mine,#use){width:var(--b);height:var(--b)}
-#jump,#use{right:var(--side)}
-#sneak,#mine{right:calc(var(--side) + var(--b) + 10px)}
-#jump,#sneak{bottom:var(--low)}
-#mine,#use{bottom:calc(var(--low) + var(--b) + 10px)}
-#dodge{width:var(--b);height:var(--b);right:calc(var(--side) + var(--b)*2 + 20px);bottom:var(--low)}#dodge[hidden]{display:none}
-/* the shield, the two powers and the two of the other hand each have a button of their own */
-:is(#guard,.pow.finger){width:var(--b);height:var(--b)}:is(#guard,.pow.finger)[hidden]{display:none}
-#guard{right:calc(var(--side) + var(--b)*2 + 20px);bottom:calc(var(--low) + var(--b) + 10px)}
-#power1{right:calc(var(--side) + var(--b) + 10px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
-#power2{right:var(--side);bottom:calc(var(--low) + var(--b)*2 + 20px)}
-#off1{right:calc(var(--side) + var(--b)*3 + 30px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
-#off2{right:calc(var(--side) + var(--b)*2 + 20px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
-.pow.finger{box-shadow:inset 0 0 0 2px #ffd76ab0;overflow:hidden;font-size:11px;letter-spacing:-.4px}.pow.finger img{width:30px;height:30px;image-rendering:pixelated}
-.pow.finger::after{content:"";position:absolute;inset:auto 0 0;height:0;background:#000000a8;pointer-events:none}
+.touch #hud{--b:calc(clamp(46px,16.4cqh,60px)*var(--all,1));--low:14px;--side:max(14px,env(safe-area-inset-right))}
+/* the large one lies under the thumb, the others in an arc around it, and what costs something in a row of its own above them */
+:is(#jump,#sneak,#use,#dodge,#guard){width:var(--b);height:var(--b)}:is(#dodge,#guard,.pow.finger)[hidden]{display:none}
+#mine{width:calc(var(--b)*1.3);height:calc(var(--b)*1.3);right:var(--side);bottom:var(--low);background:#0d071880;box-shadow:inset 0 0 0 2px #ffffff70}
+#use{right:calc(var(--side) + var(--b)*1.53);bottom:var(--low)}
+#jump{right:var(--side);bottom:calc(var(--low) + var(--b)*1.53)}
+#sneak{right:calc(var(--side) + var(--b)*1.2);bottom:calc(var(--low) + var(--b)*1.3)}
+#dodge{right:calc(var(--side) + var(--b)*2.43);bottom:calc(var(--low) + var(--b)*1.5)}
+#guard{right:calc(var(--side) + var(--b)*3.66);bottom:calc(var(--low) + var(--b)*1.5)}
+.pow.finger{width:calc(var(--b)*.84);height:calc(var(--b)*.84);bottom:calc(var(--low) + var(--b)*2.53 + 16px);box-shadow:inset 0 0 0 2px #ffd76a90}
+#power2{right:var(--side)}
+#power1{right:calc(var(--side) + var(--b)*1.14)}
+#off2{right:calc(var(--side) + var(--b)*2.4)}
+#off1{right:calc(var(--side) + var(--b)*3.54)}
+.pow.finger img{width:56%;image-rendering:pixelated}
+/* only what a picture does not say stands there: which power it is, and what Use would do just now */
+.finger>span{position:absolute;top:calc(100% + 3px);left:50%;translate:-50%;white-space:nowrap;font-size:11px;letter-spacing:-.3px}:is(#mine,#jump,#sneak,#dodge,#guard)>span,#use>span:not(.tells){clip-path:inset(50%)}
+#use>.tells{top:auto;bottom:calc(100% + 2px)}
+.pow.finger::after{content:"";position:absolute;inset:0;border-radius:50%;background:#000000b0;clip-path:inset(100% 0 0);pointer-events:none}
 #pause,#view,#write,#turn{top:max(12px,env(safe-area-inset-top));width:var(--t);height:var(--t)}
 #pause{left:max(12px,env(safe-area-inset-left))}
 #view{left:calc(max(12px,env(safe-area-inset-left)) + var(--t) + var(--gap))}
 #write{left:calc(max(12px,env(safe-area-inset-left)) + 3*(var(--t) + var(--gap)))}
 #turn{left:calc(max(12px,env(safe-area-inset-left)) + 4*(var(--t) + var(--gap)))}
 :is(#pause,#view,#write,#turn) svg{width:24px}
-#bar #open{position:relative;width:calc(20*var(--u));height:calc(20*var(--u));background:none;box-shadow:inset 0 0 0 var(--u) #ffffff45}
+#bar #open{border-radius:0;position:relative;width:calc(20*var(--u));height:calc(20*var(--u));background:none;box-shadow:inset 0 0 0 var(--u) #ffffff45}
 #bar #open svg{width:60%}
 /* where somebody put them: arrange.js */
 .touch:not(.trip) .moved:not(.on){left:var(--x)!important;top:var(--y)!important;right:auto!important;bottom:auto!important;translate:-50% -50%}
-.touch:not(.trip) #talk.moved{translate:calc(var(--t)/-2) calc(var(--t)/-2)}
+.touch:not(.trip) #talk.moved{translate:calc(var(--t)/-2) calc(var(--t)/-2)}.touch:not(.trip) #talk>button{scale:var(--k,1)}
 #arrange{position:absolute;inset:0;z-index:8;background:#0006;touch-action:none;-webkit-user-select:none;user-select:none}
 #arrange[hidden]{display:none}
 /* a slim bar between the buttons above and the map; it is gone while one drags, and can be dragged away itself */
-#arrange div{position:absolute;left:60%;top:34px;translate:-50% -50%;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:#0d0718e6;color:#fff;font:14px/1.2 var(--pixel);white-space:nowrap;cursor:move}
-@media (orientation:portrait){#arrange div{left:50%;top:32%}}
+#arrange div{position:absolute;left:65%;top:34px;translate:-50% -50%;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:#0d0718e6;color:#fff;font:14px/1.2 var(--pixel);white-space:nowrap;cursor:move}
+@media (orientation:portrait){#arrange div{left:50%;top:32%;flex-wrap:wrap;justify-content:center;width:270px;padding:10px 6px}#arrange p{flex:0 0 100%;text-align:center}}
 #arrange.drag div{opacity:0}
 #arrange button{min-height:44px;padding:0 14px;border:0;box-shadow:inset 0 0 0 2px #ffffff59;background:#4b4b55;color:#fff;font:inherit;cursor:pointer}
 #arrange button:last-child{background:#7b3fe0}
 .arranging :is(#aim,#quest,#guest,#map,#chat){visibility:hidden}
-.arranging :is(.finger:not(#open),.stick){opacity:1;outline:2px dashed #ffd97a;outline-offset:2px}
+.arranging :is(.finger:not(#open),.stick){opacity:1;outline:2px dashed #ffd97a80;outline-offset:2px}.arranging .chosen,.arranging .chosen>button{outline:3px solid #ffd97a!important}
 .arranging #talk>button{outline:2px dashed #ffd97a;outline-offset:2px}
-.stick{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(var(--low) + 6px);width:116px;height:116px;border-radius:50%;background:#0d071833;box-shadow:inset 0 0 0 3px #ffffff4d;opacity:.75}
+.stick{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:calc(var(--low) + 10px);width:116px;height:116px;border-radius:50%;background:#0d071826;box-shadow:inset 0 0 0 2px #ffffff40;opacity:.8;scale:calc(var(--k,1)*var(--all,1))}
 .stick .knob{position:absolute;inset:34px;border-radius:50%;background:#ffffff80;box-shadow:0 0 0 2px #0006}
 .stick.on{opacity:1;background:#0d071859}
 .stick.on .knob{background:#ffffffd0}
@@ -290,7 +294,7 @@ body:not(.touch) .finger{display:none}
 .touch #map{right:var(--side);top:max(12px,env(safe-area-inset-top));width:100px;padding:4px}
 .touch #map p:not(#folks,#line,#crew){display:none}
 .touch #map #line:not(.bad,.fair){display:none}
-.touch #map p{font-size:12px;white-space:normal;text-align:center}
+.touch #map p{font-size:12px;white-space:normal;text-align:center}.touch #map #line{font-size:11px;letter-spacing:-.5px;white-space:nowrap}
 .touch #quest{right:calc(var(--side) + 110px);top:max(12px,env(safe-area-inset-top));padding:6px 10px;font-size:14px;gap:0 8px}
 .touch #guest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px;width:auto;padding:7px 10px;opacity:1;background:#0d0718c0;font-size:14px;text-align:left;pointer-events:auto;cursor:pointer}
 .touch #effects{right:var(--side);top:156px;font-size:13px}
@@ -299,11 +303,13 @@ body:not(.touch) .finger{display:none}
 @container (orientation:portrait){
   .touch #foot{--u:min(var(--g,2px),(100cqw - 8px)/204)}
   .touch .finger,.touch .stick{--low:calc(max(8px,env(safe-area-inset-bottom)) + 112px)}
+  .touch .stick{left:max(14px,env(safe-area-inset-left));bottom:calc(var(--low) + 36px)}   /* above the two slots */
+  .touch #guard{right:calc(var(--side) + var(--b)*4.6);bottom:calc(var(--low) + var(--b)*2.53 + 14px)}
   .touch #bar .slot.off{right:auto;left:0;top:auto;bottom:calc(100% + 34*var(--u))}
   .touch #bar .slot.pow{left:calc(24*var(--u))}
   .touch #quest{left:max(12px,env(safe-area-inset-left));right:auto;top:64px}
   .touch #guest{top:118px}
-  .touch #name{position:absolute;bottom:calc(100% + 158px);width:92cqw;text-align:center}
+  .touch #name{position:absolute;bottom:calc(100% + 270px);width:92cqw;text-align:center}
   .touch #chat:not(.open){top:172px;width:64cqw}
 }
 /* talking to who is near: talk.js */
@@ -352,7 +358,7 @@ body:not(.touch) .finger{display:none}
 .touch #talk{left:max(14px,env(safe-area-inset-left));bottom:auto;top:138px;flex-direction:column}
 .touch #talk svg{display:none}
 .touch:not(.trip) #talk{left:calc(max(12px,env(safe-area-inset-left)) + 2*(var(--t) + var(--gap)));top:max(12px,env(safe-area-inset-top))}
-.touch:not(.trip) #talk>button{position:relative;width:var(--t);height:var(--t);min-height:0;padding:0;justify-content:center;font-size:0;background:#0d071880;box-shadow:inset 0 0 0 2px #ffffff59}
+.touch:not(.trip) #talk>button{position:relative;width:var(--t);height:var(--t);min-height:0;padding:0;justify-content:center;font-size:0;border-radius:50%;background:#0d071878;box-shadow:inset 0 0 0 2px #ffffff48}
 .touch:not(.trip) #talk>button svg{display:block;width:24px;fill:#fff}
 .touch:not(.trip) #talk>button i{position:absolute;right:5px;top:5px;width:8px;height:8px}
 .touch #hud:has(#screen:not([hidden]),#dead:not([hidden]),#chat.open)~#talk{visibility:hidden}

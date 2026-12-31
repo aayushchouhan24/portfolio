@@ -623,7 +623,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (soonest(o)) return false
     if (o.strikes) nextHit = clock + GAP
     rests[what] = clock + every
-    for (const b of [...slots[POWER]?.id === id ? [...two ? [] : [boxes[10]], $(two ? 'power2' : 'power1')] : [], ...slots[SECOND]?.id === id ? [$(two ? 'off2' : 'off1')] : []]) b.animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
+    for (const b of [...slots[POWER]?.id === id ? [...two ? [] : [boxes[10]], $(two ? 'power2' : 'power1')] : [], ...slots[SECOND]?.id === id ? [$(two ? 'off2' : 'off1')] : []]) b.animate(b.id ? [{ clipPath: 'inset(0)' }, { clipPath: 'inset(100% 0 0)' }] : [{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
     return true
   }
   const strikes = how => { casts = how; cast = 1 }, signing = () => cast > 0.4 && !!SEALS[casts]
@@ -990,13 +990,13 @@ export function createPlayer(world, canvas, camera, from) {
   addEventListener('pointerup', up)
   addEventListener('pointercancel', up)
   /** A button for a thumb: held as long as it is down, and one can look around with it meanwhile. */
-  const thumb = (id, down, up) => {
+  const thumb = (id, down, up = () => {}, tap) => {   // tap: only when the thumb goes up again without having slid: what costs something is not let loose by looking around
     const b = $(id)
-    let x = 0, y = 0, on = null
+    let x = 0, y = 0, on = null, slid = 0
     if (!b.querySelector('img')) b.prepend(icon(id))
-    b.onpointerdown = e => { if (on !== null || !playing()) return; wake(); on = e.pointerId; x = e.clientX; y = e.clientY; b.setPointerCapture(on); b.classList.add('down'); down(e.timeStamp) }
-    b.onpointermove = e => { if (e.pointerId !== on) return; steer(e.clientX - x, e.clientY - y, 0.006); x = e.clientX; y = e.clientY }
-    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId !== on) return; on = null; b.classList.remove('down'); up(e.timeStamp) }
+    b.onpointerdown = e => { if (on !== null || !playing()) return; wake(); on = e.pointerId; x = e.clientX; y = e.clientY; slid = 0; b.setPointerCapture(on); b.classList.add('down'); down?.(e.timeStamp) }
+    b.onpointermove = e => { if (e.pointerId !== on) return; if ((slid += Math.hypot(e.clientX - x, e.clientY - y)) > 14 && tap) b.classList.remove('down'); steer(e.clientX - x, e.clientY - y, 0.006); x = e.clientX; y = e.clientY }
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { if (e.pointerId !== on) return; on = null; b.classList.remove('down'); if (tap && e.type === 'pointerup' && slid <= 14 && playing()) tap(); up(e.timeStamp) }
   }
   const hovers = () => flying || ghost || !!free
   let was = false, pressed = 0
@@ -1006,7 +1006,7 @@ export function createPlayer(world, canvas, camera, from) {
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
   thumb('guard', raise, release)
-  for (const n of [1, 2]) { thumb(`power${n}`, () => unleash(n), () => {}); thumb(`off${n}`, () => fire(slots[SECOND]?.id, false, n === 2), () => {}) }
+  for (const n of [1, 2]) { thumb(`power${n}`, null, undefined, () => unleash(n)); thumb(`off${n}`, null, undefined, () => fire(slots[SECOND]?.id, false, n === 2)) }
   const words = { mine: '', use: '', power1: '', power2: '', off1: '', off2: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
   /** The buttons say what they would do right now. */
   function tellThumbs() {
@@ -1015,10 +1015,11 @@ export function createPlayer(world, canvas, camera, from) {
       mine: it?.tool?.kind === 'sword' ? 'Attack' : prey && !mind ? 'Hit' : 'Mine',
       use: mind ? prey.tale ? 'Talk' : prey.job ? 'Trade' : prey.name === 'boat' ? 'Ride' : 'Use' : !prey && relics.aimed(head, aim) ? 'Read' : what && !keys.sneak && OPENS.test(what) ? OPEN.find(([r]) => r.test(what))[1] : it?.eat && life.food < 20 || it?.once ? 'Eat' : it?.bow ? 'Draw' : it?.block && target ? 'Place' : /^(map|guide)$/.test(slots[slot]?.id) ? 'Read' : 'Use',
     }
-    if (words.mine !== now.mine) { const b = $('mine'); if ((words.mine === 'Mine') !== (now.mine === 'Mine')) b.querySelector('svg').replaceWith(icon(now.mine === 'Mine' ? 'mine' : 'hit')) }
+    if (words.mine !== now.mine) { const b = $('mine'); if ((words.mine || 'Mine') === 'Mine' !== (now.mine === 'Mine')) b.querySelector('svg').replaceWith(icon(now.mine === 'Mine' ? 'mine' : 'hit')) }
     for (const [name, i, power] of [['power', POWER, slots[POWER] && ITEMS[slots[POWER].id].power], ['off', SECOND, inOff()]]) for (const n of [1, 2]) { const b = $(name + n), key = n === 1 ? power : power?.second; now[name + n] = key?.short || ''; b.hidden = !key; if (key && b.shows !== slots[i].id) { b.shows = slots[i].id; b.querySelector('img').src = iconOf(b.shows) } }
     $('guard').hidden = shielding() === undefined
     for (const k in now) if (words[k] !== now[k]) $(k).lastElementChild.textContent = words[k] = now[k]
+    $('use').lastElementChild.classList.toggle('tells', now.use !== 'Use')
   }
   $('map').onclick = e => { if (playing()) go(e.target.id === 'folks' ? 'online' : 'chart') }
   for (const id of ['open', 'view', 'pause', 'write', 'turn']) $(id).append(icon(id))

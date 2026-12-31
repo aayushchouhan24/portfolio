@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { FALL } from '../world/drops.js'
 import { BLOCKS, H } from '../world/land.js'
 import { SPARE, flight } from '../world/knock.js'
-import { KINDS } from '../world/mobs.js'
+import { sided } from '../world/mobs.js'
 import { ACTS, POSES } from '../world/lords.js'
 import { CALM, holds, modelOf } from './bodies.js'
 import { angles, flight as air, soaring } from './flight.js'
@@ -56,7 +56,7 @@ export function createCrowd(game) {
     if (!e) {
       const pos = new THREE.Vector3(row[at], row[at + 1], row[at + 2])
       e = { uid: id, pos, from: pos.clone(), to: pos.clone(), t: 1, v: new THREE.Vector3(), age: 0, turn: Math.random() * 6, walk: 0, stride: 0, swing: 0, squash: 1, look: [0, 0], aim: [0, 0], yaw: 0 }
-      if (t === 'm') { const kind = KINDS[row[2]]; Object.assign(e, { name: row[2], kind, half: kind.half, tall: kind.tall, yaw: row[7], dying: 0, sore: 0 }) }
+      if (t === 'm') { const kind = sided(row[2], row[14]); Object.assign(e, { name: row[2], kind, half: kind.half, tall: kind.tall, yaw: row[7], dying: 0, sore: 0 }) }
       if (t === 'p') Object.assign(e, { half: 0.3, tall: 1.8, yaw: row[6], red: -9, soon: 0, flight: null })
       e.real = e.pos   // where the news has them: another place than where we show them only while they fly from a blow
       all.set(key, e)

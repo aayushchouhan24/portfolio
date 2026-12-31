@@ -1,7 +1,7 @@
 // What can be typed after a slash: a little for everybody, the rest for operators and for the admin page. Strangers type these: nothing in here may be believed.
 import { ITEMS } from './items.js'
 import { ROAM, H, W } from './land.js'
-import { KINDS } from './mobs.js'
+import { KINDS, sided } from './mobs.js'
 import { EFFECTS } from './life.js'
 import { HALLS, THEMES } from './caves.js'
 import { LAIRS } from './isles.js'
@@ -29,7 +29,7 @@ export const OPERATOR = {
   tp: ['<player|x y z> [player|x y z]', 'Takes you there, or the first one to the second'],
   time: ['set <day|noon|night|midnight|0-24000>', 'Changes the time'],
   weather: ['<clear|rain>', 'Changes the weather'],
-  summon: ['<creature> [x y z]', 'Makes a creature'],
+  summon: ['<creature> [friend|foe] [x y z]', 'Makes a creature. Any of them can be your friend, or a foe'],
   heal: ['[player]', 'Fills hearts and hunger'],
   say: ['<text>', 'Tells everybody something'],
   kill: ['[player]', 'Kills you, or somebody'],
@@ -115,9 +115,9 @@ export function createCommands({ game, players, place, mode: play, send, staff =
     summon(p, [said, ...at]) {
       const kind = SUMMON.find(k => plain(k) === plain(said || '')) || none('creature', said, SUMMON), { title, called } = KINDS[kind], name = title || called || `${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}`
       if (game.mobs.list.length >= CROWD) wrong('There are too many creatures already')
-      if (KINDS[kind].ally && !p) wrong('A friend comes only to somebody who is here')
+      const side = { friend: 1, foe: 2 }[plain(at[0] || '')] || 0; if (side) at.shift(); const { ally, sees } = sided(kind, side); if (ally && !p) wrong('A friend comes only to somebody who is here')
       const far = 2.5 + KINDS[kind].half * 2, to = at.length ? spot(at, p?.me.pos) : here(p || wrong('Say where: x y z')).me.pos.toArray().map((v, i) => v - [Math.sin(p.yaw), 0, Math.cos(p.yaw)][i] * far)   // before our eyes, not around our head
-      game.mobs.summon(kind, ...to, p); return `${name[0].toUpperCase()}${name.slice(1)} is here`
+      game.mobs.summon(kind, ...to, p, side); return `${name[0].toUpperCase()}${name.slice(1)} is here${ally ? ' as your friend' : sees && side ? ' as a foe' : ''}`
     },
     heal(p, [name]) { const o = here(who(name, p)); Object.assign(o.life, { hp: 20, food: 20, sat: 20, fire: 0, air: 15 }); return `${o.name} is well` },
     say(p, a) { const text = a.join(' ').replace(/[^\p{L}\p{N}\p{P}\p{Zs}\p{S}]/gu, '').slice(0, 160).trim() || wrong('Say what?'); send('line', `[${p ? p.name : 'Aayush'}] ${text}`, 1) },

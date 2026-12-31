@@ -56,6 +56,17 @@ export const KINDS = {
   cod: { hp: 3, half: 0.2, tall: 0.35, pace: 1.6, swims: true, xp: 1, loot: () => [['cod', 1]] },
   salmon: { hp: 3, half: 0.25, tall: 0.45, pace: 1.9, swims: true, xp: 1, loot: () => [['salmon', 1]] },
 }
+/** The same creature on the side an operator chose for it: 1: a friend, who goes along and strikes monsters, 2: a foe of the players, 0: as it always is. The page asks this too, for the colour of a name. */
+const SIDED = new Map(), NO = { ally: undefined, lord: undefined, folk: undefined, safe: undefined, guards: undefined, sees: undefined, calm: undefined, tame: undefined, food: undefined, stares: undefined, clone: undefined }
+export function sided(name, side) {
+  const k = KINDS[name], key = name + side; if (!side || (side === 1 ? k.ally : k.sees && !k.calm)) return k
+  if (!SIDED.has(key)) {
+    const hit = k.hit || k.deals?.[1] || Math.max(2, Math.min(8, Math.round(k.hp / 8))), el = k.power?.el ?? k.shot ?? 7, called = k.called || `a ${name}`
+    SIDED.set(key, side === 1 ? { ...k, ...NO, ally: true, folk: true, safe: true, guards: 26, with: '', called, hit: undefined, arts: undefined, shoots: undefined, burns: undefined, becomes: undefined, half2: undefined, splits: undefined, pace: Math.max(k.pace, 3.6), deals: [hit, hit + 3], rest: 1.2, reach: 0.8, power: { from: k.lord || k.arts || k.shoots ? 16 : 0, every: 4, el, deals: [hit + 2, hit * 2 + 2], word: '' }, cries: [], shouts: [''] }
+      : { ...k, ...NO, called, sees: 26, hit, pace: Math.max(k.pace, 3), moves: undefined, ...(k.ally ? { voice: 'man', speaks: null, el, shot: el, xp: 20, arts: k.holds ? ['combo', 'step'] : ['combo', 'volley'] } : {}) })
+  }
+  return SIDED.get(key)
+}
 const UP = new THREE.Vector3(0, 1, 0)
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 
@@ -1011,7 +1022,7 @@ export function createMobs(game) {
     } else {
       if (kind.hops) {
         m.squash += ((m.ground ? 1 : 1.18) - m.squash) * dt * 9
-        if (m.ground) { v.x *= 0.7; v.z *= 0.7; if (goal !== null && (m.hop = (m.hop ?? rnd(0.3, 1.2)) - dt) < 0) { m.hop = m.angry ? rnd(0.3, 0.8) : rnd(0.8, 2.2); m.squash = 0.7; v.set(px, 7.6, pz); game.sfx('slime', 0.5, pos, game.eye) } }
+        if (m.ground) { v.x *= 0.7; v.z *= 0.7; if (goal !== null && (m.hop = (m.hop ?? rnd(0.3, 1.2)) - dt) < 0) { m.hop = m.angry || foe ? rnd(0.3, 0.8) : rnd(0.8, 2.2); m.squash = 0.7; v.set(px, 7.6, pz); game.sfx('slime', 0.5, pos, game.eye) } }
       } else { v.x += (px - v.x) * grip; v.z += (pz - v.z) * grip }
       if (kind.hovers) { const up = m.angry ? Math.min(me.pos.y + 2.2 + Math.sin(now * 1.3 + m.uid) * 0.8, pos.y + 2) - pos.y : -1; v.y += (Math.max(-2, Math.min(2.5, up * 1.5)) - v.y) * Math.min(1, dt * 5); m.high = pos.y }
       else v.y = water ? v.y + ((wet(world, pos, m.tall * 0.6) ? 3 : 0) - v.y) * dt * 6 : Math.max(m.name === 'chicken' ? -2 : -50, v.y - 29 * dt)
@@ -1045,8 +1056,8 @@ export function createMobs(game) {
     shadows: p => list.filter(m => m.name === 'shadow' && m.escort === p && m.pos.y > -5 && !m.dying),
     /** n of them step out of the smoke around somebody, and are gone after so many seconds. */
     split(p, n, secs) { for (let i = 0; i < n; i++) { const { x, y, z } = p.me.pos, m = add('shadow', x, y, z, { escort: p, home: [x, y, z], speech: 0, skin: partOf(p.slots) || `who:${p.name}`, bye: now + secs }); if (!beside(m, p.me, 1.4, 3.4, 11)) list.splice(list.indexOf(m), 1) } },
-    /** An operator calls one up. conjured: whatever it is, it can be killed; a foe goes for the players at once, a friend for every monster and also for a lord who was called up. A lord belongs where he appears, for he has no hall there; a friend goes along with whoever called, for ten minutes. */
-    summon(name, x, y, z, p) { const { ally, lord } = KINDS[name], m = add(name, x, y, z, { summoned: true, conjured: true, ...(ally && p ? { escort: p, home: [x, y, z], speech: 0, bye: now + 600 } : {}) }); lift(m); m.high = m.pos.y; if (lord) m.seat = m.pos.toArray(); return m },
+    /** An operator calls one up. conjured: whatever it is, it can be killed; a foe goes for the players at once, a friend for every monster and also for a lord who was called up. A lord belongs where he appears, for he has no hall there; a friend goes along with whoever called, for ten minutes. side: see `sided`. */
+    summon(name, x, y, z, p, side = 0) { const kind = sided(name, side), { ally, lord } = kind, m = add(name, x, y, z, { kind, turned: side, summoned: true, conjured: true, ...(ally && p ? { escort: p, home: [x, y, z], speech: 0, bye: now + 600 } : {}) }); lift(m); m.high = m.pos.y; if (lord) m.seat = m.pos.toArray(); return m },
     /** One of them, or all, are smoke again. */
     vanish(m) { fx('poof', m.pos.x, m.pos.y, m.pos.z, 1); m.pos.y = -9 },
     /** The lord near somebody whom they may challenge now, for the first time or again. The page asks this too, for its button. */
@@ -1094,7 +1105,7 @@ export function createMobs(game) {
       game.sfx(m.kind.voice ? 'smack' : 'hit', 0.7, m.pos, game.eye); if (by && m.kind.voice) fx('burst', m.pos.x + (by.me.pos.x - m.pos.x) * 0.3, m.pos.y + Math.min(m.tall * 0.6, 2), m.pos.z + (by.me.pos.z - m.pos.z) * 0.3, 7, Math.min(1, 0.35 + amount / 30))
       if (voice(m, 'hurt') && (!m.kind.lord || Math.random() < 0.35)) game.sfx(voice(m, 'hurt'), 0.8, m.pos, game.eye)
       if (by && m.job) for (const g of list) if (g.kind.guards && !g.made && g.pos.distanceTo(m.pos) < 20) g.angry = true   // the village has a guard
-      if (m.kind.guards) { if (by && !m.made) m.angry = true } else if (tame(m) && !m.kind.calm) { m.scared = 5; m.think = 0; m.love = 0 } else if (by) m.angry = true
+      if (m.kind.guards) { if (by && !m.made && !(m.conjured && m.kind.ally)) m.angry = true } else if (tame(m) && !m.kind.calm) { m.scared = 5; m.think = 0; m.love = 0 } else if (by) m.angry = true
       if (m.hp <= 0) die(m, by); else if (m.kind.stares && Math.random() < 0.4) blink(m)
       return true
     },

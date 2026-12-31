@@ -9,8 +9,8 @@ export function createStick(root) {
   ring.ariaHidden = 'true'
   root.prepend(ring)
   return {
-    down(x, y) { ring.style.cssText = `left:${x}px;top:${y}px;bottom:auto;translate:-50% -50%`; ring.classList.add('on') },
+    down(x, y) { Object.assign(ring.style, { left: `${x}px`, top: `${y}px`, bottom: 'auto', translate: '-50% -50%' }); ring.classList.add('on') },
     move(dx, dy, far) { knob.style.translate = `${dx * REACH}px ${dy * REACH}px`; ring.classList.toggle('run', far > RUN && dy < -0.3) },
-    up() { ring.style.cssText = knob.style.cssText = ''; ring.classList.remove('on', 'run') },
+    up() { Object.assign(ring.style, { left: '', top: '', bottom: '', translate: '' }); knob.style.translate = ''; ring.classList.remove('on', 'run') },
   }
 }

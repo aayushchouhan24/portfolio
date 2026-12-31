@@ -84,6 +84,8 @@ const SITES = Object.entries({
 }).flatMap(([kind, at]) => Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2], at[i * 2 + 1], kind]))
 /** Tiny islands with palms: [x, z, how far to the shore]. */
 export const ISLETS = [[274, 236, 11], [20, 278, 10]]
+/** The great buildings of a land, by the biome it is named after. */
+const CASTLES = Object.entries(ISLES).filter(([kind]) => BIOMES[kind]).flatMap(([kind, { flat }]) => flat.filter(p => p.r > 20).map(p => ({ ...p, kind })))
 const KIND = ['main', 'sea', ...Object.keys(BIOMES)], CELL = 4, GRID = WIDE / CELL + 1   // shapes this wide need no more than a point every four blocks
 let owner = null, wide = null
 /** The big shapes, worked out on a coarse net: [coast: blocks inland, below 0 out at sea; base, roll, ridge: as in BIOMES; hills, crest, river: noise]. */
@@ -107,6 +109,7 @@ function shapes() {
     if (between(wide[0], x, z) < -7) { owner[n] = 1; continue }
     const a = x + (noise(x / 26, 31, z / 26) - 0.5) * 34 + (hash(x, 33, z) - 0.5) * 5, b = z + (noise(x / 26, 32, z / 26) - 0.5) * 34 + (hash(x, 34, z) - 0.5) * 5; let best = 1e9, kind
     for (const s of SITES) { const d = (a - s[0]) ** 2 + (b - s[1]) ** 2; if (d < best) { best = d; kind = s[2] } }
+    for (const c of CASTLES) if (hypot(x - c.x, z - c.z) < c.r + 13 + (noise(x / 5, 35, z / 5) - 0.5) * 8) kind = c.kind   // the hill under a castle belongs to its land, down to the foot: no meadow on a slope of lava
     owner[n] = KIND.indexOf(kind)
   }
   return wide

@@ -119,5 +119,7 @@ for (const h of HAMLETS) { world.set([[h.x + 6, h.y + 20, h.z + 6, ID.glass]]); 
   const boss = all.join(kept, () => {}, 'Eve', undefined, false, null, true)
   assert(!has(boss).includes('map') && !has(boss).includes('guide'), `${has(boss)}`); assert(has(boss).includes('enderchest'))
 }
+// the hill under a castle is of its own land down to its foot: no meadow on a slope of lava
+for (const [kind, wrong] of [['ember', [ID.grass, ID.dirt, ID.pumpkin, ID.melon]], ['dunes', [ID.grass, ID.pumpkin]]]) { const c = ISLES[kind].flat[0]; let bad = 0; for (let x = c.x - c.r - 8; x <= c.x + c.r + 8; x++) for (let z = c.z - c.r - 8; z <= c.z + c.r + 8; z++) if (Math.hypot(x - c.x, z - c.z) < c.r + 8) { assert.equal(isleOf(x, z), kind, `${x} ${z}`); for (let y = SEA; y <= c.y + 1; y++) if (wrong.includes(world.get(x, y, z))) bad++ } assert.equal(bad, 0, `${kind}: ${bad} blocks of a meadow`) }
 for (const id of ['netherite_sword', 'golden_helmet', 'potion_speed', 'fishingrod', 'mushroomstew']) assert(ITEMS[id], id)
 console.log(`isles ok: ${NESTS.length} nests, ${HAMLETS.length} hamlets`)

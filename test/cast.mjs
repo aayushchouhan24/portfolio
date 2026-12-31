@@ -23,9 +23,9 @@ bob.p.slots[0] = { id: 'dragonfruit', n: 1 }; bob.p.slot = 0; bob.wish('use', 0,
 // back again, and once more
 bob.wish('part', ''); assert.equal(bob.part, ''); assert.equal(bob.p.slots[POWER].id, 'thunderfruit'); run(2.5); assert(him('naruto'), 'he walks with her again'); bob.wish('part', 'naruto'); run(1)
 // what Sakura can do: her party is healed, others are not
-{ cy.p.life.hp = bob.p.life.hp = 6; cy.wish('power', 2); assert(cy.p.life.hp >= 14 && bob.p.life.hp >= 14, 'four hearts') }
+{ cy.p.life.hp = bob.p.life.hp = 6; cy.wish('power', 2); assert(cy.p.life.hp < 14, 'her hands make their signs first'); run(0.6); assert(cy.p.life.hp >= 14 && bob.p.life.hp >= 14, 'four hearts') }
 // his clones look like Naruto
-bob.wish('power', 2); run(0.2); { const c = mobs.shadows(bob.p); assert.equal(c.length, 4); assert(c.every(m => m.skin === 'naruto')) }
+bob.wish('power', 2); run(0.7); { const c = mobs.shadows(bob.p); assert.equal(c.length, 4); assert(c.every(m => m.skin === 'naruto')) }
 // the fight: the two are not there twice, except in a film, and he and Kabuto are stronger
 ada.at = [hall.x - 4, hall.y, hall.z]; bob.at = [hall.x - 6, hall.y, hall.z + 2]; cy.at = [hall.x - 6, hall.y, hall.z - 2]; run(4); const r = mobs.finale.run; assert(r?.part === 1, 'it begins'); assert.equal(r.players.length, 3)
 assert(him('naruto') && him('sakura') && him('sai'), 'in the film somebody stands in for them'); run(9.5); assert(!him('naruto') && !him('sakura') && him('sai'), 'after it they are gone'); run(10); assert(all.some(o => o.told.some(t => t[1] === 'v.lastsakura.met')), 'her words are heard all the same')

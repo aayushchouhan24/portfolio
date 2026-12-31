@@ -4,7 +4,7 @@ import { BLOCKS, H, HEAT, ID, LEVEL, ROAM, SEEN, SIDES, W, TILE, inside, boxesAt
 import { angles, flight, soaring, righting, tumble } from './flight.js'
 import { GAP, BACK as BEHIND, ITEMS, POWER, acts, breakTime, carried, offhand, partOf, winged, wingsOnly } from '../world/items.js'
 import { createBag } from '../world/bag.js'
-import { HAND, chain, createBodies, holds, lay, modelOf } from './bodies.js'
+import { CALM, HAND, UNSEEN, back, chain, createBodies, holds, lay, modelOf } from './bodies.js'
 import { lookOf } from '../world/looks.js'
 import { icon } from './icons.js'
 import { createArrange, rotate } from './arrange.js'
@@ -63,6 +63,11 @@ const POSES = ['stand', 'sneak', 'flat', 'sit', 'glide'], VIEWS = ['first', 'bac
 /** The arm of the three whom a friend can play. */
 const CAST = { naruto: { sleeve: '#f0801a', skin: '#f4c8a0' }, sakura: { sleeve: '#f4c8b0', skin: '#f4c8b0' }, sai: { sleeve: '#23232c', skin: '#efe2d8' } }
 /** The curse mark on our own arm: from which stage on, where, and how large, in sixteenths. */
+/** The signs our two hands make, right and left: where, how the arm is turned and tipped, how many fingers are out. The cross is the one for shadow clones. */
+const SEALS = {
+  cross: [[[0.08, -0.27, -0.9, 6, -30, 2], [-0.13, -0.12, -1.0, -80, -38, 2]]],
+  seal: [[[0.11, -0.24, -1, 14, -40, 2], [-0.11, -0.24, -1, -14, -40, 2]], [[0.08, -0.15, -1, 72, -38, 0], [-0.08, -0.3, -0.94, -10, -36, 1]], [[0.1, -0.2, -1, 6, -40, 1], [-0.1, -0.2, -1, -6, -40, 1]]],
+}
 const CREEPS = [[1, 0.9, 6.4, 0, 1, 3, 4.8], [1, 0, 8.4, -0.8, 4.8, 2.4, 1], [1, -0.7, 10.6, 0, 0.9, 2.4, 4.7], [2, -1, 7.2, 0, 0.8, 2.6, 4.8], [2, 0, 5.6, 1, 4.8, 3, 0.8], [2, 0, 10.9, 0.9, 4.7, 1.6, 0.8], [3, 0, 9.4, 0, 4.9, 0.6, 4.9], [3, 1, 11.4, 0, 0.7, 1.5, 4.7], [3, 0, 7.6, 0, 4.9, 0.5, 4.9]]
 /** Someone standing in the world. from: { eye, yaw, pitch }, where the film will leave us. Until arrive() the film is running: the world is live, but we have no hands yet. */
 export function createPlayer(world, canvas, camera, from) {
@@ -70,7 +75,7 @@ export function createPlayer(world, canvas, camera, from) {
   const slots = Array(POWER + 1).fill(null)   // 0..8 the bar, 9..35 the bag, 36..39 worn, 40 the other hand, 41 the storm wings, 42 the power of a lord
   const me = { pos: from.eye.clone().setY(from.eye.y - EYE.stand), v: new THREE.Vector3(), half: 0.3, tall: TALL.stand, ground: false }, { pos, v } = me
   const head = from.eye.clone(), eye = from.eye.clone(), aim = new THREE.Vector3(0, 0, -1), turn = new THREE.Quaternion(), headTurn = new THREE.Quaternion(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), cursor = new THREE.Vector3(), t1 = new THREE.Vector3()
-  const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
+  const root = new THREE.Matrix4(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), F = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1)
   let yaw = from.yaw, pitch = from.pitch, body = yaw, left = 0, walked = 0, sway = 0, eyeUp = EYE.stand, high = pos.y, pose = 'stand', edged = -9, blown = false, lift = 0, lifting = 0, crawl = false, running = false, flying = false, wings = false, burn = 0, hopped = 0, tapped = 0, clock = 0
   const lag = { x: yaw, y: pitch }   // the hands come a little after the head
   let shown, changed = 0, equip = 0, calmly = 0, up1 = 0   // calmly: seconds in which our hand rises slowly, for we are just back in our head; what our hand shows, and how far it is up
@@ -84,7 +89,7 @@ export function createPlayer(world, canvas, camera, from) {
   let free = null   // the free camera: { pos, v, yaw, pitch }. We stay where we are
   let peeks = false   // the map is open only while its key is held
   /** How heavy a power feels, when, and where in what it is told its place stands. */
-  const WEIGHT = { thunder: [0.85, 0.16], boltstep: [0.7, 0.42, 3], pteradive: [0.6, 0.55], firewings: [0.8, 0.45], neckslam: [1, 0.62], dinobeam: [0.5, 0.7, 3], homies: [0.75, 0.75, 3], souls: [0.4, 0.3], arms: [0.8, 0.98, 4], burrow: [0.8, 0.85, 3], kilo: [1, 0.9], pounce: [0.8, 0], firetower: [0.7, 0.3], lionroar: [0.8, 0.38], tailsweep: [0.8, 0.42], waxfist: [0.8, 0.4], moleclaws: [0.75, 0.34], slap: [0.7, 0.5], thornrow: [0.4, 0.1], change: [0.5, 0], dragonfire: [0.45, 0.2], dragonrise: [0.8, 1], darkness: [0.95, 1.05], seaquake: [1, 0.06], sandstorm: [0.4, 0.3], spada: [0.55, 0.05], fireball: [0.55, 0.3, 3], icefield: [0.4, 0], beast: [0.6, 0], stomp: [0.85, 0], blast: [0.8, 0], blades: [0.3, 0], sandburst: [0.45, 0], doom: [0.5, 0] }
+  const WEIGHT = { rasenhit: [0.6, 0.3], thunder: [0.85, 0.16], boltstep: [0.7, 0.42, 3], pteradive: [0.6, 0.55], firewings: [0.8, 0.45], neckslam: [1, 0.62], dinobeam: [0.5, 0.7, 3], homies: [0.75, 0.75, 3], souls: [0.4, 0.3], arms: [0.8, 0.98, 4], burrow: [0.8, 0.85, 3], kilo: [1, 0.9], pounce: [0.8, 0], firetower: [0.7, 0.3], lionroar: [0.8, 0.38], tailsweep: [0.8, 0.42], waxfist: [0.8, 0.4], moleclaws: [0.75, 0.34], slap: [0.7, 0.5], thornrow: [0.4, 0.1], change: [0.5, 0], dragonfire: [0.45, 0.2], dragonrise: [0.8, 1], darkness: [0.95, 1.05], seaquake: [1, 0.06], sandstorm: [0.4, 0.3], spada: [0.55, 0.05], fireball: [0.55, 0.3, 3], icefield: [0.4, 0], beast: [0.6, 0], stomp: [0.85, 0], blast: [0.8, 0], blades: [0.3, 0], sandburst: [0.45, 0], doom: [0.5, 0] }
   let lunge = null   // see its handler: who we shoot at, until when
   let kick = 0   // the lens widens for a moment
   let form = null   // the animal we are for a while: { what, born, ends }
@@ -212,7 +217,7 @@ export function createPlayer(world, canvas, camera, from) {
     unhang() { hung = false; world.hang(false) },
     /** Something to see, see vfx.js. What is heavy shakes us. */
     /** A Rasengan grows in the hand of somebody for so many seconds: who: 0: ours. mob: it is a creature. secs 0: it is gone. */
-    spin(who, mob, secs, big) { const b = mob ? mobs.list.find(m => m.uid === who) : who ? crowd.people.find(o => o.uid === who) : self; if (b) b.spin = secs ? { t: 0, secs, big, seed: Math.random() } : null; if (b === self) b.palm = null },
+    spin(who, mob, secs, big) { const b = mob ? mobs.list.find(m => m.uid === who) : who ? crowd.people.find(o => o.uid === who) : self; if (!b) return; if (secs) { b.spin = { t: 0, secs, big, seed: Math.random() }; b.palm = null } else if (b.spin) b.spin.gone ??= 0 },
     /** We shoot ahead, at a creature if it is given, for at most so many seconds. */
     lunge(uid, secs) { lunge = { uid, until: clock + secs }; kick = 1 },
     fx(name, ...a) { if (player.away) return; shows.play(name, ...a); world.vfx.play(name, ...a); if (name === 'slam') quake = Math.max(quake, Math.min(1, a[3] / 5) * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[1] - pos.y, a[2] - pos.z) / Math.max(20, a[3] * 5))); else if (WEIGHT[name]) { const [heavy, late, i = 0] = WEIGHT[name], near = Math.max(0, 1 - Math.hypot(a[i] - pos.x, a[i + 1] - pos.y, a[i + 2] - pos.z) / 34); setTimeout(() => { quake = Math.max(quake, heavy * near); kick = Math.max(kick, heavy * near) }, late * 1000) } else if (name === 'tread') quake = Math.max(quake, 0.3 * Math.max(0, 1 - Math.hypot(a[0] - pos.x, a[2] - pos.z) / 24)) },
@@ -577,7 +582,7 @@ export function createPlayer(world, canvas, camera, from) {
     if (first && prey && minds(prey, slots[slot]?.id)) { swing = 1; busied = true; act('touch', prey.uid); return }
     if (first && target && !keys.sneak && OPENS.test(BLOCKS[target.id].name)) { swing = 1; act('use', spotOf(target), 1, 0); busied = true; return }
     if (slots[slot] && useItem(slot, first)) { busied = true; return }
-    if (!busied && !acts(slots[slot]?.id) && slots[SECOND] && !(touch && ITEMS[slots[SECOND].id].shield)) useItem(SECOND, first)   // the other hand only when this one had nothing to do since the button went down
+    if (!busied && !acts(slots[slot]?.id) && slots[SECOND] && !(touch && (ITEMS[slots[SECOND].id].shield || inOff()))) useItem(SECOND, first)   // the other hand only when this one had nothing to do since the button went down
   }
   /** We lie down in a bed: the world has allowed it. */
   function lieDown(x, y, z, id) {
@@ -617,22 +622,23 @@ export function createPlayer(world, canvas, camera, from) {
     if (soonest(o)) return false
     if (o.strikes) nextHit = clock + GAP
     rests[what] = clock + every
-    if (slots[POWER]?.id === id) for (const b of [...two ? [] : [boxes[10]], $(two ? 'power2' : 'power1')]) b.animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
+    for (const b of [...slots[POWER]?.id === id ? [...two ? [] : [boxes[10]], $(two ? 'power2' : 'power1')] : [], ...slots[SECOND]?.id === id ? [$(two ? 'off2' : 'off1')] : []]) b.animate([{ height: '100%' }, { height: 0 }], { duration: every * 1000, pseudoElement: '::after' })
     return true
   }
-  const strikes = how => { casts = how; cast = 1 }
+  const strikes = how => { casts = how; cast = 1 }, signing = () => cast > 0.4 && !!SEALS[casts]
   /** The book, in either hand: one click is its first power, two quick ones its second. */
   let turning = 0
+  const fire = (id, main, two) => {
+      turning = 0; if (!id || slots[main ? slot : SECOND]?.id !== id || asleep || free || ghost || soar || carry || life.dead || signing() || !(id === 'clonescroll' && !main && performance.now() < shadows) && !rested(id, two)) return   // with clones out the scroll does other things, and those need no rest
+      strikes((two ? ITEMS[id].power.second : ITEMS[id].power).pose); if (!CALM.has(casts)) swing = 1; act('other', two ? 2 : 1, +main)
+  }
   function leaf(i) {
-    const { id } = slots[i], main = i !== SECOND, fire = two => {
-      turning = 0; if (slots[main ? slot : SECOND]?.id !== id || asleep || free || ghost || soar || carry || life.dead || !(id === 'clonescroll' && !main && performance.now() < shadows) && !rested(id, two)) return   // with clones out the scroll does other things, and those need no rest
-      strikes((two ? ITEMS[id].power.second : ITEMS[id].power).pose); swing = 1; act('other', two ? 2 : 1, +main)
-    }
-    if (turning) { clearTimeout(turning); fire(true) } else turning = setTimeout(fire, 260, false)   // the first power waits this long for a second click
+    const { id } = slots[i], main = i !== SECOND
+    if (turning) { clearTimeout(turning); fire(id, main, true) } else turning = setTimeout(fire, 260, id, main, false)   // the first power waits this long for a second click
     return true
   }
   /** The power in its own slot. n: 1 or 2. */
-  const unleash = n => { const two = n === 2, id = slots[POWER]?.id; if (asleep || free || ghost || soar || carry || life.dead) return; if (!id) return say('No power yet: beat a boss for its fruit, then eat it'); if (id === 'partnaruto' && performance.now() < shadows || rested(id, two)) { strikes((two && ITEMS[id].power.second || ITEMS[id].power).pose); swing = 1; act('power', two && ITEMS[id].power.second ? 2 : 1) } }
+  const unleash = n => { const two = n === 2, id = slots[POWER]?.id; if (asleep || free || ghost || soar || carry || life.dead || signing()) return; if (!id) return say('No power yet: beat a boss for its fruit, then eat it'); if (id === 'partnaruto' && performance.now() < shadows || rested(id, two)) { strikes((two && ITEMS[id].power.second || ITEMS[id].power).pose); if (!CALM.has(casts)) swing = 1; act('power', two && ITEMS[id].power.second ? 2 : 1) } }
   function useItem(i, first) {
     const { id } = slots[i], it = ITEMS[id], done = () => { swing = 1; act('use', spotOf(target), +first, +!!keys.sneak); return true }
     if (it.shield) { guard = true; act('start', i); return true }
@@ -664,6 +670,8 @@ export function createPlayer(world, canvas, camera, from) {
     if (!life.god && !--slots[i].n) slots[i] = null
     return true
   }
+  /** The power of what lies in the other hand: on a phone it has two buttons of its own. */
+  const inOff = () => { const { power } = ITEMS[slots[SECOND]?.id] || {}; return power?.second && !power.eaten ? power : null }
   /** The shield alone, whatever else the hands hold: its own button on a phone. */
   const shielding = () => [slot, SECOND].find(i => slots[i] && ITEMS[slots[i].id].shield)
   function raise() { const i = shielding(); if (i === undefined || asleep || free || ghost || soar) return; guard = true; act('start', i) }
@@ -997,8 +1005,8 @@ export function createPlayer(world, canvas, camera, from) {
   thumb('mine', strike, () => { mining = false })
   thumb('use', press, release)
   thumb('guard', raise, release)
-  for (const n of [1, 2]) thumb(`power${n}`, () => unleash(n), () => {})
-  const words = { mine: '', use: '', power1: '', power2: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
+  for (const n of [1, 2]) { thumb(`power${n}`, () => unleash(n), () => {}); thumb(`off${n}`, () => fire(slots[SECOND]?.id, false, n === 2), () => {}) }
+  const words = { mine: '', use: '', power1: '', power2: '', off1: '', off2: '' }, OPEN = [[/^Enchanter/, 'Use'], [/^Bed/, 'Sleep'], [/^(Sign|Memory)/, 'Read'], [/./, 'Open']]
   /** The buttons say what they would do right now. */
   function tellThumbs() {
     const it = ITEMS[slots[slot]?.id], what = target && BLOCKS[target.id].name, mind = prey && minds(prey, slots[slot]?.id)
@@ -1007,9 +1015,7 @@ export function createPlayer(world, canvas, camera, from) {
       use: mind ? prey.tale ? 'Talk' : prey.job ? 'Trade' : prey.name === 'boat' ? 'Ride' : 'Use' : !prey && relics.aimed(head, aim) ? 'Read' : what && !keys.sneak && OPENS.test(what) ? OPEN.find(([r]) => r.test(what))[1] : it?.eat && life.food < 20 || it?.once ? 'Eat' : it?.bow ? 'Draw' : it?.block && target ? 'Place' : /^(map|guide)$/.test(slots[slot]?.id) ? 'Read' : 'Use',
     }
     if (words.mine !== now.mine) { const b = $('mine'); if ((words.mine === 'Mine') !== (now.mine === 'Mine')) b.querySelector('svg').replaceWith(icon(now.mine === 'Mine' ? 'mine' : 'hit')) }
-    const power = slots[POWER] && ITEMS[slots[POWER].id].power
-    now.power1 = power?.short || ''; now.power2 = power?.second?.short || ''
-    for (const n of [1, 2]) { const b = $(`power${n}`), key = n === 1 ? power : power?.second; b.hidden = !key; if (key && b.shows !== slots[POWER].id) { b.shows = slots[POWER].id; b.querySelector('img').src = iconOf(b.shows) } }
+    for (const [name, i, power] of [['power', POWER, slots[POWER] && ITEMS[slots[POWER].id].power], ['off', SECOND, inOff()]]) for (const n of [1, 2]) { const b = $(name + n), key = n === 1 ? power : power?.second; now[name + n] = key?.short || ''; b.hidden = !key; if (key && b.shows !== slots[i].id) { b.shows = slots[i].id; b.querySelector('img').src = iconOf(b.shows) } }
     $('guard').hidden = shielding() === undefined
     for (const k in now) if (words[k] !== now[k]) $(k).lastElementChild.textContent = words[k] = now[k]
   }
@@ -1075,7 +1081,7 @@ export function createPlayer(world, canvas, camera, from) {
     const hang = side => {   // where a hand hangs, with the swing of our steps and a little behind our turns
       root.compose(eye, turn, ONE).multiply(M.makeScale(lens, lens, HAND))
       const arm = crawling ? walked * 2.66 * 0.55 + (side > 0 ? 0 : Math.PI) : 0
-      const push = cast > 0 ? Math.sin(Math.min(1, (1 - cast) * 1.25) ** 0.6 * Math.PI) : 0   // both hands go into a power
+      const push = cast > 0 && !CALM.has(casts) ? Math.sin(Math.min(1, (1 - cast) * 1.25) ** 0.6 * Math.PI) : 0   // both hands go into a power
       return chain(root).t(-side * 0.16 * push, 0.13 * push, -0.3 * push).t(0, crawling ? Math.sin(arm) * 0.16 : 0, crawling ? Math.cos(arm) * 0.18 : 0).x((lag.y - pitch) * 5.7).y((lag.x - yaw) * 5.7).t(Math.sin(bob) * step * 0.5, -Math.abs(Math.cos(bob)) * step, 0).z(Math.sin(bob) * step * 3).x(Math.abs(Math.cos(bob - 0.2)) * step * 5).t(-side * narrow, 0, 0)
     }
     const arm = (at, side) => {   // the box of an arm, from the shoulder down
@@ -1084,13 +1090,24 @@ export function createPlayer(world, canvas, camera, from) {
       for (const [from, x, y, z, w, l, d] of CREEPS) if (far >= from) { const beat = from > 1 ? 0.5 + 0.5 * Math.sin(clock * 3 + y) : 0; bodies.own(M.copy(at.m).multiply(M2.makeTranslation((-side * 6 + x) / 16, y / 16, z / 16)).scale(t1.set(w / 16, l / 16, d / 16)), 'blank', beat ? [1, 1, 1] : look, beat ? `rgb(${40 + beat * 90 | 0},${6 + beat * 14 | 0},${60 + beat * 150 | 0})` : '#1a0626') }
     }
     if (beast) return
+    /** A hand of ours at x, y, z, its arm turned and tipped, with that many fingers held out. */
+    const hand = (side, [x, y, z, roll, tip, fingers = 0], lower = 0) => {
+      const at = hang(0).t(x, y - lower, z).z(roll).x(tip).s(0.82).t(side * 6 / 16, -11 / 16, 0), { skin } = CAST[partOf(slots)] || lookOf(game.name); arm(at, side)
+      for (const [x, l, k] of [[-0.95, 4.6, 0.9], [0.95, 5, 1]].slice(0, fingers)) bodies.own(chain(F.copy(at.m)).t((-side * 6 + x) / 16, 11.6 / 16, 0).x(-tip * 0.9).t(0, l / 32, 0).s(1.55 / 16, l / 16, 1.5 / 16).m, 'skin', look.map(v => v * k), CAST[partOf(slots)]?.own ? null : skin)   // straight up, however the arm leans
+    }
+    if (cast > 0 && SEALS[casts] && !self.spin) {
+      const t = (1 - cast) * 0.95, all = SEALS[casts], lower = 0.75 * ((1 - Math.min(1, t / 0.12)) ** 2 + Math.max(0, (t - 0.52) / 0.14) ** 2), n = Math.min(all.length - 1, Math.floor(t / 0.5 * all.length)), snap = Math.max(0, 1 - (t - n * 0.5 / all.length) / 0.07) * 0.05   // each sign closes with a small clap
+      if (t < 0.66) { all[n].forEach((h, i) => hand(i ? -1 : 1, [h[0] + (i ? -snap : snap), ...h.slice(1)], lower)); return }
+    }
     if (self.spin) {   // it grows over our right hand, the left one is out of the way; then the arm goes out
-      const { t, secs, big } = self.spin, up = 1 - (1 - Math.min(1, t * 6)) ** 3, go = Math.min(1, Math.max(0, (t - secs) / 0.1)), form = Math.min(1, t / secs), shake = Math.sin(t * 61) * 0.004 * form
+      const { t, secs, big, gone = 0 } = self.spin, up = 1 - (1 - Math.min(1, t * 6)) ** 3 - back(gone), go = gone ? 1 : Math.min(1, Math.max(0, (t - secs) / 0.1)), form = Math.min(1, t / secs), shake = Math.sin(t * 61) * (gone ? 0.016 : 0.004) * form
       arm(hang(1).t(lerp(0.5, 0.2, go) + shake, lerp(-1.05, lerp(-0.47, -0.3, go), up), lerp(-0.85, -1.25, go)).z(lerp(14, 6, go)).x(lerp(-62, -84, go)).y(180).t(6 / 16, -11 / 16, 0), 1)
-      const at = hang(1).t(lerp(0.42, 0.14, go) + shake, lerp(-0.9, lerp(-0.24, -0.1, go), up) + (big - 1) * 0.06, lerp(-0.98, -1.5, go)); self.palm = { at: t1.setFromMatrixPosition(at.m).toArray(), size: 0.19 * lens }; return
+      const at = hang(1).t(lerp(0.42, 0.14, go) + shake, lerp(-0.9, lerp(-0.24, -0.1, go), up) + (big - 1) * 0.06, lerp(-0.98, -1.5, go)); self.palm = { at: t1.setFromMatrixPosition(at.m).toArray(), size: 0.19 * lens * Math.min(1, 0.6 + half * 0.65) }   // smaller on an upright phone, or it hides whom one strikes
+      const off = Math.max(0, form - 0.8) * 5 + 1 - Math.min(1, t * 5); if (off < 0.98) hand(-1, [0.02 - narrow + Math.cos(t * 17) * 0.06 - (big - 1) * 0.14 * form, -0.13 + Math.sin(t * 17) * 0.07, -1.02, -48, -56], off * 0.8)   // the left hand shapes it, round and round
+      return
     }
     const show = (id, side, main) => {
-      if (id === 'grimoire') { if (!main) return; id = undefined }   // it floats: book()
+      if (UNSEEN.has(id)) { if (!main) return; id = undefined }
       const s = main ? p : 0, r = main ? q : 0, down = main ? equip - 1 : 0, busy = main === (bite === slot)
       if (id === 'map') {   // held up in both hands; it rises as we look down
         const w = Math.min(1.25, half * 1.75), up = 0.5 - Math.cos(Math.PI * Math.max(0, Math.min(1, 1.1 + pitch * 1.27))) * 0.5

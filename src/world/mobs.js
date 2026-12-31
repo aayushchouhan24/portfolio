@@ -487,10 +487,12 @@ export function createMobs(game) {
   const harm = (p, el) => { if (el === 2) p.tell('chill'); if (el === 1 || el > 8 && el < 12) p.life.fire = Math.max(p.life.fire, 3); else if (el === 2 || el === 5) p.life.effect('slowness', 3); else if (el === 6) p.life.effect('poison', 4) }
   /** What a friend takes from somebody. From a lord all of it, and as much more as he has for a party, until together they took a third of what he has; from then on a quarter, and never the last blow, for the victory is ours. They only hurt him while we fight too. */
   function aid(foe, deals) { if (foe.kind.lord && now - (foe.hitAt ?? -99) > LAZY) return; const deal = some(...deals), least = foe.part && !foe.kind.lord ? Math.min(Math.ceil(deal / 3), Math.ceil(foe.hp) - 1) : foe.kind.lord ? Math.min(Math.ceil(deal * (foe.party || 1) / ((foe.aided || 0) < full(foe) / 3 ? 1 : 4)), Math.ceil(foe.hp) - 1) : deal; if (least > 0) { foe.aided = (foe.aided || 0) + least; mobs.hurt(foe, least) } }
+  const SIGNERS = new Set(['naruto', 'kakashi', 'sasuke', 'sai'])
   /** The power of a friend: it flies to him, or they leap at him. Around the surgeon everything is in his room, and what is in there he cuts wherever it stands. */
   function unleash(m, foe) {
     const { power } = m.kind, { sore } = foe, from = a.copy(m.pos).setY(m.pos.y + 1.2).clone(), to = b.copy(foe.pos).setY(foe.pos.y + foe.tall * 0.55).clone()
     if (!sees(world, from, to)) { m.power = 1; return }
+    if (SIGNERS.has(m.name) && !(m.signs > now - 1)) { m.signs = now + 0.5; m.power = 0.5; m.cast = true; return }   // the hands first
     m.power = power.every + rnd(0, 1.5); m.swing = 1; if (!(m.quoted > now)) { m.says = power.word; m.speech = 1.6; if (ESCORTS[m.name]) game.sfx(`v.${m.name}.power`, 1, m.pos, game.eye) } game.sfx('whoosh', 1, m.pos, game.eye)
     if (power.springs) { const t = 0.55; m.v.set((to.x - from.x) / t * 0.8, Math.max(7, 7 + (foe.pos.y - m.pos.y) / t), (to.z - from.z) / t * 0.8) }
     if (power.room) { fx('room', m.uid, 7, 2.6); for (const how of [0, 1, 2]) fx('slash', to.x, to.y, to.z, m.yaw + how, 2.2, 7, how) } else if (power.el === 7) for (const how of [0, 1]) fx('slash', from.x + (to.x - from.x) * 0.6, from.y + 0.4, from.z + (to.z - from.z) * 0.6, Math.atan2(-(to.x - from.x), -(to.z - from.z)), 3.4, 7, how); else fx('punch', from.x, from.y, from.z, to.x, to.y, to.z, power.el)
@@ -551,7 +553,7 @@ export function createMobs(game) {
     lightning: [1.2, 18, (m, foe, act, k) => { k.go(m.pos.x, Math.max(m.pos.y, foe.pos.y + 3), m.pos.z, 4); if (k.at(0.2)) fx('punch', m.pos.x, m.pos.y + 12, m.pos.z, m.pos.x, m.pos.y + 2.4, m.pos.z, 4); if (k.at(0.65)) { m.swing = 1; fx('punch', m.pos.x, m.pos.y + 2, m.pos.z, k.mid.x, k.mid.y, k.mid.z, 4); k.spark(4, 2.4); game.sfx('bolt', 0.8, foe.pos, game.eye); k.hit() } }],
   }
   /** A friend is all at once near somebody, on ground that bears. */
-  function beside(m, foe, near, wide, el) { for (let n = 0; n < 30; n++) { const t = rnd(0, 6.283), far = foe.half + rnd(near, wide), x = Math.floor(foe.pos.x + Math.cos(t) * far), z = Math.floor(foe.pos.z + Math.sin(t) * far), y = [0, 1, -1, 2, -2, -3, -4, -5, -6].map(u => Math.floor(foe.pos.y + 0.1) + u).find(y => stands(x, y, z) && !blocked(world, { x: x + 0.5, y, z: z + 0.5 }, m.half, m.tall)); if (y === undefined) continue; const { pos } = m; fx('burst', pos.x, pos.y + 1, pos.z, 7, 0.6); pos.set(x + 0.5, y, z + 0.5); m.v.set(0, 0, 0); m.high = y; fx('burst', pos.x, y + 1, pos.z, el, 0.8); return true } }
+  function beside(m, foe, near, wide, el) { for (let n = 0; n < 30; n++) { const t = rnd(0, 6.283), far = foe.half + rnd(near, wide), x = Math.floor(foe.pos.x + Math.cos(t) * far), z = Math.floor(foe.pos.z + Math.sin(t) * far), y = [0, 1, -1, 2, -2, -3, -4, -5, -6].map(u => Math.floor(foe.pos.y + 0.1) + u).find(y => stands(x, y, z) && !blocked(world, { x: x + 0.5, y, z: z + 0.5 }, m.half, m.tall)); if (y === undefined) continue; const { pos } = m, clone = m.name === 'shadow'; if (!clone) fx('burst', pos.x, pos.y + 1, pos.z, 7, 0.6); pos.set(x + 0.5, y, z + 0.5); m.v.set(0, 0, 0); m.high = y; if (clone) fx('poof', pos.x, y, pos.z, 1); else fx('burst', pos.x, y + 1, pos.z, el, 0.8); return true } }
   /** One moment of a friend who fights with moves of his own. Returns whether it says where he goes; if not he walks up to him and strikes. */
   function crew(m, foe, dt) {
     const { kind, pos, v } = m, two = kind.second && foe.name === kind.with && kind.second, { moves, flies } = two || kind
@@ -878,6 +880,7 @@ export function createMobs(game) {
     if (m.kind.bob) return bob(m, dt)
     if (m.fades && (now > m.fades || !list.some(o => o.name === 'shukaku' && !o.dying))) { fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, 5, 1); m.pos.y = -9; return }
     if (m.kind.lord) m.says = m.sleeps || !(m.fight > 0) ? '' : `${m.kind.title} ${Math.ceil(m.hp / m.kind.hp * (m.kind.shows || m.kind.hp))} / ${(m.kind.shows || m.kind.hp) * (m.party || 1)} ${m.act?.move === 'dazed' ? 100 : Math.floor((m.daze || 0) / (full(m) * 0.15) * 100)}`
+    if (m.cast && m.signs < now) m.cast = false   // the signs are made, whether he is still there or not
     const calm = m.sleeps && m.kind.lord && !m.part; if (m.sleeps && !calm) { m.sore -= dt; if ((m.gap -= dt) < 0) { m.gap = rnd(3, 5); if (!m.part) game.sfx('snore', 0.8, m.pos, game.eye) } m.v.x = m.v.z = 0; m.v.y -= 29 * dt; move(world, m, dt, 0); return }
     if (m.kind.ally && m.says && (m.speech -= dt) < 0) m.says = ''
     if ((m.numb -= dt) > 0) { m.sore -= dt; m.act = null; m.v.x = m.v.z = 0; m.v.y = m.kind.swims ? 0 : m.v.y - 29 * dt; move(world, m, dt, 0); return }   // held by ice, wax or arms
@@ -1042,7 +1045,7 @@ export function createMobs(game) {
     /** n of them step out of the smoke around somebody, and are gone after so many seconds. */
     split(p, n, secs) { for (let i = 0; i < n; i++) { const { x, y, z } = p.me.pos, m = add('shadow', x, y, z, { escort: p, home: [x, y, z], speech: 0, skin: partOf(p.slots) || `who:${p.name}`, bye: now + secs }); if (!beside(m, p.me, 1.4, 3.4, 11)) list.splice(list.indexOf(m), 1) } },
     /** One of them, or all, are smoke again. */
-    vanish(m) { fx('burst', m.pos.x, m.pos.y + 0.9, m.pos.z, 11, 1); m.pos.y = -9 },
+    vanish(m) { fx('poof', m.pos.x, m.pos.y, m.pos.z, 1); m.pos.y = -9 },
     /** The lord near somebody whom they may challenge now, for the first time or again. The page asks this too, for its button. */
     past: ({ stats, missions, me: { pos } }) => list.find(m => { const l = m.kind.lord && m.sleeps && !m.dying && !m.part && lairOf(m), { after } = m.kind; return l && !spent({ stats }, l) && (won({ stats }, l) || may({ stats, missions }, l) && (!after || stats[`slew_${after}`] > 0)) && onTier(l, pos.y) && Math.min(Math.hypot(m.pos.x - pos.x, m.pos.z - pos.z), Math.hypot(l.at[0] - pos.x, l.at[2] - pos.z)) < l.wake && Math.abs(m.pos.y - pos.y) < (m.kind.beast ? 60 : 9) }),
     /** Whether we have beaten him before. */

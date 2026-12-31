@@ -247,12 +247,14 @@ body:not(.touch) .finger{display:none}
 #jump,#sneak{bottom:var(--low)}
 #mine,#use{bottom:calc(var(--low) + var(--b) + 10px)}
 #dodge{width:var(--b);height:var(--b);right:calc(var(--side) + var(--b)*2 + 20px);bottom:var(--low)}#dodge[hidden]{display:none}
-/* the shield and the two powers each have a button of their own */
-:is(#guard,#power1,#power2){width:var(--b);height:var(--b)}:is(#guard,#power1,#power2)[hidden]{display:none}
+/* the shield, the two powers and the two of the other hand each have a button of their own */
+:is(#guard,.pow.finger){width:var(--b);height:var(--b)}:is(#guard,.pow.finger)[hidden]{display:none}
 #guard{right:calc(var(--side) + var(--b)*2 + 20px);bottom:calc(var(--low) + var(--b) + 10px)}
 #power1{right:calc(var(--side) + var(--b) + 10px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
 #power2{right:var(--side);bottom:calc(var(--low) + var(--b)*2 + 20px)}
-.pow.finger{box-shadow:inset 0 0 0 2px #ffd76ab0;overflow:hidden;font-size:12px}.pow.finger img{width:30px;height:30px;image-rendering:pixelated}
+#off1{right:calc(var(--side) + var(--b)*3 + 30px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
+#off2{right:calc(var(--side) + var(--b)*2 + 20px);bottom:calc(var(--low) + var(--b)*2 + 20px)}
+.pow.finger{box-shadow:inset 0 0 0 2px #ffd76ab0;overflow:hidden;font-size:11px;letter-spacing:-.4px}.pow.finger img{width:30px;height:30px;image-rendering:pixelated}
 .pow.finger::after{content:"";position:absolute;inset:auto 0 0;height:0;background:#000000a8;pointer-events:none}
 #pause,#view,#write,#turn{top:max(12px,env(safe-area-inset-top));width:var(--t);height:var(--t)}
 #pause{left:max(12px,env(safe-area-inset-left))}

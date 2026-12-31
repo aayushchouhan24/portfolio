@@ -7,7 +7,7 @@ import { BLOCKS, H } from '../world/land.js'
 import { SPARE, flight } from '../world/knock.js'
 import { KINDS } from '../world/mobs.js'
 import { ACTS, POSES } from '../world/lords.js'
-import { holds, modelOf } from './bodies.js'
+import { CALM, holds, modelOf } from './bodies.js'
 import { angles, flight as air, soaring } from './flight.js'
 const Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ')
 
@@ -29,6 +29,8 @@ export function label(text, color, back = '#0007', full = null) {
   return s
 }
 /** What is written over the lords, their people and our friends. */
+/** Those who make signs with their hands before a jutsu, and what is one. */
+const NINJA = /^(orochimaru|sasukecursed|kabuto|hashirama|tobirama)$/, JUTSU = new Set(['volley', 'spikes', 'rain', 'twister', 'bolts', 'line'])
 const titleOf = kind => kind.title || (kind.lord || kind.voice || kind.ally) && kind.called.replace(/^(an?|the) /, '').replace(/(^| )[a-z]/g, c => c.toUpperCase())
 /** game: { world, mobs, drops, eye }. people: other players, { uid, name, pos, half, tall }. */
 export function createCrowd(game) {
@@ -67,7 +69,7 @@ export function createCrowd(game) {
       Object.assign(e, { turned: yaw, pitch, pose, fire: on(flags, 0), guard: on(flags, 1), pull: on(flags, 2), lie: on(flags, 3), sore: on(flags, 4), spared: on(flags, 5), hand, off, holdUp: on(flags, 6), offUp: on(flags, 7), book: on(flags, 12) ? 'grimoire' : null, rolled: flags >> 16 & 63, gourd: on(flags, 13) && (on(flags, 15) ? 'hip' : 'gourd'), worn: [...worn.map((id, i) => id ? { id, up: +on(flags, 8 + i) } : null), on(flags, 14) ? { id: 'stormwings' } : null] }); e.curse = e.worn.curse = flags >> 22 & 3; e.part = PARTS[flags >> 24 & 3]
     } else if (t === 'm') {
       const [, , , skin, , , , yaw, a, b, flags, fuse, words, hold] = row, [, called, full] = e.kind.ally && /^(.*)#(\d+)$/.exec(words) || [0, words], teller = e.name === 'teller'
-      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || '', fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
+      Object.assign(e, { turned: yaw, aim: [a, b], baby: +on(flags, 0), bare: +on(flags, 1), fire: +on(flags, 2), angry: on(flags, 6), ground: on(flags, 7), glide: on(flags, 8), cast: on(flags, 9), hid: on(flags, 10), sleeps: on(flags, 11), doing: POSES[ACTS[flags >> 12]] || ACTS[flags >> 12] || (e.kind?.ally && on(flags, 9) ? 'seal' : ''), fuse, hold, [teller ? 'skin' : 'job']: skin || undefined })
       if (on(flags, 3) && !e.dying) e.dying = 0.001
       if (on(flags, 4) && e.sore <= 0) e.sore = 0.4
       if (on(flags, 5) && e.swing < 0.3) e.swing = 1
@@ -103,7 +105,7 @@ export function createCrowd(game) {
     spot(id, x, y, z) { const e = all.get(`p${id}`); if (e) { head(e, x, y, z); e.soon = 0.4 } },
     /** Somebody is an animal for a while, see shows.js. */
     form(id, what, secs, time, still) { const e = all.get(`p${id}`); if (e) e.form = { what, still, born: still && e.form?.what === what && e.form.ends > time ? e.form.born : time, ends: time + secs } },
-    wave(id, how) { const e = all.get(`p${id}`); if (e) { e.swing = 1; if (how) { e.casts = how; e.cast = 1 } } },
+    wave(id, how) { const e = all.get(`p${id}`); if (e) { if (!CALM.has(how)) e.swing = 1; if (how) { e.casts = how; e.cast = 1 } } },
     update(dt) {
       for (const [key, e] of all) {
         e.age += dt
@@ -126,8 +128,9 @@ export function createCrowd(game) {
           e.sore -= dt
           if (titleOf(e.kind)) {   // what they do comes and goes softly: how much of it one sees just now
             const mix = e.mix ??= { air: 0, sleep: 0 }, to = (k, on, fast) => { mix[k] = (mix[k] || 0) + (on - (mix[k] || 0)) * (1 - Math.exp(-dt * fast)) }
-            if (e.doing && !(e.doing in mix)) mix[e.doing] = 0
-            for (const k in mix) to(k, k === 'air' ? +e.glide : k === 'sleep' ? +(e.sleeps && !e.kind.lord) : +(k === e.doing), k === 'air' ? 5 : k === 'sleep' ? 3 : k === e.doing ? 13 : 9)
+            if (e.doing !== e.did) { e.did = e.doing; e.since = 0 } const does = NINJA.test(e.name) && JUTSU.has(e.doing) && (e.since += dt) < 0.5 ? 'seal' : e.doing
+            if (does && !(does in mix)) mix[does] = 0
+            for (const k in mix) to(k, k === 'air' ? +e.glide : k === 'sleep' ? +(e.sleeps && !e.kind.lord) : +(k === does), k === 'air' ? 5 : k === 'sleep' ? 3 : k === does ? 13 : 9)
             const turns = Math.atan2(Math.sin(e.turned - e.yaw), Math.cos(e.turned - e.yaw)); e.climb = (e.climb || 0) + ((dt ? (e.pos.y - M.y) / dt : 0) - (e.climb || 0)) * Math.min(1, dt * 5); e.bank = (e.bank || 0) + (Math.max(-0.6, Math.min(0.6, turns * 1.6)) - (e.bank || 0)) * Math.min(1, dt * 4)
             const r = e.run ??= [0, 0], X = dt ? (e.pos.x - M.x) / dt : 0, Z = dt ? (e.pos.z - M.z) / dt : 0, s = Math.sin(e.yaw), c = Math.cos(e.yaw), soft = Math.min(1, dt * 5); r[0] += (-X * s - Z * c - r[0]) * soft; r[1] += (X * c - Z * s - r[1]) * soft   // how fast it goes ahead and to the side
           }

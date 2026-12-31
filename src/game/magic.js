@@ -156,18 +156,19 @@ export function createMagic({ pool, now, few }) {
     vec2 spun(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
     /** The threads of wind on one shell: long along the way they run, thin across it. */
     float threads(vec3 n, float shell, float t) {
-      n.xy = spun(n.xy, shell * 2.1 + vHow.x * 6.0); n.yz = spun(n.yz, shell * 1.3 + t * 0.7); vec2 q = spun(n.xz, t * (11.0 + shell * 4.0) + n.y * 2.6);
+      n.xy = spun(n.xy, shell * 2.1 + vHow.x * 6.0); n.yz = spun(n.yz, shell * 1.3 + t * 0.7); vec2 q = spun(n.xz, t * (13.0 + shell * 5.0) + n.y * 3.4);
       float a = n3(vec3(q * 1.3, n.y * 7.0 + shell * 9.0)), b = n3(vec3(q * 2.4, n.y * 15.0 + shell * 5.0)); return pow(1.0 - abs(2.0 * a - 1.0), 7.0) + 0.55 * pow(1.0 - abs(2.0 * b - 1.0), 9.0);
     }
     void main() {
-      float t = vHow.z, form = vHow.y, r = length(vUv), cover = 0.0; vec3 c = vec3(0.0), deep = vec3(0.03, 0.2, 0.75), blue = vec3(0.16, 0.6, 1.25), pale = vec3(0.75, 1.1, 1.3);
+      float t = vHow.z, form = vHow.y, r = length(vUv), cover = 0.0; vec3 c = vec3(0.0), deep = vec3(0.015, 0.13, 0.62), blue = vec3(0.08, 0.5, 1.25), pale = vec3(0.7, 1.1, 1.35);
       if (r < 1.0) {
-        for (int i = 0; i < 3; i++) { float shell = float(i), R = 1.0 - shell * 0.24; if (r < R) { float z = sqrt(R * R - r * r); vec3 on = vX * vUv.x + vY * vUv.y; float front = threads((on + vZ * z) / R, shell, t), back = threads((on - vZ * z) / R, shell + 3.0, t); c += mix(blue, pale, shell * 0.4) * (front * 0.75 + back * 0.3) * smoothstep(0.0, 0.35, z / R + 0.12); } }
-        c *= smoothstep(0.15, 0.8, form); c += deep * (0.42 + 0.5 * r * r) + blue * smoothstep(0.72, 0.98, r) * 0.75; cover = 0.62;
+        for (int i = 0; i < 3; i++) { float shell = float(i), R = 1.0 - shell * 0.24; if (r < R) { float z = sqrt(R * R - r * r); vec3 on = vX * vUv.x + vY * vUv.y; float front = threads((on + vZ * z) / R, shell, t), back = threads((on - vZ * z) / R, shell + 3.0, t); c += mix(blue, pale, shell * 0.4) * (front * 0.8 + back * 0.25) * smoothstep(0.0, 0.35, z / R + 0.12); } }
+        float a = atan(vUv.y, vUv.x), arm = pow(0.5 + 0.5 * sin(3.0 * a + 8.5 * sqrt(r) - t * 27.0), 5.0) * (0.55 + 0.45 * sin(5.0 * a - 13.0 * r + t * 19.0)); c += pale * arm * smoothstep(0.08, 0.35, r) * smoothstep(1.0, 0.7, r) * 0.75;   // three arms that wind out of its heart
+        c *= smoothstep(0.15, 0.8, form); c += deep * (0.55 + 0.45 * r * r) + blue * smoothstep(0.74, 0.98, r) * 0.7; cover = 0.7;
       }
-      float heart = exp(-r * r * (13.0 - 2.0 * sin(t * 31.0))); c += vec3(1.25, 1.35, 1.4) * heart; cover = max(cover, heart);
+      float heart = exp(-r * r * (30.0 - 7.0 * sin(t * 31.0))); c += vec3(1.25, 1.35, 1.4) * heart; cover = max(cover, heart);
       float edge = smoothstep(1.03, 0.97, r); c *= mix(0.0, 1.0, max(edge, step(1.0, r))); cover *= edge;
-      if (r > 0.97) { float o = r - 0.97, a = atan(vUv.y, vUv.x) + log(r) * 3.4 - t * 15.0, n = n3(vec3(cos(a) * 1.6, sin(a) * 1.6, r * 2.0 - t * 3.0)); c += (blue * exp(-o * 4.2) * 0.55 + pale * pow(1.0 - abs(2.0 * n - 1.0), 6.0) * exp(-o * 3.2) * 0.6 * form) * smoothstep(2.25, 1.5, r); }   // what flies off it, and its light on the air
+      if (r > 0.97) { float o = r - 0.97, a = atan(vUv.y, vUv.x) + log(r) * 3.4 - t * 15.0, n = n3(vec3(cos(a) * 1.6, sin(a) * 1.6, r * 2.0 - t * 3.0)); c += (blue * exp(-o * 4.2) * 0.55 + pale * pow(1.0 - abs(2.0 * n - 1.0), 6.0) * exp(-o * mix(1.2, 3.0, form)) * mix(1.0, 0.65, form)) * smoothstep(2.25, 1.5, r); }   // what flies off it, and its light on the air
       c *= smoothstep(0.0, 0.12, form); cover *= smoothstep(0.0, 0.12, form); if (max(c.b, cover) < 0.004) discard; gl_FragColor = vec4(far(min(c, vec3(1.45)), vAt), cover);
     }`, 5), grinds = [], round_ = []
 
@@ -315,9 +316,20 @@ export function powers({ M, FX, EL, puff, disc, throws, smoke, lump, lamp, few, 
       const b = [X, Y, Z], w = [dx, 0, dz], [s, u] = across(w), hot = [0.45, 1.25, 2.6], pale = [1.5, 2.1, 2.8], dim = [0.05, 0.25, 0.8], late = 0.3, ring = t => s.map((q, j) => q * cos(t) + u[j] * sin(t)); M.grind(b, w, 0.3 * big, late)
       for (let i = 0; i < some(46 * big); i++) { const t = rnd(0, 2 * PI), o = ring(t), go = ring(t + 1.35), f = rnd(5, 10) * big; puff(SPARK, ...b.map((q, j) => q + o[j] * 0.28 * big), ...go.map((q, j) => q * f - w[j] * rnd(0.5, 3)), rnd(0.16, 0.34), rnd(0.04, 0.08), 0.015, i % 3 ? hot : pale, dim, 3, 1.5, rnd(0, late)) }   // thrown off sideways, as from a grindstone
       for (let i = 0; i < 6; i++) { const o = ring(i * 1.05 + 0.4); M.tube(CRESCENT, b, o.map(q => q * (0.7 + i * 0.12) * big), 0.12 * big, 1.1, 0.2, i % 2 ? hot : pale, { go: ring(i * 1.05 + 1.9).map(q => q * 0.01), late: i * 0.05 }) }
-      M.ball(SHOCK, b, 0.4 * big, 2.4 * big, 0.35, hot, { late }); M.tube(FUNNEL, b, w.map(q => q * 4.2 * big), 0.25 * big, 1.15 * big, 0.5, [0.5, 0.75, 1.05], { wind: 0.15, late }); for (let i = 0; i < 5; i++) { const o = ring(i * 1.257); M.tube(CRESCENT, b, o.map(q => q * 1.5 * big), 0.28 * big, 1.3, 0.36, i % 2 ? pale : hot, { go: w.map((q, j) => q * 7 + o[j] * 0.01), late: late + i * 0.02 }) }
+      const spiral = (on, r, life, tint, when) => M.sign(SWIRL, b.map((q, j) => q + w[j] * on), s.map(q => q * r * big), u.map(q => q * r * big), life, tint, when); spiral(-0.12, 0.95, 0.4, hot, 0); spiral(0.25, 2.3, 0.5, [0.7, 1.7, 3], late); spiral(1.5 * big, 1.7, 0.5, hot, late + 0.07); spiral(2.9 * big, 1.15, 0.45, hot, late + 0.14)   // the mark it leaves in the air, three deep
+      for (const [r, long, turns] of [[1.15, 5.5, 0.15], [0.6, 7.5, 0.4]]) M.tube(FUNNEL, b, w.map(q => q * long * big), 0.22 * big, r * big, 0.6, r > 1 ? [0.5, 0.8, 1.15] : [0.9, 1.25, 1.5], { wind: turns, late }); for (let i = 0; i < 5; i++) { const o = ring(i * 1.257); M.tube(CRESCENT, b, o.map(q => q * 1.5 * big), 0.28 * big, 1.3, 0.36, i % 2 ? pale : hot, { go: w.map((q, j) => q * 7 + o[j] * 0.01), late: late + i * 0.02 }) }
       for (let i = 0; i < some(44 * big); i++) { const t = rnd(0, 2 * PI), o = ring(t), side = ring(t + 1.57), f = rnd(2, 6) * big, on = rnd(4, 13) * big; puff(SPARK, ...b, ...w.map((q, j) => q * on + o[j] * f + side[j] * 5), rnd(0.25, 0.6), rnd(0.05, 0.1), 0.02, i % 3 ? hot : pale, dim, 5, 1.4, late) }
       dust(X, Y - 0.9, Z, 14 * big, 0.6, 6 * big, [0.5, 0.52, 0.55], late); lamp(X, Y, Z, 7 * big, hot.map(q => q * 0.5), 0.5); if (big > 1.3) { disc(RING, X, Y - 0.9, Z, 6.5, 0.5, hot, late); disc(CRACK, X, Y - 0.9, Z, 4, 4, hot, late); for (let i = 0; i < some(12); i++) { const t = rnd(0, 2 * PI), k = rnd(2, 5); lump([X + cos(t), Y - 0.8, Z + sin(t)], [X + cos(t) * k + dx * 3, Y - 0.9, Z + sin(t) * k + dz * 3], rnd(0.7, 1.2), rnd(0.15, 0.4), 3, rnd(1.5, 3.5), late) } }
+    },
+    /** Off with it: what the feet tear up, and the air that flies past. far: how far to go. */
+    rasenrush(x, y, z, dx, dz, far, big = 1) {
+      const hot = [0.45, 1.25, 2.6], dim = [0.05, 0.25, 0.8]; disc(CRACK, x, y, z, 1.5 * big, 2.5, hot); dust(x, y, z, 16, 0.4, 5, [0.55, 0.56, 0.58])
+      for (let i = 0; i < some(34); i++) { const k = rnd(0.5, far + 1.5), a = rnd(-1.7, 1.7), late = k / far * 0.22; puff(SPARK, x + dx * k - dz * a, y + rnd(0.2, 2.6), z + dz * k + dx * a, -dx * 9, 0, -dz * 9, rnd(0.14, 0.26), 0.05, 0.015, hot, dim, 0, 0.2, late) }
+      for (let i = 0, n = Math.ceil(far * 1.2); i < n; i++) { const k = i / n; dust(x + dx * far * k, y, z + dz * far * k, 4, 0.2, 2.6, [0.5, 0.5, 0.5], k * 0.24) }
+    },
+    /** Somebody comes out of thin air, or was never there: one white cloud. */
+    poof(x, y, z, size = 1) {
+      for (let i = 0; i < some(34); i++) { const t = rnd(0, 2 * PI), u = rnd(-0.6, 1), c = Math.sqrt(1 - u * u), v = rnd(1.6, 4.6) * size, g = rnd(0.72, 0.95); puff(SMOKE, x + cos(t) * c * 0.25, y + 0.95 + u * 0.75, z + sin(t) * c * 0.25, cos(t) * c * v, u * v * 0.6 + 0.4, sin(t) * c * v, rnd(0.45, 0.95), 0.35 * size, rnd(0.8, 1.35) * size, [g, g, g * 1.03], [g * 0.8, g * 0.82, g * 0.88], -0.5, 3.4) }
     },
     /** The sky closes, a dragon of lightning winds out of it and comes down on X, Y, Z after so many seconds. */
     kirin(X, Y, Z, late) {

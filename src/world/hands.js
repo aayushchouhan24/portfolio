@@ -91,7 +91,7 @@ export function createHands(game) {
       fx('inklions', pos.x, pos.y, pos.z, x, z, 15); game.sfx('dragon.roar', 0.5, from); for (const m of ahead(15, 2.8)) soon(0.12 + m.pos.distanceTo(pos) / 17, () => { if (alive(m)) { hurt(m, 13, 0.7); fx('burst', m.pos.x, m.pos.y + 1, m.pos.z, 8, 1); game.sfx('smack', 0.8, m.pos) } }); return true
     }
     if (id === 'clonescroll' || id === 'partnaruto') {   // two: they step out of the smoke; 'all': every one of them strikes with us, and they are gone
-      if (two === true) { mobs.split(p, 4, 20); fx('burst', pos.x, pos.y + 1, pos.z, 11, 3); game.sfx('whoosh', 1, from); p.tell('clones', mobs.shadows(p).length, 20); return true }
+      if (two === true) { mobs.split(p, 4, 20); game.sfx('whoosh', 1, from); p.tell('clones', mobs.shadows(p).length, 20); return true }
       const drill = (m, n, big, way) => {   // it bores for a moment before it throws them
         const at = mid(m); if (m.tall > 3) at.y = Math.max(m.pos.y + 0.6, Math.min(at.y, pos.y + 1.4)); at.x -= way[0] * m.half; at.z -= way[1] * m.half; fx('rasenhit', at.x, at.y, at.z, ...way, big); game.sfx('smack', 0.9, at); if (!m.kind.lord) m.numb = Math.max(m.numb || 0, 0.4)
         soon(0.3, () => { game.sfx('boom', big > 1.3 ? 0.9 : 0.5, at); if (alive(m)) { m.sore = 0; hurt(m, n, 0.9) } if (big > 1) for (const o of around(at, 1.8)) if (o !== m) hurt(o, 15, 0.9) })
@@ -99,7 +99,7 @@ export function createHands(game) {
       /** It grows in our own hand; then we shoot at them, and it is theirs as soon as we are there. find: whom. */
       const strike = (secs, big, n, find) => {
         p.spin(secs, big); game.sfx('charge', 0.8, from); soon(secs, () => {
-          if (p.life.dead) return p.spin(0); const m = find(), far = m ? m.pos.distanceTo(pos) : 4; p.knock = Math.max(p.knock, 0.9); p.legs += far / 5; p.tell('lunge', m?.uid || 0, 0.26); game.sfx('whoosh', 1, pos)
+          if (p.life.dead) return p.spin(0); const m = find(), far = m ? m.pos.distanceTo(pos) || 1 : 4; p.knock = Math.max(p.knock, 0.9); p.legs += far / 5; p.tell('lunge', m?.uid || 0, 0.26); game.sfx('whoosh', 1, pos); fx('rasenrush', pos.x, pos.y, pos.z, m ? (m.pos.x - pos.x) / far : -Math.sin(p.yaw), m ? (m.pos.z - pos.z) / far : -Math.cos(p.yaw), far, big)
           const seek = left => soon(0.05, () => { const i = m ? m.pos.x - pos.x : 0, k = m ? m.pos.z - pos.z : 0, d = Math.hypot(i, k) || 1; if (m && alive(m) && d < m.half + 2.1 && Math.abs(m.pos.y - pos.y) < m.tall + 2) { p.spin(0); drill(m, n, big, [i / d, k / d]) } else if (left) seek(left - 1); else { const X = -Math.sin(p.yaw), Z = -Math.cos(p.yaw); p.spin(0); fx('rasenhit', pos.x + X * 1.3, pos.y + 1.2, pos.z + Z * 1.3, X, Z, big) } }); seek(m ? 14 : 5)
         })
       }
@@ -108,7 +108,7 @@ export function createHands(game) {
         if (!m) { for (const c of all) mobs.vanish(c); p.tell('say', 'Nobody to strike'); return true }
         const way = Math.atan2(pos.z - m.pos.z, pos.x - m.pos.x); p.safe = Math.max(p.safe, game.time + 3)
         all.forEach((c, n) => {
-          const a = way + 1 + (n + 0.5) / all.length * 4.28, r = m.half + 3.6, x = m.pos.x + Math.cos(a) * r, z = m.pos.z + Math.sin(a) * r, y = floorAt(x, m.pos.y + 1, z) ?? m.pos.y, late = 0.75 + n * 0.24; fx('burst', c.pos.x, c.pos.y + 0.9, c.pos.z, 11, 0.8); c.pos.set(x, y, z); c.high = y; c.numb = 5; c.yaw = Math.atan2(-(m.pos.x - x), -(m.pos.z - z)); game.spin(c, late, 0.85)
+          const a = way + 1 + (n + 0.5) / all.length * 4.28, r = m.half + 3.6, x = m.pos.x + Math.cos(a) * r, z = m.pos.z + Math.sin(a) * r, y = floorAt(x, m.pos.y + 1, z) ?? m.pos.y, late = 0.75 + n * 0.24; for (const [i, j, k] of [c.pos.toArray(), [x, y, z]]) fx('poof', i, j, k, 0.8); c.pos.set(x, y, z); c.high = y; c.numb = 5; c.yaw = Math.atan2(-(m.pos.x - x), -(m.pos.z - z)); game.spin(c, late, 0.85)
           for (const k of [0.3, 0.45, 1]) soon(late + k * 0.12, () => { c.pos.lerp(m.pos, Math.max(0, 1 - (m.half + 0.9) / c.pos.distanceTo(m.pos)) * k) }); soon(late + 0.14, () => { game.spin(c, 0); if (alive(m)) drill(m, 7, 0.85, [-Math.cos(a), -Math.sin(a)]) }); soon(late + 0.5, () => mobs.vanish(c))
         }); strike(0.8 + all.length * 0.24, 1.7, 24, () => alive(m) ? m : null); return true
       }
@@ -225,15 +225,17 @@ export function createHands(game) {
   function trade(p, all) {
     const at = m => { const d = m.pos.clone().setY(m.pos.y + 1).sub(p.head), far = d.length() || 1; return d.dot(p.aim) / far - far / 60 }, to = all.sort((a, b) => at(b) - at(a))[0], was = p.me.pos.clone(), there = to.pos.clone()
     if (!p.warp(there, 'whoosh', ['leaf'])) return p.tell('say', 'No room to stand there'), false
-    to.pos.copy(was); to.high = was.y; for (const q of [was, there]) game.fx('burst', q.x, q.y + 0.9, q.z, 11, 1); return true
+    to.pos.copy(was); to.high = was.y; for (const q of [was, there]) game.fx('poof', q.x, q.y, q.z, 1); return true
   }
+  /** How long the hands need for their signs, before anything happens. */
+  const SIGNS = { cross: 0.5, seal: 0.45 }
   /** One attack after the other, whatever they come from. */
   const tooSoon = (p, o) => o.strikes && !p.life.god && game.time - (p.lastPower ?? -99) < GAP - 0.3
   function unleash(p, id, low = p.pose === 'sneak') {   // low: the second thing it can do
     const it = ITEMS[id]?.power; if (!it || p.life.dead) return false
-    if (id === 'clonescroll' || id === 'partnaruto') { const all = mobs.shadows(p); if (all.length) { if (!p.once('shadow', 0.4)) return false; if (!low) { const did = power(p, id, 'all'); if (did) { p.pose_('fist'); p.lastPower = game.time } return did } return trade(p, all) } }
+    if (id === 'clonescroll' || id === 'partnaruto') { const all = mobs.shadows(p); if (all.length) { if (!p.once('shadow', 0.4)) return false; if (!low) { const did = power(p, id, 'all'); if (did) { p.pose_('palm'); p.lastPower = game.time } return did } p.pose_('cross'); return trade(p, all) } }
     const two = low && !!it.second, o = two ? it.second : it; if (tooSoon(p, o)) return false
-    const did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : o.every - 0.3) && power(p, id, two); if (did) { p.pose_(o.pose); if (o.strikes) p.lastPower = game.time } return did
+    const did = p.once(two ? `${id}2` : id, p.life.god ? 0.25 : o.every - 0.3) && (SIGNS[o.pose] ? !!later.push({ at: game.time + SIGNS[o.pose], p, what: () => p.life.dead || power(p, id, two) }) : power(p, id, two)); if (did) { p.pose_(o.pose); if (o.strikes) p.lastPower = game.time } return did
   }
   const quiver = p => [SECOND, ...Array(36).keys()].find(n => p.slots[n]?.id === 'arrow')
   function item(p, i, first, target) {

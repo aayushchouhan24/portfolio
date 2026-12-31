@@ -142,6 +142,8 @@ function bend(role, j, o, p) {
 const NONE = {}, STRAIGHT = [0, 0, 0], lerp = (a, b, k) => a + (b - a) * k, clamp01 = v => Math.max(0, Math.min(1, v))
 /** How a person stands while they do one of ACTS of world/lords.js: root: [how high, leaning ahead, turned], arms and legs: [forward, turned, to the side]. What is left out stays as it is. */
 const STANCE = {
+  // the signs of the hands: crossed for the clones, or three in quick turn
+  cross: { root: [-0.9, 0.06, 0], armA: [-1.5, 0, 0.62], armB: [-1.22, 0, -0.78], legA: [0.3, 0, -0.08], legB: [-0.3, 0, 0.08], head: [0.12] }, seal: { root: [-0.7, 0.05, 0], armA: t => [-1.2 - 0.22 * (Math.floor(t * 7) % 2), 0, 0.66], armB: t => [-1.2 - 0.11 * (Math.floor(t * 7) % 3), 0, -0.66], legA: [0.22], legB: [-0.22], head: [0.12] },
   palm: { root: [-1.4, 0.12, -0.2], armA: [-0.85, 0, -0.5], armB: [(t => -1.05 + Math.sin(t * 13) * 0.16), (t => 0.75 + Math.cos(t * 13) * 0.2), 0.1], legA: [0.4], legB: [-0.4], head: [0.1] }, thrust: { root: [-1.6, 0.4, 0.25], armA: [-1.75, 0, 0.05], armB: [0.8, 0, 0.35], legA: [0.8], legB: [-0.8], head: [-0.3] },
   combo1: { root: [-1, -0.05, 0.55], armA: [-2.3, 0.2, -0.7], armB: [-0.6, 0, 0.35], legA: [0.4], legB: [-0.4] }, combo2: { root: [-1.4, 0.12, -0.6], armA: [-1.3, 1.1, 0.3], armB: [0.5, 0, 0.5], legA: [-0.5], legB: [0.4] }, combo3: { root: [0.4, -0.24, 0], armA: [-2.95, 0, 0.2], armB: [-2.95, 0, -0.2], legA: [0.45], legB: [-0.3], head: [-0.15] },
   volley: { root: [0, -0.08, 0.35], armA: [-2.2, 0, -0.5], armB: [-1.4, 0, 0.1] }, fist: { root: [-0.8, -0.1, 0.6], armA: [0.9, 0, -0.3], armB: [-1.5, 0, 0], legA: [0.5], legB: [-0.45] }, leap: { root: [-3, 0.4, 0], armA: [0.9, 0, -0.4], armB: [0.9, 0, 0.4], legA: [-0.9], legB: [0.5], head: [-0.4] }, land: { root: [0, 0.35, 0], armA: [-2.9, 0, 0.1], armB: [-2.9, 0, -0.1], legA: [-1.1], legB: [0.6] },
@@ -161,7 +163,13 @@ const STANCE = {
 STANCE.topple = STANCE.shock
 Object.assign(STANCE, { bullthrust: STANCE.onigiri, hurricane: STANCE.tatsumaki, blackslash: STANCE.phoenix, divider: STANCE.phoenix, tornado: STANCE.rain, crescent: STANCE.repel, zephyr: STANCE.onigiri })
 /** How somebody stands with a Rasengan in the hand: one hand shapes it over the other, then the arm goes out. */
-export const holds = ({ t, secs }) => { const go = clamp01((t - secs) / 0.12); return { palm: clamp01(t * 8) * (1 - go), thrust: go } }
+export const holds = ({ t, secs, gone = 0 }) => { const go = gone ? 1 : clamp01((t - secs) / 0.12); return { palm: clamp01(t * 8) * (1 - go), thrust: go * (1 - back(gone)) } }
+/** The sphere has left the hand so long ago: the arm stays in it while it bores, then it comes back. */
+export const back = gone => clamp01((gone - 0.32) / 0.18)
+/** With these nobody strikes with an arm. */
+export const CALM = new Set(['palm', 'cross', 'seal'])
+/** What is not seen in a hand: the book floats beside its owner, and whoever has the scroll knows it by heart. */
+export const UNSEEN = new Set(['grimoire', 'clonescroll'])
 const ROUND = Math.PI * 2, ACTIVE = Object.keys(STANCE), just = (v, t) => typeof v === 'function' ? v(t) : v || 0
 
 const JOINT = { head: [[0, 24, 0], 'head'], spine: [[0, 18, 0]], armL: [[6, 22, 0], 'armB'], armR: [[-6, 22, 0], 'armA'], legL: [[2, 12, 0], 'legB'], legR: [[-2, 12, 0], 'legA'] }
@@ -370,6 +378,7 @@ export function createBodies(make) {
       if (name.startsWith('who:')) name = modelOf(name.slice(4))   // a shadow clone looks like its owner
       const curse = o.worn?.curse || 0, flesh = PALE[curse] ? look.map((v, i) => v * PALE[curse][i]) : look, claws = curse > 2 && !o.fly && !o.flat
       if (o.worn?.some(w => w?.id === 'cursemark')) o = { ...o, worn: o.worn.map(w => w?.id === 'cursemark' ? null : w) }   // it lies on the skin, not over it
+      if (UNSEEN.has(o.hold) || UNSEEN.has(o.off)) o = { ...o, hold: UNSEEN.has(o.hold) ? null : o.hold, off: UNSEEN.has(o.off) ? null : o.off }
       const size = (o.size ?? 1) * PX, s = Math.cos(o.walk || 0) * (o.stride || 0) * 1.4, p1 = o.swing ? 1 - o.swing : 0, hit = o.swing ? 1 - (1 - p1) ** 4 : 0, twist = o.swing ? Math.sin(Math.sqrt(p1) * Math.PI * 2) * 0.2 : 0, age = o.age || 0
       root.compose(P.set(pos.x, pos.y, pos.z), Q.setFromEuler(E.set(0, (o.yaw || 0) + Math.PI, o.tilt || 0, 'YXZ')), S.setScalar(size))
       const long = o.kind?.beast || o.kind?.drake, w = o.mix || NONE, on = long ? [] : ACTIVE.filter(a => w[a] > 0.01), much = Math.max(1, on.reduce((n, a) => n + w[a], 0)); let lean = 0   // much: one stance goes while the next one comes, and both together must not bend them twice as far
@@ -450,7 +459,7 @@ export function createBodies(make) {
             for (const [[w, h, d], [x, y, z], trim] of plates) add(place(M, joint, x * side * k, y * k, z * k, 0, 0, 0, w * k, h * k, d * k), all(cursed && trim ? 'blank' : m === 'storm' ? trim ? 'goldenTrim' : 'netheriteSkin' : `${m}${trim ? 'Trim' : 'Skin'}`), cursed ? dye(trim ? [beat, beat, beat] : look, trim ? [0.42, 0.1, 0.75] : [0.72, 0.58, 0.9]) : look, (o.flash || 0) + (piece.up ? 4 : 0)) }
         }
         const held = (p.size[1] === 12 || p.size[1] === 10) && (r === 'armA' ? o.hold : r === 'armB' ? o.off : null)
-        if (held && held !== 'grimoire') {   // the book floats
+        if (held) {
           if (held === 'shield') place(hand, joint, r === 'armA' ? -2.6 : 2.6, -7, 1, 0, Math.PI / 2, 0, 15)
           else if (p.size[1] === 10) lay(chain(hand.copy(joint)).x(90).y(180).t(-6.9, 0, -10).s(1.6).m, held, 'fist')   // a copper golem carries it before him with both arms
           else lay(chain(hand.copy(joint)).x(90).y(180).t(0, 2, -10).m, held, 'fist')

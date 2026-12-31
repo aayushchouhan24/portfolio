@@ -574,8 +574,8 @@ export function createRealm({ on = {}, staff, lights, clock = Date.now, memory, 
       case 'mine': if (a.length === 3 && a.every(whole)) hands.begin(p, a); break
       case 'dig': if (a.slice(0, 3).every(whole) && !hands.dig(p, a)) fix(p, a); break
       case 'use': if (p.once('use', 0.05)) { if (!hands.use(p, a[0], !!a[1], !!a[2]) && a[0]) fix(p, a[0]) } else if (a[0]) fix(p, a[0]); if (p.swung !== game.time) wave(p); break
-      case 'power': if (hands.power(p, a[0] ? a[0] === 2 : undefined)) wave(p); break
-      case 'other': if (hands.other(p, a[0] === 2, !!a[1])) wave(p); break
+      case 'power': hands.power(p, a[0] ? a[0] === 2 : undefined); break
+      case 'other': hands.other(p, a[0] === 2, !!a[1]); break
       case 'touch': if (p.once('use', 0.05)) hands.touch(p, a[0]); break
       case 'alight': p.alight(); break
       case 'hit': wave(p); if (!hands.hit(p, a[0], a[1] === 'p') && a[1] === 'p') { p.tell('miss', a[0]); flush(p) } break   // their page shows a blow before we have said yes

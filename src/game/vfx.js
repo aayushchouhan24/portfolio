@@ -359,7 +359,7 @@ export function createVfx({ group, make, few, uniforms }) {
   const AURA = { asta2: 13, yuno2: 14 }
   /** The Rasengan in somebody's right hand: b.spin, as play.js sets it. It draws the air in while it grows. b.palm: where our own hand is, before our eyes. */
   function spins(b, dt) {
-    const h = b.spin; h.t += dt; if (h.t > h.secs + 1.2 || b.dying) { b.spin = b.palm = null; return }
+    const h = b.spin; h.t += dt; if (h.gone >= 0) h.gone += dt; if (h.t > h.secs + 1.6 || h.gone > 0.5 || b.dying) { b.spin = b.palm = null; return } if (h.gone >= 0) { if (b.low && b.palm && h.gone < 0.3) M.orb(b.palm.at, b.palm.size * h.big * (1 + h.gone * 1.6), 1, h.t, h.seed); return }   // before our own eyes it stays in the hand while it bores
     const form = min(1, h.t / (h.secs * 0.85)), grown = 1 - (1 - form) ** 2, k = b.tall / 1.8, go = min(1, max(0, (h.t - h.secs) / 0.12)), yaw = b.low ? b.yaw : b.turned ?? b.yaw, own = b.low && b.palm
     const out = (0.7 + 0.3 * go) * k, side = (0.72 - 0.42 * go) * k, at = own ? own.at : [b.pos.x - sin(yaw) * out + cos(yaw) * side, b.pos.y + (1.18 + 0.18 * go) * k, b.pos.z - cos(yaw) * out - sin(yaw) * side], size = (own ? own.size : 0.27 * k) * h.big * (0.25 + 0.75 * grown) * (1 + 0.03 * sin(h.t * 47))
     M.orb(at, size, form, h.t, h.seed); if (own && (h.next = (h.next ?? 0) - dt) > 0) return

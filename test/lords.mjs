@@ -48,15 +48,17 @@ for (const lair of LAIRS) {
 // our friends: they come while their own lord is fought, on foot, fight only him, take a good share of what he has but leave us most of it, and go again when it is over
 for (const [name, kind] of Object.entries(FRIENDS)) {
   if (!wanted(name)) continue
-  begin(); delete p.stats[`slew_${kind.with}`]; const [x, y, z] = LAIRS.find(l => l.name === kind.with).at; let last = null, hits = 0, step = 0, jumps = 0, off = 0, high = 0, hp = 0, came = -1, first = 0; const moves = new Set(), can = [...Object.keys(kind.moves || {}), ...Object.keys(kind.second?.moves || {})], flies = kind.flies || kind.second?.flies
+  begin(); delete p.stats[`slew_${kind.with}`]; const [x, y, z] = LAIRS.find(l => l.name === kind.with).at; let last = null, hits = 0, step = 0, jumps = 0, off = 0, high = 0, hp = 0, came = -1, first = 0, signs = 0, held = 0, most = 0; const moves = new Set(), can = [...Object.keys(kind.moves || {}), ...Object.keys(kind.second?.moves || {})], flies = kind.flies || kind.second?.flies
   for (let n = 0; n < (kind.early ? 125 : 70) * 20; n++) {
     const a = x + 0.5 + Math.sin(n / 60) * 4, b = z + 0.5 + Math.cos(n / 60) * 4; stand(a, ground(a, y, b), b); now += 50; realm.update(0.05)
     if (n === (kind.early ? 900 : 60) || kind.early && n === 600) { const b = mobs.list.find(m => m.kind.lord && !m.dying && (n === 600 ? m.name === kind.early : m.kind.becomes === kind.with));   // the last blow is ours, never theirs
       if (b) { b.sore = 0; mobs.hurt(b, 9999, null, 0, p) } }
     const f = mobs.list.find(m => m.name === name), lord = mobs.list.find(m => m.name === kind.with) || mobs.list.find(m => m.name === kind.early); if (f && came < 0) { came = n; first = f.pos.distanceTo(p.me.pos); assert(lord.fight > 4, 'nobody comes before the fight') } if (!f || !lord) { last = null; continue }
+    if (f.cast) { held++; if (held === 1) signs++; most = Math.max(most, held) } else held = 0
     if (lord.hp < hp) hits++; mobs.hurt(lord, 0.001, null, 0, p); hp = lord.hp; if (last) { const d = last.distanceTo(f.pos); if (d > 1.6) jumps++; else step = Math.max(step, d) } last = f.pos.clone(); high = Math.max(high, f.pos.y - ground(f.pos.x, f.pos.y + 0.5, f.pos.z)); if (f.act?.move) moves.add(f.act.move); off = Math.max(off, Math.hypot(f.pos.x - x, f.pos.z - z))
   }
   assert(came > 0, `${name} comes`); assert(first > 5, `${name} does not appear beside us: ${first}`); assert(hits > 5, `${name} fights ${kind.with}: ${hits}`); assert(jumps <= (kind.moves?.shambles ? 60 : 4), `${name} is seldom all at once somewhere else: ${jumps}`); for (const k of can) assert(moves.has(k), `${name} never did ${k}: ${[...moves]}`); if (flies) assert(high > 3, `${name} flies: ${high}`); assert(off < 26, `${name} stays there: ${off}`)
+  if (/^(naruto|kakashi|sasuke|sai)$/.test(name)) assert(signs > 2 && most <= 12, `${name} makes the signs of his hands, half a second each: ${signs}, ${most}`)
   { const took = 1 - hp / LORDS[kind.with].hp; assert(took > 0.12 && took < 0.9, `${name} helps, and only helps: ${took}`) }; assert(mobs.list.filter(m => m.kind.ally).every(m => m.kind.with === kind.with), 'nobody else is here')
   p.life.god = true; for (let n = 0; n < 24 * 20; n++) { stand(x + 0.5, y, z + 0.5); now += 50; realm.update(0.05) } p.life.god = false; assert(!mobs.list.some(m => m.name === name), `${name} leaves when it is over`)
   console.log(name.padEnd(12), `came after ${(came / 20).toFixed(0)} s, ${jumps} jumps, ${high.toFixed(1)} high, ${[...moves].join(' ')}, struck ${kind.with} ${hits} times, ${Math.round(LORDS[kind.with].hp - hp)} of ${LORDS[kind.with].hp}`)

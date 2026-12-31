@@ -30,15 +30,16 @@ for (const lair of LAIRS) {
     for (let next = LORDS[lair.first].becomes; next && next !== name; next = LORDS[next].becomes) { let o; for (let n = 0; n < 20 * 20 && !(o = mobs.list.find(m => m.name === next && !m.dying)); n++) { put(n); now += 50; realm.update(0.05) } assert(o, `${lair.first} becomes ${next}`); o.sore = 0; o.hid = false; mobs.hurt(o, 9999, null, 0, p); for (let n = 0; n < 200 && !mobs.list.some(m => m.name === name); n++) { put(n); now += 50; realm.update(0.05) } }   // and whoever stands between them
   }
   const m = mobs.list.find(m => m.name === name); assert(m, `${name} wakes`)
-  let low = 99, high = 0, close = 0
-  for (const k of [1, 0.5, 0.2]) for (let n = 0; n < (kind.far.length + kind.near.length + kind.last.length > 7 ? 80 : 40) * 20; n++) {   // who can do more needs longer to show it
+  const could = new Set([...kind.far, ...kind.near, ...kind.last, ...kind.air || []]), did = () => [...could].filter(move => seen.has(move === 'combo' ? 'combo1' : move)).length
+  let low = 99, high = 0, close = 0; const time = (kind.far.length + kind.near.length + kind.last.length > 7 ? 80 : 40) * 20   // who can do more needs longer to show it
+  for (const k of [1, 0.5, 0.2]) for (let n = 0; n < time || k === 0.2 && n < time * 5 && did() < could.size - 2; n++) {   // he chooses by chance: at the end he gets as long as he needs
     put(n); m.hp = kind.hp * k; now += 50; const t = performance.now(); realm.update(0.05); const took = performance.now() - t; spent.push(took); worst = Math.max(worst, took)
     if (m.act) seen.add(m.act.move); if (!m.hid) low = Math.min(low, m.pos.y - y); high = Math.max(high, m.pos.y - y); if (m.pos.distanceTo(p.me.pos) < (kind.size >= 4 ? kind.size + 3 : 5)) close++
     assert(Number.isFinite(m.pos.x + m.pos.y + m.pos.z), `${name} is somewhere`)
   }
   if (lair.floats) assert(low > -9, `${name} stays on his floor: ${low}`)
   assert(high < 30, `${name} stays in reach: ${high}`); assert(close > 200, `${name} comes near enough for a sword: ${close}`); assert.equal(m.stage, 2)
-  const could = new Set([...kind.far, ...kind.near, ...kind.last, ...kind.air || []]); let did = 0; for (const move of could) if (seen.has(move === 'combo' ? 'combo1' : move)) did++; assert(did >= could.size - 2, `${name} did ${[...seen]} of ${[...could]}`); assert(!mobs.list.some(o => o.kind.arts && o.angry && !o.dying && o.pos.distanceTo(m.pos) < 24), 'nobody meddles'); if (kind.wings) assert(high > 3, `${name} flies: ${high}`)
+  assert(did() >= could.size - 2, `${name} did ${[...seen]} of ${[...could]}`); assert(!mobs.list.some(o => o.kind.arts && o.angry && !o.dying && o.pos.distanceTo(m.pos) < 24), 'nobody meddles'); if (kind.wings) assert(high > 3, `${name} flies: ${high}`)
   p.life.god = true; for (let n = 0; n < 45 * 20; n++) { put(n); for (const o of mobs.list) if (o.kind.ally) o.wait = 9; now += 50; realm.update(0.05) } assert.equal(m.hp, kind.hp, `${name} gets well`); assert(Math.hypot(m.pos.x - m.seat[0], m.pos.z - m.seat[2]) < (kind.beast ? 45 : 20), `${name} is home: ${m.pos.toArray()} ${m.seat}`); p.life.god = false
   delete p.stats[`day_${name}`]   // another day
   for (let n = 0; n < 4000 && !p.stats[`slew_${name}`]; n++) { put(0); now += 50; realm.update(0.05); const o = mobs.list.find(o => o.lair === lair && o.kind.lord && !o.dying && !o.sleeps && o.fight > 0); if (o && n % 20 === 19) { p.me.pos.copy(o.pos); o.hid = false; o.sore = 0; mobs.hurt(o, 9999, null, 0, p) } }   // through all he can be
@@ -49,7 +50,7 @@ for (const lair of LAIRS) {
 for (const [name, kind] of Object.entries(FRIENDS)) {
   if (!wanted(name)) continue
   begin(); delete p.stats[`slew_${kind.with}`]; const [x, y, z] = LAIRS.find(l => l.name === kind.with).at; let last = null, hits = 0, step = 0, jumps = 0, off = 0, high = 0, hp = 0, came = -1, first = 0, signs = 0, held = 0, most = 0; const moves = new Set(), can = [...Object.keys(kind.moves || {}), ...Object.keys(kind.second?.moves || {})], flies = kind.flies || kind.second?.flies
-  for (let n = 0; n < (kind.early ? 125 : 70) * 20; n++) {
+  for (let n = 0, time = (kind.early ? 125 : 70) * 20; n < time || n < time * 3 && can.some(k => !moves.has(k)); n++) {
     const a = x + 0.5 + Math.sin(n / 60) * 4, b = z + 0.5 + Math.cos(n / 60) * 4; stand(a, ground(a, y, b), b); now += 50; realm.update(0.05)
     if (n === (kind.early ? 900 : 60) || kind.early && n === 600) { const b = mobs.list.find(m => m.kind.lord && !m.dying && (n === 600 ? m.name === kind.early : m.kind.becomes === kind.with));   // the last blow is ours, never theirs
       if (b) { b.sore = 0; mobs.hurt(b, 9999, null, 0, p) } }

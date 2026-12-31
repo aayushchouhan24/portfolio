@@ -740,7 +740,7 @@ export function createPlayer(world, canvas, camera, from) {
   const swap = () => { if (soar || ghost) return; if (slots[slot] && !offhand(slots[slot].id)) return say('That does not go into the other hand'); [slots[slot], slots[SECOND]] = [slots[SECOND], slots[slot]]; release(); act('swap'); sfx('click', 0.6) }
   function bars() {
     boxes.forEach((b, i) => paint(b, slots[i === 10 ? POWER : i === 9 ? SECOND : i]))
-    boxes[9].hidden = !slots[SECOND]; boxes[10].hidden = !slots[POWER]
+    boxes[9].hidden = !slots[SECOND] || touch && !!inOff(); boxes[10].hidden = !slots[POWER] || touch && !!ITEMS[slots[POWER].id].power   // on a phone the round buttons show those already
     const s = slots[slot], id = s ? `${slot}${s.id}` : ''
     if (id !== named) { named = id; say(s ? ITEMS[s.id].name : '') }
   }

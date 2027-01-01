@@ -50,6 +50,7 @@ main:not(.manga)>section{background:var(--hour)}
 .me{display:block;width:230px;height:auto;border:5px solid #fff;margin-bottom:28px}
 .tell{padding:56px max(20px,calc(50vw - 340px)) 40px;font-size:20px}
 .tell h2{font-size:clamp(34px,3.6vw,46px);line-height:1.1;margin:44px 0 14px}
+.tell h3{font-size:24px;margin:30px 0 8px}
 .tell p+p,.tell ul{margin-top:18px}.tell li{list-style:disc;margin:0 0 10px 22px}
 .tell a{display:inline;padding:0}
 

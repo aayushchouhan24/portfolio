@@ -12,13 +12,15 @@ const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt()};`)
 const link = ([name, to]) => `<a href="${safe(to)}">${safe(name)}</a>`, web = list => (list || []).filter(l => /^(https|mailto):/.test(l[1]))
 const profiles = LINKS.filter(l => l[0] !== 'Email' && l[0] !== 'Sponsor me').map(l => l[1])
 
+const MORE = [['YouTube', 'https://www.youtube.com/@aayushchouhan24'], ['npm', 'https://www.npmjs.com/~aayushchouhan24'], ['DEV', 'https://dev.to/aayushchouhan24']]   // mine too, but only on the plain pages
+
 const person = {
   '@type': 'Person', '@id': ME, name: 'Aayush Chouhan', alternateName: ['Techno Aayush', 'aayushchouhan24'], url: `${HOME}/`, image: PHOTO,
   disambiguatingDescription: 'Developer from Bhopal, Madhya Pradesh, India, who wrote the JavaScript library Shery.js and works at Sheryians Coding School.',
   description: 'Creative developer, software developer and reverse engineer in Bhopal, India. Author of Shery.js, on the core team of Sheryians Coding School.',
   jobTitle: 'Creative Developer', worksFor: { '@type': 'Organization', name: 'Sheryians Coding School', url: 'https://sheryians.com' }, alumniOf: { '@type': 'CollegeOrUniversity', name: 'Oriental Group of Institutes' },
   address: { '@type': 'PostalAddress', addressLocality: 'Bhopal', addressRegion: 'Madhya Pradesh', addressCountry: 'IN' },
-  knowsAbout: ['Three.js', 'WebGL', 'GLSL', 'React', 'Node.js', 'Reverse engineering', 'Web security', 'ESP32', 'AI agents'], sameAs: [...profiles, 'https://www.npmjs.com/~aayushchouhan24'],
+  knowsAbout: ['Three.js', 'WebGL', 'GLSL', 'React', 'Node.js', 'Reverse engineering', 'Web security', 'ESP32', 'AI agents'], sameAs: [...profiles, ...MORE.map(l => l[1])],
 }
 const site = { '@type': 'WebSite', '@id': `${HOME}/#site`, name: 'Aayush Chouhan', url: `${HOME}/`, inLanguage: 'en', author: { '@id': ME } }
 const graph = (...list) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': list }).replace(/</g, '\\u003c')}</script>`
@@ -77,7 +79,7 @@ const BODY = {
 <nav class="kinds" aria-label="Chapters">${kinds.map(k => `<a href="#kind-${k}">${safe(KINDS[k][0])}</a>`).join(' ')}</nav>
 ${kinds.map(k => `<section id="kind-${k}"><h2>${safe(KINDS[k][0])} <span lang="ja" aria-hidden="true">${KINDS[k][1]}</span></h2><div class="works">${all.filter(p => p.cat === k).map(work).join('\n')}</div></section>`).join('\n')}</main>`,
 }
-const foot = `<footer><p><a class="play" href="/">Come and see me in the world</a></p><p class="links">${STORIES.map(s => link([s.title, `/${s.id}`])).join(' ')}</p><p class="links">${LINKS.map(link).join(' ')}</p></footer>`
+const foot = `<footer><p><a class="play" href="/">Come and see me in the world</a></p><p class="links">${STORIES.map(s => link([s.title, `/${s.id}`])).join(' ')}</p><p class="links">${[...LINKS, ...MORE].map(([name, to]) => link([/^(Email|Sponsor)/.test(name) ? name : `Aayush Chouhan on ${name}`, to])).join(' ')}</p></footer>`
 /** The same as text, for assistants that ask for it: https://llmstxt.org */
 const notes = () => `# Aayush Chouhan\n\n> ${person.description}\n\nPages: [About](${HOME}/about), [Projects](${HOME}/projects), [the block world](${HOME}/)\nStories: ${STORIES.map(s => `[${s.title}](${HOME}/${s.id})`).join(', ')}\nContact: ${MAIL}\nProfiles: ${person.sameAs.join(', ')}\n\n${SECRETS.map(s => `## ${s.area}: ${s.title}\n\n${words(s)}\n${(s.facts || []).map(f => `- ${f.join(' ')}\n`).join('')}${[...(s.rows || []), ...(s.story?.[1] || [])].map(([a, b, c, , more]) => `- ${a}: ${[b, c, more].filter(Boolean).join('. ')}\n`).join('')}`).join('\n')}\n## Projects\n\n${all.map(p => `- [${p.title}](${p.open || p.code || `${HOME}/projects#${p.id}`}): ${p.text}`).join('\n')}\n`
 

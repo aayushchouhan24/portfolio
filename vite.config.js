@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { pages } from './tools/pages.mjs'
+import { STORIES } from './tools/stories.mjs'
 
 const here = f => fileURLToPath(new URL(f, import.meta.url))
 if (existsSync(here('.env'))) process.loadEnvFile(here('.env'))
@@ -20,5 +21,5 @@ const realm = async ({ httpServer }) => { const { attach } = await import('./ser
 
 export default {
   plugins: [pages, { name: 'api', configureServer: api, configurePreviewServer: api }, { name: 'realm', configureServer: s => { knock(s); realm(s).catch(console.error) }, configurePreviewServer: s => { knock(s); realm(s).catch(console.error) } }],
-  build: { rolldownOptions: { input: [here('index.html'), here('admin.html'), here('about.html'), here('projects.html')] } },
+  build: { rolldownOptions: { input: [here('index.html'), here('admin.html'), here('about.html'), here('projects.html'), ...STORIES.map(s => here(`${s.id}.html`))] } },
 }

@@ -1,37 +1,5 @@
 // Longer texts about single things, each a page of its own: made by pages.mjs. view: a picture of public/world. In the text a line with ## is a heading, [words](address) a link.
 export const STORIES = [
-  { id: 'how-an-exploit-got-me-hired', view: 'mine', date: '2027-01-01', title: 'How a 1 rupee bug got me hired',
-    text: 'Aayush Chouhan found a price-tampering hole in the checkout of Sheryians Coding School, reported it, got in again after the fix, and was hired. What the bug was and how to close it.',
-    body: `I am Aayush Chouhan. I work on the core team of Sheryians Coding School in Bhopal, and I did not get there with a résumé. I got there with a bug report.
-
-## The bug
-
-In 2023 I was a student at Sheryians and in my third year of college. I was testing their platform, with the okay of the team, and looked at what the browser sends when somebody buys a course. The price was in there. I changed it, and the server believed me.
-
-So every course could be had for 1 rupee. I showed that it works, then told the team, together with how to fix it.
-
-## They fixed it. I got in again.
-
-They closed the hole. I found another way. They closed that one too, and the same thing happened again: find, report, fix. After two or three rounds the CEO asked me what I do at home all day. Lie around, I said. Do the same here, he said, and learn beside us.
-
-I joined in June 2023 as a web developer. Today I am a software and creative developer there, and testing the security of our own platforms is part of the job.
-
-## What was wrong, in one sentence
-
-The server trusted a number that came from the browser. Everything in the browser belongs to the visitor: the page, the scripts, the requests. Whoever wants to can change all of it.
-
-## How to close it
-
-- Let the browser send only what is bought, never what it costs. The server looks the price up itself.
-- Make the payment order on the server, with the price from there.
-- When the payment comes back, check its signature, and compare the amount that was paid with the price before you open the course.
-- Do the same with coupons. A discount is a price too.
-
-## If you find one
-
-Ask before you test. Take nothing, and show only as much as you need to prove it. Report it with the fix, not just with the hole. That is the part that got me hired: I came back each time with a way to close it.
-
-More of my story is on [the page about me](/about), and the things I have built are on [the page of my projects](/projects).` },
   { id: 'making-shery-js', view: 'wreck', date: '2027-01-01', title: 'Shery.js: effects for websites in a few lines',
     text: 'Aayush Chouhan, the author of Shery.js, on the JavaScript effects library with more than 300 stars on GitHub: what it does, how to start, and where it came from.',
     body: `Shery.js is a JavaScript library for effects on websites: pictures that melt into each other, buttons that pull at the pointer, text that comes in letter by letter. I am Aayush Chouhan, the author of it. It is published under Sheryians Coding School, where I work.

@@ -34,7 +34,7 @@ Ask before you test. Take nothing, and show only as much as you need to prove it
 More of my story is on [the page about me](/about), and the things I have built are on [the page of my projects](/projects).` },
   { id: 'making-shery-js', view: 'wreck', date: '2027-01-01', title: 'Shery.js: effects for websites in a few lines',
     text: 'Aayush Chouhan, the author of Shery.js, on the JavaScript effects library with more than 300 stars on GitHub: what it does, how to start, and where it came from.',
-    body: `Shery.js is a JavaScript library for effects on websites: pictures that melt into each other, buttons that pull at the pointer, text that comes in letter by letter. I am Aayush Chouhan, and I wrote it alone. It is published under Sheryians Coding School, where I work.
+    body: `Shery.js is a JavaScript library for effects on websites: pictures that melt into each other, buttons that pull at the pointer, text that comes in letter by letter. I am Aayush Chouhan, the author of it. It is published under Sheryians Coding School, where I work.
 
 ## Where it came from
 
